@@ -39,6 +39,7 @@ plugin system) and knows nothing about the project yet. Read it once, then work 
 | `make check` | the full gate: format, analyze, test, bdd, trace; one `PASS` or `FAIL` line each |
 | `make check-docs` | the short gate for a change that touches only `README.md` and Markdown under `docs/` |
 | `make trace` | every spec scenario has a feature scenario |
+| `make landing-shots` | renews the landing page's pictures after a change to a screen it shows (macOS); look at them afterwards |
 | `make help` | every other target |
 
 Use `fvm dart` and `fvm flutter`, never a bare `dart` or `flutter`. Run any long command in the background and read

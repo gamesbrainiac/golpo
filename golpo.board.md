@@ -16968,12 +16968,12 @@ Log:
 ### OPN-407 Add the `prepare` job: changelog, plan summary listing version, asset names, hashes of the unsigned build outputs and notes, and a source preview validated against the schema; the release run ends here
 status: doing
 agent: opn-407
-lease: 2026-12-28T22:28:11Z
+lease: 2026-12-28T23:08:08Z
 depends: OPN-403, OPN-406, OPN-305
 group: add-open-distribution
 priority: low
 tags: model:sonnet, release pipeline
-updated: 2026-12-28T21:43:11Z
+updated: 2026-12-28T22:23:08Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.7. Model tier: sonnet.
 
@@ -16989,6 +16989,8 @@ Log:
 - 2026-12-28T21:05:21Z opn-407: heartbeat
 - 2026-12-28T21:23:11Z opn-407: heartbeat
 - 2026-12-28T21:43:11Z opn-407: heartbeat
+- 2026-12-28T22:19:45Z opn-407: heartbeat
+- 2026-12-28T22:23:08Z opn-407: heartbeat
 
 ### OPN-408 Create the secret inventory with scopes (key, keystore passwords, repository-scoped token as repository secrets) and the secrets-policy test: secrets referenced only in `publish.yml`, which is dispatch-only, owner-actor-only and tag-ref-only, never in build or fork-triggered workflows
 status: backlog
@@ -21509,12 +21511,11 @@ Log:
 - 2026-12-28T19:09:04Z lead: added by lead
 
 ### REF-740 Landing page for the project site, with app pictures that stay up to date
-status: doing
+status: done
 agent: ref-740
-lease: 2026-12-28T22:39:37Z
 group: add-reference-plugins
 priority: high
-updated: 2026-12-28T22:01:27Z
+updated: 2026-12-28T22:16:01Z
 
 Log:
 - 2026-12-28T19:50:02Z lead: added by lead
@@ -21535,15 +21536,16 @@ Log:
 - 2026-12-28T21:46:00Z ref-740: heartbeat
 - 2026-12-28T21:54:37Z ref-740: heartbeat
 - 2026-12-28T22:01:27Z ref-740: landing page built, 11 golden pictures; gate green except build-check classify (fixed, passes alone); commits 8006e201, merge c468c869, 85027db8; lead to close
+- 2026-12-28T22:16:01Z ref-740: done
 
 ### LOC-404 Android listening: a slow start of the recogniser must not switch it off
 status: doing
 agent: loc-404
-lease: 2026-12-28T22:28:11Z
+lease: 2026-12-28T23:08:09Z
 depends: LOC-402
 group: locate-by-listening
 priority: high
-updated: 2026-12-28T21:43:11Z
+updated: 2026-12-28T22:23:09Z
 
 Log:
 - 2026-12-28T20:53:10Z lead: added by lead
@@ -21553,14 +21555,16 @@ Log:
 - 2026-12-28T21:06:18Z loc-404: heartbeat
 - 2026-12-28T21:23:12Z loc-404: heartbeat
 - 2026-12-28T21:43:11Z loc-404: heartbeat
+- 2026-12-28T22:19:46Z loc-404: heartbeat
+- 2026-12-28T22:23:09Z loc-404: heartbeat
 
 ### SRD-423 No "Free" tag in search; "This book is available." on the details page
 status: doing
 agent: srd-423
-lease: 2026-12-28T22:43:57Z
+lease: 2026-12-28T23:08:09Z
 group: add-search-and-downloads
 priority: medium
-updated: 2026-12-28T21:58:57Z
+updated: 2026-12-28T22:23:09Z
 
 Log:
 - 2026-12-28T20:53:31Z lead: added by lead
@@ -21568,6 +21572,9 @@ Log:
 - 2026-12-28T21:34:45Z srd-423: heartbeat
 - 2026-12-28T21:43:12Z srd-423: heartbeat
 - 2026-12-28T21:58:57Z srd-423: heartbeat
+- 2026-12-28T22:15:05Z srd-423: heartbeat
+- 2026-12-28T22:19:48Z srd-423: heartbeat
+- 2026-12-28T22:23:09Z srd-423: heartbeat
 
 ### SRD-424 Plugins can add their own tags to search results, such as M4B or MP3
 status: backlog
@@ -21582,10 +21589,10 @@ Log:
 ### TXT-233 Text mode: compact player controls on frosted glass over the text (mockup C)
 status: doing
 agent: txt-233
-lease: 2026-12-28T22:32:55Z
+lease: 2026-12-28T23:08:10Z
 group: add-companion-texts
 priority: medium
-updated: 2026-12-28T21:47:55Z
+updated: 2026-12-28T22:23:10Z
 
 Log:
 - 2026-12-28T20:53:32Z lead: added by lead
@@ -21594,4 +21601,6 @@ Log:
 - 2026-12-28T21:43:13Z txt-233: heartbeat
 - 2026-12-28T21:46:18Z txt-233: heartbeat
 - 2026-12-28T21:47:55Z txt-233: heartbeat
+- 2026-12-28T22:19:49Z txt-233: heartbeat
+- 2026-12-28T22:23:10Z txt-233: heartbeat
 
