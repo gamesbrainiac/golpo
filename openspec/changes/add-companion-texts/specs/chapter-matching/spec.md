@@ -378,7 +378,7 @@ While following, the Text tab SHALL keep the estimated place in view by smooth, 
 - **THEN** auto-scroll behaves as in portrait
 
 ### Requirement: Estimated place and follow indicator
-The Text tab SHALL NOT draw anything beside the text for the estimated place: no bar, mark, highlight or triangle, and no highlight of a sentence or word, on any device and with listening on or off (owner, 2026-12-28: "Just get rid of the side tracker since we are listening to the audio to find our position"). The text follows the audio by scrolling to the estimated place (see "Auto-scroll while following"), and screen readers SHALL read the accessible label "Audio is about here" on the paragraph the audio is estimated to be in. The indicator SHALL be an icon button in the top row of the Text tab with the spoken name "Estimated position": in the accent colour while following, grey while not, in the error colour without a matching text, each with its own icon shape. While the ear of `locate-by-listening` works, it stands in for the indicator.
+The Text tab SHALL NOT draw anything beside the text for the estimated place (no bar, mark, highlight or triangle; no sentence or word highlighted), on any device and with listening on or off. It follows the audio by scrolling (see "Auto-scroll while following"), and screen readers SHALL read "Audio is about here" on the estimated paragraph. The indicator SHALL be an icon button in the top row with the spoken name "Estimated position": accent while following, grey while not, error colour without a matching text, each with its own icon shape. While the ear of `locate-by-listening` works, it stands in for the indicator.
 
 #### Scenario: Nothing is drawn beside the paragraph
 - **WHEN** the estimated paragraph is on screen
