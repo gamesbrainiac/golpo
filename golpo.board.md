@@ -17003,12 +17003,12 @@ Log:
 ### OPN-408 Create the secret inventory with scopes (key, keystore passwords, repository-scoped token as repository secrets) and the secrets-policy test: secrets referenced only in `publish.yml`, which is dispatch-only, owner-actor-only and tag-ref-only, never in build or fork-triggered workflows
 status: doing
 agent: opn-408
-lease: 2026-12-28T23:51:13Z
+lease: 2026-12-29T00:08:09Z
 depends: OPN-407, OPN-207
 group: add-open-distribution
 priority: low
 tags: model:opus, release pipeline
-updated: 2026-12-28T23:06:13Z
+updated: 2026-12-28T23:23:09Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.8. Model tier: opus.
 
@@ -17018,6 +17018,9 @@ Acceptance:
 
 Log:
 - 2026-12-28T23:06:13Z opn-408: claimed
+- 2026-12-28T23:06:58Z opn-408: heartbeat
+- 2026-12-28T23:17:18Z opn-408: heartbeat
+- 2026-12-28T23:23:09Z opn-408: heartbeat
 
 ### OPN-409 Implement the publish step with signing, `SHA256SUMS` over the signed assets, draft creation, upload, post-upload hash verification, publication and the final single-commit source update, with compensating actions on failure
 status: backlog
@@ -21500,28 +21503,34 @@ Log:
 ### PLY-726 Cast a linked book whose address has no file extension
 status: doing
 agent: ply-726
-lease: 2026-12-28T23:51:13Z
+lease: 2026-12-29T00:08:10Z
 depends: PLY-724
 group: add-playback
 priority: low
-updated: 2026-12-28T23:06:13Z
+updated: 2026-12-28T23:23:10Z
 
 Log:
 - 2026-12-28T19:08:57Z lead: added by lead
 - 2026-12-28T23:06:13Z ply-726: claimed
+- 2026-12-28T23:06:45Z ply-726: heartbeat
+- 2026-12-28T23:16:21Z ply-726: heartbeat
+- 2026-12-28T23:23:10Z ply-726: heartbeat
 
 ### PLY-727 Keep Wi-Fi and CPU awake while the phone serves a cast with the screen off
 status: doing
 agent: ply-726
-lease: 2026-12-28T23:51:14Z
+lease: 2026-12-29T00:08:10Z
 depends: PLY-724
 group: add-playback
 priority: low
-updated: 2026-12-28T23:06:14Z
+updated: 2026-12-28T23:23:10Z
 
 Log:
 - 2026-12-28T19:08:57Z lead: added by lead
 - 2026-12-28T23:06:14Z ply-726: claimed
+- 2026-12-28T23:06:45Z ply-726: heartbeat
+- 2026-12-28T23:16:21Z ply-726: heartbeat
+- 2026-12-28T23:23:10Z ply-726: heartbeat
 
 ### PLY-725 Owner: test casting on a real Cast speaker with the Android app (checklist B21)
 status: backlog
@@ -21585,12 +21594,11 @@ Log:
 - 2026-12-28T22:58:20Z loc-404: done
 
 ### SRD-423 No "Free" tag in search; "This book is available." on the details page
-status: doing
+status: done
 agent: srd-423
-lease: 2026-12-28T23:48:17Z
 group: add-search-and-downloads
 priority: medium
-updated: 2026-12-28T23:03:17Z
+updated: 2026-12-28T23:33:42Z
 
 Log:
 - 2026-12-28T20:53:31Z lead: added by lead
@@ -21607,6 +21615,9 @@ Log:
 - 2026-12-28T22:51:20Z srd-423: heartbeat
 - 2026-12-28T23:03:08Z srd-423: heartbeat
 - 2026-12-28T23:03:17Z srd-423: heartbeat
+- 2026-12-28T23:23:08Z srd-423: heartbeat
+- 2026-12-28T23:33:41Z srd-423: no Free tag; details say This book is available
+- 2026-12-28T23:33:42Z srd-423: done
 
 ### SRD-424 Plugins can add their own tags to search results, such as M4B or MP3
 status: backlog
@@ -21619,12 +21630,11 @@ Log:
 - 2026-12-28T20:53:31Z lead: added by lead
 
 ### TXT-233 Text mode: compact player controls on frosted glass over the text (mockup C)
-status: doing
+status: done
 agent: txt-233
-lease: 2026-12-28T23:48:09Z
 group: add-companion-texts
 priority: medium
-updated: 2026-12-28T23:03:09Z
+updated: 2026-12-28T23:33:04Z
 
 Log:
 - 2026-12-28T20:53:32Z lead: added by lead
@@ -21637,4 +21647,8 @@ Log:
 - 2026-12-28T22:23:10Z txt-233: heartbeat
 - 2026-12-28T22:46:04Z txt-233: heartbeat
 - 2026-12-28T23:03:09Z txt-233: heartbeat
+- 2026-12-28T23:23:09Z txt-233: heartbeat
+- 2026-12-28T23:26:25Z txt-233: heartbeat
+- 2026-12-28T23:33:03Z txt-233: Frosted player panel over the text in portrait; gate green before merging main, touched tests green after
+- 2026-12-28T23:33:04Z txt-233: done
 
