@@ -100,6 +100,31 @@ final class _BusySink implements PluginLogSink {
   }
 }
 
+/// Counts the garbage collections that stop this isolate: each one clears a
+/// weak reference to an object nothing else holds.
+final class _Collections {
+  WeakReference<Object> _sentinel = WeakReference(Object());
+  int _count = 0;
+  Timer? _timer;
+
+  void start() {
+    _sentinel = WeakReference(Object());
+    _timer = Timer.periodic(const Duration(milliseconds: 1), (_) => _look());
+  }
+
+  void _look() {
+    if (_sentinel.target != null) return;
+    _count++;
+    _sentinel = WeakReference(Object());
+  }
+
+  int stop() {
+    _timer!.cancel();
+    _look();
+    return _count;
+  }
+}
+
 void _busy(Duration d) {
   final watch = Stopwatch()..start();
   while (watch.elapsed < d) {}
@@ -143,6 +168,18 @@ async function search(mode, arg) {
     for (let i = 0; i < arg; i++) last = await host.crypto.sha256(big);
     return { last, end: Date.now() };
   }
+  if (mode === 'text') {
+    const big = 'h'.repeat(60000);
+    let left = arg;
+    const again = () => left-- > 0 ? host.crypto.sha256(big).then(again) : null;
+    await Promise.all(Array.from({ length: 60 }, again));
+    return null;
+  }
+  if (mode === 'bytes') {
+    const chunk = { base64: 'aGFz'.repeat(16384) };
+    for (let i = 0; i < arg; i++) await host.crypto.sha256(chunk);
+    return null;
+  }
   if (mode === 'many') {
     return Promise.all(arg.map((a) => host.crypto.sha256(a).catch((e) => e.reason)));
   }
@@ -177,6 +214,19 @@ void main() {
       }
       expect(held.requests, isEmpty);
     });
+
+    // All isolates of the app share one heap: a collection stops the UI
+    // isolate, whichever isolate made the garbage (task 2.22). Copying each
+    // input into Dart strings and lists made 88 collections in 300 MB.
+    for (final mode in ['text', 'bytes']) {
+      test('hashing $mode leaves the shared heap alone', () async {
+        final rt = await _runtime(_hashes);
+        await rt.call('search', [mode, 100]); // compiled, buffer allocated
+        final collections = _Collections()..start();
+        await rt.call('search', [mode, 1000]);
+        expect(collections.stop(), lessThanOrEqualTo(3));
+      });
+    }
 
     test('digests and refusals are the same as before', () async {
       final rt = await _runtime(_hashes);

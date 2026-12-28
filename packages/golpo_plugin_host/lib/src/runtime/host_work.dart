@@ -4,6 +4,8 @@
 ///
 /// 1. A pure computation on the plugin's own data runs in the plugin's
 ///    worker isolate and never reaches the UI isolate ([workerHostMembers]).
+///    Its input stays out of the heap the isolates share, whose collections
+///    stop the UI isolate too (task 2.22).
 /// 2. Work whose cost grows with a large value (over [hostInlineWorkChars])
 ///    runs in a short-lived isolate of the app, one at a time per plugin
 ///    ([runOffUi]).
