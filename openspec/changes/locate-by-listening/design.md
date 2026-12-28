@@ -146,6 +146,8 @@ Until then Android shows no switch. Devices below API 33 never get one. On API 3
 - *The audio.* `MediaExtractor` and `MediaCodec` cut MP4, WAV and FLAC by the time of their samples. For MP3 Golpo counts the frames itself, because the extractor's table is coarse and the player's clock is not: a constant rate is trusted at any length, a variable one only with a table and up to 7 minutes; the rest is "clock uncertain". Ogg is refused. A linked file is opened through its `content:` address, only from Android's own providers for files on the device.
 - *Word times* (API 34) are not asked for. Nobody has seen what they count from when the audio comes at three times its speed after 0.6 s of silence, and a wrong time is a wrong place. Without them the end of the window counts (D4). To be tried on the tablet.
 
+**First real run of Golpo's own code (owner's tablet, 2026-12-28): a false alarm.** The recogniser's log shows 0.50 s for loading its model (51:52.283 to 51:52.780) and "ready" right after; Golpo had cancelled at 51:52.733 because nobody had read the pipe within 500 ms, and marked the device for good. `checkRecognitionSupport` wakes the process but does not load the model. `dumpsys audio` shows no recording. So the pipe limit measures a slow start, not a microphone; only the recordings tell of that. What replaces the limit is task 4.4, after the owner's answer.
+
 ### D7. Automatic points in their own table
 Table `text_heard_points` (schema version 9): `book_id` (cascade), `audio_chapter_id`, `audio_ms`, `text_block`, `word_offset`, `created_at`, key as in `text_correction_points`. An own table, not a column: the listener's store, its backup section and its tests stay as they are.
 

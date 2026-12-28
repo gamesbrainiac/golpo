@@ -28,7 +28,7 @@ const _tolerance = 25;
 
 /// Android only: how long the journey waits for the person at the device to
 /// give the permission, with `SPEECH_DATA=1`.
-const permissionLimit = Duration(seconds: 90);
+const permissionLimit = Duration(seconds: 240);
 
 /// How to do that. Every run installs the test copy anew, so there is no
 /// other moment for it.

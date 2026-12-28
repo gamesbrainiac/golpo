@@ -195,7 +195,7 @@ make e2e-android ONLY=listening SPEECH_DATA=1
 ```
 
 When the screen has stood still at the end for a moment, open the system settings on the device: Apps, "Golpo test",
-Permissions, Microphone, "Allow only while using the app". Then go back to "Golpo test". The journey waits 90 seconds for
+Permissions, Microphone, "Allow only while using the app". Then go back to "Golpo test". The journey waits 4 minutes for
 both. `SPEECH_DATA=1` also lets it download Android's language data for English, which stays on the device. The line
 `speech systems after it:` has `read`, the milliseconds until the recogniser had read the silence at the start (at most 500),
 and `risk` when a safeguard has marked the device. "Golpo test" has a mark of its own, which goes with it.

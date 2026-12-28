@@ -830,6 +830,7 @@ agents:
   fnd-605: { model: sonnet, role: builder }
   ply-712: { model: sonnet, role: builder }
   ref-740: { model: sonnet, role: builder }
+  opn-407: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -1948,12 +1949,12 @@ Log:
 ### FND-605 Write `AGENTS.md`: the agent loop, scope rules, commands, review rule and 150-word report format, and the standard brief template
 status: doing
 agent: fnd-605
-lease: 2026-12-28T21:13:19Z
+lease: 2026-12-28T21:35:20Z
 depends: FND-603
 group: bootstrap-foundation
 priority: medium
 tags: model:haiku, agent workflow
-updated: 2026-12-28T20:28:19Z
+updated: 2026-12-28T20:50:20Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 6.5. Model tier: haiku.
 
@@ -1975,6 +1976,8 @@ Log:
 - 2026-12-28T20:05:55Z fnd-605: heartbeat
 - 2026-12-28T20:16:02Z fnd-605: heartbeat
 - 2026-12-28T20:28:19Z fnd-605: heartbeat
+- 2026-12-28T20:43:12Z fnd-605: heartbeat
+- 2026-12-28T20:50:20Z fnd-605: heartbeat
 
 ### FND-606 Add concurrency tests for claiming, lease expiry and the acceptance gate against the pinned boardy version
 status: done
@@ -5556,12 +5559,12 @@ Log:
 ### PLY-712 Implement AirPlay remote behaviour as a system route with local effects kept, smart rewind on every output and the boost note on Cast (boost is Android only)
 status: doing
 agent: ply-712
-lease: 2026-12-28T21:15:36Z
+lease: 2026-12-28T21:35:37Z
 depends: PLY-706, PLY-709, PLY-108
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
-updated: 2026-12-28T20:30:36Z
+updated: 2026-12-28T20:50:37Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.12. Model tier: sonnet.
 
@@ -5582,6 +5585,8 @@ Log:
 - 2026-12-28T20:16:48Z ply-712: heartbeat
 - 2026-12-28T20:28:18Z ply-712: heartbeat
 - 2026-12-28T20:30:36Z ply-712: heartbeat
+- 2026-12-28T20:43:11Z ply-712: heartbeat
+- 2026-12-28T20:50:37Z ply-712: heartbeat
 
 ### PLY-713 Add lazy permission flows with explanation sheets and the iOS and Android permission strings and Bonjour entries
 status: backlog
@@ -16927,17 +16932,25 @@ Log:
 - 2026-12-28T20:15:02Z opn-406: done
 
 ### OPN-407 Add the `prepare` job: changelog, plan summary listing version, asset names, hashes of the unsigned build outputs and notes, and a source preview validated against the schema; the release run ends here
-status: backlog
+status: doing
+agent: opn-407
+lease: 2026-12-28T21:34:53Z
 depends: OPN-403, OPN-406, OPN-305
 group: add-open-distribution
 priority: low
 tags: model:sonnet, release pipeline
+updated: 2026-12-28T20:49:53Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.7. Model tier: sonnet.
 
 Acceptance:
 - [ ] a dry run prints the summary and leaves the releases repository unchanged
 - [ ] `make check` passes
+
+Log:
+- 2026-12-28T20:43:10Z opn-407: claimed
+- 2026-12-28T20:43:13Z opn-407: heartbeat
+- 2026-12-28T20:49:53Z opn-407: claimed
 
 ### OPN-408 Create the secret inventory with scopes (key, keystore passwords, repository-scoped token as repository secrets) and the secrets-policy test: secrets referenced only in `publish.yml`, which is dispatch-only, owner-actor-only and tag-ref-only, never in build or fork-triggered workflows
 status: backlog
@@ -20960,12 +20973,11 @@ Log:
 - 2026-12-28T20:30:46Z loc-402: done
 
 ### LOC-403 Show the switch on Android 13 and later with a text that names the microphone question, and extend the journey
-status: done
-agent: loc-402
+status: backlog
 depends: LOC-402,LOC-601,LOC-802
 group: locate-by-listening
 priority: high
-updated: 2026-12-28T20:38:27Z
+updated: 2026-12-28T20:38:59Z
 
 Log:
 - 2026-12-27T14:17:00Z lead: added by lead
@@ -20973,6 +20985,8 @@ Log:
 - 2026-12-28T20:30:47Z loc-402: Built on the same branch and gate: switch on Android 13+, explanation before the permission, journey extended. make e2e-android ONLY=listening SPEECH_DATA=1 on the tablet is still to be run by the lead.
 - 2026-12-28T20:30:47Z loc-402: done
 - 2026-12-28T20:38:27Z lead: code merged (4cf14f35); open: the lead's make e2e-android ONLY=listening SPEECH_DATA=1 on the tablet
+- 2026-12-28T20:38:58Z loc-402: released
+- 2026-12-28T20:38:59Z lead: moved to backlog
 
 ### SRD-406 Bind a credit confirmation to the plugin version and the signed-in account
 status: done
@@ -21042,11 +21056,11 @@ Log:
 ### SRD-408 Refuse a sign-in sheet while a plugin spends a credit (owner decides first)
 status: doing
 agent: srd-408
-lease: 2026-12-28T21:13:17Z
+lease: 2026-12-28T21:28:11Z
 depends: SRD-406
 group: add-search-and-downloads
 priority: high
-updated: 2026-12-28T20:28:17Z
+updated: 2026-12-28T20:43:11Z
 
 Log:
 - 2026-12-27T16:44:39Z lead: added by lead
@@ -21062,6 +21076,7 @@ Log:
 - 2026-12-28T19:44:11Z srd-408: heartbeat
 - 2026-12-28T20:03:11Z srd-408: heartbeat
 - 2026-12-28T20:28:17Z srd-408: heartbeat
+- 2026-12-28T20:43:11Z srd-408: heartbeat
 
 ### SRD-409 Record a spend as unknown when its plugin goes away in the middle of it
 status: done
@@ -21455,10 +21470,10 @@ Log:
 ### REF-740 Landing page for the project site, with app pictures that stay up to date
 status: doing
 agent: ref-740
-lease: 2026-12-28T21:18:35Z
+lease: 2026-12-28T21:33:33Z
 group: add-reference-plugins
 priority: high
-updated: 2026-12-28T20:33:35Z
+updated: 2026-12-28T20:48:33Z
 
 Log:
 - 2026-12-28T19:50:02Z lead: added by lead
@@ -21467,4 +21482,16 @@ Log:
 - 2026-12-28T20:07:47Z ref-740: heartbeat
 - 2026-12-28T20:28:19Z ref-740: heartbeat
 - 2026-12-28T20:33:35Z ref-740: heartbeat
+- 2026-12-28T20:43:13Z ref-740: heartbeat
+- 2026-12-28T20:48:33Z ref-740: heartbeat
+
+### LOC-404 Android listening: a slow start of the recogniser must not switch it off
+status: backlog
+depends: LOC-402
+group: locate-by-listening
+priority: high
+updated: 2026-12-28T20:53:10Z
+
+Log:
+- 2026-12-28T20:53:10Z lead: added by lead
 
