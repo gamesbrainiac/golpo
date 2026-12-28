@@ -16,6 +16,7 @@ import 'chapter_matching_length_steps.dart';
 import 'chapter_matching_shift_steps.dart';
 import 'chapter_matching_steps.dart';
 import 'companion_texts_steps.dart';
+import 'downloads_copies_steps.dart';
 import 'downloads_debrid_steps.dart';
 import 'downloads_playback_steps.dart';
 import 'downloads_preparing_entry_steps.dart';
@@ -59,6 +60,7 @@ StepRegistry buildDomainRegistry() {
   registerBookAcquisitionSteps(registry);
   registerCompanionTextsSteps(registry);
   registerDownloadsSteps(registry);
+  registerDownloadsCopiesSteps(registry);
   registerDownloadsDebridSteps(registry);
   registerDownloadsPlaybackSteps(registry);
   registerDownloadsPreparingEntrySteps(registry);

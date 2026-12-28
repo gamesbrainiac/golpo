@@ -55,6 +55,18 @@ Put a header that the store needs, such as a signed token, in `headers`. The hos
 
 A missing `sizeBytes` is the most common surprise. The host needs the size of every file to plan a transfer. A size that is missing, zero or not an integer rejects the descriptor. Never invent a size.
 
+### One copy of the book
+
+A descriptor describes one copy of one audiobook. The app plays its files one after the other, in the order you give. It does not choose between formats.
+
+Many sources keep an item in several formats, such as one M4B and a folder of MP3 files. Return the files of one format only. Do the same for two qualities of one recording. If you send both, the user gets a book of twice the length, and the download takes twice the space.
+
+- Prefer one M4B file with chapters. Otherwise return the complete set of MP3 files.
+- Leave out previews, samples and other titles that share the folder.
+- Let the user choose a format or a quality with a setting, when the difference matters.
+
+The app looks for this mistake after the download. When it is certain that a book holds complete copies, it asks the user which copy to keep. It says nothing when it is not certain, so do not rely on it.
+
 ### URLs and hosts
 
 Every file URL must use HTTPS and name a host of your manifest's `permissions.network` list. An entry is an exact host name or a wildcard such as `*.example.org`. A wildcard covers exactly one more label. `*.example.org` covers `cdn.example.org` but not `a.cdn.example.org`, and it does not cover `example.org` itself. List a host with and without the wildcard when you need both.
@@ -314,6 +326,7 @@ The example has such tests in `test/source.test.ts`. They use `bundlePlugin`, `M
 - **Setting a forbidden header.** The names the host owns and every `proxy-*` name are refused. Put a signed token in the URL or in a header with another name.
 - **Throwing `plugin-fault` or an `Error`.** The host reports it as a fault with the reason `exception`, and it counts toward suspension. Use `network` or `not-entitled` with the detail in the message.
 - **Sending a partial descriptor.** One missing file means the book is incomplete. Fail the whole call. Do not return the files you have.
+- **Sending every format an item has.** The app joins all files of a descriptor into one book. An M4B and an MP3 set of the same recording become a book of twice the length. Return one copy, see [One copy of the book](#one-copy-of-the-book).
 - **Treating a 4xx or 5xx as success.** `host.fetch` resolves for every HTTP answer. Check `response.status` before you read the body.
 - **Waiting for a retry.** The sandbox has no timers. Throw `rate-limited` with `retryAfterSeconds` and return.
 - **Putting a key in a log, a message or `host.storage`.** Read it with `host.settings.secret` when you need it, and do not copy it anywhere.

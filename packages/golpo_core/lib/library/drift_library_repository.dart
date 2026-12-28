@@ -742,6 +742,16 @@ class DriftLibraryRepository implements LibraryRepository {
           "DELETE FROM settings WHERE key LIKE 'book.%.bound' AND "
           'substr(key, 6, length(key) - 11) NOT IN (SELECT id FROM items)',
         );
+        // The answer about copies and the paths a removed copy left (see
+        // `BookCopyKeeper`); the book's directory went as a whole.
+        await _db.customStatement(
+          "DELETE FROM settings WHERE key LIKE 'book.%.copies' AND "
+          'substr(key, 6, length(key) - 12) NOT IN (SELECT id FROM items)',
+        );
+        await _db.customStatement(
+          "DELETE FROM settings WHERE key LIKE 'book.%.removed' AND "
+          'substr(key, 6, length(key) - 13) NOT IN (SELECT id FROM items)',
+        );
         // The preserved-matches marker of the books that went (the rows went
         // through the foreign key cascade; see `preserved_book_data.dart`).
         await _db.customStatement(

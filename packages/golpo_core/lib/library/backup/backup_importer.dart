@@ -771,6 +771,14 @@ final class BackupImporter {
         "DELETE FROM settings WHERE key LIKE 'book.%.bound' AND "
         'substr(key, 6, length(key) - 11) NOT IN (SELECT id FROM items)',
       );
+      await db.customStatement(
+        "DELETE FROM settings WHERE key LIKE 'book.%.copies' AND "
+        'substr(key, 6, length(key) - 12) NOT IN (SELECT id FROM items)',
+      );
+      await db.customStatement(
+        "DELETE FROM settings WHERE key LIKE 'book.%.removed' AND "
+        'substr(key, 6, length(key) - 13) NOT IN (SELECT id FROM items)',
+      );
     }
     await _step('settings-inserted');
   }
@@ -792,9 +800,10 @@ final class BackupImporter {
     }
     final perBook = _perBookKey.firstMatch(key);
     if (perBook != null) {
-      // Bound-book memory is not part of a backup; other per-book keys
-      // follow their book.
-      if (perBook.group(2) == 'bound') return false;
+      // Bound-book memory and the paths of a removed copy (this device's
+      // files) are not part of a backup; other per-book keys follow their
+      // book.
+      if (const {'bound', 'removed'}.contains(perBook.group(2))) return false;
       return restoredIds.contains(perBook.group(1));
     }
     return true;

@@ -15,6 +15,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:golpo/features/book_detail/library_book_providers.dart';
 import 'package:golpo/features/book_detail/library_book_text.dart';
+import 'package:golpo/features/library/copies/copies_providers.dart';
+import 'package:golpo/features/library/copies/copies_text.dart';
+import 'package:golpo/features/library/copies/copy_choice.dart';
 import 'package:golpo/features/library/delete_flow.dart';
 import 'package:golpo/features/library/edit/edit_item_screen.dart';
 import 'package:golpo/features/library/library_availability_providers.dart';
@@ -39,6 +42,8 @@ const libraryBookSlotKey = ValueKey('library-book-companion-slot');
 const libraryBookEditKey = ValueKey('library-book-edit');
 const libraryBookFinishKey = ValueKey('library-book-finish');
 const libraryBookResetKey = ValueKey('library-book-reset');
+const libraryBookCopiesNoticeKey = ValueKey('library-book-copies-notice');
+const libraryBookChooseCopyKey = ValueKey('library-book-choose-copy');
 const libraryBookLocateKey = ValueKey('library-book-locate');
 const libraryBookDeleteKey = ValueKey('library-book-delete');
 const libraryBookCurrentChapterKey = ValueKey('library-book-current-chapter');
@@ -173,10 +178,21 @@ class _LoadedState extends ConsumerState<_Loaded> {
   final _stuck = ValueNotifier<bool>(false);
   double? _slotHeight;
 
+  /// The copies in the book; worked out once per change of the book.
+  late BookCopies? _copies = findBookCopies(widget.details);
+
   @override
   void initState() {
     super.initState();
     _scroll.addListener(_check);
+  }
+
+  @override
+  void didUpdateWidget(_Loaded old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.details, widget.details)) {
+      _copies = findBookCopies(widget.details);
+    }
   }
 
   @override
@@ -216,6 +232,14 @@ class _LoadedState extends ConsumerState<_Loaded> {
     final totalMs = files.fold<int>(0, (sum, f) => sum + f.durationMs);
     final progress = ref.watch(libraryBookProgressProvider(book.id)).value;
     final availability = ref.watch(bookAvailabilityProvider(book.id)).value;
+    final copies = _copies;
+    final askAboutCopies =
+        copies != null &&
+        ref.watch(
+          undecidedCopiesProvider.select(
+            (v) => v.value?.containsKey(book.id) ?? false,
+          ),
+        );
     final coverPath = book.coverPath;
     final bytes = coverPath == null
         ? null
@@ -337,6 +361,21 @@ class _LoadedState extends ConsumerState<_Loaded> {
                     const SizedBox(height: 16),
                     if (fileState != null)
                       _Message(fileState, key: libraryBookFileStateKey),
+                    if (askAboutCopies)
+                      _Message(
+                        CopiesText.bookNotice(copies.copies.length),
+                        key: libraryBookCopiesNoticeKey,
+                      ),
+                    // Kept after "Keep both", for a change of mind.
+                    if (copies != null)
+                      _Button(
+                        key: libraryBookChooseCopyKey,
+                        label: CopiesText.action,
+                        spoken: CopiesText.actionSpoken(book.title),
+                        filled: false,
+                        onPressed: () =>
+                            unawaited(chooseCopy(context, ref, book, copies)),
+                      ),
                     const SizedBox(height: 8),
                   ]),
                 ),
