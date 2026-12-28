@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import '../../../library/import/import_file_system.dart';
 import '../ingest/limits.dart';
 import 'block_normaliser.dart';
+import 'bounded_parallel.dart';
 import 'text_cache_codec.dart';
 import 'text_model.dart';
 
@@ -79,6 +80,9 @@ final class TextCacheStore {
   final String directory;
 
   static const manifestName = 'manifest.json';
+
+  /// Chapter files in flight at once.
+  static const _parallelWrites = 8;
   static const _chunk = 64 * 1024;
 
   /// The file name of chapter [index].
@@ -110,9 +114,16 @@ final class TextCacheStore {
       }
       chapterBytes.add(bytes);
     }
-    for (var i = 0; i < chapterBytes.length; i++) {
-      await _writeAtomic(chapterFileName(i), chapterBytes[i]);
-    }
+    // Chapter files are written a few at a time and without a flush each:
+    // the cache is derived data, the original is flushed when it is copied,
+    // and a chapter file torn by a power cut fails to decode or disagrees
+    // with the manifest, which reads as "rebuild" (see [readChapter]). The
+    // manifest, written last, is flushed.
+    await forEachBounded(
+      Iterable<int>.generate(chapterBytes.length),
+      _parallelWrites,
+      (i) => _writeAtomic(chapterFileName(i), chapterBytes[i], flush: false),
+    );
     final keep = {
       manifestName,
       for (var i = 0; i < chapterBytes.length; i++) chapterFileName(i),
@@ -265,7 +276,11 @@ final class TextCacheStore {
     }
   }
 
-  Future<void> _writeAtomic(String name, List<int> bytes) async {
+  Future<void> _writeAtomic(
+    String name,
+    List<int> bytes, {
+    bool flush = true,
+  }) async {
     final temp = _path('$name.tmp');
     await fileSystem.delete(temp);
     final writer = await fileSystem.createWrite(temp);
@@ -276,7 +291,7 @@ final class TextCacheStore {
         final slice = Uint8List.sublistView(data, i, end);
         await writer.write(slice, slice.length);
       }
-      await writer.flush();
+      if (flush) await writer.flush();
     } on Object {
       await writer.close();
       await fileSystem.delete(temp);

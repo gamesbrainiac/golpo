@@ -1096,6 +1096,7 @@ final class PluginGateway {
           entryPoint,
           GatewayErrorCode.disabled,
           reason: now.disabledReason,
+          delivered: e.delivered,
         );
       }
       final error = failureOf(
@@ -1197,6 +1198,7 @@ final class PluginGateway {
     String entryPoint,
     GatewayErrorCode code, {
     String? reason,
+    bool delivered = false,
   }) {
     final suspension = scheduler.suspensionOf(pluginId);
     return GatewayFailure(
@@ -1205,6 +1207,7 @@ final class PluginGateway {
         pluginId: pluginId,
         entryPoint: entryPoint,
         reason: reason,
+        delivered: delivered,
         pluginSuspended: suspension != null,
         suspensionReason: suspension?.reason,
       ),
@@ -1244,6 +1247,7 @@ final class PluginGateway {
       String? reason,
       int? retryAfterSeconds,
       String? message,
+      bool delivered = false,
     }) {
       final suspension = scheduler.suspensionOf(pluginId);
       return GatewayError(
@@ -1261,6 +1265,7 @@ final class PluginGateway {
               ),
         pluginSuspended: suspension != null,
         suspensionReason: suspension?.reason,
+        delivered: delivered,
       );
     }
 
@@ -1298,8 +1303,12 @@ final class PluginGateway {
       PluginSuspended() => make(
         GatewayErrorCode.suspended,
         reason: e.reason.wireName,
+        delivered: e.delivered,
       ),
-      PluginNotInstalled() => make(GatewayErrorCode.notInstalled),
+      PluginNotInstalled() => make(
+        GatewayErrorCode.notInstalled,
+        delivered: e.delivered,
+      ),
       PluginCallCancelled() => make(GatewayErrorCode.cancelled),
       PluginDamaged() => make(
         GatewayErrorCode.damaged,

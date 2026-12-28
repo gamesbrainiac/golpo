@@ -27,6 +27,7 @@ import '../../../library/import/zip_import.dart'
 import '../../../library/relative_path.dart';
 import '../../../library/storage_root.dart';
 import '../../plugins/contracts/text_item.dart' show TextFormat;
+import '../model/bounded_parallel.dart';
 import 'ingest_prepare.dart';
 import 'limits.dart';
 import 'sniff.dart' show TextRefusal;
@@ -688,27 +689,36 @@ class TextIngestPipeline {
   /// Moves every file below [from] to the same place below [to] (rename on
   /// the same volume), creating the directories.
   Future<void> _moveTree(String from, String to) async {
-    for (final name in await _fs.list(from)) {
+    // A few renames in flight at once: thousands of chapter files are
+    // latency-bound (TXT-329). Each rename is still atomic; a failure waits
+    // for the running ones and rethrows.
+    await forEachBounded(await _fs.list(from), _parallelFileOps, (name) async {
       final src = '$from/$name';
       final dst = '$to/$name';
       final info = await _fs.stat(src);
-      if (info == null) continue;
+      if (info == null) return;
       if (info.isFile) {
         await _fs.rename(src, dst);
       } else {
         await _fs.createDirectory(dst, recursive: true);
         await _moveTree(src, dst);
       }
-    }
+    });
   }
+
+  static const _parallelFileOps = 8;
 
   Future<int> _treeBytes(String dir) async {
     var total = 0;
-    for (final name in await _fs.list(dir)) {
+    await forEachBounded(await _fs.list(dir), _parallelFileOps, (name) async {
       final info = await _fs.stat('$dir/$name');
-      if (info == null) continue;
-      total += info.isFile ? info.sizeBytes : await _treeBytes('$dir/$name');
-    }
+      if (info == null) return;
+      // Read `total` only after the await: other lanes add meanwhile.
+      final bytes = info.isFile
+          ? info.sizeBytes
+          : await _treeBytes('$dir/$name');
+      total += bytes;
+    });
     return total;
   }
 

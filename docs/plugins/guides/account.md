@@ -180,6 +180,8 @@ With no session, return `{ signedIn: false }` without a request and without an e
 
 `creditBalance` is the number of credits the user can still spend. `ownedCount` is how many titles the account already holds. The host shows both. The first one matters most, as the next section explains.
 
+Return the same `displayName` in every signed-in answer for the same account. The host knows an account only by this name. When the name differs from the last read, the host takes it for another account, and every confirmation the user gave before is void. Nothing is spent, and the user has to confirm again. A name that changes on every read makes every spend fail. Do not put a balance, a date or a greeting in it. Do not send the name in one answer and leave it out in the next. If the store gives no stable name, leave the field out every time.
+
 Report `creditBalance` in every signed-in answer, from the store's live data, as a whole number of credits. Always use the same unit and the same source. Do not report a cached or rounded value.
 
 ### `acquire(id, method, options)`
@@ -350,6 +352,7 @@ A test cannot show the real sheet, the warning or the confirmation. Those belong
 - **Removing the tokens after a transport failure.** An offline refresh says nothing about the session. Keep the tokens and let the `network` error pass.
 - **Sending the purchase request twice.** A resend after an unknown outcome can charge twice. Send one request per call and key it with the token.
 - **Charging without a token.** Do not trust that the host always sends one. Refuse the call with `not-entitled` and send nothing.
+- **A `displayName` that changes.** The host takes another name for another account and voids the user's confirmation. Return the same name on every read, or never return one.
 - **Reporting a rounded or cached balance.** A balance that differs from the store's live one can look like a hidden spend. Report the live whole number.
 - **Charging outside `acquire`.** The host cannot see such a request. It will find the drop later and suspend the plugin.
 - **Throwing `plugin-fault`.** Use `not-entitled` for "not enough credits", with the detail in the message.

@@ -85,6 +85,7 @@ final class GatewayError {
     this.pluginSuspended = false,
     this.suspensionReason,
     this.preparing,
+    this.delivered = false,
   });
 
   final GatewayErrorCode code;
@@ -127,6 +128,12 @@ final class GatewayError {
   /// otherwise, and when nothing passed. Never in [toString] or a log.
   final PreparingDetail? preparing;
 
+  /// The plugin already had the call when the host stopped it, because the
+  /// plugin was removed, turned off or paused: what it did is not known, so
+  /// an `acquire` may have spent. False for a call the plugin never got, and
+  /// for every other failure, whose [code] says what is known.
+  final bool delivered;
+
   /// This error with [preparing] set to [detail].
   GatewayError withPreparing(PreparingDetail? detail) => GatewayError(
     code: code,
@@ -138,6 +145,7 @@ final class GatewayError {
     pluginSuspended: pluginSuspended,
     suspensionReason: suspensionReason,
     preparing: detail,
+    delivered: delivered,
   );
 
   @override

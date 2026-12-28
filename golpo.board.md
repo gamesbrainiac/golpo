@@ -717,6 +717,9 @@ agents:
   srd-409: { model: opus, role: builder }
   srd-407: { model: opus, role: builder }
   txt-329: { model: sonnet, role: builder }
+  loc-606: { model: opus, role: builder }
+  srd-421: { model: opus, role: builder }
+  loc-607: { model: opus, role: builder }
   nrl-101: { model: opus, role: builder }
   nrl-201: { model: opus, role: builder }
   nrl-301: { model: sonnet, role: builder }
@@ -19371,16 +19374,20 @@ Log:
 - 2026-12-26T16:50:21Z plg-127: done
 
 ### TXT-329 A text file with thousands of chapter headings takes seconds to prepare
-status: doing
+status: done
 agent: txt-329
-lease: 2026-12-28T06:11:31Z
 group: add-companion-texts
 priority: low
-updated: 2026-12-28T05:26:31Z
+updated: 2026-12-28T06:17:24Z
 
 Log:
 - 2026-12-26T14:38:26Z lead: added by lead
 - 2026-12-28T05:26:31Z txt-329: claimed
+- 2026-12-28T05:34:33Z txt-329: heartbeat
+- 2026-12-28T05:49:42Z txt-329: heartbeat
+- 2026-12-28T06:09:43Z txt-329: heartbeat
+- 2026-12-28T06:17:23Z txt-329: chapter cache written, moved and measured 8 at a time, no per-chapter flush; 5,000 chapters 2.7-10.7 s to about 1.4 s
+- 2026-12-28T06:17:24Z txt-329: done
 
 ### OPN-418 Extend the release key guide with the second key, the release signing key (task 4.18)
 status: done
@@ -20832,15 +20839,20 @@ Log:
 ### SRD-407 Keep one plugin from being locked out by six hanging ones
 status: doing
 agent: srd-407
-lease: 2026-12-28T06:11:30Z
+lease: 2026-12-28T07:14:41Z
 depends: SRD-404
 group: add-search-and-downloads
 priority: low
-updated: 2026-12-28T05:26:30Z
+updated: 2026-12-28T06:29:41Z
 
 Log:
 - 2026-12-27T14:27:52Z lead: added by lead
 - 2026-12-28T05:26:30Z srd-407: claimed
+- 2026-12-28T05:39:07Z srd-407: heartbeat
+- 2026-12-28T05:49:42Z srd-407: heartbeat
+- 2026-12-28T05:53:39Z srd-407: heartbeat
+- 2026-12-28T06:09:42Z srd-407: heartbeat
+- 2026-12-28T06:29:41Z srd-407: heartbeat
 
 ### PLY-608 On iPhone the player's clock equals the audio after a seek, also in variable rate MP3 files
 status: ready
@@ -20871,17 +20883,21 @@ Log:
 - 2026-12-27T16:44:39Z lead: added by lead
 
 ### SRD-409 Record a spend as unknown when its plugin goes away in the middle of it
-status: doing
+status: done
 agent: srd-409
-lease: 2026-12-28T06:11:30Z
 depends: SRD-406
 group: add-search-and-downloads
 priority: high
-updated: 2026-12-28T05:26:30Z
+updated: 2026-12-28T06:22:21Z
 
 Log:
 - 2026-12-27T16:44:41Z lead: added by lead
 - 2026-12-28T05:26:30Z srd-409: claimed
+- 2026-12-28T05:38:44Z srd-409: heartbeat
+- 2026-12-28T05:49:41Z srd-409: heartbeat
+- 2026-12-28T06:09:41Z srd-409: heartbeat
+- 2026-12-28T06:22:21Z srd-409: 59e534fb: removal, turning-off and pause during acquire are recorded unknown; an update was already right; displayName rule in the account guide; make check exit 0, five PASS
+- 2026-12-28T06:22:21Z srd-409: done
 
 ### NRL-101 Log every request made for a plugin, with the exact cause of a failure
 status: done
@@ -20997,12 +21013,12 @@ Log:
 - 2026-12-27T21:21:22Z loc-604: done
 
 ### LOC-605 Explain a failure of listening: own messages, one more try, the last attempts in Settings, and the cause found
-status: review
+status: done
 agent: loc-605
 depends: LOC-603
 group: locate-by-listening
 priority: urgent
-updated: 2026-12-27T21:56:55Z
+updated: 2026-12-28T05:53:31Z
 
 Log:
 - 2026-12-27T20:17:01Z lead: added by lead
@@ -21019,6 +21035,8 @@ Log:
 - 2026-12-27T21:53:27Z loc-605: heartbeat
 - 2026-12-27T21:56:55Z loc-605: Messages, one more try, Last attempts and the M4B reader are built; make check passed at f6dd6bc0. Cause in the owner's book NOT found: it cannot be reproduced on the Mac. Next: Last attempts > Copy from the iPhone.
 - 2026-12-27T21:56:55Z loc-605: sent to review
+- 2026-12-28T05:53:31Z loc-605: Owner on the iPhone with TestFlight 8: It works now
+- 2026-12-28T05:53:31Z loc-605: done
 
 ### PLG-222 A plugin that hashes without pause stays clearly inside the 5-point rule on dropped frames
 status: backlog
@@ -21029,4 +21047,58 @@ updated: 2026-12-27T22:32:21Z
 
 Log:
 - 2026-12-27T22:32:21Z lead: added by lead
+
+### LOC-606 Take the position button out of the top row while listening is switched on and usable; the ear brings the text back
+status: doing
+agent: loc-606
+lease: 2026-12-28T07:14:42Z
+depends: LOC-605
+group: locate-by-listening
+priority: high
+updated: 2026-12-28T06:29:42Z
+
+Log:
+- 2026-12-28T05:53:49Z lead: added by lead
+- 2026-12-28T05:53:50Z loc-606: claimed
+- 2026-12-28T05:57:11Z loc-606: heartbeat
+- 2026-12-28T06:00:27Z loc-606: heartbeat
+- 2026-12-28T06:03:33Z loc-606: heartbeat
+- 2026-12-28T06:05:59Z loc-606: heartbeat
+- 2026-12-28T06:09:43Z loc-606: heartbeat
+- 2026-12-28T06:17:59Z loc-606: heartbeat
+- 2026-12-28T06:18:48Z loc-606: heartbeat
+- 2026-12-28T06:18:51Z loc-606: heartbeat
+- 2026-12-28T06:21:52Z loc-606: heartbeat
+- 2026-12-28T06:29:42Z loc-606: heartbeat
+
+### SRD-421 Notice the same audiobook twice in one book and ask which copy to keep
+status: doing
+agent: srd-421
+lease: 2026-12-28T07:26:23Z
+group: add-search-and-downloads
+priority: high
+updated: 2026-12-28T06:41:23Z
+
+Log:
+- 2026-12-28T06:03:05Z lead: added by lead
+- 2026-12-28T06:03:05Z srd-421: claimed
+- 2026-12-28T06:09:44Z srd-421: heartbeat
+- 2026-12-28T06:16:00Z srd-421: heartbeat
+- 2026-12-28T06:18:46Z srd-421: heartbeat
+- 2026-12-28T06:22:52Z srd-421: heartbeat
+- 2026-12-28T06:29:43Z srd-421: heartbeat
+- 2026-12-28T06:38:42Z srd-421: heartbeat
+- 2026-12-28T06:41:23Z srd-421: heartbeat
+
+### LOC-607 A vertical bar that grows with the reading replaces the triangle in the margin
+status: doing
+agent: loc-607
+lease: 2026-12-28T07:34:26Z
+group: locate-by-listening
+priority: high
+updated: 2026-12-28T06:49:26Z
+
+Log:
+- 2026-12-28T06:49:26Z lead: added by lead
+- 2026-12-28T06:49:26Z loc-607: claimed
 

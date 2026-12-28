@@ -421,9 +421,9 @@ final class PluginScheduler {
     slot.removed = true;
     raiseGeneration(pluginId, PluginGenerationCause.availability);
     slot.idleTimer?.cancel();
-    final error = PluginNotInstalled(pluginId);
-    _failQueue(slot, error);
-    slot.running?.fail(error);
+    _failQueue(slot, PluginNotInstalled(pluginId));
+    final running = slot.running;
+    running?.fail(PluginNotInstalled(pluginId, delivered: running.isDelivered));
     await slot.disposeRuntimes();
     await store.remove(pluginId);
   }
@@ -754,10 +754,13 @@ final class PluginScheduler {
     bool faulting = false,
   }) {
     slot.suspension = suspension;
-    final error = PluginSuspended(suspension.reason);
-    _failQueue(slot, error);
+    _failQueue(slot, PluginSuspended(suspension.reason));
     final running = slot.running;
     if (running != null && !faulting) {
+      final error = PluginSuspended(
+        suspension.reason,
+        delivered: running.isDelivered,
+      );
       final callId = running.callId;
       if (callId != null) running.runtime!.cancel(callId, outcome: error);
       running.fail(error);
@@ -1093,6 +1096,9 @@ final class _PendingCall {
   Future<void> get finished => _finished.future;
 
   bool get isDone => _result.isCompleted;
+
+  /// It was handed to the runtime; false while queued or loading.
+  bool get isDelivered => callId != null;
 
   void succeed(Object? value) {
     if (!_result.isCompleted) _result.complete(value);

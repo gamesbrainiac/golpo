@@ -87,13 +87,15 @@ The app calls the plugin's `acquire` once, with the token. The app never calls i
 | Sign-in needed | Ends signed out. The user signs in, then taps again. | `failed` with `auth-required` |
 | Rate limited | Shows "The plugin is busy" and offers a new confirmation. | `failed` with `rate-limited` |
 | Refused before the call left (for example a queue full, or an invalid method) | Shows the generic sentence. Retry asks for a new confirmation. | `failed` with the code |
-| No answer after the call was sent: timeout, network, or a crash | Treated as uncertain. See below. | `unknown` |
+| No answer after the call was sent: timeout, network, a crash, or the plugin was removed, turned off or paused meanwhile | Treated as uncertain. See below. | `unknown` |
 
 A refusal before the call was sent is never uncertain. A clean refusal is never followed by a second call.
 
 ### Uncertain outcomes
 
 If the call was sent and no clear answer came back, the app does not guess. It records `unknown`, refreshes the balance, and asks `getDownload`. The title counts as owned only when the balance went down and `getDownload` confirms it. Otherwise the screen says "We could not confirm whether this went through", and the next sheet for this book carries the duplicate warning. The warning stays after restarts, because it is read from the audit rows.
+
+An update does not stop a running spend. The old version finishes the call, and its answer counts. If the app is killed in the middle of a spend, the row stays `pending`. On the next open of the book the app checks it like a pending acquisition and offers no second spend.
 
 ### Pending acquisitions
 
@@ -150,7 +152,7 @@ Each record is one sentence, for example "5 March, Dracula, 1 credit, completed"
 | Double tap spends once | `confirmation_test.dart` ("double tap on Confirm: one approval, one row, one token"); `packages/golpo_core/test/acquisition/acquire_test.dart` ("double-tapped confirm and doubled acquire make one call") |
 | One `acquire` per confirmation, never repeated | `acquire_test.dart` ("a second acquire with the same approval sends nothing", "concurrent calls make one call"); `packages/golpo_core/test/acquisition/pending_test.dart` ("exactly one acquire call on every pending path") |
 | Token is single-use, 128 random bits, bound to the title and cost | `confirmation_test.dart` ("expires after the lifetime", "the default token is 128 random bits, base64url, never repeated"); `acquire_test.dart` ("an approval of another controller (another title) is refused") |
-| Uncertain outcomes are not treated as failures | `acquire_test.dart` ("timeout on the clock: unknown, balance refreshed, message", "network after sending and a throwing port are uncertain", "balance dropped but getDownload refuses: still uncertain") |
+| Uncertain outcomes are not treated as failures | `acquire_test.dart` ("timeout on the clock: unknown, balance refreshed, message", "network after sending and a throwing port are uncertain", "balance dropped but getDownload refuses: still uncertain"); `packages/golpo_plugin_host/test/gateway/spend_generation_test.dart` ("while the plugin spends") |
 | Cost comes from details only, never the search badge | `packages/golpo_core/test/acquisition/cost_authority_test.dart`; `features/book-acquisition/cost-comes-from-details-only.feature` |
 | No money purchase, no price | `features/book-acquisition/no-money-purchase-actions.feature`; `cost_authority_test.dart` |
 | Host-owned trust badge and plugin name | `app/test/features/plugins/confirm/spend_confirmation_sheet_test.dart` |

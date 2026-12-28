@@ -36,6 +36,8 @@ import 'spend_confirmation.dart';
 ///   gate: unsupported, disabled, suspended, not installed, damaged, an
 ///   invalid argument or method, the call queue full, the balance read
 ///   before the spend failed): [AcquireNotSent].
+/// - Stopped by the host while the plugin had the call (removed, turned off
+///   or paused; [GatewayError.delivered]): [AcquireNoAnswer].
 /// - Everything else happened after the call may have left (network,
 ///   plugin faults including the deadline, cancelled, unavailable):
 ///   [AcquireNoAnswer]. When unsure, the host assumes the spend may have
@@ -44,6 +46,9 @@ AcquireAnswer acquireAnswerForGatewayError(
   GatewayError error, {
   String Function(String text)? redact,
 }) {
+  if (error.delivered) {
+    return AcquireNoAnswer(error.code.wireName, reason: error.reason);
+  }
   final message = error.message;
   final shown = message == null || redact == null ? message : redact(message);
   return switch (error.code) {

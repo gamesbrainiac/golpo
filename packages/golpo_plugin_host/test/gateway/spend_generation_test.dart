@@ -25,11 +25,13 @@ const _caps = {PluginCapability.search, PluginCapability.account};
 String _js(String version) =>
     '''
 var spends = [], who = 'A', next = 'B', ended = false, failSignIn = false;
+var hold = false;
 async function search(q) {
   if (q.text === 'slow') { await host.fetch('https://example.org/slow'); }
   if (q.text.indexOf('as:') === 0) { who = q.text.slice(3); ended = false; }
   if (q.text === 'next is poor') { next = 'poor'; }
   if (q.text === 'end') { ended = true; }
+  if (q.text === 'hold the spend') { hold = true; }
   if (q.text === 'fail sign-in') { failSignIn = true; }
   return { items: spends.map(function (s, i) {
     return { id: 'c' + i, title: s, authors: ['x'], availability: 'free' };
@@ -52,6 +54,9 @@ async function getAccount() {
 }
 async function acquire(id) {
   spends.push('$version ' + who);
+  if (hold) {
+    try { await host.fetch('https://example.org/slow'); } catch (e) {}
+  }
   return { status: 'owned' };
 }
 ''';
@@ -102,6 +107,7 @@ void main() {
   late _Store store;
   late CreditLedger ledger;
   late PluginGateway gateway;
+  late GatewayPluginTable table;
   late PluginAccountService accounts;
   late InMemoryAcquisitionAuditStore audit;
   Completer<void>? loading;
@@ -117,6 +123,13 @@ void main() {
     );
   }
 
+  GatewayPlugin entry({bool enabled = true}) => GatewayPlugin(
+    pluginId: _id,
+    capabilities: _caps,
+    allowlist: DomainAllowlist.parse(const ['example.org']),
+    enabled: enabled,
+  );
+
   setUp(() async {
     dir = Directory.systemTemp.createTempSync('golpo-generation-');
     slow = _Slow();
@@ -131,14 +144,7 @@ void main() {
     gateway = PluginGateway(
       scheduler: scheduler,
       creditLedger: ledger,
-      plugins: GatewayPluginTable()
-        ..put(
-          GatewayPlugin(
-            pluginId: _id,
-            capabilities: _caps,
-            allowlist: DomainAllowlist.parse(const ['example.org']),
-          ),
-        ),
+      plugins: table = GatewayPluginTable()..put(entry()),
     );
     accounts = PluginAccountService(gateway: gateway);
     await scheduler.register(bundle('v1'));
@@ -395,6 +401,110 @@ void main() {
     expect(error.reason, 'plugin-updated');
     await updating;
     expect(await spends(), isEmpty);
+  });
+
+  // Task 4.9: once the plugin has the call, the credit may be spent, so the
+  // host never says that nothing was sent.
+  group('while the plugin spends', () {
+    /// Starts a spend that the plugin has charged and not answered yet.
+    Future<(AcquisitionController, Future<void>)> spending() async {
+      await search('hold the spend');
+      final page = await openSheet();
+      final done = page.acquire((await page.confirm())!);
+      await slow.asked.future;
+      return (page, done);
+    }
+
+    // In the order of `PluginStateService` and `PluginRemover`.
+    Future<void> turnOff() {
+      table.put(entry(enabled: false));
+      return scheduler.remove(_id);
+    }
+
+    Future<void> remove() {
+      table.remove(_id);
+      return scheduler.remove(_id);
+    }
+
+    for (final (what, change, code) in [
+      ('a removal', remove, 'not-installed'),
+      ('a turning-off', turnOff, 'disabled'),
+      (
+        'a pause',
+        () => scheduler.suspend(_id, SuspensionReason.unexplainedCreditDrop),
+        'suspended',
+      ),
+      ('the app closing', () => scheduler.dispose(), 'unavailable'),
+    ]) {
+      test('$what: recorded as unknown, and said so', () async {
+        final (page, done) = await spending();
+        await change();
+        await done;
+        final attempt = (await audit.list()).single;
+        expect(attempt.outcome, AcquisitionOutcome.unknown);
+        expect(attempt.errorCode, code);
+        expect(page.state, isA<AcquisitionUncertain>());
+        // A drop seen later is the spend the user confirmed.
+        expect(await ledger.allowancesOf(_id), hasLength(1));
+      });
+    }
+
+    test('turned on again: the next sheet warns of a second charge', () async {
+      final (page, done) = await spending();
+      await turnOff();
+      await done;
+      await scheduler.register(bundle('v1'));
+      table.put(entry());
+      await page.retry();
+      final sheet = (page.state as AcquisitionConfirming).sheet;
+      expect(sheet.warning, ConfirmationStrings.duplicateRisk);
+    });
+
+    test('an update waits for the answer, which counts', () async {
+      final (page, done) = await spending();
+      final updating = scheduler.replace(bundle('v2'));
+      await pumpEventQueue();
+      expect(page.state, isA<AcquisitionAcquiring>());
+      slow.answer.complete();
+      await Future.wait([done, updating]);
+      expect((await audit.list()).single.outcome, AcquisitionOutcome.completed);
+    });
+
+    test('an update, then a removal: unknown', () async {
+      final (_, done) = await spending();
+      final updating = scheduler.replace(bundle('v2'));
+      await pumpEventQueue();
+      await remove();
+      await Future.wait([done, updating]);
+      expect((await audit.list()).single.outcome, AcquisitionOutcome.unknown);
+    });
+
+    for (final (what, change, code) in [
+      ('a removal', remove, 'not-installed'),
+      ('a turning-off', turnOff, 'disabled'),
+    ]) {
+      test('$what before the plugin has the call: nothing was sent', () async {
+        final page = await openSheet();
+        final approval = (await page.confirm())!;
+        // The balance read before the spend loads nothing: the plugin is
+        // loaded. Unload it, so that the spend itself waits for the load.
+        store.onAllowance = () {
+          loading = Completer<void>();
+          unawaited(scheduler.unloadIfIdle(_id));
+        };
+        final done = page.acquire(approval);
+        while (loading == null) {
+          await pumpEventQueue();
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        final changing = change();
+        loading!.complete();
+        await Future.wait([done, changing]);
+        final attempt = (await audit.list()).single;
+        expect(attempt.outcome, AcquisitionOutcome.failed);
+        expect(attempt.errorCode, code);
+      });
+    }
   });
 
   group('without a sign-in through the host', () {

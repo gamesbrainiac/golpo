@@ -1004,6 +1004,13 @@ void _registerAcquireSteps(StepRegistry registry) {
       (ctx, args) => _CostWorld.of(ctx).acquireAnswers[args.single! as String] =
           const AcquireNoAnswer('plugin-fault', reason: 'timeout'),
     )
+    // The answer of the host port for it, which `spend_generation_test.dart`
+    // of golpo_plugin_host proves with the real sandbox.
+    ..define(
+      '{string} is turned off while its acquire call runs',
+      (ctx, args) => _CostWorld.of(ctx).acquireAnswers[args.single! as String] =
+          const AcquireNoAnswer('disabled'),
+    )
     ..define(
       'the acquire call of {string} rejects with {string}',
       (ctx, args) => _CostWorld.of(ctx).acquireAnswers[args[0]! as String] =
