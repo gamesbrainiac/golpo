@@ -87,6 +87,12 @@
 - [ ] 5.4 Add the source to AltStore on the owner's iPhone and record the outcome in `docs/installing-open.md`, then withdraw the pre-release (verify: owner-run on the iPhone; then `cd tools/release && npm run verify-release -- --withdrawn v0.1.0-rc.1` confirms the release is a draft and latest and the source are unchanged; model: opus; depends: 5.2, 4.11)
 - [ ] 5.5 Remove the remaining `@wip 5.5` tags from the journey scenarios and confirm zero deferred scenarios other than `@owner-run` for the four capabilities (verify: `make bdd` shows the Android journey green and `make trace` reports 0 deferred for build-flavours, open-distribution-android, open-distribution-ios and release-pipeline; model: sonnet; depends: 5.3)
 
+## 6. AltStore PAL (later step, owner decision of 2026-12-28, design D12)
+
+- [ ] 6.1 Read Apple's and AltStore's current pages on AltStore PAL and answer in design D12, each with its source and date: whether the App Store Connect record and bundle id of the TestFlight builds can be used, which terms and fees apply to a free app, which countries are open, what is submitted per version, and how the notarized package is hosted; then write the owner's steps with their consequences and ask the owner whether to go on (verify: `npx openspec validate add-open-distribution` passes and D12 has no point left marked NOT confirmed, or names who must be asked; owner-run for the go-ahead; model: opus; depends: 5.4)
+- [ ] 6.2 Build what a PAL release needs, as 6.1 settled it: requirements and scenarios in the open-distribution-ios spec, the PAL listing generated and checked by `tools/release/altstore.mjs`, a check that the package is the store edition with first-party plugins signed by the owner's real key, and "AltStore PAL" parts in `docs/releasing.md` and an install guide; no tool submits, signs or publishes (verify: `node --test tools/release/test/*.test.mjs` with a good listing and one fault per check, `make trace` and `make docs-check` pass; model: opus; depends: 6.1, 4.8)
+- [ ] 6.3 Submit the first version for notarization, publish it through AltStore PAL and install it on an iPhone in a supported country (verify: owner-run for the terms, the signing, the submission and the publishing; the outcome is recorded in the install guide; model: opus; depends: 6.2)
+
 ## Workflow follow-up
 
 - Archive the change after review by the owner and once the first stable release is published (owner-run).

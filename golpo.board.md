@@ -21311,3 +21311,33 @@ Log:
 - 2026-12-28T18:53:21Z lead: claimed
 - 2026-12-28T18:53:21Z lead: done
 
+### OPN-601 Find out what AltStore PAL needs and ask the owner whether to go on
+status: backlog
+depends: OPN-504
+group: add-open-distribution
+priority: low
+updated: 2026-12-28T18:55:31Z
+
+Log:
+- 2026-12-28T18:55:31Z lead: added by lead
+
+### OPN-602 Build what an AltStore PAL release needs: spec, listing, package check, guides
+status: backlog
+depends: OPN-601,OPN-408
+group: add-open-distribution
+priority: low
+updated: 2026-12-28T18:55:32Z
+
+Log:
+- 2026-12-28T18:55:32Z lead: added by lead
+
+### OPN-603 Submit, publish and install the first AltStore PAL version (owner-run)
+status: backlog
+depends: OPN-602
+group: add-open-distribution
+priority: low
+updated: 2026-12-28T18:55:32Z
+
+Log:
+- 2026-12-28T18:55:32Z lead: added by lead
+

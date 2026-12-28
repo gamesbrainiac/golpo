@@ -12,7 +12,7 @@ Golpo ships as two build flavours so the app can follow App Store and Play Store
 - Add a tag-driven release pipeline of two commands: `make release-prepare` (full quality gates and the BDD suite, builds, Conventional Commit changelog, a plan summary) and `make release-publish`, which only the owner runs (signing with keys that are on no hosted service, checksums, signed provenance, atomic publishing), plus rollback by withdrawal.
 - Document the iOS sideloading constraints honestly (periodic refresh, extension limits, entitlements that cannot be granted) and how Golpo degrades.
 
-Out of scope: an own F-Droid repository and official F-Droid inclusion (considered and deferred by the product owner); TestFlight for the open flavour; automated submission to the App Store or Play Store; notarised or enterprise-signed iOS distribution; SideStore support work (not blocked, not tested); Windows, macOS and Linux builds; changes to plugin runtime behaviour, which is defined in `add-plugin-runtime`.
+Out of scope: an own F-Droid repository and official F-Droid inclusion (considered and deferred by the product owner); TestFlight for the open flavour; automated submission to the App Store or Play Store; enterprise-signed iOS distribution (AltStore PAL, which Apple notarises, is a later step: design D12); SideStore support work (not blocked, not tested); Windows, macOS and Linux builds; changes to plugin runtime behaviour, which is defined in `add-plugin-runtime`.
 
 ## Capabilities
 

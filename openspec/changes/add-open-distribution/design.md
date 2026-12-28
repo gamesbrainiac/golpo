@@ -51,6 +51,17 @@ Distinct application ids already give distinct sandboxes and keystores. Library 
 ### D11. Rejected: TestFlight for the open flavour
 TestFlight builds go through Apple review and TestFlight rules, which is the store policy the open flavour exists to avoid; also builds expire after 90 days and need an Apple-approved external group. Rejected.
 
+### D12. AltStore PAL later, with the store edition (owner decision of 2026-12-28)
+
+AltStore Classic comes first (D3, D4). AltStore PAL is a later step, started only after the first AltStore Classic release. Read on 2026-12-28 at AltStore's and Apple's pages:
+
+- PAL installs like a normal app, without a computer and without the 7-day refresh, in the EU, Japan and Brazil. It needs the paid Apple developer account, registration with AltStore in App Store Connect, Apple's notarization of every version, and a public host for the package Apple returns.
+- It carries the STORE edition, signed by the owner, not the open edition's unsigned IPA: it goes through Apple, and the store edition is the one made for that. The first-party plugins in it are signed with the owner's real key.
+- Apple's guideline 2.5.2 (no downloaded code that changes the app) and 4.7 (plugins under conditions) carry Apple's mark for notarization; 5.2.2 and 5.2.3 (third-party services, downloading media) do not. So approval is not certain.
+- NOT confirmed: whether PAL can use the same App Store Connect record and bundle id as the TestFlight builds, and whether any Apple fee applies to a free app that sells nothing (Apple names 5 % of digital sales). Task 6.1 answers both before anything is built.
+
+Only the owner signs, submits, accepts terms and publishes. No tool submits anything to Apple or AltStore.
+
 ## Risks / Trade-offs
 
 - [Signing key loss] → offline encrypted backup, two custodians' copy optional, documented key-loss procedure; consequence stated in the install guide.
