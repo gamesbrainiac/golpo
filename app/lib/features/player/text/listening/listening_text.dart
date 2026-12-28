@@ -29,15 +29,6 @@ const String placeNoneLabel = 'No place found yet';
 /// The place was found; said once.
 const String placeFoundLabel = 'Place found';
 
-/// Takes the found place back.
-const String placeUndoLabel = 'Undo';
-
-/// The spoken name of [placeUndoLabel].
-const String placeUndoSpoken = 'Undo, the place that was found';
-
-/// Said after [placeUndoLabel].
-const String placeUndone = 'The place is as it was before';
-
 /// The ear when "Find my place" did not find a place.
 const String placeNotFoundLabel = 'Place not found';
 

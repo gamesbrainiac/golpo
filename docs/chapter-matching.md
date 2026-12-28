@@ -438,7 +438,7 @@ seconds (30 under the gate).
 - **Known disagreements.** None with the fixtures today. That says nothing about books that are
   not in the fixture set, which was written from memory.
 - **No position inside a chapter from matching.** Matching claims chapters only; the summary and the
-  review screen never show a timestamp-to-text mapping and nothing is highlighted as spoken. The
+  review screen never show a timestamp-to-text mapping and nothing is highlighted along with the narration. The
   estimate inside a chapter has its own limits, in "The estimate in plain words".
 
 ## Word index
@@ -529,7 +529,7 @@ constant only between two neighbouring anchors. The rule and its integer arithme
 - **Cost.** The word index is built once when the text is converted; each update is two binary
   searches. Nothing runs on the audio thread.
 
-**The estimated place.** Nothing is drawn for it: no bar, mark or highlight beside the text. The text
+**The estimated place.** Nothing is drawn for it: no bar or mark beside the text, and no highlight but the short one after a tap. The text
 scrolls to it while following. Screen readers read "Audio is about here" on the paragraph it is in,
 without an announcement and without moving focus, and the place follows the estimate even while the
 reader is free (not following), where it never scrolls the page.
@@ -553,6 +553,14 @@ this chapter" again, which was shown for a few seconds when the chapter began. A
 chosen in Contents. Constants:
 `kFollowingLabel` and `kEstimatedPositionLabel` in
 `packages/golpo_core/lib/src/companion/matching/text_follow_controller.dart`.
+
+**The highlight after a tap.** A tap that brings audio and text together highlights the text it went to for
+3 seconds, from when that text is on the page. The position button highlights the whole estimated paragraph
+(turning following off highlights nothing); the ear highlights the sentence that was heard. Scrolling by
+hand, a seek, another chapter, leaving the Text tab and another tap end it early; playing and pausing do not. It
+is a quiet amber background behind the words (`reader/reader_highlight.dart`): the text does not move, every
+letter keeps 4.5 to 1, screen readers are told nothing more, and with reduced motion it does not fade. Golpo never
+highlights anything by itself. With very large text a long sentence can begin above the page.
 
 **Correcting it ("I'm hearing this").** Tap a paragraph in the reader (or use the "Paragraph actions"
 screen reader action) and choose **I'm hearing this** while the audio is playing the words of that
@@ -677,7 +685,6 @@ By itself, and not for "Find my place":
 | The sleep timer fades the sound or has paused the book | The listener is asleep |
 | Low power mode, or the phone reports that it is hot | Saving power comes first |
 | Within 15 seconds of audio of a recognition that was cancelled or found nothing | The next window would be mostly the same seconds |
-| Within 60 seconds of a place that the listener took back with Undo | The listener said no |
 | The chapter has no estimate | There is nothing to correct |
 | A file whose clock is not exact | The window would be other audio than what was heard. Asked once per file while the app runs; other files of the book are not affected |
 
@@ -700,7 +707,7 @@ screen reader say it in words:
 
 | Ear | Means | In words |
 | --- | --- | --- |
-| grey | no place found by listening yet; also after Undo, a seek or a new chapter | "No place found yet" |
+| grey | no place found by listening yet; also after a seek or a new chapter | "No place found yet" |
 | in a turning ring (it stands still with reduced motion) | it listens | "Listening..." |
 | accent colour, check mark | a place was found, by itself or on request | "Place found" |
 | error colour, cross | "Find my place" did not find it | "Place not found" |
@@ -712,8 +719,11 @@ screen reader say it in words:
 - **The ear stands in for the position button**, which is not shown while the ear works. The button stays with the
   switch off, where the ear is crossed out (nothing else would bring the text back), and in red for an audio
   chapter without a text. While it is not known yet whether the ear works, the button is not shown.
-- **Undo** is under the text for as long as the place can be taken back: until about 30 seconds of audio
-  further on. It puts the points back as they were.
+- **The sentence that was heard is highlighted** for 3 seconds when "Find my place" has found the place and the
+  text is there: the sentence with the last word that was heard, of a very long one the lines around that word.
+  See "The highlight after a tap". A place found by itself highlights nothing.
+- **There is no Undo for a found place.** Tap the ear again, or tap the right paragraph and choose "I'm hearing
+  this", which always wins.
 - **Messages go by themselves.** Why no place was found stands over the last lines of the text for 6 seconds
   (20 with a screen reader); no line moves. A tap takes it away. A long press on the ear, the context menu
   key, Shift+F10 or the screen reader action "Say why again" shows it again.
@@ -856,7 +866,7 @@ LibriVox test book and its Gutenberg text work). This has not been run on a devi
    middle band of the screen should sit within a few paragraphs of what you hear, and the page
    should scroll only when the estimated place leaves that band, at most every 2 seconds.
 3. Scroll by hand: the position button turns grey and the page stops moving. Tap it: the page lands
-   at the estimated place and follows again.
+   at the estimated place, follows again, and that paragraph is highlighted for 3 seconds.
 4. Seek far ahead and back in the scrubber: the page goes to the new place once, without bouncing.
 5. Tap the paragraph you are hearing, choose **I'm hearing this**. The page goes to that
    paragraph. Seek to the chapter's start and to its end: the place stays correct at both ends and is

@@ -2,11 +2,13 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui show FontFeature;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart'
     show CustomSemanticsAction, OrdinalSortKey;
 import 'package:golpo/features/player/text/reader/paragraph_actions.dart'
     show paragraphActionsSemanticLabel;
+import 'package:golpo/features/player/text/reader/reader_highlight.dart';
 import 'package:golpo/features/player/text/reader/reader_layout.dart';
 import 'package:golpo/features/player/text/reader/reader_limits.dart';
 import 'package:golpo/features/player/text/reader_text_styles.dart';
@@ -35,6 +37,8 @@ final class ReaderEnv extends InheritedWidget {
     required this.columnWidth,
     required this.imageFile,
     required this.onLink,
+    this.highlight,
+    this.highlightOpacity = kAlwaysCompleteAnimation,
     required super.child,
   });
 
@@ -54,6 +58,11 @@ final class ReaderEnv extends InheritedWidget {
 
   final ReaderLinkTap onLink;
 
+  /// The marked text, and how much of its colour is there; null where nothing
+  /// is ever marked.
+  final ValueListenable<ReaderHighlight?>? highlight;
+  final Animation<double> highlightOpacity;
+
   static ReaderEnv of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<ReaderEnv>()!;
 
@@ -64,7 +73,9 @@ final class ReaderEnv extends InheritedWidget {
       old.spacingUnit != spacingUnit ||
       old.columnWidth != columnWidth ||
       old.imageFile != imageFile ||
-      old.onLink != onLink;
+      old.onLink != onLink ||
+      old.highlight != highlight ||
+      old.highlightOpacity != highlightOpacity;
 }
 
 /// The screen-reader hint of a block with more links than
@@ -138,6 +149,7 @@ class ReaderBlockView extends StatefulWidget {
     this.imageOrdinal,
     this.imageCount,
     this.extraGapAbove = 0,
+    this.textStart = 0,
   });
 
   final TextBlock block;
@@ -156,6 +168,9 @@ class ReaderBlockView extends StatefulWidget {
 
   /// Space added above the usual gap (a new chapter's start).
   final double extraGapAbove;
+
+  /// Where the text of [block] starts in that of its top-level block.
+  final int textStart;
 
   @override
   State<ReaderBlockView> createState() => _ReaderBlockViewState();
@@ -380,6 +395,21 @@ class _ReaderBlockViewState extends State<ReaderBlockView> {
     return SingleChildScrollView(scrollDirection: Axis.horizontal, child: text);
   }
 
+  /// [text], whose characters start at [start] of this block's plain text,
+  /// with the highlight painted behind it.
+  Widget _marked(ReaderEnv env, Widget text, {int start = 0, int leading = 0}) {
+    final highlight = env.highlight;
+    if (highlight == null) return text;
+    return ReaderHighlightText(
+      highlight: highlight,
+      opacity: env.highlightOpacity,
+      color: env.styles.highlight,
+      start: widget.textStart + start,
+      leading: leading,
+      child: text,
+    );
+  }
+
   Widget _textTap(Widget child) {
     final tap = widget.onTextTap;
     if (tap == null) return child;
@@ -443,19 +473,23 @@ class _ReaderBlockViewState extends State<ReaderBlockView> {
         return _textTap(
           _unbroken(
             block,
-            Text.rich(
-              _spans(
-                env,
-                block.spans,
-                widget.base,
-                indent: resolveIndent(
-                  block.layout,
-                  unit: env.insetUnit,
-                  columnWidth: env.columnWidth,
+            _marked(
+              env,
+              Text.rich(
+                _spans(
+                  env,
+                  block.spans,
+                  widget.base,
+                  indent: resolveIndent(
+                    block.layout,
+                    unit: env.insetUnit,
+                    columnWidth: env.columnWidth,
+                  ),
                 ),
+                textAlign: _textAlign(block.layout.alignment),
+                softWrap: !_overlongRun(block),
               ),
-              textAlign: _textAlign(block.layout.alignment),
-              softWrap: !_overlongRun(block),
+              leading: readerIndentChars(block),
             ),
           ),
         );
@@ -467,19 +501,23 @@ class _ReaderBlockViewState extends State<ReaderBlockView> {
           child: _textTap(
             _unbroken(
               block,
-              Text.rich(
-                _spans(
-                  env,
-                  block.spans,
-                  styles.heading(level),
-                  indent: resolveIndent(
-                    block.layout,
-                    unit: env.insetUnit,
-                    columnWidth: env.columnWidth,
+              _marked(
+                env,
+                Text.rich(
+                  _spans(
+                    env,
+                    block.spans,
+                    styles.heading(level),
+                    indent: resolveIndent(
+                      block.layout,
+                      unit: env.insetUnit,
+                      columnWidth: env.columnWidth,
+                    ),
                   ),
+                  textAlign: _textAlign(block.layout.alignment),
+                  softWrap: !_overlongRun(block),
                 ),
-                textAlign: _textAlign(block.layout.alignment),
-                softWrap: !_overlongRun(block),
+                leading: readerIndentChars(block),
               ),
             ),
           ),
@@ -498,6 +536,7 @@ class _ReaderBlockViewState extends State<ReaderBlockView> {
             blocks: block.blocks,
             base: styles.blockQuote,
             onTextTap: widget.onTextTap,
+            textStart: widget.textStart,
           ),
         );
       case ListBlock():
@@ -532,6 +571,7 @@ class _ReaderBlockViewState extends State<ReaderBlockView> {
     final lastNumber = block.start + block.items.length - 1;
     final digits = block.ordered ? '$lastNumber.'.length : 1;
     final markerWidth = size * (block.ordered ? digits * 0.62 + 0.6 : 1.2);
+    final starts = _startsOf(block.items.map((i) => i.plainText));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -565,6 +605,7 @@ class _ReaderBlockViewState extends State<ReaderBlockView> {
                     blocks: block.items[i].blocks,
                     base: base,
                     onTextTap: widget.onTextTap,
+                    textStart: widget.textStart + starts[i],
                   ),
                 ),
               ],
@@ -583,11 +624,14 @@ class _ReaderBlockViewState extends State<ReaderBlockView> {
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.all(8),
-        child: Text(
-          block.text,
-          style: env.styles.preformatted,
-          softWrap: false,
-          textDirection: TextDirection.ltr,
+        child: _marked(
+          env,
+          Text(
+            block.text,
+            style: env.styles.preformatted,
+            softWrap: false,
+            textDirection: TextDirection.ltr,
+          ),
         ),
       ),
     );
@@ -599,6 +643,12 @@ class _ReaderBlockViewState extends State<ReaderBlockView> {
     final columns = block.rows.fold<int>(0, (m, r) => math.max(m, r.length));
     if (columns == 0) return const SizedBox.shrink();
     final cap = math.max(80.0, env.columnWidth * 0.8);
+    final texts = [
+      for (final row in block.rows)
+        [for (final cell in row) _plainOf(cell.spans)],
+    ];
+    final rowStarts = _startsOf(texts.map((row) => row.join('\t')));
+    final cellStarts = [for (final row in texts) _startsOf(row)];
     final base = env.styles.body.copyWith(
       fontSize: (env.styles.body.fontSize ?? 18) * 0.9,
     );
@@ -611,21 +661,25 @@ class _ReaderBlockViewState extends State<ReaderBlockView> {
         ),
         border: TableBorder.all(color: palette.outline, width: 0.5),
         children: [
-          for (final row in block.rows)
+          for (final (r, row) in block.rows.indexed)
             TableRow(
               children: [
                 for (var c = 0; c < columns; c++)
                   c < row.length
                       ? Padding(
                           padding: const EdgeInsets.all(8),
-                          child: Text.rich(
-                            _spans(
-                              env,
-                              row[c].spans,
-                              row[c].header
-                                  ? base.copyWith(fontWeight: FontWeight.w700)
-                                  : base,
+                          child: _marked(
+                            env,
+                            Text.rich(
+                              _spans(
+                                env,
+                                row[c].spans,
+                                row[c].header
+                                    ? base.copyWith(fontWeight: FontWeight.w700)
+                                    : base,
+                              ),
                             ),
+                            start: rowStarts[r] + cellStarts[r][c],
                           ),
                         )
                       : const SizedBox.shrink(),
@@ -637,6 +691,21 @@ class _ReaderBlockViewState extends State<ReaderBlockView> {
   }
 }
 
+/// Where each of [texts] starts when they are joined with one character, as
+/// `TextBlock.plainText` joins them.
+List<int> _startsOf(Iterable<String> texts) {
+  var at = 0;
+  final starts = <int>[];
+  for (final text in texts) {
+    starts.add(at);
+    at += text.length + 1;
+  }
+  return starts;
+}
+
+String _plainOf(List<TextSpanNode> spans) =>
+    spans.map((span) => span.plainText).join();
+
 /// Blocks of a quote or list item, one under the other with the usual gaps.
 class ReaderBlockColumn extends StatelessWidget {
   const ReaderBlockColumn({
@@ -644,14 +713,19 @@ class ReaderBlockColumn extends StatelessWidget {
     required this.blocks,
     required this.base,
     this.onTextTap,
+    this.textStart = 0,
   });
 
   final List<TextBlock> blocks;
   final TextStyle base;
   final ReaderTextTap? onTextTap;
 
+  /// Where the text of [blocks] starts in that of the top-level block.
+  final int textStart;
+
   @override
   Widget build(BuildContext context) {
+    final starts = _startsOf(blocks.map((b) => b.plainText));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -661,6 +735,7 @@ class ReaderBlockColumn extends StatelessWidget {
             previous: i == 0 ? null : blocks[i - 1],
             base: base,
             onTextTap: onTextTap,
+            textStart: textStart + starts[i],
           ),
       ],
     );

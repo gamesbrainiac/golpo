@@ -7,7 +7,7 @@ Defines how the chapters of a companion text are matched to the chapters of an a
 ## ADDED Requirements
 
 ### Requirement: Chapters are matched; positions inside them are only estimates
-Text and audio SHALL be matched at chapter level: each audio chapter maps to at most one text chapter. Inside a matched chapter the system MAY show only an estimated position (see "Estimated position inside a chapter"). It MUST NOT highlight a sentence or word, claim sentence-level alignment, or ship a speech model. The optional recognition by the device itself is specified in `locate-by-listening`.
+Text and audio SHALL be matched at chapter level: each audio chapter maps to at most one text chapter. Inside a matched chapter the system MAY show only an estimated position (see "Estimated position inside a chapter"). It MUST NOT highlight words along with the narration, claim sentence-level alignment, or ship a speech model. The optional recognition by the device itself is specified in `locate-by-listening`.
 
 #### Scenario: Playback inside a chapter
 - **GIVEN** audio chapter 3 is matched to text chapter 3 and the text is following
@@ -378,7 +378,7 @@ While following, the Text tab SHALL keep the estimated place in view by smooth, 
 - **THEN** auto-scroll behaves as in portrait
 
 ### Requirement: Estimated place and follow indicator
-The Text tab SHALL NOT draw anything beside the text for the estimated place (no bar, mark, highlight or triangle; no sentence or word highlighted), on any device and with listening on or off. It follows the audio by scrolling (see "Auto-scroll while following"), and screen readers SHALL read "Audio is about here" on the estimated paragraph. The indicator SHALL be an icon button in the top row with the spoken name "Estimated position": accent while following, grey while not, error colour without a matching text, each with its own icon shape. While the ear of `locate-by-listening` works, it stands in for the indicator.
+The Text tab SHALL NOT draw anything beside the text for the estimated place (no bar, mark or triangle), on any device and with listening on or off. The only highlight is the one after a tap. It follows the audio by scrolling (see "Auto-scroll while following"), and screen readers SHALL read "Audio is about here" on the estimated paragraph. The indicator SHALL be an icon button in the top row with the spoken name "Estimated position": accent while following, grey while not, error colour without a matching text, each with its own icon shape. While the ear of `locate-by-listening` works, it stands in for the indicator.
 
 #### Scenario: Nothing is drawn beside the paragraph
 - **WHEN** the estimated paragraph is on screen
@@ -392,6 +392,19 @@ The Text tab SHALL NOT draw anything beside the text for the estimated place (no
 - **GIVEN** the user scrolled far from the estimate
 - **WHEN** the estimated paragraph is out of view
 - **THEN** the "Estimated position" indicator is shown as off
+
+### Requirement: A tap on the indicator shows the paragraph
+When a tap on the indicator turns following on, the estimated paragraph SHALL be highlighted for 3 seconds from when it is on the page. Turning following off SHALL highlight nothing. Nothing SHALL be highlighted without a tap. How it looks and what ends it early is specified in `locate-by-listening`, which highlights the sentence that was heard.
+
+#### Scenario: The paragraph after a tap
+- **GIVEN** following is off
+- **WHEN** the user taps "Estimated position" and the text is there
+- **THEN** the estimated paragraph is highlighted, and 3 seconds later it is not
+
+#### Scenario: Nothing is highlighted when following ends
+- **GIVEN** the reader is following
+- **WHEN** the user taps "Estimated position"
+- **THEN** nothing on the page is highlighted
 
 ### Requirement: Nothing is drawn beside the text
 The Text tab SHALL draw nothing beside the text while the audio plays, pauses or is moved: the estimated place SHALL be followed only by the text scrolling to it, also inside a paragraph that is longer than the page. A new paragraph being estimated, a corrected place and a faster playback speed SHALL change where the text scrolls to, never what is drawn.

@@ -5,7 +5,7 @@ Feature: What the Text tab shows
 
   Scenario: Listening and found
     When the listener chooses "Find my place" and the place is found
-    Then the ear shows that it is listening and then the found state, the text goes to the place and Undo is offered below the text
+    Then the ear shows that it is listening and then the found state, the text goes to the place and no Undo is offered
 
   Scenario: Not sure
     Given the text is following the audio
@@ -15,8 +15,3 @@ Feature: What the Text tab shows
   Scenario: Quiet when nothing was found on pause
     When a pause starts a recognition that finds nothing
     Then no message is shown, the ear is as it was and nothing has moved
-
-  Scenario: Undo
-    Given a place was found by listening
-    When the listener chooses Undo
-    Then the estimate is as it was before and the ear is grey

@@ -29,7 +29,6 @@ void main() {
       'reading',
       'cancelled',
       'found',
-      'undone',
       'back',
       'asked',
       'own mark',

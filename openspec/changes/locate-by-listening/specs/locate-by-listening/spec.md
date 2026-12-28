@@ -152,7 +152,7 @@ Golpo SHALL skip an automatic recognition when a correction point of either kind
 - **THEN** it is cancelled, nothing changes and the controls worked all the time
 
 ### Requirement: Listening does not repeat itself
-By itself Golpo SHALL NOT listen within 15 seconds of audio of a recognition that was cancelled or found nothing, nor within 60 seconds of a place that was taken back with Undo. When the device says that it cannot tell where in a file the player is, Golpo SHALL NOT ask again for that file while the app runs; other files of the book SHALL NOT be affected.
+By itself Golpo SHALL NOT listen within 15 seconds of audio of a recognition that was cancelled or found nothing. When the device says that it cannot tell where in a file the player is, Golpo SHALL NOT ask again for that file while the app runs; other files of the book SHALL NOT be affected.
 
 #### Scenario: Paused again after a cancel
 - **GIVEN** a recognition at 12:00 was cancelled because the listener played on
@@ -257,11 +257,11 @@ Another chapter SHALL be suggested only when the words agree clearly, stand nowh
 - **THEN** no other chapter is suggested
 
 ### Requirement: What the Text tab shows
-With the switch on, the Text tab SHALL offer "Find my place" as an ear button in its top row. Its icon SHALL be grey while no place was found by listening, in the accent colour when one was found, and in the error colour when "Find my place" did not find one. Each state SHALL also have its own icon shape and spoken name. A place found on request SHALL turn following on. A place that was found SHALL offer Undo below the text.
+With the switch on, the Text tab SHALL offer "Find my place" as an ear button in its top row. Its icon SHALL be grey while no place was found by listening, in the accent colour when one was found, and in the error colour when "Find my place" did not find one. Each state SHALL also have its own icon shape and spoken name. A place found on request SHALL turn following on. A place that was found SHALL NOT offer Undo: another tap or "I'm hearing this" corrects it.
 
 #### Scenario: Listening and found
 - **WHEN** the listener chooses "Find my place" and the place is found
-- **THEN** the ear shows that it is listening and then the found state, the text goes to the place and Undo is offered below the text
+- **THEN** the ear shows that it is listening and then the found state, the text goes to the place and no Undo is offered
 
 #### Scenario: Not sure
 - **GIVEN** the text is following the audio
@@ -272,10 +272,36 @@ With the switch on, the Text tab SHALL offer "Find my place" as an ear button in
 - **WHEN** a pause starts a recognition that finds nothing
 - **THEN** no message is shown, the ear is as it was and nothing has moved
 
-#### Scenario: Undo
-- **GIVEN** a place was found by listening
-- **WHEN** the listener chooses Undo
-- **THEN** the estimate is as it was before and the ear is grey
+### Requirement: A tap shows the text it went to
+When "Find my place" finds the place, the text SHALL go there and then the sentence with the last word that was heard SHALL be highlighted for 3 seconds: of a very long one the part around the word, and the paragraph when no sentence can be told. A place Golpo finds by itself, or none, SHALL highlight nothing. Scrolling by hand, a seek, another chapter and leaving the Text tab SHALL end it early.
+
+#### Scenario: The sentence that was heard
+- **GIVEN** the text is following the audio
+- **WHEN** the listener chooses "Find my place" and the place is found
+- **THEN** the sentence that was heard is highlighted, and 3 seconds later it is not
+
+#### Scenario: Nothing is highlighted without a tap
+- **GIVEN** the text is following the audio
+- **WHEN** a pause finds the place
+- **THEN** the text goes to the place and nothing is highlighted
+
+#### Scenario: Nothing is highlighted without a place
+- **GIVEN** the text is following the audio
+- **WHEN** the listener chooses "Find my place" and the result is not sure
+- **THEN** nothing is highlighted
+
+#### Scenario: Scrolling ends the highlight
+- **GIVEN** the sentence that was heard is highlighted
+- **WHEN** the listener scrolls the text
+- **THEN** the highlight is gone
+
+### Requirement: The highlight is quiet
+The highlight SHALL be a background behind the words, SHALL leave every letter a contrast of at least 4.5 to 1 in every theme, and SHALL NOT move the text or draw in the margin. It SHALL fade in and out shortly, without the fade when motion is reduced. It SHALL NOT be announced and SHALL NOT move the focus.
+
+#### Scenario: The text does not move
+- **GIVEN** the text is following the audio
+- **WHEN** the sentence that was heard is highlighted
+- **THEN** every line stands where it stood, nothing is drawn beside the text and only the found place was announced
 
 ### Requirement: The ear takes the place of the position button
 While the ear works, the top row SHALL NOT show the position button of `chapter-matching`. A tap on the ear SHALL turn following on and bring the text to the estimated place at once, before listening has an answer; a place that is found SHALL then correct it. When nothing is found, or listening fails or is cancelled, the text SHALL stay at the estimated place and follow. A scroll by hand after the tap SHALL win over the result. With the switch on, opening the Text tab SHALL show the estimated place and follow the audio, also when the listener had read elsewhere by hand before; only a scroll by hand, a chosen chapter or a link ends that.
@@ -355,7 +381,7 @@ Audio that cannot be read, a recognition that fails and a search that fails SHAL
 - **THEN** the attempt is listed with its time and cause, without any word that was heard and without the name of the book
 
 ### Requirement: Listening is accessible
-The switch, "Find my place", the messages, the suggestion and Undo SHALL be usable by screen reader and keyboard, SHALL have targets of at least 44 by 44 points on iPhone and 48 by 48 on Android, and SHALL fit a width of 320 points at 200 percent text size. A result of "Find my place" SHALL be announced once. An automatic recognition SHALL NOT move the screen reader's focus and SHALL be announced only when it changed the place. No state SHALL be shown by colour or movement alone.
+The switch, "Find my place", the messages and the suggestion with its Undo SHALL be usable by screen reader and keyboard, SHALL have targets of at least 44 by 44 points on iPhone and 48 by 48 on Android, and SHALL fit a width of 320 points at 200 percent text size. A result of "Find my place" SHALL be announced once. An automatic recognition SHALL NOT move the screen reader's focus and SHALL be announced only when it changed the place. No state SHALL be shown by colour or movement alone.
 
 #### Scenario: Screen reader hears the result
 - **GIVEN** a screen reader is on

@@ -12,6 +12,7 @@ import 'package:golpo_core/golpo_core.dart';
 
 import 'chrome_harness.dart' show titledChapters;
 import 'follow_harness.dart';
+import 'reader_highlight_checks.dart';
 
 export 'follow_harness.dart'
     show FollowRig, followIndicatorText, followScenario, openFollow;
@@ -204,8 +205,9 @@ void expectScrollsSpacedAtLeastTwoSeconds(FollowRig f) {
   }
 }
 
-/// Fails when any span of the text on screen has a background (a highlight).
+/// Fails when anything of the text on screen is marked or has a background.
 void expectNoHighlight(WidgetTester tester) {
+  expect(markedText(tester), isNull);
   for (final e in find.byType(RichText).evaluate()) {
     (e.widget as RichText).text.visitChildren((span) {
       if (span is TextSpan) expect(span.style?.backgroundColor, isNull);

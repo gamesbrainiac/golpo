@@ -152,10 +152,9 @@ final class ListeningService {
   // The expiry of the sleep timer that playing on has already answered.
   SleepTimerState? _wokenFrom;
 
-  // Where the last attempt was and how far it counts.
-  ({int chapter, int ms, Duration radius})? _tried;
+  // Where the last attempt was.
+  ({int chapter, int ms})? _tried;
 
-  HeardPointUndo? _undo;
   ({int chapter, int ms})? _answeredAt;
   final Set<int> _refused = {};
 
@@ -183,7 +182,6 @@ final class ListeningService {
     _openedPending = false;
     _cancel();
     // Places already found stay; there is nothing left to say about them.
-    _undo = null;
     _emit(const ListeningState());
   }
 
@@ -218,7 +216,6 @@ final class ListeningService {
     if (before?.textId != next?.textId && before != null) {
       _tried = null;
       _refused.clear();
-      _undo = null;
       _emit(const ListeningState());
     }
     final offered = _state.suggestion;
@@ -242,7 +239,6 @@ final class ListeningService {
       if (before == null) return;
       _cancel();
       _tried = null;
-      _undo = null;
       _emit(const ListeningState());
       return;
     }
@@ -330,25 +326,6 @@ final class ListeningService {
     return support == SpeechSupport.ready;
   }
 
-  /// Takes the place of [ListeningPlaceFound] back: the points are as they
-  /// were. False when there is nothing (left) to take back.
-  Future<bool> undo() async {
-    final undo = _undo;
-    if (_disposed || undo == null) return false;
-    _undo = null;
-    final added = undo.added;
-    // Not found again by itself: the listener has just refused it.
-    _tried = (
-      chapter: audioChapterIndexOf(added.audioChapterId)!,
-      ms: added.audioMs,
-      radius: ListeningPolicy.nearPoint,
-    );
-    _emit(
-      ListeningState(suggestion: _state.suggestion, blocked: _state.blocked),
-    );
-    return _heard.undo(undo);
-  }
-
   /// "Not now": the line goes and does not come back for this audio chapter.
   void refuseSuggestion() {
     final offered = _state.suggestion;
@@ -426,7 +403,8 @@ final class ListeningService {
           window != null &&
           tried != null &&
           tried.chapter == window.audioChapter &&
-          (tried.ms - window.positionMs).abs() < tried.radius.inMilliseconds,
+          (tried.ms - window.positionMs).abs() <
+              ListeningPolicy.nearAttempt.inMilliseconds,
       support: support,
       hasEstimate: hasEstimate,
       pointNear: pointNear,
@@ -599,7 +577,7 @@ final class ListeningService {
       return null;
     }
     run.step = _Step.store;
-    return _store(run, estimate, result.audioMs, word);
+    return _store(run, estimate, result, word);
   }
 
   /// Asks the device, and once more when it failed for a reason that can pass.
@@ -733,13 +711,13 @@ final class ListeningService {
   Future<ListeningStatus> _store(
     _Run run,
     ChapterEstimate estimate,
-    int audioMs,
+    ListeningFound hit,
     int word,
   ) async {
     final out = await _heard.add(
       bookId: bookId,
       audioChapter: run.window.audioChapter,
-      audioMs: audioMs,
+      audioMs: hit.audioMs,
       word: word,
       chapter: estimate.space!,
       durationMs: run.window.chapterMs,
@@ -752,10 +730,10 @@ final class ListeningService {
     }
     switch (out.status) {
       case HeardPointStatus.stored:
-        _undo = undo;
         return ListeningPlaceFound(
           requested: run.requested,
-          canUndo: undo != null,
+          changed: undo != null,
+          place: (chapter: hit.chapter, block: hit.block, word: hit.wordOffset),
         );
       case HeardPointStatus.contradictsOwn:
         return const ListeningNotAvailable(ListeningProblem.ownPointStays);
@@ -775,7 +753,6 @@ final class ListeningService {
   }
 
   void _suggest(ListeningWindow window, ListeningFound hit) {
-    _undo = null;
     _emit(
       ListeningState(
         suggestion: ChapterSuggestion(
@@ -859,11 +836,8 @@ final class ListeningService {
     _run = null;
   }
 
-  void _rememberAttempt(_Run run) => _tried = (
-    chapter: run.window.audioChapter,
-    ms: run.window.positionMs,
-    radius: ListeningPolicy.nearAttempt,
-  );
+  void _rememberAttempt(_Run run) =>
+      _tried = (chapter: run.window.audioChapter, ms: run.window.positionMs);
 
   // ------------------------------------------------------------------ answers
 
@@ -912,7 +886,6 @@ final class ListeningService {
   };
 
   void _answer(ListeningStatus status) {
-    if (status is! ListeningPlaceFound) _undo = null;
     final window = _window();
     _answeredAt = window == null
         ? null
@@ -960,7 +933,6 @@ final class ListeningService {
   }
 
   void _clearAnswer() {
-    _undo = null;
     _answeredAt = null;
     if (_state.status is ListeningIdle) return;
     _emit(

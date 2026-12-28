@@ -97,16 +97,35 @@ final class ListeningNow extends ListeningStatus {
   const ListeningNow();
 }
 
-/// The place was found and is stored; `ListeningService.undo` takes it back.
+/// Where the last word that was heard is in the text.
+typedef HeardPlace = ({
+  /// The text chapter's index in `WordIndex.chapters`.
+  int chapter,
+
+  /// The block of that chapter's full block list.
+  int block,
+
+  /// The counted word of the chapter, 1-based.
+  int word,
+});
+
+/// The place was found and is stored.
 final class ListeningPlaceFound extends ListeningStatus {
   /// A place that was asked for ([requested]) or found by itself.
-  const ListeningPlaceFound({required this.requested, required this.canUndo});
+  const ListeningPlaceFound({
+    required this.requested,
+    required this.changed,
+    required this.place,
+  });
 
   /// Whether the listener asked with "Find my place".
   final bool requested;
 
   /// False when the place was already known: nothing has changed.
-  final bool canUndo;
+  final bool changed;
+
+  /// The place.
+  final HeardPlace place;
 }
 
 /// "Find my place" found no sure place.

@@ -8,6 +8,7 @@ import 'package:golpo/features/player/text/reader/external_link_sheet.dart';
 import 'package:golpo/features/player/text/reader/paragraph_actions.dart';
 import 'package:golpo/features/player/text/reader/reader_blocks.dart';
 import 'package:golpo/features/player/text/reader/reader_column.dart';
+import 'package:golpo/features/player/text/reader/reader_highlight.dart';
 import 'package:golpo/features/player/text/reader/reader_layout.dart';
 import 'package:golpo/features/player/text/reader/reader_limits.dart';
 import 'package:golpo/features/player/text/reader/reader_marker.dart';
@@ -68,9 +69,15 @@ class ReaderController extends ChangeNotifier implements ReaderPlacer {
   final ValueNotifier<ReaderMarker?> markerListenable =
       ValueNotifier<ReaderMarker?>(null);
 
+  /// The marked text (null: none). Listened to by the painter behind each
+  /// paragraph, so that marking never rebuilds the text or lays it out.
+  final ValueNotifier<ReaderHighlight?> highlightListenable =
+      ValueNotifier<ReaderHighlight?>(null);
+
   @override
   void dispose() {
     markerListenable.dispose();
+    highlightListenable.dispose();
     super.dispose();
   }
 
@@ -135,6 +142,15 @@ class ReaderController extends ChangeNotifier implements ReaderPlacer {
         duration: duration,
       ) ??
       Future.value(ReaderPlacement.unavailable);
+
+  /// Marks the text of [target] for [readerHighlightTime], in place of what is
+  /// marked now. False, marking nothing, while that text is not laid out on or
+  /// near the page. A line that is just outside the page is brought into it.
+  bool highlight(ReaderHighlightTarget target) =>
+      _state?._highlight(target) ?? false;
+
+  /// Ends the mark now; without [fade] in this very frame.
+  void clearHighlight({bool fade = true}) => _state?._endHighlight(fade: fade);
 
   void _changed() => notifyListeners();
 }
@@ -219,7 +235,8 @@ final class _Resident {
   late final int imageCount;
 }
 
-class _ReaderViewState extends State<ReaderView> {
+class _ReaderViewState extends State<ReaderView>
+    with SingleTickerProviderStateMixin {
   late List<int> _starts;
   final Map<int, _Resident> _loaded = {};
   final Set<int> _loading = {};
@@ -288,12 +305,24 @@ class _ReaderViewState extends State<ReaderView> {
   bool _selectionAtDown = false;
   Timer? _userInputTimer;
 
+  // The marked text.
+  final ValueNotifier<ReaderHighlight?> _noHighlight = ValueNotifier(null);
+  late final AnimationController _highlightOpacity;
+  Timer? _highlightTimer;
+
+  /// Counts what was marked or ended, for a mark that waits for a scroll.
+  int _highlightRequest = 0;
+
   int get _chapterCount => widget.source.manifest.chapters.length;
   int get _total => _starts.last;
 
   @override
   void initState() {
     super.initState();
+    _highlightOpacity = AnimationController(
+      vsync: this,
+      duration: readerHighlightFade,
+    );
     widget.controller?._state = this;
     _boot();
   }
@@ -302,10 +331,13 @@ class _ReaderViewState extends State<ReaderView> {
   void didUpdateWidget(ReaderView old) {
     super.didUpdateWidget(old);
     if (old.controller != widget.controller) {
+      _endHighlight(fade: false);
+      old.controller?.highlightListenable.value = null;
       old.controller?._state = null;
       widget.controller?._state = this;
     }
     if (old.source != widget.source) {
+      _endHighlight(fade: false);
       _generation++;
       _loaded.clear();
       _loading.clear();
@@ -329,6 +361,12 @@ class _ReaderViewState extends State<ReaderView> {
   void dispose() {
     _reportTimer?.cancel();
     _userInputTimer?.cancel();
+    _highlightTimer?.cancel();
+    // The rows are gone: nobody is told in the middle of this.
+    final marked = widget.controller?.highlightListenable;
+    if (marked?.value != null) marked!.value = null;
+    _highlightOpacity.dispose();
+    _noHighlight.dispose();
     widget.controller?._state = null;
     _generation++;
     _scroll.dispose();
@@ -898,6 +936,125 @@ class _ReaderViewState extends State<ReaderView> {
     return ReaderPlacement.finished;
   }
 
+  // ---------------------------------------------------------- marking a text
+
+  bool _highlight(ReaderHighlightTarget target) {
+    final controller = widget.controller;
+    final g = _globalOf(target.chapter, target.block);
+    final viewport = _viewportBox();
+    if (controller == null || g == null || !_ready || _empty) return false;
+    // The rows are still those of the layout before a landing.
+    if (_landingOpen || viewport == null || !_scroll.hasClients) return false;
+    final blocks = _loaded[target.chapter]?.chapter.blocks;
+    if (blocks == null || target.block >= blocks.length) return false;
+    if (_rowGeometry(g) == null) return false;
+    final block = blocks[target.block];
+    final marked = ReaderHighlight.of(target, block);
+    final all = _linesOf(g, (start: marked.start, end: marked.end));
+    if (all.isEmpty) return false;
+    final word = placeOfWord(block, target.word)?.word;
+    final line =
+        (word == null ? null : _linesOf(g, word).firstOrNull) ?? all.first;
+    final page = viewport.size.height;
+    if (line.bottom < -page || line.top > 2 * page) return false;
+    final position = _scroll.position;
+    final to = (position.pixels + _scrollToShow(all, line, page)).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    _endHighlight(fade: false);
+    final asked = _highlightRequest;
+    final epoch = _userEpoch;
+    if ((to - position.pixels).abs() <= 0.5) {
+      _mark(marked);
+    } else if (MediaQuery.disableAnimationsOf(context)) {
+      _scroll.jumpTo(to);
+      _mark(marked);
+    } else {
+      unawaited(
+        _scroll
+            .animateTo(to, duration: kAutoScrollDuration, curve: Curves.easeOut)
+            .then((_) {
+              if (!mounted || epoch != _userEpoch) return;
+              if (asked == _highlightRequest) _mark(marked);
+            }),
+      );
+    }
+    return true;
+  }
+
+  /// How far to scroll so that the lines [all] are on a page of height [page].
+  /// The text follows the audio at [line], one of them: it stays between the
+  /// top of the page and the place where following would scroll again, also
+  /// when the first or the last lines do not fit then.
+  static double _scrollToShow(List<Rect> all, Rect line, double page) {
+    final top = all.first.top;
+    final bottom = all.last.bottom;
+    if (top >= -0.5 && bottom <= page + 0.5) return 0;
+    final lowest = line.bottom - page * kAutoScrollZoneBottom;
+    if (top < 0) {
+      // Down, to the first line.
+      final to = math.max(top, lowest);
+      if (to < 0) return to;
+    } else {
+      // Up, to the last line.
+      final to = math.min(bottom - page, top);
+      if (to > 0) return to;
+    }
+    return line.top < 0
+        ? line.top
+        : line.bottom > page
+        ? line.bottom - page
+        : 0;
+  }
+
+  void _mark(ReaderHighlight marked) {
+    widget.controller?.highlightListenable.value = marked;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _highlightOpacity.value = 1;
+    } else {
+      unawaited(_highlightOpacity.forward(from: 0));
+    }
+    _highlightTimer = Timer(readerHighlightTime, _endHighlight);
+  }
+
+  void _endHighlight({bool fade = true}) {
+    _highlightRequest++;
+    _highlightTimer?.cancel();
+    _highlightTimer = null;
+    final marked = widget.controller?.highlightListenable;
+    if (marked == null || marked.value == null) return;
+    if (!fade || MediaQuery.disableAnimationsOf(context)) {
+      _highlightOpacity.value = 0;
+      marked.value = null;
+      return;
+    }
+    unawaited(
+      _highlightOpacity.reverse().then((_) {
+        // Not when another text was marked meanwhile.
+        if (mounted && _highlightOpacity.isDismissed) marked.value = null;
+      }),
+    );
+  }
+
+  /// The lines of characters [part] of block [g], below the view's top.
+  List<Rect> _linesOf(int g, TextPart part) {
+    final viewport = _viewportBox();
+    final row = _registry[g]?.context.findRenderObject();
+    if (viewport == null || row == null) return const [];
+    final lines = <Rect>[];
+    void visit(RenderObject object) {
+      if (object is! RenderReaderHighlight) return object.visitChildren(visit);
+      final toView = object.getTransformTo(viewport);
+      for (final line in object.linesOf(part.start, part.end)) {
+        lines.add(MatrixUtils.transformRect(toView, line));
+      }
+    }
+
+    visit(row);
+    return lines;
+  }
+
   // ---------------------------------------------------- reading the geometry
 
   RenderBox? _viewportBox() {
@@ -1332,32 +1489,36 @@ class _ReaderViewState extends State<ReaderView> {
         key: readerBlockKey(g),
         index: g,
         registry: _registry,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: maxColumn),
-            child: Padding(
-              padding: EdgeInsetsDirectional.only(
-                start: margin,
-                end: margin,
-                top: _firstPadding(g),
-                bottom: _lastPadding(g),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(key: readerGutterKey(g), width: readerGutterWidth),
-                  Expanded(
-                    child: markers == null
-                        ? child
-                        : ReaderMarkerLabel(
-                            marker: markers,
-                            chapter: c,
-                            block: b,
-                            enabled: resident != null,
-                            child: child,
-                          ),
-                  ),
-                ],
+        child: ReaderRowAddress(
+          chapter: c,
+          block: b,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxColumn),
+              child: Padding(
+                padding: EdgeInsetsDirectional.only(
+                  start: margin,
+                  end: margin,
+                  top: _firstPadding(g),
+                  bottom: _lastPadding(g),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(key: readerGutterKey(g), width: readerGutterWidth),
+                    Expanded(
+                      child: markers == null
+                          ? child
+                          : ReaderMarkerLabel(
+                              marker: markers,
+                              chapter: c,
+                              block: b,
+                              enabled: resident != null,
+                              child: child,
+                            ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -1373,6 +1534,8 @@ class _ReaderViewState extends State<ReaderView> {
       columnWidth: textWidth,
       imageFile: widget.source.imageFile,
       onLink: _onLink,
+      highlight: widget.controller?.highlightListenable ?? _noHighlight,
+      highlightOpacity: _highlightOpacity,
       child: DefaultSelectionStyle(
         selectionColor: styles.selectionBackground,
         child: SelectionArea(

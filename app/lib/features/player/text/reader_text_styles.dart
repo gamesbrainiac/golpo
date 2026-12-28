@@ -29,6 +29,12 @@ const List<String> readerSerifFallback = [
 const String readerMonospaceFamily = 'monospace';
 const List<String> readerMonospaceFallback = ['Menlo', 'Courier New'];
 
+/// How strong the marker of [ReaderTextStyles.highlight] is on a light and on
+/// a dark page. Links have the least contrast left on it: 4.5 to 1 at 0.4 in
+/// the light theme.
+const double readerHighlightOnLight = 0.35;
+const double readerHighlightOnDark = 0.22;
+
 /// The reader's resolved styles for one appearance and palette.
 @immutable
 final class ReaderTextStyles {
@@ -43,6 +49,7 @@ final class ReaderTextStyles {
     required this.caption,
     required this.link,
     required this.selectionBackground,
+    required this.highlight,
     required this.headings,
     required this.horizontalMargin,
     required this.paragraphSpacing,
@@ -109,6 +116,11 @@ final class ReaderTextStyles {
         palette.accent.withValues(alpha: 0.12),
         palette.ground,
       ),
+      highlight: const Color(GolpoColors.accent).withValues(
+        alpha: relativeLuminance(palette.ground) > 0.5
+            ? readerHighlightOnLight
+            : readerHighlightOnDark,
+      ),
       headings: [
         for (final scale in readerHeadingScale)
           make(
@@ -144,6 +156,11 @@ final class ReaderTextStyles {
   /// The opaque colour of selected text's background; [body] stays readable
   /// on it.
   final Color selectionBackground;
+
+  /// The colour painted over the page, behind the words of the text a tap
+  /// went to: Golpo's amber, like a text marker. Every style stays readable
+  /// on it.
+  final Color highlight;
   final List<TextStyle> headings;
 
   /// Space left and right of the text, in logical pixels.
