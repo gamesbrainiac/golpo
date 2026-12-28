@@ -750,38 +750,24 @@ void main() {
       _ahead(rig, -300);
       await rig.service.findMyPlace();
       expect((await rig.heard.pointsFor('x', 0)).single.wordOffset, 2100);
-      expect(await rig.service.undo(), isTrue);
-      expect((await rig.heard.pointsFor('x', 0)).single.wordOffset, 2400);
     });
 
-    test('Undo gives back the estimate, once, and the place is not found '
-        'again by itself', () async {
-      final rig = await ListeningRig.create();
-      _ahead(rig, 800);
-      await rig.start();
-      await rig.pauseAndWait(_noon);
-      expect(await rig.paragraphAt(0, 720000), 159);
-      expect(await rig.service.undo(), isTrue);
-      expect(await rig.paragraphAt(0, 720000), 119);
-      expect(rig.service.state.status, isA<ListeningIdle>());
-      expect(await rig.service.undo(), isFalse);
-      rig.play();
-      await rig.pauseAndWait(_noon + const Duration(seconds: 50));
-      expect(rig.recogniser.requests, hasLength(1));
-      rig.play();
-      await rig.pauseAndWait(_noon + const Duration(seconds: 70));
-      expect(rig.recogniser.requests, hasLength(2));
-    });
-
-    test('a place that was known already has nothing to undo', () async {
+    test('a place says where it is, and whether it is a new one', () async {
       final rig = await ListeningRig.create();
       await rig.start();
       await rig.pauseAndWait(_noon);
-      await rig.service.findMyPlace();
-      expect(
-        rig.service.state.status,
-        isA<ListeningPlaceFound>().having((s) => s.canUndo, 'canUndo', false),
-      );
+      for (final changed in [true, false]) {
+        final found = rig.service.state.status as ListeningPlaceFound;
+        expect(found.changed, changed);
+        expect(found.requested, !changed);
+        final point = (await rig.heard.pointsFor('x', 0)).single;
+        expect(found.place, (
+          chapter: 0,
+          block: point.textBlock,
+          word: point.wordOffset,
+        ));
+        if (changed) await rig.service.findMyPlace();
+      }
       expect(await rig.heardCount(), 1);
     });
 

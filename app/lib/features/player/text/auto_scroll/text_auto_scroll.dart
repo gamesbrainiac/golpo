@@ -48,6 +48,9 @@ const int _arrivedWithinMs = 3000;
 /// it counts as moved by a seek. Its position is reported a few times a second.
 const int _seekFromMs = 1500;
 
+/// How many samples [TextAutoScroll.whenArrived] waits for the text to arrive.
+const int _arrivalLimit = 8;
+
 /// See the library comment.
 class TextAutoScroll {
   TextAutoScroll({
@@ -57,6 +60,7 @@ class TextAutoScroll {
     required this._watcher,
     required this._now,
     required this._reducedMotion,
+    this._onSeek,
   }) : _policy = AutoScrollPolicy(now: _now) {
     _states = _follow.states.listen(_followChanged);
   }
@@ -67,6 +71,9 @@ class TextAutoScroll {
   final EstimateWatcher _watcher;
   final Duration Function() _now;
   final bool Function() _reducedMotion;
+
+  /// The audio moved otherwise than by playing on: a seek or another chapter.
+  final void Function()? _onSeek;
   final AutoScrollPolicy _policy;
   late final StreamSubscription<TextFollowState> _states;
 
@@ -90,6 +97,10 @@ class TextAutoScroll {
 
   /// The place was just corrected and its new estimate is not here yet.
   bool _correctionDue = false;
+
+  /// Told when the text has come to rest at the estimated place.
+  bool Function()? _onArrival;
+  int _arrivalTicks = 0;
 
   /// Where the reader sent the audio, until it is there (null: nowhere).
   ({int audioChapter, int ms})? _sentTo;
@@ -134,7 +145,10 @@ class TextAutoScroll {
       _refreshEstimate();
     }
     if (moved) _ensureTimer();
-    if (seek) _syncMarker();
+    if (seek) {
+      _syncMarker();
+      if (before != null) _onSeek?.call();
+    }
     if (_sentTo != null && (_sendEnded || _arrived)) {
       _sentTo = null;
       _sample();
@@ -285,6 +299,30 @@ class TextAutoScroll {
     landNow();
   }
 
+  /// Calls [arrived] as soon as the text has come to rest at the estimated
+  /// place, and again at each later moment that is so while it answers false,
+  /// for [_arrivalLimit] at most. It replaces an earlier one. Call it after
+  /// what turns following on and makes the text move.
+  void whenArrived(bool Function() arrived) {
+    if (_disposed) return;
+    _onArrival = arrived;
+    _arrivalTicks = 0;
+    _ensureTimer();
+  }
+
+  /// [whenArrived] is no longer wanted.
+  void forgetArrival() => _onArrival = null;
+
+  /// The reader has laid out a landing: the text may have arrived.
+  void readerSettled() {
+    if (_onArrival != null) _sample();
+  }
+
+  void _arrivedNow() {
+    if (_correctionDue || !_follow.state.following) return;
+    if (_onArrival?.call() ?? false) _onArrival = null;
+  }
+
   /// The estimated place of audio chapter [audioChapter] now, or null when
   /// there is none (no index yet, no estimate, another chapter playing).
   EstimatedPosition? estimatedPositionFor(int audioChapter) {
@@ -314,6 +352,7 @@ class TextAutoScroll {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
+    _onArrival = null;
     _stopTimer();
     unawaited(_states.cancel());
     unawaited(_estimateSub?.cancel());
@@ -439,13 +478,19 @@ class TextAutoScroll {
 
   void _tick() {
     _correctionDue = false;
+    if (_onArrival != null && ++_arrivalTicks > _arrivalLimit) {
+      _onArrival = null;
+    }
     final playback = _playback;
     _sample();
     final still =
         playback == null ||
         (!playback.playing && playback.positionMs == _previousTickMs);
     _previousTickMs = playback?.positionMs;
-    if (still && !_policy.hasPending && !_policy.commandInFlight) {
+    if (still &&
+        _onArrival == null &&
+        !_policy.hasPending &&
+        !_policy.commandInFlight) {
       _stopTimer();
     }
   }
@@ -533,7 +578,14 @@ class TextAutoScroll {
       jumpInFlight: state.jumpPending,
       reducedMotion: _reducedMotion(),
     );
-    if (command != null) unawaited(_execute(command));
+    if (command != null) {
+      unawaited(_execute(command));
+    } else if (position != null &&
+        !state.jumpPending &&
+        !_policy.commandInFlight &&
+        !_policy.hasPending) {
+      _arrivedNow();
+    }
     // A new estimate is sampled also when the timer has stopped (a place found
     // or taken back while the audio stands still). What the policy still waits
     // for is asked for again, or the text would never get there.
@@ -562,6 +614,7 @@ class TextAutoScroll {
       _policy.scrollInterrupted(command.id);
     } else {
       _policy.scrollFinished(command.id);
+      if (result == ReaderPlacement.finished) _arrivedNow();
     }
   }
 }

@@ -59,8 +59,11 @@ class _Enabled extends Notifier<bool> {
   void set(bool value) => state = value;
 }
 
-/// Chapters of words that occur nowhere else.
-List<TextChapter> _texts(int count) {
+/// How many words a sentence has in a tab opened with `sentences`.
+const int sentenceWords = 10;
+
+/// Chapters of words that occur nowhere else, with or without punctuation.
+List<TextChapter> _texts(int count, {required bool sentences}) {
   const parts = ['ba', 'do', 'ki', 'lu', 'me', 'no', 'pra', 'sti', 'ta', 'vor'];
   return [
     for (var c = 0; c < count; c++)
@@ -76,7 +79,16 @@ List<TextChapter> _texts(int count) {
             for (var b = 0; b < _blocks; b++)
               ParagraphBlock([
                 TextRun(
-                  [for (var w = 0; w < _blockWords; w++) word()].join(' '),
+                  [
+                    for (var w = 0; w < _blockWords; w++)
+                      !sentences
+                          ? word()
+                          : switch (w % sentenceWords) {
+                              0 => word().replaceRange(0, 1, 'K'),
+                              const (sentenceWords - 1) => '${word()}.',
+                              _ => word(),
+                            },
+                  ].join(' '),
                 ),
               ]),
           ],
@@ -123,9 +135,10 @@ final class ListeningTabRig {
     required bool dark,
     required Size size,
     required double textScale,
+    required bool sentences,
     required this.language,
   }) {
-    final texts = _texts(_chapters);
+    final texts = _texts(_chapters, sentences: sentences);
     _words = [
       for (final chapter in texts)
         [
@@ -282,6 +295,20 @@ final class ListeningTabRig {
           ),
         );
   }
+
+  /// The words [from] to [to] (zero-based, [to] not included) of block [block]
+  /// of text chapter [chapter], as they stand there.
+  String wordsOf(int chapter, int block, int from, int to) => _words[chapter]
+      .sublist(block * _blockWords + from, block * _blockWords + to)
+      .join(' ');
+
+  /// The sentence with the last word that is said at [listeningPositionMs] of
+  /// audio chapter 1, word 30 of its paragraph, in a tab with `sentences`.
+  String get heardSentence => wordsOf(1, narratedBlock, 20, 30);
+
+  /// The whole of that block.
+  String paragraphOf(int chapter, int block) =>
+      wordsOf(chapter, block, 0, _blockWords);
 
   /// What the narrator says in [request].
   SpeechWindowResult hear(SpeechWindowRequest request) {
@@ -463,6 +490,7 @@ Future<ListeningTabRig> openListeningTab(
   bool searchable = true,
   TextLocation? leftAt,
   bool hears = true,
+  bool sentences = false,
 }) async {
   final db = await linkedLibrary(tester);
   final rig = ListeningTabRig._(
@@ -474,6 +502,7 @@ Future<ListeningTabRig> openListeningTab(
     dark: dark,
     size: size,
     textScale: textScale,
+    sentences: sentences,
     language: language,
   );
   rig.recogniser.supportNow = support;

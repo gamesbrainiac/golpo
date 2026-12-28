@@ -93,7 +93,6 @@ void main() {
           );
           // The rest of the audio has no text.
           expect(await placeOf(rig, after: endingTailMs), (0, _endingBlock));
-          expect(await rig.service.undo(), isTrue);
         }
       }
     });

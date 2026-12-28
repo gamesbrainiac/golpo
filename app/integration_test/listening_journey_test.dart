@@ -15,11 +15,11 @@
 //
 //   1. a pause listens; playing on ends it and nothing has changed,
 //   2. a pause finds the place, and the text goes there,
-//   3. Undo takes it back, and nothing listens again by itself,
-//   4. the listener scrolls away: the ear brings the text back at once, also
+//   3. the listener scrolls away: the ear brings the text back at once, also
 //      when it finds no place (there is no position button),
-//   5. "Find my place" finds it again,
-//   6. a paragraph the listener marked stays: a pause near it does not listen,
+//   4. "Find my place" finds it again, and the sentence that was heard is
+//      highlighted for 3 seconds,
+//   5. a paragraph the listener marked stays: a pause near it does not listen,
 //      and "Find my place" says that the mark stays.
 //
 // Real: the whole app in real time, the audio files and SOUND (played by the
@@ -73,6 +73,7 @@ import 'package:golpo/features/player/text/follow_providers.dart';
 import 'package:golpo/features/player/text/listening/listening_bar.dart';
 import 'package:golpo/features/player/text/listening/listening_ear.dart';
 import 'package:golpo/features/player/text/listening/listening_text.dart';
+import 'package:golpo/features/player/text/reader/reader_highlight.dart';
 import 'package:golpo/features/player/text/reader/reader_marker.dart';
 import 'package:golpo/features/player/text/reader/reader_view.dart';
 import 'package:golpo/features/settings/app_info.dart' show appInfoProvider;
@@ -97,6 +98,7 @@ import 'package:material_ui/material_ui.dart' show MaterialApp;
 import '../test/support/external_link_launcher_override.dart';
 import '../test/support/fake_connectivity_source.dart';
 import '../test/support/library_harness.dart';
+import '../test/support/reader_highlight_checks.dart';
 import '../test/support/shell_harness.dart';
 import 'e2e/environment.dart';
 import 'support/muted_player.dart';
@@ -144,7 +146,6 @@ void main() {
     await journey.read();
     await journey.playOnEndsIt();
     await journey.pauseFindsThePlace();
-    await journey.undo();
     await journey.earBringsTheTextBack();
     await journey.findMyPlace();
     await journey.ownMarkStays();
@@ -708,8 +709,9 @@ final class _Journey {
     await see('the text goes to the place', () => marker == narrator);
     final point = (await heardPoints(0)).single;
     expect(point.textBlock, narrator.$2);
-    expect(find.byKey(placeUndoKey), findsOneWidget);
+    expect(find.byKey(listeningBarKey), findsNothing, reason: 'no Undo');
     await settled();
+    expect(markedText(tester), isNull, reason: 'nobody tapped');
     await picture('found');
     _saw(
       'found: from paragraph ${estimate?.$2} to ${narrator.$2} at word '
@@ -717,27 +719,7 @@ final class _Journey {
     );
   }
 
-  /// 3. Undo.
-  Future<void> undo() async {
-    final asked = recogniser.requests.length;
-    await tap('Undo', placeUndoKey);
-    await see(
-      'the text goes back',
-      () => ear == EarState.none && marker != null && marker != narrator,
-    );
-    expect(await heardPoints(0), isEmpty);
-    await play();
-    await pause();
-    await wait(_quiet);
-    expect(
-      recogniser.requests,
-      hasLength(asked),
-      reason: 'a place that was refused is not looked for by itself',
-    );
-    _saw('undone: $here');
-  }
-
-  /// 4. The ear in place of the position button.
+  /// 3. The ear in place of the position button.
   Future<void> earBringsTheTextBack() async {
     bool following() =>
         container.read(textFollowControllerProvider(_bookId)).state.following;
@@ -758,12 +740,13 @@ final class _Journey {
     await settled();
     expect(following(), isTrue);
     expect(marker, estimate);
+    expect(markedText(tester), isNull, reason: 'no place, no highlight');
     expect(find.byKey(followIndicatorKey), findsNothing);
     recogniser.answer = hear;
     _saw('back: by the ear, without a place; $here');
   }
 
-  /// 5. "Find my place".
+  /// 4. "Find my place".
   Future<void> findMyPlace() async {
     final asked = recogniser.requests.length;
     await tap('"$findMyPlaceLabel"', findMyPlaceKey);
@@ -773,12 +756,26 @@ final class _Journey {
     expectAskedForHere();
     await see('the text goes to the place', () => marker == narrator);
     expect(await heardPoints(0), hasLength(1));
-    await settled();
+    await see('the highlight', () => markedText(tester) != null);
+    final shown = Stopwatch()..start();
+    final sentence = markedText(tester)!;
+    expect(story[narrator.$1].blocks[narrator.$2], contains(sentence));
+    expect(markOnPage, isTrue);
     await picture('asked');
-    _saw('asked: $here');
+    await see('the highlight goes', () => markedText(tester) == null);
+    expect(
+      shown.elapsed,
+      greaterThan(readerHighlightTime - const Duration(milliseconds: 500)),
+    );
+    await settled();
+    expect(markedText(tester), isNull, reason: 'once for each tap');
+    _saw(
+      'asked: ${countWords(sentence)} words highlighted for '
+      '${shown.elapsedMilliseconds} ms; $here',
+    );
   }
 
-  /// 6. What the listener marked wins.
+  /// 5. What the listener marked wins.
   Future<void> ownMarkStays() async {
     await goTo(1, 3);
     await see(

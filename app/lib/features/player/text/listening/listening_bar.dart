@@ -28,14 +28,12 @@ import 'package:material_ui/material_ui.dart';
 // "Find my place" in the Text tab (locate-by-listening tasks 6.2 to 6.4). It
 // feeds the listening service with the text and the tab, and hands out two
 // parts: the ear for the top row, which shows the state, and what needs an
-// answer or can be taken back, for the place under the text. Everything else
-// it says goes by itself. It opens no dialog, never scrolls and never takes
-// the focus.
+// answer, for the place under the text. Everything else it says goes by
+// itself. It opens no dialog, never scrolls and never takes the focus.
 
 /// Keys of the parts, for tests.
 const listeningBarKey = ValueKey('listening-bar');
 const listeningQuestionKey = ValueKey('listening-question');
-const placeUndoKey = ValueKey('listening-undo');
 const languageDataYesKey = ValueKey('listening-language-yes');
 const languageDataNoKey = ValueKey('listening-language-no');
 const chapterSuggestionKey = ValueKey('listening-suggestion');
@@ -86,15 +84,15 @@ class ListeningScope extends ConsumerStatefulWidget {
   /// Called on every tap, also while it listens already.
   final VoidCallback onAsked;
 
-  /// It found the place.
-  final VoidCallback onFound;
+  /// It found the place: where the last word that was heard is.
+  final ValueChanged<HeardPlace> onFound;
 
   /// Brings the text back without listening, for a screen reader; null while
   /// the audio chapter has no place in the text.
   final VoidCallback? onGoToEstimate;
 
   /// Builds the Text tab around [ear], null while listening is switched off,
-  /// and [under], null while there is nothing to answer or to take back.
+  /// and [under], null while there is nothing to answer.
   /// [earWorks] is false when the ear cannot bring the text back: switched
   /// off, or not possible with this text or on this device. It stays true
   /// while that is not known yet.
@@ -127,7 +125,7 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
   bool _asking = false;
 
   /// What the ear shows while it neither listens nor is unavailable. It holds
-  /// longer than the service's answer: until Undo, a seek or another chapter.
+  /// longer than the service's answer: until a seek or another chapter.
   EarState _ear = EarState.none;
 
   /// Why there is no place, for [EarState.notFound].
@@ -240,7 +238,7 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
     }
     // By itself only a changed place is worth a word; what was asked for is
     // said by [_ask].
-    if (status is ListeningPlaceFound && !status.requested && status.canUndo) {
+    if (status is ListeningPlaceFound && !status.requested && status.changed) {
       announceToScreenReader(context, placeFoundLabel);
     }
   }
@@ -294,8 +292,8 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
       final now = service.state;
       if (!identical(now, _state)) _changed(now);
       setState(() => _take(now.status));
-      if (now.status case ListeningPlaceFound(requested: true)) {
-        widget.onFound();
+      if (now.status case ListeningPlaceFound(requested: true, :final place)) {
+        widget.onFound(place);
       }
       final suggestion = now.suggestion;
       final String? said;
@@ -375,23 +373,6 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
   /// Keyboard focus does not get lost with the button that was just used.
   void _keepFocus() {
     if (_bar.hasFocus) _find.requestFocus();
-  }
-
-  Future<void> _undo() async {
-    final service = _service;
-    if (service == null) return;
-    final announce = announcerFor(context);
-    _keepFocus();
-    try {
-      final undone = await service.undo();
-      if (!mounted) return;
-      if (undone) {
-        setState(() => _ear = EarState.none);
-        announce(placeUndone);
-      }
-    } on Object catch (e) {
-      logCompanionTextProblem('The place was not taken back', e);
-    }
   }
 
   void _notNow() {
@@ -530,16 +511,6 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
     final question = _question;
     final parts = [
       if (question != null) _questionPart(question),
-      if (_state.status case ListeningPlaceFound(canUndo: true))
-        Align(
-          alignment: AlignmentDirectional.centerEnd,
-          child: _button(
-            key: placeUndoKey,
-            label: placeUndoLabel,
-            spoken: placeUndoSpoken,
-            onPressed: () => unawaited(_undo()),
-          ),
-        ),
       if (suggestion != null) _suggestion(suggestion),
       if (edit != null)
         MatchUndoBar(

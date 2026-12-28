@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,6 +28,7 @@ import 'package:golpo/features/player/text/listening/listening_text.dart'
 import 'package:golpo/features/player/text/reader/paragraph_actions.dart';
 import 'package:golpo/features/player/text/reader/reader_boundary.dart';
 import 'package:golpo/features/player/text/reader/reader_column.dart';
+import 'package:golpo/features/player/text/reader/reader_highlight.dart';
 import 'package:golpo/features/player/text/reader/reader_host.dart';
 import 'package:golpo/features/player/text/reader/reader_placement.dart';
 import 'package:golpo/features/player/text/reader/reader_source.dart';
@@ -249,7 +251,9 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
       _followState = state;
       _rebuild();
     });
-    _controller.addListener(_drain);
+    _controller
+      ..addListener(_drain)
+      ..addListener(_readerChanged);
     _autoScroll = TextAutoScroll(
       bookId: widget.bookId,
       follow: _follow,
@@ -257,6 +261,7 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
       watcher: ref.read(autoScrollEstimateWatcherProvider),
       now: ref.read(autoScrollClockProvider),
       reducedMotion: () => _reducedMotion,
+      onSeek: _endHighlight,
     );
     _countsSub = ref.listenManual(
       correctionCountsProvider(widget.bookId),
@@ -279,7 +284,10 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
   void didUpdateWidget(_LinkedReader old) {
     super.didUpdateWidget(old);
     if (old.textShown == widget.textShown) return;
-    if (!widget.textShown) _message.hide();
+    if (!widget.textShown) {
+      _message.hide();
+      _endHighlight(fade: false);
+    }
     _syncShown();
   }
 
@@ -298,7 +306,9 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _controller.removeListener(_drain);
+    _controller
+      ..removeListener(_drain)
+      ..removeListener(_readerChanged);
     unawaited(_commands?.cancel());
     unawaited(_states?.cancel());
     _keep?.close();
@@ -529,6 +539,7 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
 
   void _onUserScroll(int? chapter) {
     _movedSinceAsked = true;
+    _endHighlight();
     try {
       _pending = null;
       _autoScroll.userScrolled();
@@ -543,6 +554,7 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
 
   void _onUserNavigated(int chapter) {
     _movedSinceAsked = true;
+    _endHighlight();
     try {
       _pending = null;
       _follow.userNavigated(chapter);
@@ -580,6 +592,14 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
     }
   }
 
+  /// The position button was tapped. Turning following on marks the paragraph
+  /// the audio is estimated to be in, once the text is there.
+  void _onPositionButton() {
+    _endHighlight();
+    _onIndicator();
+    if (_follow.state.following) _markEstimate();
+  }
+
   /// The note about an audio chapter without a text is shown once, when that
   /// chapter is reached; the red button keeps saying it.
   void _syncNote(String? note) {
@@ -609,8 +629,11 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
   void _goToEstimate() {
     final wasFree = !_follow.state.following;
     _backToAudio(_autoScroll.landNow);
-    if (_earStandsIn && wasFree && _follow.state.following) {
+    if (!wasFree || !_follow.state.following) return;
+    if (_earStandsIn) {
       announceToScreenReader(context, followingAgain);
+    } else {
+      _markEstimate();
     }
   }
 
@@ -648,13 +671,15 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
   /// follows, whatever listening then comes to; what it finds corrects it.
   void _findAsked() {
     _movedSinceAsked = false;
+    _endHighlight();
     _backToAudio(_autoScroll.landUnlessInZone);
   }
 
-  /// "Find my place" found the place: turns following on and lands there once.
+  /// "Find my place" found the place: turns following on, lands there once and
+  /// marks the sentence with the last word that was heard.
   /// A place found by itself needs nothing here: the estimate changes, and the
   /// scroll policy decides as always.
-  void _placeFound() {
+  void _placeFound(HeardPlace place) {
     if (_movedSinceAsked) return;
     try {
       final audio = _follow.state.audioChapter;
@@ -663,10 +688,54 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
       _autoScroll.landAfterCorrection();
       // Also while following: a jump of the tap that still runs is over.
       _follow.listenFromChapter(audio);
+      final index = _wordIndex;
+      if (index == null) return;
+      final before = index.chapters[place.chapter].startOfBlock(place.block);
+      _autoScroll.whenArrived(
+        () => _controller.highlight(
+          ReaderHighlightTarget(
+            chapter: place.chapter,
+            block: place.block,
+            word: place.word - before,
+            sentence: true,
+          ),
+        ),
+      );
     } on Object catch (e) {
       logCompanionTextProblem('The jump to the found place failed', e);
     }
   }
+
+  // ------------------------------------------- marking the place (LOC-610)
+
+  /// Marks the paragraph of the estimated place, once the text is there.
+  void _markEstimate() => _autoScroll.whenArrived(() {
+    final audio = _follow.state.audioChapter;
+    final at = audio == null ? null : _autoScroll.estimatedPositionFor(audio);
+    final index = _wordIndex;
+    if (at == null || index == null) return false;
+    final words = index.chapters[at.chapter].wordsInBlock(at.block);
+    return _controller.highlight(
+      ReaderHighlightTarget(
+        chapter: at.chapter,
+        block: at.block,
+        word: (at.blockFraction * words).ceil().clamp(1, math.max(1, words)),
+        sentence: false,
+      ),
+    );
+  });
+
+  /// Whatever was marked, or was going to be, is over: the listener went
+  /// somewhere else, moved the audio or tapped again.
+  void _endHighlight({bool fade = true}) {
+    _autoScroll.forgetArrival();
+    _controller.clearHighlight(fade: fade);
+  }
+
+  /// A landing was laid out. The rows are measured after the frame.
+  void _readerChanged() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted) _autoScroll.readerSettled();
+  });
 
   /// What can be searched by listening, or null while it cannot.
   ListeningText? _listeningText() {
@@ -1095,7 +1164,7 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
     return FollowIndicatorButton(
       key: followIndicatorKey,
       indicator: indicator,
-      onTap: _onIndicator,
+      onTap: _onPositionButton,
       onGoToEstimate: _goToEstimate,
       onExplain: () => _say(kFollowNoMatchNote),
     );

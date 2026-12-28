@@ -47,31 +47,27 @@ void main() {
     expect(tab.positionButton, [true, false, true]);
   });
 
-  testWidgets('a pause moves the marker and the text, says so once, Undo', (
-    tester,
-  ) async {
-    final tab = await openListeningTab(tester);
-    expect(tab.markerAt, global(1, estimatedBlock));
-    expect(tab.ear(tester).state, EarState.none);
-    tab.follow.rig.said.clear();
-    await tab.pause(tester);
-    expect(tab.recogniser.requests, hasLength(1));
-    expect(tab.seen, isEmpty);
-    expect(tab.ear(tester).state, EarState.found);
-    expect(tab.follow.rig.said, [placeFoundLabel]);
-    expect(tab.markerAt, global(1, narratedBlock));
-    expect(tab.follow.controller.location, isNot(tab.follow.marked));
-    await tab.tap(tester, placeUndoKey);
-    expect(tab.markerAt, global(1, estimatedBlock));
-    expect(await tab.heard(tester, 1), isEmpty);
-    expect(tab.follow.rig.said, [placeFoundLabel, placeUndone]);
-    expect(tab.ear(tester).state, EarState.none);
-    expect(tab.seen, isEmpty);
-  });
+  testWidgets(
+    'a pause moves the marker and the text, says so once, and offers no Undo',
+    (tester) async {
+      final tab = await openListeningTab(tester);
+      expect(tab.markerAt, global(1, estimatedBlock));
+      expect(tab.ear(tester).state, EarState.none);
+      tab.follow.rig.said.clear();
+      await tab.pause(tester);
+      expect(tab.recogniser.requests, hasLength(1));
+      expect(tab.seen, isEmpty);
+      expect(tab.ear(tester).state, EarState.found);
+      expect(tab.follow.rig.said, [placeFoundLabel]);
+      expect(tab.markerAt, global(1, narratedBlock));
+      expect(tab.follow.controller.location, isNot(tab.follow.marked));
+      expect(await tab.heard(tester, 1), hasLength(1));
+      expect(find.textContaining('Undo'), findsNothing);
+      expect(find.byKey(listeningBarKey), findsNothing);
+    },
+  );
 
-  testWidgets('a place found, or taken back, right after a scroll is shown', (
-    tester,
-  ) async {
+  testWidgets('a place found right after a scroll is shown', (tester) async {
     final tab = await openListeningTab(tester);
     final follow = tab.follow;
     // The audio goes on out of view and is paused there: the text scrolls.
@@ -88,13 +84,6 @@ void main() {
     await tab.settle(tester);
     expect(tab.ear(tester).value, placeFoundLabel);
     expect(tab.markerAt, global(1, narratedBlock + steps));
-    expect(follow.markerBlock(tester), tab.markerAt, reason: 'in view');
-
-    // Taken back at once, while the text has only just moved.
-    await tester.tap(find.byKey(placeUndoKey));
-    await tab.settle(tester);
-    await tab.settle(tester);
-    expect(tab.markerAt, global(1, estimatedBlock + steps));
     expect(follow.markerBlock(tester), tab.markerAt, reason: 'in view');
   });
 
@@ -452,15 +441,6 @@ void main() {
     await tab.settle(tester);
     expect(tab.ear(tester).value, placeFoundLabel);
     expect(on(findMyPlaceKey), isTrue);
-    for (var i = 0; i < 30 && !on(placeUndoKey); i++) {
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pump();
-    }
-    expect(on(placeUndoKey), isTrue);
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tab.settle(tester);
-    expect(find.byKey(placeUndoKey), findsNothing);
-    expect(on(findMyPlaceKey), isTrue);
   });
 
   testWidgets('an unmatched audio chapter: quiet on pause; on request the '
@@ -566,7 +546,6 @@ void main() {
 
     await tab.tap(tester, findMyPlaceKey);
     await playOn(40);
-    expect(find.byKey(placeUndoKey), findsNothing, reason: 'too late');
     expect(ear(), EarState.found);
     tab.follow.seekTo(tab.follow.positionMs + 30000);
     await tab.settle(tester);
@@ -660,17 +639,15 @@ void main() {
     expect(turned(), before);
   });
 
-  testWidgets('390 points: one row above the text, and more text than when '
-      'position and ear had rows of their own', (tester) async {
-    // The rows above and under the text before task 6.4, of 640 points.
-    const before = 640 - 48 - 48 - 49;
+  testWidgets('390 points: one row above the text and nothing under it, also '
+      'after a place was found', (tester) async {
     final tab = await openListeningTab(tester, size: const Size(390, 640));
     double page() => tester.getSize(find.byType(CustomScrollView)).height;
     expect(page(), 640 - 48);
     expect(tester.getSize(find.byType(ReaderTopRow)).height, 48);
     await tab.tap(tester, findMyPlaceKey);
-    expect(find.byKey(placeUndoKey), findsOneWidget);
-    expect(page(), before + 48);
+    expect(tab.ear(tester).state, EarState.found);
+    expect(page(), 640 - 48);
   });
 
   testWidgets('a long title in the width of an iPhone: beside the buttons, all '
@@ -760,6 +737,7 @@ void main() {
           audio: 5,
           size: Size(width, 640),
           textScale: scale,
+          sentences: state.startsWith('found'),
           support: state.startsWith('language')
               ? SpeechSupport.needsDownload
               : state == 'unavailable'
