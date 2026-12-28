@@ -836,6 +836,7 @@ agents:
   txt-233: { model: opus, role: builder }
   opn-408: { model: opus, role: builder }
   ply-726: { model: sonnet, role: builder }
+  srd-424: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -21620,14 +21621,17 @@ Log:
 - 2026-12-28T23:33:42Z srd-423: done
 
 ### SRD-424 Plugins can add their own tags to search results, such as M4B or MP3
-status: backlog
+status: doing
+agent: srd-424
+lease: 2026-12-29T00:25:35Z
 depends: SRD-423
 group: add-search-and-downloads
 priority: medium
-updated: 2026-12-28T20:53:31Z
+updated: 2026-12-28T23:40:35Z
 
 Log:
 - 2026-12-28T20:53:31Z lead: added by lead
+- 2026-12-28T23:40:35Z srd-424: claimed
 
 ### TXT-233 Text mode: compact player controls on frosted glass over the text (mockup C)
 status: done
