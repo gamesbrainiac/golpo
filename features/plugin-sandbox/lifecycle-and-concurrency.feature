@@ -36,6 +36,14 @@ Feature: Deterministic lifecycle, concurrency and cancellation
     And plugin "B" receives a "search" call
     Then plugin "B" starts its call without waiting for plugin "A"
 
+  Scenario: Six hanging plugins do not lock out a seventh
+    Given 6 plugins that each run the hostile fixture "slow-call"
+    And plugin "B" runs the hostile fixture "well-behaved"
+    When all of them hang in a search call and plugin "B" receives a search call
+    Then the call of plugin "B" starts within 5 seconds
+    And at most 6 runtimes are loaded
+    And one hanging call fails with "rate-limited" and no plugin has a fault
+
   Scenario: User leaves the search screen
     Given a plugin that runs the hostile fixture "pending-fetch"
     And the host fetch never responds

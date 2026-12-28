@@ -66,6 +66,7 @@ export const GROUPS: Readonly<Record<string, GroupDescription>> = {
       pluginFaultWindowMs: 'The sliding window faults are counted in.',
       pluginIdleUnloadAfterMs: 'How long a loaded runtime may stay idle before it is unloaded. The next call reloads it: storage persists, in-memory globals do not.',
       pluginMaxLoadedRuntimes: ['count', 'Most plugin runtimes loaded at once. A plugin that needs a slot evicts the least recently used idle runtime, or waits in its queue.'],
+      pluginPlacePatienceMs: 'How long a plugin may wait for one of the `pluginMaxLoadedRuntimes` places when all of them are busy. Then the call that has run longest, and at least this long, is stopped to make room. It ends with `rate-limited` reason `slot-needed`, the plugin\'s log says so, and it is not a fault. A spend, a sign-in, a sign-out and a call that opened the sign-in sheet are never stopped.',
     },
   },
   fetch: {

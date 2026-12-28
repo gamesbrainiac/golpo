@@ -61,6 +61,11 @@ AcquireAnswer acquireAnswerForGatewayError(
     GatewayErrorCode.rateLimited => switch (error.reason) {
       'queue-full' ||
       'queue-wait' => AcquireNotSent(error.code.wireName, reason: error.reason),
+      // The scheduler never stops a spend; if it did, the plugin had seen it.
+      'slot-needed' => AcquireNoAnswer(
+        error.code.wireName,
+        reason: error.reason,
+      ),
       _ => AcquireRejected(
         error.code.wireName,
         reason: error.reason,
