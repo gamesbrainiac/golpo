@@ -280,6 +280,9 @@ final class HookedFileSystem implements ImportFileSystem {
   /// Paths opened for reading, in order.
   final List<String> opened = [];
 
+  /// How many times a writer was flushed (fsynced).
+  int flushCount = 0;
+
   @override
   Future<ImportEntryInfo?> stat(String path) => inner.stat(path);
 
@@ -350,7 +353,10 @@ final class _HookedWriter implements ChunkWriter {
   }
 
   @override
-  Future<void> flush() => _inner.flush();
+  Future<void> flush() {
+    _fs.flushCount++;
+    return _inner.flush();
+  }
 
   @override
   Future<void> close() => _inner.close();
