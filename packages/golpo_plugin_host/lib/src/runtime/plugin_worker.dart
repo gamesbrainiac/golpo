@@ -153,6 +153,14 @@ final class _Call extends _Slot {
 
   /// Whether the main isolate was told that [local] is being worked on.
   bool working = false;
+
+  /// Forgets [local] and frees its arguments.
+  void dropLocal() {
+    for (final r in local) {
+      r.nativeArgs?.free();
+    }
+    local.clear();
+  }
 }
 
 final class _Worker {
@@ -164,6 +172,10 @@ final class _Worker {
   Pointer<Int32> _flag = nullptr;
   List<String> _members = const [];
   _Call? _active;
+
+  /// The indices of [workerHostMembers] in [_members].
+  Set<int> _localMembers = const {};
+  final _hasher = CryptoHasher();
 
   void _reply(WorkerMessage m) => toMain.send(m.toWire());
 
@@ -179,6 +191,7 @@ final class _Worker {
   bool release() {
     final sb = _sandbox;
     _sandbox = null;
+    _active?.dropLocal();
     _active = null;
     return sb == null || sb.free() == GOLPO_QJS_OK;
   }
@@ -243,6 +256,10 @@ final class _Worker {
     _sandbox = sb;
     _limits = req.limits;
     _members = [..._logMembers, ...req.hostMembers];
+    _localMembers = {
+      for (final (i, name) in _members.indexed)
+        if (workerHostMembers.contains(name)) i,
+    };
     for (final (i, name) in _members.indexed) {
       final kind = i < _logMembers.length
           ? GOLPO_QJS_HOST_NOTIFY
@@ -420,11 +437,19 @@ final class _Worker {
     }
     final r = c.local.removeFirst();
     try {
-      final args = jsonDecode(r.argsJson) as List<Object?>;
-      final value = switch (_members[r.member]) {
-        'crypto.sha256' => PluginCryptoService.sha256Call(args),
-        final other => throw StateError('$other is not computed here'),
-      };
+      final String value;
+      try {
+        value = switch (_members[r.member]) {
+          'crypto.sha256' =>
+            r.nativeArgs?.use(_hasher.sha256) ??
+                PluginCryptoService.sha256Call(
+                  jsonDecode(r.argsJson) as List<Object?>,
+                ),
+          final other => throw StateError('$other is not computed here'),
+        };
+      } finally {
+        r.nativeArgs?.free();
+      }
       _settle(c, sb, r.id, ok: true, json: jsonEncode([value]));
     } on HostCallError catch (e) {
       final error = HostErrorMessage(
@@ -577,6 +602,7 @@ final class _Worker {
   void _end(_Call c, WorkerMessage reply) {
     if (!identical(_active, c)) return;
     _active = null;
+    c.dropLocal();
     final sb = _sandbox;
     final fatal = reply is ErrorReply && reply.fatal;
     if (sb != null && !fatal) sb.abandon();
@@ -591,14 +617,16 @@ final class _Worker {
   void _drain(_Slot slot, _Call? call) {
     final sb = _sandbox;
     if (sb == null) return;
-    for (var r = sb.nextHostRequest(); r != null; r = sb.nextHostRequest()) {
+    while (true) {
+      final r = sb.nextHostRequest(nativeMembers: _localMembers);
+      if (r == null) break;
       if (r.member < 0 || r.member >= _members.length) continue;
       final member = _members[r.member];
       if (r.kind == GOLPO_QJS_HOST_NOTIFY) {
         _log(slot, member, r);
       } else if (call != null) {
         call.posted.add(r.id);
-        if (workerHostMembers.contains(member)) {
+        if (_localMembers.contains(r.member)) {
           call.local.add(r);
           if (!call.working) {
             call.working = true;
@@ -615,6 +643,8 @@ final class _Worker {
             argsJson: r.argsJson,
           ),
         );
+      } else {
+        r.nativeArgs?.free();
       }
     }
     slot.dropped += sb.takeDroppedNotifications();

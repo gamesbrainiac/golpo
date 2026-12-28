@@ -17,7 +17,9 @@
 /// `host-services.json`, run by `test/services/host_services_vectors_test.dart`).
 library;
 
+import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:cryptography/dart.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -214,6 +216,89 @@ void main() {
       final e = await refusal('a' * (maxCryptoHashInputBytes + 1));
       expect(e.message, contains('over'));
     });
+  });
+
+  test('the worker\'s hasher, which reads the arguments as JSON bytes, answers '
+      'and refuses exactly as the plain computation', () {
+    final hasher = CryptoHasher();
+    String outcome(String Function() hash) {
+      try {
+        return hash();
+      } on HostCallError catch (e) {
+        return '${e.code}/${e.reason}: ${e.message}';
+      }
+    }
+
+    void same(List<Object?> args) {
+      final json = utf8.encode(jsonEncode(args));
+      expect(
+        outcome(() => hasher.sha256(json)),
+        outcome(() => PluginCryptoService.sha256Call(args)),
+        reason: '${args.length} args, ${json.length} bytes',
+      );
+    }
+
+    final random = Random(222);
+    for (var length = 0; length < 200; length++) {
+      final bytes = List.generate(length, (_) => random.nextInt(256));
+      final text = base64.encode(bytes);
+      same([
+        {'base64': text},
+      ]);
+      // One character changed: often malformed, sometimes other bytes.
+      for (final c in ['=', '-', '_', ' ', '%', 'A', '/', '"', r'\', 'é']) {
+        final at = random.nextInt(text.length + 1);
+        same([
+          {'base64': text.replaceRange(at, min(at + 1, text.length), c)},
+        ]);
+      }
+      same([String.fromCharCodes(bytes)]); // controls, quotes, Latin-1
+      same([String.fromCharCodes(bytes.map((b) => b % 128))]);
+    }
+    const cap = maxCryptoHashInputBytes;
+    for (final length in [cap - 1, cap, cap + 1, cap + 2, cap + 3, cap * 2]) {
+      same(['x' * length]);
+      same(['\n' * length]);
+      same(['é' * (length ~/ 2)]);
+      same([
+        {'base64': base64.encode(List.filled(length, 7))},
+      ]);
+      same(['x' * length, 1]);
+    }
+    for (final args in <List<Object?>>[
+      [],
+      [''],
+      ['a', 'b'],
+      ['漢😀'],
+      [null],
+      [7],
+      [
+        ['a'],
+      ],
+      [<String, Object?>{}],
+      [
+        {'base64': 1},
+      ],
+      [
+        {'base64': ''},
+      ],
+      [
+        {'base64': 'AAEC', 'more': 1},
+      ],
+      [
+        {'more': 1, 'base64': 'AAEC'},
+      ],
+      [
+        {'base64': 'AAEC'},
+        1,
+      ],
+      [
+        {'base64': 'AAEC'},
+        {'base64': 'AAEC'},
+      ],
+    ]) {
+      same(args);
+    }
   });
 
   test('random lengths are bounded by policy', () async {

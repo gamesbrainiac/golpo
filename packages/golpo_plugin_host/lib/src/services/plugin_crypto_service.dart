@@ -39,11 +39,15 @@
 /// worker isolate ([sha256Call]), one hash per event, so hashing without
 /// pause delays neither the picture nor another plugin, and a cancel or a
 /// kill ends it between two hashes. It has no handler on the UI isolate.
+/// All isolates share one heap and stop together when it is collected, so
+/// the worker does not copy the input there either: [CryptoHasher] reads the
+/// arguments where the engine's shim wrote them (task 2.22).
 /// `randomBytes` is made on the UI isolate: the generator is the host's.
 library;
 
 import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:cryptography/dart.dart';
 
@@ -95,6 +99,159 @@ final class PluginCryptoService {
   }
 }
 
+/// `crypto.sha256` for a worker isolate, from the call's arguments as the
+/// JSON bytes the shim wrote. One buffer, reused for every call, holds the
+/// input, so a plugin that hashes without pause makes next to no garbage.
+/// The answers and refusals are those of [PluginCryptoService.sha256Call].
+final class CryptoHasher {
+  /// Room for the largest input, and for the up to two bytes more that the
+  /// longest accepted base64 text can hold.
+  late final Uint8List _input = Uint8List(maxCryptoHashInputBytes + 2);
+
+  /// The answer to a call with the arguments [argsJson], a JSON array.
+  String sha256(Uint8List argsJson) {
+    final length = _text(argsJson) ?? _bytes(argsJson);
+    if (length == null) {
+      // A wrong shape: decoded as a whole, to say what is wrong with it.
+      return PluginCryptoService.sha256Call(
+        jsonDecode(utf8.decode(argsJson)) as List<Object?>,
+      );
+    }
+    if (length > maxCryptoHashInputBytes) throw _tooLarge();
+    final sink = const DartSha256().newHashSink()
+      ..addSlice(_input, 0, length, false)
+      ..close();
+    return base64.encode(sink.hashBytes);
+  }
+
+  /// Unescapes `["..."]` into [_input] and returns its length in bytes,
+  /// which may be over the cap (the rest is not kept). Null for any other
+  /// shape.
+  int? _text(Uint8List json) {
+    final end = json.length - 2; // the closing quote
+    if (end < 2 ||
+        json[0] != _openArray ||
+        json[1] != _quote ||
+        json[end + 1] != _closeArray) {
+      return null;
+    }
+    final out = _input;
+    var n = 0;
+    var i = 2;
+    while (true) {
+      if (i > end) return null;
+      var byte = json[i++];
+      if (byte == _quote) return i == end + 1 ? n : null;
+      if (byte == _backslash) {
+        if (i >= end) return null;
+        final escape = json[i++];
+        if (escape == _unicodeEscape) {
+          if (i + 4 > end) return null;
+          byte = 0;
+          for (final stop = i + 4; i < stop; i++) {
+            final digit = _hexDigit(json[i]);
+            if (digit < 0) return null;
+            byte = byte << 4 | digit;
+          }
+          // The shim escapes only control characters this way.
+          if (byte >= 0x80) return null;
+        } else {
+          byte = _escaped(escape);
+          if (byte < 0) return null;
+        }
+      }
+      if (n < out.length) out[n] = byte;
+      n++;
+    }
+  }
+
+  /// Decodes `[{"base64":"..."}]` into [_input] and returns its length in
+  /// bytes. Null for any other shape.
+  int? _bytes(Uint8List json) {
+    const from = _bytesPrefix.length;
+    final to = json.length - _bytesSuffix.length;
+    if (to < from) return null;
+    for (var i = 0; i < from; i++) {
+      if (json[i] != _bytesPrefix.codeUnitAt(i)) return null;
+    }
+    for (var i = 0; i < _bytesSuffix.length; i++) {
+      if (json[to + i] != _bytesSuffix.codeUnitAt(i)) return null;
+    }
+    for (var i = from; i < to; i++) {
+      // More than one key, or an escape.
+      if (json[i] == _quote || json[i] == _backslash) return null;
+    }
+    if (to - from > _maxBase64Chars) throw _tooLarge();
+    if ((to - from) % 4 != 0) throw _notCanonical();
+    final out = _input;
+    var n = 0;
+    for (var i = from; i < to; i += 4) {
+      final a = _base64Value(json[i]);
+      final b = _base64Value(json[i + 1]);
+      final last = i + 4 == to;
+      if (last && json[i + 3] == _pad) {
+        final two = json[i + 2] == _pad;
+        final c = two ? 0 : _base64Value(json[i + 2]);
+        final bits = a << 18 | b << 12 | c << 6;
+        // The bits after the last byte must be zero.
+        if (a | b | c < 0 || bits & (two ? 0xFFFF : 0xFF) != 0) {
+          throw _notCanonical();
+        }
+        out[n++] = bits >> 16;
+        if (!two) out[n++] = bits >> 8;
+        break;
+      }
+      final c = _base64Value(json[i + 2]);
+      final d = _base64Value(json[i + 3]);
+      if (a | b | c | d < 0) throw _notCanonical();
+      final bits = a << 18 | b << 12 | c << 6 | d;
+      out[n++] = bits >> 16;
+      out[n++] = bits >> 8;
+      out[n++] = bits;
+    }
+    return n;
+  }
+}
+
+const _bytesPrefix = '[{"base64":"';
+const _bytesSuffix = '"}]';
+
+const _openArray = 0x5B;
+const _closeArray = 0x5D;
+const _quote = 0x22;
+const _backslash = 0x5C;
+const _unicodeEscape = 0x75;
+const _pad = 0x3D;
+
+/// The value of the hexadecimal digit [c], or -1.
+int _hexDigit(int c) => switch (c) {
+  >= 0x30 && <= 0x39 => c - 0x30,
+  >= 0x41 && <= 0x46 => c - 0x41 + 10,
+  >= 0x61 && <= 0x66 => c - 0x61 + 10,
+  _ => -1,
+};
+
+/// The byte the JSON escape `\` + [c] stands for, or -1.
+int _escaped(int c) => switch (c) {
+  _quote || _backslash || 0x2F => c,
+  0x62 => 0x08,
+  0x66 => 0x0C,
+  0x6E => 0x0A,
+  0x72 => 0x0D,
+  0x74 => 0x09,
+  _ => -1,
+};
+
+/// The six bits of [c] in the standard base64 alphabet, or -1.
+int _base64Value(int c) => switch (c) {
+  >= 0x41 && <= 0x5A => c - 0x41,
+  >= 0x61 && <= 0x7A => c - 0x61 + 26,
+  >= 0x30 && <= 0x39 => c - 0x30 + 52,
+  0x2B => 62,
+  0x2F => 63,
+  _ => -1,
+};
+
 /// How many values one byte has (`Random.nextInt` takes the exclusive
 /// bound).
 const int _byteValues = 256; // not-a-limit: the size of a byte's range
@@ -122,9 +279,7 @@ List<int> _hashInput(Object? data) {
     // Four characters of base64 carry at most three bytes.
     if (b64.length > _maxBase64Chars) throw _tooLarge();
     final bytes = _canonicalBase64(b64);
-    if (bytes == null) {
-      throw _invalid('the bytes are not canonical standard base64');
-    }
+    if (bytes == null) throw _notCanonical();
     if (bytes.length > maxCryptoHashInputBytes) throw _tooLarge();
     return bytes;
   }
@@ -168,6 +323,9 @@ bool _hasLoneSurrogate(String s) {
 
 HostCallError _tooLarge() =>
     _invalid('the data is over $maxCryptoHashInputBytes bytes');
+
+HostCallError _notCanonical() =>
+    _invalid('the bytes are not canonical standard base64');
 
 HostCallError _invalid(String message) =>
     HostCallError('plugin-fault', message, reason: 'invalid-argument');

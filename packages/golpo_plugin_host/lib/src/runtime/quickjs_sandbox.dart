@@ -331,13 +331,28 @@ final class QuickJsSandbox implements Finalizable {
   }
 
   /// Takes the oldest queued host request, or null when there is none (or
-  /// the sandbox is unusable).
-  HostRequestRecord? nextHostRequest() {
+  /// the sandbox is unusable). The arguments of a member in [nativeMembers]
+  /// stay in native memory ([HostRequestRecord.nativeArgs]); the caller
+  /// frees them.
+  HostRequestRecord? nextHostRequest({Set<int> nativeMembers = const {}}) {
     _checkLive();
     final out = calloc<golpo_qjs_host_request>();
     try {
       if (golpo_qjs_host_next(handle, out) != GOLPO_QJS_OK) return null;
       final r = out.ref;
+      if (nativeMembers.contains(r.member) && r.args_json != nullptr) {
+        final args = NativeArgs._(r.args_json.cast(), r.args_len);
+        // Taken over: the request's own free must not release it.
+        r.args_json = nullptr;
+        return HostRequestRecord(
+          id: r.id,
+          member: r.member,
+          kind: r.kind,
+          flags: r.flags,
+          argsJson: '',
+          nativeArgs: args,
+        );
+      }
       return HostRequestRecord(
         id: r.id,
         member: r.member,
@@ -406,6 +421,36 @@ final class QuickJsSandbox implements Finalizable {
   }
 }
 
+/// The arguments of one host request, still in the native memory the shim
+/// wrote them to, so that a large input never enters the heap the worker
+/// shares with the UI isolate. Freed by [free]; the finalizer is the
+/// backstop for a killed worker.
+final class NativeArgs implements Finalizable {
+  NativeArgs._(this._pointer, this._length) {
+    _finalizer.attach(this, _pointer.cast(), detach: this);
+  }
+
+  // The shim allocates with the C library's malloc, whose free this is.
+  static final _finalizer = NativeFinalizer(malloc.nativeFree);
+
+  final Pointer<Uint8> _pointer;
+  final int _length;
+  bool _freed = false;
+
+  /// Calls [read] with the JSON bytes, which are valid only during the call.
+  T use<T>(T Function(Uint8List json) read) {
+    if (_freed) throw StateError('the arguments were freed');
+    return read(_pointer.asTypedList(_length));
+  }
+
+  void free() {
+    if (_freed) return;
+    _freed = true;
+    _finalizer.detach(this);
+    malloc.free(_pointer);
+  }
+}
+
 /// One request taken from the sandbox's host bridge queue
 /// (`golpo_qjs_host_request`).
 final class HostRequestRecord {
@@ -415,6 +460,7 @@ final class HostRequestRecord {
     required this.kind,
     required this.flags,
     required this.argsJson,
+    this.nativeArgs,
   });
 
   /// Chosen by the shim; unique per sandbox, increasing from 1.
@@ -430,6 +476,10 @@ final class HostRequestRecord {
   final int flags;
 
   /// The arguments as a JSON array, serialised by the structural
-  /// serializer.
+  /// serializer. Empty when they are in [nativeArgs].
   final String argsJson;
+
+  /// The same arguments left in native memory, for the members the caller
+  /// of [QuickJsSandbox.nextHostRequest] named.
+  final NativeArgs? nativeArgs;
 }
