@@ -832,6 +832,8 @@ agents:
   ref-740: { model: sonnet, role: builder }
   opn-407: { model: sonnet, role: builder }
   loc-404: { model: opus, role: builder }
+  srd-423: { model: sonnet, role: builder }
+  txt-233: { model: opus, role: builder }
 ---
 
 # Golpo
