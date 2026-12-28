@@ -21361,18 +21361,18 @@ Log:
 - 2026-12-28T18:53:21Z lead: done
 
 ### OPN-601 Find out what AltStore PAL needs and ask the owner whether to go on
-status: doing
+status: done
 agent: lead
-lease: 2026-12-28T20:39:43Z
 group: add-open-distribution
 priority: low
-updated: 2026-12-28T19:54:44Z
+updated: 2026-12-28T19:55:05Z
 
 Log:
 - 2026-12-28T18:55:31Z lead: added by lead
 - 2026-12-28T19:54:43Z lead: moved to ready
 - 2026-12-28T19:54:43Z lead: claimed
 - 2026-12-28T19:54:44Z lead: answers with sources in design D12; go-ahead asked from the owner
+- 2026-12-28T19:55:05Z lead: done
 
 ### OPN-602 Build what an AltStore PAL release needs: spec, listing, package check, guides
 status: backlog
