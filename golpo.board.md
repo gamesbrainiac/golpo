@@ -21073,13 +21073,12 @@ Log:
 - 2026-12-27T15:14:54Z loc-301: released
 
 ### SRD-408 Refuse a sign-in sheet while a plugin spends a credit (owner decides first)
-status: doing
+status: done
 agent: srd-408
-lease: 2026-12-28T21:50:17Z
 depends: SRD-406
 group: add-search-and-downloads
 priority: high
-updated: 2026-12-28T21:05:17Z
+updated: 2026-12-28T21:15:16Z
 
 Log:
 - 2026-12-27T16:44:39Z lead: added by lead
@@ -21097,6 +21096,9 @@ Log:
 - 2026-12-28T20:28:17Z srd-408: heartbeat
 - 2026-12-28T20:43:11Z srd-408: heartbeat
 - 2026-12-28T21:05:17Z srd-408: heartbeat
+- 2026-12-28T21:15:15Z srd-408: claimed
+- 2026-12-28T21:15:16Z srd-408: gap proven, openSignIn refused during acquire, f1787608 + 0540c71a, gate green
+- 2026-12-28T21:15:16Z srd-408: done
 
 ### SRD-409 Record a spend as unknown when its plugin goes away in the middle of it
 status: done
@@ -21490,10 +21492,10 @@ Log:
 ### REF-740 Landing page for the project site, with app pictures that stay up to date
 status: doing
 agent: ref-740
-lease: 2026-12-28T21:54:35Z
+lease: 2026-12-28T22:03:35Z
 group: add-reference-plugins
 priority: high
-updated: 2026-12-28T21:09:35Z
+updated: 2026-12-28T21:18:35Z
 
 Log:
 - 2026-12-28T19:50:02Z lead: added by lead
@@ -21507,6 +21509,7 @@ Log:
 - 2026-12-28T21:00:30Z ref-740: heartbeat
 - 2026-12-28T21:05:20Z ref-740: heartbeat
 - 2026-12-28T21:09:35Z ref-740: heartbeat
+- 2026-12-28T21:18:35Z ref-740: heartbeat
 
 ### LOC-404 Android listening: a slow start of the recogniser must not switch it off
 status: doing
