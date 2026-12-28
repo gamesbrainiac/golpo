@@ -834,6 +834,8 @@ agents:
   loc-404: { model: opus, role: builder }
   srd-423: { model: sonnet, role: builder }
   txt-233: { model: opus, role: builder }
+  opn-408: { model: opus, role: builder }
+  ply-726: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -16968,20 +16970,19 @@ Log:
 - 2026-12-28T20:15:02Z opn-406: done
 
 ### OPN-407 Add the `prepare` job: changelog, plan summary listing version, asset names, hashes of the unsigned build outputs and notes, and a source preview validated against the schema; the release run ends here
-status: doing
+status: done
 agent: opn-407
-lease: 2026-12-28T23:31:02Z
 depends: OPN-403, OPN-406, OPN-305
 group: add-open-distribution
 priority: low
 tags: model:sonnet, release pipeline
-updated: 2026-12-28T22:46:02Z
+updated: 2026-12-28T23:06:04Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.7. Model tier: sonnet.
 
 Acceptance:
-- [ ] a dry run prints the summary and leaves the releases repository unchanged
-- [ ] `make check` passes
+- [x] a dry run prints the summary and leaves the releases repository unchanged
+- [x] `make check` passes
 
 Log:
 - 2026-12-28T20:43:10Z opn-407: claimed
@@ -16994,6 +16995,10 @@ Log:
 - 2026-12-28T22:19:45Z opn-407: heartbeat
 - 2026-12-28T22:23:08Z opn-407: heartbeat
 - 2026-12-28T22:46:02Z opn-407: heartbeat
+- 2026-12-28T23:03:09Z opn-407: heartbeat
+- 2026-12-28T23:06:03Z opn-407: checked acceptance item 1
+- 2026-12-28T23:06:03Z opn-407: checked acceptance item 2
+- 2026-12-28T23:06:04Z opn-407: done
 
 ### OPN-408 Create the secret inventory with scopes (key, keystore passwords, repository-scoped token as repository secrets) and the secrets-policy test: secrets referenced only in `publish.yml`, which is dispatch-only, owner-actor-only and tag-ref-only, never in build or fork-triggered workflows
 status: backlog
@@ -21570,10 +21575,10 @@ Log:
 ### SRD-423 No "Free" tag in search; "This book is available." on the details page
 status: doing
 agent: srd-423
-lease: 2026-12-28T23:36:20Z
+lease: 2026-12-28T23:48:17Z
 group: add-search-and-downloads
 priority: medium
-updated: 2026-12-28T22:51:20Z
+updated: 2026-12-28T23:03:17Z
 
 Log:
 - 2026-12-28T20:53:31Z lead: added by lead
@@ -21588,6 +21593,8 @@ Log:
 - 2026-12-28T22:39:16Z srd-423: heartbeat
 - 2026-12-28T22:46:03Z srd-423: heartbeat
 - 2026-12-28T22:51:20Z srd-423: heartbeat
+- 2026-12-28T23:03:08Z srd-423: heartbeat
+- 2026-12-28T23:03:17Z srd-423: heartbeat
 
 ### SRD-424 Plugins can add their own tags to search results, such as M4B or MP3
 status: backlog
@@ -21602,10 +21609,10 @@ Log:
 ### TXT-233 Text mode: compact player controls on frosted glass over the text (mockup C)
 status: doing
 agent: txt-233
-lease: 2026-12-28T23:31:04Z
+lease: 2026-12-28T23:48:09Z
 group: add-companion-texts
 priority: medium
-updated: 2026-12-28T22:46:04Z
+updated: 2026-12-28T23:03:09Z
 
 Log:
 - 2026-12-28T20:53:32Z lead: added by lead
@@ -21617,4 +21624,5 @@ Log:
 - 2026-12-28T22:19:49Z txt-233: heartbeat
 - 2026-12-28T22:23:10Z txt-233: heartbeat
 - 2026-12-28T22:46:04Z txt-233: heartbeat
+- 2026-12-28T23:03:09Z txt-233: heartbeat
 
