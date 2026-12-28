@@ -13,6 +13,6 @@ void main() {
     testWidgets('''Extension removed''', (tester) async {
       await theAppRunsWithoutTheExtension(tester);
       await downloadsStartAndFinishNormallyAndNoErrorAppears(tester);
-    }, tags: ['wip']);
+    });
   });
 }

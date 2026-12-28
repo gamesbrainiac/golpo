@@ -22,6 +22,9 @@ const downloadAttentionNotificationsSwitchKey = ValueKey(
 );
 const notificationsBlockedHintKey = ValueKey('notifications-blocked-hint');
 
+/// Key of the line that says why there is no "Download progress" switch.
+const downloadProgressAbsentKey = ValueKey('download-progress-absent');
+
 /// Smallest target of a switch row: 48, which meets the 44 pt minimum of the
 /// spec (sleep-timer, "Switch is accessible") and Android's 48 dp.
 const double _minTarget = 48;
@@ -88,7 +91,16 @@ class NotificationsSection extends ConsumerWidget {
           onChanged: ({required on}) =>
               unawaited(controller.setSleepTimer(on: on)),
         ),
-        if (!noProgressOutside)
+        if (noProgressOutside)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(
+              downloadProgressAbsentLine,
+              key: downloadProgressAbsentKey,
+              style: theme.textTheme.bodySmall,
+            ),
+          )
+        else
           downloadSwitch(
             DownloadNotificationType.progress,
             downloadProgressNotificationsSwitchKey,
