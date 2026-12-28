@@ -299,12 +299,29 @@ void main() {
     });
 
     test('points that coincide with the ends add nothing', () {
-      final map = _corrected(_hundred, _forty, [
-        _p(0, 0),
-        _p(_forty, 1000),
-        _p(1000, 1000),
-      ]);
+      final map = _corrected(_hundred, _forty, [_p(0, 0), _p(_forty, 1000)]);
       expect(map.correctionAnchors, 0);
+    });
+
+    test('a point at the last word before the end counts: the text is over '
+        'there and the estimate stays', () {
+      final map = _corrected(_hundred, _forty, [
+        _p(20 * _minute, 400),
+        _p(30 * _minute, 1000),
+      ]);
+      expect(map.correctionAnchors, 2);
+      expect(map.wordAt(25 * _minute), 700);
+      for (final minute in [30, 35, 40]) {
+        final at = map.estimate(minute * _minute)!;
+        expect((at.word, at.block, at.blockFraction), (1000, 99, 1));
+        expect(map.paceAt(minute * _minute), 0);
+      }
+      // The inverse never looks into the part without words.
+      for (var block = 0; block < 100; block++) {
+        final ms = map.msOfBlock(block);
+        expect(map.blockAt(ms), block);
+        expect(ms, lessThan(30 * _minute));
+      }
     });
 
     test('a point at word 1 after the start is a real anchor', () {

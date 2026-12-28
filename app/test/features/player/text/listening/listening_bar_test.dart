@@ -98,6 +98,36 @@ void main() {
     expect(follow.markerBlock(tester), tab.markerAt, reason: 'in view');
   });
 
+  testWidgets('paused at the last words of a chapter whose audio goes on: the '
+      'text is at them', (tester) async {
+    // The narrator is two paragraphs (32 seconds) ahead of the proportion.
+    const blockMs = 16000;
+    const last = listeningChapterMs ~/ blockMs - 1;
+    const saidMs = (last - 1) * blockMs;
+    final tab = await openListeningTab(tester);
+    tab.narrator = (audio, ms) {
+      final block = ms ~/ blockMs + 2;
+      return block > last ? null : (audio, block);
+    };
+    tab.follow.seekTo(saidMs - 40000);
+    await tab.settle(tester);
+    await tab.tap(tester, findMyPlaceKey);
+    expect(await tab.heard(tester, 1), hasLength(1));
+    // Paused and still: only the new estimate can move the text. The fake
+    // hears whole words of 400 ms: 200 ms later the last one is in its window.
+    tab.follow
+      ..seekTo(saidMs + 200)
+      ..setPlaying(false);
+    await tab.settle(tester);
+    expect(tab.markerAt, global(1, last - 1), reason: 'before listening');
+    await tab.tap(tester, findMyPlaceKey);
+    final heard = await tab.heard(tester, 1);
+    expect(heard, hasLength(2));
+    expect(heard.last.wordOffset, listeningChapterMs ~/ 400, reason: 'all');
+    expect(tab.markerAt, global(1, last));
+    expect(tab.follow.markerBlock(tester), global(1, last), reason: 'in view');
+  });
+
   testWidgets('"Find my place" turns following on and lands there once', (
     tester,
   ) async {

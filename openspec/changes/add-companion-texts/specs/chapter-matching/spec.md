@@ -435,7 +435,7 @@ Scrolling by hand SHALL turn following off and stop auto-scroll; the marker SHAL
 - **THEN** the reader does not move and following stays off
 
 ### Requirement: Correction points ("I'm hearing this")
-Tapping a paragraph SHALL offer "I'm hearing this", which stores a correction point (audio position, text position) for that book and chapter. The estimate SHALL be piecewise linear in words between chapter start, correction points and chapter end. Positions MUST stay monotonic: a new point SHALL replace earlier points that it contradicts.
+Tapping a paragraph SHALL offer "I'm hearing this", which stores a correction point (audio position, text position) for that book and chapter. The estimate SHALL be piecewise linear in words between chapter start, correction points and chapter end. A point at the last counted word SHALL count like any other: the estimate SHALL stay on that word from there to the chapter end. Positions MUST stay monotonic: a new point SHALL replace earlier points that it contradicts.
 
 #### Scenario: Add a point
 - **GIVEN** the estimate puts the audio at paragraph 20 while the narrator is reading paragraph 35

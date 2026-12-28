@@ -86,8 +86,8 @@ final class PositionEstimate {
 /// and its inverse (add-companion-texts D16).
 ///
 /// The map is a list of anchors, pairs `(audio ms, counted words before that
-/// moment)`, increasing in both; between two anchors the word offset is linear
-/// in audio time. A proportional map has exactly two anchors, the chapter
+/// moment)`, increasing in both (only the end may repeat the last word);
+/// between two anchors the word offset is linear in audio time. A proportional map has exactly two anchors, the chapter
 /// start `(0, 0)` and its end `(durationMs, totalWords)`; [withCorrections]
 /// puts the user's correction points between them. [wordAt], [blockAt],
 /// [estimate] and [msOfBlock] are the same for both.
@@ -144,9 +144,10 @@ final class PositionMap {
   /// sanitised, never trusted and never a reason to throw: they are sorted by
   /// audio position and kept only when strictly increasing in audio and word
   /// after the last kept one and strictly inside the chapter (audio in
-  /// `(0, durationMs)`, word in `[1, totalWords - 1]`, which also drops those
-  /// coinciding with the chapter's start or end). With no usable point the
-  /// map is exactly [PositionMap.proportional]'s.
+  /// `(0, durationMs)`, word in `[1, totalWords]`). A point at the last word
+  /// counts: the text is over there, and the estimate stays on that word for
+  /// the rest of the audio (music, or notes nobody reads). With no usable
+  /// point the map is exactly [PositionMap.proportional]'s.
   ///
   /// With [veryShortRule] (default) a chapter under
   /// [CompanionTextLimits.veryShortChapterMs] or under
@@ -185,7 +186,7 @@ final class PositionMap {
     final total = chapter.totalWords;
     for (final p in sorted) {
       if (p.audioMs <= ms.last || p.audioMs >= durationMs) continue;
-      if (p.wordOffset <= words.last || p.wordOffset >= total) continue;
+      if (p.wordOffset <= words.last || p.wordOffset > total) continue;
       ms.add(p.audioMs);
       words.add(p.wordOffset);
     }
@@ -205,8 +206,9 @@ final class PositionMap {
 
   final BlockWordSpace _chapter;
 
-  // Anchors, strictly increasing in both. Never fewer than two when
-  // [noEstimate] is null.
+  // Anchors, strictly increasing in both; only the chapter's end may repeat the
+  // last word of the anchor before it. Never fewer than two when [noEstimate]
+  // is null.
   final Int64List _anchorMs;
   final Int64List _anchorWords;
 

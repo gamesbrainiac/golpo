@@ -132,6 +132,8 @@ Table `text_heard_points` (schema version 9): `book_id` (cascade), `audio_chapte
 
 `mergeAnchors(own, heard)` gives the anchors for `PositionMap.withCorrections`: all own points, and each heard point that is strictly increasing with every own point. Adding a heard point that contradicts an own one stores nothing. Adding an own point deletes the heard ones it contradicts, in the same transaction. Between heard points the newer one wins (`insertCorrection`, same limit per chapter).
 
+A point at the last counted word is an anchor like any other (LOC-609, owner's report of 2026-12-28). `withCorrections` used to drop it, because the chapter's end already names that word; but the end is later. With the narration over 26 s before the audio, and an earlier point 7 s back, a place that was heard without a mistake was stored, answered with "Place found" and not used: the estimate stood at the middle of the last paragraph. Notes under a heading such as "Footnotes" are not counted, so a chapter with notes ends at its last narrated word.
+
 They are not in the backup: they can be found again, like automatic chapter matches, which are not in it either. For the same reason any unlink removes them, also with "Keep file". Everything else that discards own points discards them too: replace, new converter version, changed match, "Clear corrections", deleted audiobook. Whole-book estimates (books without chapters) use them only when that estimate is switched on.
 
 ### D8. Another chapter

@@ -165,12 +165,17 @@ By itself Golpo SHALL NOT listen within 15 seconds of audio of a recognition tha
 - **THEN** the device was asked once for the first file, and the place in the second is found
 
 ### Requirement: A sure result becomes an automatic correction point
-A result SHALL count as sure only when enough of the recognised words agree with the text in order and no other place agrees nearly as well. A sure result inside the matched chapter SHALL be stored as an automatic correction point that ties the time of the last agreeing word to that word. An unsure result SHALL change nothing. In a file where the player's time can be more than about 2 seconds off, nothing SHALL be recognised.
+A result SHALL count as sure only when enough of the recognised words agree with the text in order and no other place agrees nearly as well. A sure result inside the matched chapter SHALL be stored as an automatic correction point that ties the time of the last agreeing word to that word. At a chapter's last word the estimate SHALL then stay there. An unsure result SHALL change nothing. In a file where the player's time can be more than about 2 seconds off, nothing SHALL be recognised.
 
 #### Scenario: Estimate is corrected on pause
 - **GIVEN** the estimate is 40 paragraphs behind the narrator
 - **WHEN** the listener pauses and the words are found once in the matched chapter
 - **THEN** the marker moves to the paragraph being read and later positions follow from there
+
+#### Scenario: Last words of a chapter
+- **GIVEN** the narrator says the last words of a chapter 26 seconds before its audio ends, notes that are not read follow in the text, and a place was found 7 seconds earlier
+- **WHEN** the listener pauses there and chooses "Find my place"
+- **THEN** the estimate is at the last word that was said and stays there until the audio chapter ends
 
 #### Scenario: Words that occur twice
 - **GIVEN** the recognised words stand in two places of the text
