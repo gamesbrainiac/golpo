@@ -8821,12 +8821,12 @@ Log:
 ### PLG-703 Add a threat-model traceability check in `tools/` that fails CI when a T-row in design D12 has no security test tagged with its id
 status: doing
 agent: plg-703
-lease: 2026-12-28T17:01:15Z
+lease: 2026-12-28T18:54:23Z
 depends: PLG-702, PLG-212, PLG-309, PLG-412, PLG-511
 group: add-plugin-runtime
 priority: low
 tags: model:haiku, end-to-end integration
-updated: 2026-12-28T16:16:15Z
+updated: 2026-12-28T18:09:23Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 7.3. Model tier: haiku.
 
@@ -8837,6 +8837,7 @@ Acceptance:
 Log:
 - 2026-12-28T16:12:45Z plg-703: claimed
 - 2026-12-28T16:16:15Z plg-703: heartbeat
+- 2026-12-28T18:09:23Z plg-703: heartbeat
 
 ## add-search-and-downloads
 
@@ -10674,12 +10675,12 @@ Log:
 ### SRD-403 Add fault-injection integration tests: process kill mid-download, link expiry, Wi-Fi loss, disk full and sign-in expiry each recover without duplicate library books
 status: doing
 agent: srd-403
-lease: 2026-12-28T17:14:28Z
+lease: 2026-12-28T18:56:56Z
 depends: SRD-402
 group: add-search-and-downloads
 priority: low
 tags: model:opus, integration
-updated: 2026-12-28T16:29:28Z
+updated: 2026-12-28T18:11:56Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 4.3. Model tier: opus.
 
@@ -10691,6 +10692,8 @@ Log:
 - 2026-12-28T16:13:13Z srd-403: claimed
 - 2026-12-28T16:20:45Z srd-403: heartbeat
 - 2026-12-28T16:29:28Z srd-403: heartbeat
+- 2026-12-28T18:09:22Z srd-403: heartbeat
+- 2026-12-28T18:11:56Z srd-403: heartbeat
 
 ### SRD-404 Add a security regression test that no spend path calls `acquire` without a confirmation record and that hostile plugin fixtures cannot affect other sources or downloads
 status: done
@@ -16660,24 +16663,28 @@ Log:
 - 2026-12-27T01:06:57Z opn-311: done
 
 ### OPN-312 Remove the `@wip 3.12` tags from the @open-distribution-ios scenarios the earlier tasks made pass and finish the remaining step definitions
-status: doing
+status: done
 agent: opn-312
-lease: 2026-12-28T17:10:44Z
 depends: OPN-305, OPN-306, OPN-307, OPN-309, OPN-311, OPN-313
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for ios
-updated: 2026-12-28T16:25:44Z
+updated: 2026-12-28T18:13:56Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.12. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make bdd` shows no @open-distribution-ios scenario failing or deferred except `@owner-run`
-- [ ] `make check` passes
+- [x] `make bdd` shows no @open-distribution-ios scenario failing or deferred except `@owner-run`
+- [x] `make check` passes
 
 Log:
 - 2026-12-28T16:12:46Z opn-312: claimed
 - 2026-12-28T16:25:44Z opn-312: heartbeat
+- 2026-12-28T18:09:22Z opn-312: heartbeat
+- 2026-12-28T18:13:55Z opn-312: checked acceptance item 1
+- 2026-12-28T18:13:55Z opn-312: checked acceptance item 2
+- 2026-12-28T18:13:55Z opn-312: open iOS scenarios real; 1 deferred OPN-502, 5 owner-run
+- 2026-12-28T18:13:56Z opn-312: done
 
 ### OPN-313 Add the weekly `schema-watch.yml` workflow that compares the pinned AltStore schema with AltStore's published format notes and opens an issue on a difference
 status: done
@@ -16835,12 +16842,12 @@ Log:
 ### OPN-406 Add the `build-android` job in podman (store AAB, open APKs with the placeholder signature, builder image digest recorded) and the `build-ios` job on the macOS runner (unsigned store archive via `flutter build ipa --flavor store --no-codesign`, open IPA)
 status: doing
 agent: opn-406
-lease: 2026-12-28T17:20:02Z
+lease: 2026-12-28T18:54:22Z
 depends: OPN-405, OPN-203, OPN-302, FND-703, FND-704
 group: add-open-distribution
 priority: low
 tags: model:sonnet, release pipeline
-updated: 2026-12-28T16:35:02Z
+updated: 2026-12-28T18:09:22Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.6. Model tier: sonnet.
 
@@ -16851,6 +16858,7 @@ Acceptance:
 Log:
 - 2026-12-28T16:12:46Z opn-406: claimed
 - 2026-12-28T16:35:02Z opn-406: heartbeat
+- 2026-12-28T18:09:22Z opn-406: heartbeat
 
 ### OPN-407 Add the `prepare` job: changelog, plan summary listing version, asset names, hashes of the unsigned build outputs and notes, and a source preview validated against the schema; the release run ends here
 status: backlog
@@ -20185,11 +20193,11 @@ Log:
 ### PLY-724 Connect casting in the app: output backend, session lifetime, volume keys, speed note, reconnecting, calls and headphones, session that outlived the app [opus; tasks.md 7.24]
 status: doing
 agent: ply-724
-lease: 2026-12-28T18:30:12Z
+lease: 2026-12-28T18:54:23Z
 depends: PLY-711,PLY-714,PLY-723
 group: add-playback
 priority: medium
-updated: 2026-12-28T17:45:12Z
+updated: 2026-12-28T18:09:23Z
 
 Log:
 - 2026-12-27T00:40:16Z lead: added by lead
@@ -20202,6 +20210,8 @@ Log:
 - 2026-12-28T17:15:06Z ply-724: heartbeat
 - 2026-12-28T17:30:10Z ply-724: heartbeat
 - 2026-12-28T17:45:12Z ply-724: heartbeat
+- 2026-12-28T18:00:16Z ply-724: heartbeat
+- 2026-12-28T18:09:23Z ply-724: heartbeat
 
 ### PLG-221 Reload a plugin after a manifest-only update; find the plugin journey's intermittent failure
 status: done
@@ -20934,17 +20944,18 @@ Log:
 ### SRD-408 Refuse a sign-in sheet while a plugin spends a credit (owner decides first)
 status: doing
 agent: srd-408
-lease: 2026-12-28T18:15:29Z
+lease: 2026-12-28T18:54:24Z
 depends: SRD-406
 group: add-search-and-downloads
 priority: high
-updated: 2026-12-28T17:30:29Z
+updated: 2026-12-28T18:09:24Z
 
 Log:
 - 2026-12-27T16:44:39Z lead: added by lead
 - 2026-12-28T17:18:14Z lead: owner 2026-12-28: yes, refuse openSignIn while acquire runs
 - 2026-12-28T17:21:02Z srd-408: claimed
 - 2026-12-28T17:30:29Z srd-408: heartbeat
+- 2026-12-28T18:09:24Z srd-408: heartbeat
 
 ### SRD-409 Record a spend as unknown when its plugin goes away in the middle of it
 status: done
