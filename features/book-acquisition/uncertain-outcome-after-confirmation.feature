@@ -12,6 +12,16 @@ Feature: Uncertain outcome after confirmation
     And the balance of "Mock Store" is refreshed
     And the detail message reads "We could not confirm whether this went through"
 
+  Scenario: Plugin removed or turned off during the spend
+    Given the enabled account plugin "Mock Store" using the fixture "credit-store"
+    And "Mock Store" is turned off while its acquire call runs
+    And the user opened the details of "Dracula" from "Mock Store"
+    When the user taps "Use 1 credit" and confirms
+    Then the acquisition audit log records "unknown" for "Dracula"
+    And the detail message reads "We could not confirm whether this went through"
+    When the user taps "Try again"
+    Then the confirmation adds the warning "You may already have been charged. Check your account first."
+
   Scenario: Balance shows a spend
     Given the enabled account plugin "Mock Store" using the fixture "drifting-store"
     And the acquire call of "Mock Store" exceeds its deadline
