@@ -296,7 +296,8 @@ asks for. It has two states, following and free.
   from this chapter".
 - **Opening the Text tab**: the first time for a book it shows the matched chapter of the playing
   audio chapter, unless a reading position was saved in that same chapter while the user was reading
-  by hand; the saved place then wins.
+  by hand; the saved place then wins. While "Find the place by listening" is on, it always shows the
+  estimated place.
 - **Listen from this chapter** (`app/lib/features/player/text/chrome/listen_from_chapter.dart`):
   offered when the text chapter in view matches an audio chapter other than the playing one. It
   seeks to the start of that audio chapter through the engine's chapter navigation, keeps the
@@ -318,10 +319,10 @@ text chapter, a block and a fraction of the block, never pixels.
 | `kAutoScrollAnchor` | 0.30: the estimated place goes to 30 percent of the viewport |
 | `kAutoScrollDuration` | 400 ms ease-out; an instant jump when reduced motion is on |
 
-- A scroll is issued only when the estimated place (the block's top plus its estimated fraction)
-  leaves the zone. A need inside the interval waits and is issued when the interval has passed, if it
+- A scroll is issued only when the estimated place (the end of the margin marker) leaves the zone, so
+  a paragraph longer than the page scrolls along. A need inside the interval waits and is issued when the interval has passed, if it
   still exists.
-- A backward move (a seek) scrolls only when the block is out of view. Seeks are not detected as
+- A backward move (a seek) scrolls only when the block, or the place in a long block, is out of view. Seeks are not detected as
   such: backward is the estimated place compared with the previous sample's.
 - Free never scrolls, including on audio chapter changes, and drops any pending need. Following again
   (a free to following change, `refollowed()`) lands once at the estimate whatever the interval.
@@ -358,8 +359,17 @@ per open reader that drives the policy; `ReaderScreenBody` creates it and feeds 
   to the estimated paragraph when its estimate is known, else to the chapter start and the next sample
   lands at the estimate; an `openSaved` jump passes `atEstimate: false`); `refollowed` after the
   indicator, Cover and back, and "Listen from this chapter".
-- **Margin marker** (`reader/reader_marker.dart`): a triangle painted in the row's start gutter at the
-  estimated fraction of the block; moved by a value listener (the text is never rebuilt); drawn only for
+- **Margin marker** (`reader/reader_marker.dart`): a bar, 4 points wide with round ends, painted in the
+  row's start gutter from the top of the block's content (below the gap above it) to the estimated
+  fraction of it, at least 12 points long. `readerMarkerEnd` is the one rule for where it ends;
+  `viewportFacts` and `placeAt` use it too, so auto-scroll looks after the END of the bar. Each sample
+  gives the place and the pace (`ReaderMarker.perSecond`: `ChapterEstimate.blockPaceAt` times the
+  playback speed); the bar goes on from there by itself, one step for about one pixel (at most 25 frames
+  a second), and only this layer is painted, never the text. It stops when the audio pauses, waits for
+  data, or the tab or the app is hidden, and by itself 2 seconds after the last sample. An end up to 1.5
+  seconds of reading too far down waits for the narrator, one that is behind catches up in a second; a
+  larger difference is a correction and takes 450 ms, up or down. A seek and a new block are placed at
+  once. With reduced motion the bar moves once a second. It is drawn only for
   a block whose chapter is in memory; accent colour when it keeps 3:1 against the page, else the text
   colour; mirrored for right-to-left texts; excluded from semantics. It follows the estimate while the
   reader is free. A very short chapter has it at the chapter start.
@@ -523,8 +533,9 @@ constant only between two neighbouring anchors. The rule and its integer arithme
 - **Cost.** The word index is built once when the text is converted; each update is two binary
   searches. Nothing runs on the audio thread.
 
-**The marker.** A small triangle in the reader's start-side gutter, at the estimated fraction of the
-estimated paragraph. It means "the audio is about here". It does not highlight text, is not announced
+**The marker.** A slim bar in the reader's start-side gutter. It starts at the top of the estimated
+paragraph and grows down as the paragraph is read, at the narrator's pace and the playback speed; its
+lower end means "the audio is about here". The next paragraph starts a new bar. It does not highlight text, is not announced
 by screen readers, and follows the estimate even while the reader is free (not following), where it
 never scrolls the page.
 
@@ -841,8 +852,9 @@ off for them; with it on, the ear does the same (step 3) and only the red button
 LibriVox test book and its Gutenberg text work). This has not been run on a device for this page.
 
 1. Open the book, switch to **Text**, and check the card on the book says "N of M audio chapters
-   matched". The position button in the top row is in the accent colour and a triangle shows in the gutter.
-2. Play. After a minute the marker should sit within a few paragraphs of what you hear, and the page
+   matched". The position button in the top row is in the accent colour and a bar shows in the gutter.
+2. Play. The bar should grow smoothly down the paragraph and start again at the next one; on pause it
+   stands still. After a minute its end should sit within a few paragraphs of what you hear, and the page
    should scroll only when the marker leaves the middle band of the screen, at most every 2 seconds.
 3. Scroll by hand: the position button turns grey and the page stops moving, but the marker keeps moving.
    Tap it: the page lands at the marker and follows again.

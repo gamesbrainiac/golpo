@@ -122,13 +122,15 @@ void main() {
       tester,
     ) async {
       final r = await openAutoScroll(tester);
-      await r.tick(tester, 10);
+      await r.play(tester, const Duration(seconds: 10));
       final at = r.markerBlock(tester);
-      final y = r.markerFraction(tester);
       r.setPlaying(false);
+      await tester.pump();
+      final y = r.markerFraction(tester);
       await r.tick(tester, 30);
       expect(r.markerBlock(tester), at);
-      expect(r.markerFraction(tester), closeTo(y!, 0.001));
+      // A pixel or two at most, to the reported position.
+      expect(r.markerFraction(tester), closeTo(y!, 0.004));
     });
 
     testWidgets('follows a seek at once, even while paused', (tester) async {
@@ -138,6 +140,217 @@ void main() {
       await r.tick(tester, 3);
       await r.settle(tester);
       expect(r.markerBlock(tester), r.global(1, 19));
+    });
+  });
+
+  group('the bar', () {
+    /// Half way through paragraph 6 of about ten lines, a minute each.
+    Future<FollowRig> open(WidgetTester tester, {bool playing = true}) async {
+      final r = await openAutoScroll(
+        tester,
+        positionMs: 5 * 60 * 1000 + 30 * 1000,
+        playing: playing,
+        texts: tallChapters(),
+      );
+      await r.play(tester, const Duration(seconds: 3));
+      return r;
+    }
+
+    /// Where the bar belongs for the audio as it is.
+    double wanted(WidgetTester tester, FollowRig r) => readerMarkerEnd(
+      r.positionMs / 60000 % 1,
+      r.textRect(tester, r.global(1, 5)).height,
+    );
+
+    /// The place is corrected to [fraction] of the same paragraph.
+    void correct(FollowRig r, double fraction) {
+      final at = r.controller.markerListenable.value!;
+      r.controller.setMarker(
+        ReaderMarker(chapter: at.chapter, block: at.block, fraction: fraction),
+      );
+    }
+
+    /// The length in each of the next frames, 50 ms apart.
+    Future<List<double>> lengths(
+      WidgetTester tester,
+      FollowRig r,
+      int n,
+    ) async {
+      final way = <double>[];
+      for (var i = 0; i < n; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+        way.add(r.markerLength(tester));
+      }
+      return way;
+    }
+
+    testWidgets('is at the place at every moment, without jumps', (
+      tester,
+    ) async {
+      final r = await open(tester);
+      final height = r.textRect(tester, r.global(1, 5)).height;
+      expect(height, greaterThan(200));
+      var before = r.markerLength(tester);
+      for (var i = 0; i < 100; i++) {
+        await r.play(tester, const Duration(milliseconds: 100));
+        final now = r.markerLength(tester);
+        expect(now, greaterThanOrEqualTo(before));
+        expect(now - before, lessThan(height / 60));
+        // Within half a second of reading.
+        expect(now, closeTo(wanted(tester, r), height / 120));
+        before = now;
+      }
+    });
+
+    testWidgets('draws few frames, the marker only, and none on pause', (
+      tester,
+    ) async {
+      final r = await open(tester);
+      final layer = tester.renderObject(find.byKey(readerMarkerKey));
+      expect(layer.isRepaintBoundary || layer.parent!.isRepaintBoundary, true);
+      // A minute for the block: about four points a second.
+      var frames = 0;
+      tester.binding.addPersistentFrameCallback((_) => frames++);
+      Future<void> watch(int seconds) async {
+        frames = 0;
+        for (var i = 0; i < seconds * 100; i++) {
+          await tester.pump(const Duration(milliseconds: 10));
+        }
+      }
+
+      await watch(1);
+      expect(frames, inInclusiveRange(1, 25));
+      // No new position arrives: it does not go on by itself.
+      await watch(3);
+      await watch(5);
+      expect(frames, 0);
+      await r.play(tester, const Duration(seconds: 2));
+      r.setPlaying(false);
+      await watch(3);
+      await watch(5);
+      expect(frames, 0);
+      expect(r.markerLength(tester), closeTo(wanted(tester, r), 3));
+    });
+
+    testWidgets('stands still while the audio waits for data, the tab is '
+        'hidden or the app is away', (tester) async {
+      final r = await open(tester);
+      final marker = r.controller.markerListenable;
+      expect(marker.value!.perSecond, closeTo(1 / 60, 1e-9));
+      // Playing, but the position does not move.
+      await r.tick(tester, 2, stepMs: 0);
+      expect(marker.value!.perSecond, 0);
+      await r.play(tester, const Duration(seconds: 2));
+      expect(marker.value!.perSecond, greaterThan(0));
+      r.shownNotifier.value = false;
+      await tester.pump();
+      expect(marker.value!.perSecond, 0);
+      r.shownNotifier.value = true;
+      await r.play(tester, const Duration(seconds: 2));
+      expect(marker.value!.perSecond, greaterThan(0));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      expect(marker.value!.perSecond, 0);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(marker.value!.perSecond, greaterThan(0));
+    });
+
+    testWidgets('a corrected place further down: the end glides there', (
+      tester,
+    ) async {
+      final r = await open(tester, playing: false);
+      final height = r.textRect(tester, r.global(1, 5)).height;
+      final before = r.markerLength(tester);
+      correct(r, 0.9);
+      final way = await lengths(tester, r, 12);
+      expect(way.first, lessThan(before + height * 0.2));
+      for (var i = 1; i < way.length; i++) {
+        expect(way[i], greaterThanOrEqualTo(way[i - 1]));
+      }
+      expect(way.last, closeTo(readerMarkerEnd(0.9, height), 0.01));
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    });
+
+    testWidgets('a corrected place further up: it gets shorter once, much '
+        'faster than anyone reads', (tester) async {
+      final r = await open(tester, playing: false);
+      final height = r.textRect(tester, r.global(1, 5)).height;
+      final before = r.markerLength(tester);
+      correct(r, 0.1);
+      final way = await lengths(tester, r, 12);
+      expect(way.first, greaterThan(before - height * 0.2));
+      for (var i = 1; i < way.length; i++) {
+        expect(way[i], lessThanOrEqualTo(way[i - 1]));
+      }
+      expect(way.last, closeTo(readerMarkerEnd(0.1, height), 0.01));
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    });
+
+    testWidgets('a position reported a little late never pulls it back', (
+      tester,
+    ) async {
+      final r = await open(tester);
+      var before = r.markerLength(tester);
+      for (var i = 0; i < 40; i++) {
+        // Every report is up to half a second behind the last.
+        r.seekTo(r.positionMs + (i.isEven ? 700 : -500));
+        await r.play(tester, const Duration(milliseconds: 100));
+        final now = r.markerLength(tester);
+        expect(now, greaterThanOrEqualTo(before));
+        before = now;
+      }
+    });
+
+    testWidgets('a seek inside the paragraph places it at once', (
+      tester,
+    ) async {
+      for (final to in [10, 50]) {
+        final r = await open(tester);
+        r.seekTo((5 * 60 + to) * 1000);
+        await tester.pump();
+        expect(r.markerLength(tester), closeTo(wanted(tester, r), 0.01));
+      }
+    });
+
+    testWidgets('with reduced motion it moves once a second and glides '
+        'nowhere', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final r = await open(tester);
+      final seen = <double>{};
+      for (var i = 0; i < 50; i++) {
+        await r.play(tester, const Duration(milliseconds: 100));
+        seen.add(r.markerLength(tester));
+      }
+      expect(seen.length, inInclusiveRange(4, 6));
+      r.setPlaying(false);
+      await tester.pump();
+      correct(r, 0.9);
+      await tester.pump();
+      final height = r.textRect(tester, r.global(1, 5)).height;
+      expect(
+        r.markerLength(tester),
+        closeTo(readerMarkerEnd(0.9, height), 0.01),
+      );
+    });
+
+    testWidgets('a corrected place out of view in a long paragraph is brought '
+        'into view, up as well as down', (tester) async {
+      final r = await openAutoScroll(
+        tester,
+        positionMs: 20 * 60 * 1000,
+        playing: false,
+        texts: longParagraphChapters(),
+      );
+      for (final minute in [5, 30, 4]) {
+        r.seekTo(minute * 60 * 1000);
+        await r.tick(tester, 4);
+        expect(r.markerBlock(tester), r.global(1, 1));
+        expect(r.markerFraction(tester), closeTo(0.3, 0.02));
+      }
     });
   });
 
@@ -831,29 +1044,32 @@ void main() {
   group('right to left', () {
     test('the marker mirrors into the end gutter of the row', () {
       const size = Size(300, 200);
-      const ltr = ReaderMarkerPainter(
-        fraction: 0.5,
-        color: Color(0xFF000000),
-        rtl: false,
-      );
-      const rtl = ReaderMarkerPainter(
-        fraction: 0.5,
-        color: Color(0xFF000000),
-        rtl: true,
-      );
-      expect(ltr.markRect(size).right, lessThanOrEqualTo(readerGutterWidth));
+      ReaderMarkerPainter painter(double place, {bool rtl = false}) =>
+          ReaderMarkerPainter(
+            place: AlwaysStoppedAnimation(place),
+            textTop: 20,
+            color: const Color(0xFF000000),
+            rtl: rtl,
+          );
+      final ltr = painter(0.5).markRect(size);
+      final rtl = painter(0.5, rtl: true).markRect(size);
+      // As far from the letters as from the edge, on either side.
+      expect(ltr.left, readerGutterWidth - ltr.right);
+      expect(ltr.width, readerMarkerWidth);
+      expect(size.width - rtl.right, ltr.left);
+      expect((rtl.top, rtl.bottom), (ltr.top, ltr.bottom));
+      // From the top of the text; never shorter than it can be seen, and never
+      // past the end of the block.
+      expect(ltr.top, 20);
+      expect(painter(0).markRect(size).height, readerMarkerMinLength);
+      expect(painter(1).markRect(size).bottom, size.height);
       expect(
-        rtl.markRect(size).left,
-        greaterThanOrEqualTo(size.width - readerGutterWidth),
+        painter(1).markRect(const Size(300, 21)).height,
+        readerMarkerMinLength,
+        reason: 'beside a line',
       );
-      expect(ltr.markRect(size).center.dy, 100);
-      // Near the ends of a block the mark stays inside it.
-      const top = ReaderMarkerPainter(
-        fraction: 0,
-        color: Color(0xFF000000),
-        rtl: false,
-      );
-      expect(top.markRect(size).top, greaterThanOrEqualTo(0));
+      expect(painter(0.5).endRect(size).bottom, ltr.bottom);
+      expect(painter(0.5).endRect(size).height, readerMarkerMinLength);
     });
   });
 

@@ -26,6 +26,12 @@ import 'package:golpo_core/golpo_core.dart';
 // does a new estimate the policy could not act on at once. There
 // is no timer at all while the cover shows or the app is in the background.
 //
+// The marker grows between two samples: each one says the place and the pace
+// (words of the paragraph a second at the present playback speed), and the
+// marker layer goes on from there by itself (reader_marker.dart). So it hears
+// at once when the audio pauses, changes speed or is moved by a seek, and when
+// nobody looks any more; the scroll policy still hears once a second.
+//
 // Which chapter. The estimate is built for the audio chapter the FOLLOW
 // controller has (its debounced `audioChapterChanged`), and sampled only
 // while playback is in that same chapter. Between the audio entering a new
@@ -43,6 +49,10 @@ const Duration autoScrollSamplePeriod = Duration(
 /// (it plays on, and its position is reported a few times a second).
 const int _arrivedWithinMs = 3000;
 
+/// How far the audio may be from where playing on would have brought it before
+/// it counts as moved by a seek. Its position is reported a few times a second.
+const int _seekFromMs = 1500;
+
 /// See the library comment.
 class TextAutoScroll {
   TextAutoScroll({
@@ -50,9 +60,9 @@ class TextAutoScroll {
     required this._follow,
     required this._reader,
     required this._watcher,
-    required Duration Function() now,
+    required this._now,
     required this._reducedMotion,
-  }) : _policy = AutoScrollPolicy(now: now) {
+  }) : _policy = AutoScrollPolicy(now: _now) {
     _states = _follow.states.listen(_followChanged);
   }
 
@@ -60,6 +70,7 @@ class TextAutoScroll {
   final TextFollowController _follow;
   final ReaderPlacer _reader;
   final EstimateWatcher _watcher;
+  final Duration Function() _now;
   final bool Function() _reducedMotion;
   final AutoScrollPolicy _policy;
   late final StreamSubscription<TextFollowState> _states;
@@ -70,6 +81,17 @@ class TextAutoScroll {
   bool _disposed = false;
   AutoScrollPlayback? _playback;
   int? _previousTickMs;
+  ReaderMarker? _marker;
+
+  /// When [_playback] came.
+  Duration _playbackAt = Duration.zero;
+
+  /// The audio was moved, or nobody saw the marker: its next place is shown at
+  /// once.
+  bool _markerMoved = true;
+
+  /// The audio should advance and did not since the last tick.
+  bool _stalled = false;
   WordIndex? _index;
   ChapterEstimate? _estimate;
   Object? _estimateKey;
@@ -106,8 +128,14 @@ class TextAutoScroll {
   void playbackChanged(AutoScrollPlayback? next) {
     if (_disposed) return;
     final before = _playback;
+    final now = _now();
+    final since = now - _playbackAt;
     _playback = next;
+    _playbackAt = now;
     if (next == null) return;
+    final seek = before == null || _isSeek(before, next, since);
+    if (seek) _markerMoved = true;
+    if (before?.positionMs != next.positionMs) _stalled = false;
     final moved =
         before == null ||
         before.positionMs != next.positionMs ||
@@ -120,10 +148,29 @@ class TextAutoScroll {
       _refreshEstimate();
     }
     if (moved) _ensureTimer();
+    if (seek ||
+        before.advancing != next.advancing ||
+        before.speed != next.speed) {
+      _syncMarker();
+    }
     if (_sentTo != null && (_sendEnded || _arrived)) {
       _sentTo = null;
       _sample();
     }
+  }
+
+  static bool _isSeek(
+    AutoScrollPlayback before,
+    AutoScrollPlayback next,
+    Duration since,
+  ) {
+    if (before.audioChapter != next.audioChapter) return true;
+    final played = before.advancing ? since.inMilliseconds * before.speed : 0;
+    final from = before.positionMs;
+    // Reports may come late, so anything between standing still and playing
+    // on is no seek.
+    return next.positionMs < from - _seekFromMs ||
+        next.positionMs > from + played + _seekFromMs;
   }
 
   bool get _arrived {
@@ -163,12 +210,29 @@ class TextAutoScroll {
   set shown(bool value) {
     if (_disposed || value == _shown) return;
     _shown = value;
+    _shownOrResumed(value);
+  }
+
+  void _shownOrResumed(bool value) {
     if (value) {
       _previousTickMs = null;
+      _stalled = false;
+      _markerMoved = true;
       _ensureTimer();
       _sample();
     } else {
       _stopTimer();
+      // Nobody looks: it stands still.
+      final marker = _marker;
+      if (marker != null) {
+        _setMarker(
+          ReaderMarker(
+            chapter: marker.chapter,
+            block: marker.block,
+            fraction: marker.fraction,
+          ),
+        );
+      }
     }
   }
 
@@ -176,13 +240,7 @@ class TextAutoScroll {
   set resumed(bool value) {
     if (_disposed || value == _resumed) return;
     _resumed = value;
-    if (value) {
-      _previousTickMs = null;
-      _ensureTimer();
-      _sample();
-    } else {
-      _stopTimer();
-    }
+    _shownOrResumed(value);
   }
 
   /// The reader's own scroll was started by the user: the scroll in flight
@@ -412,8 +470,9 @@ class TextAutoScroll {
 
   void _tick() {
     _correctionDue = false;
-    _sample();
     final playback = _playback;
+    _stalled = playback != null && playback.positionMs == _previousTickMs;
+    _sample();
     final still =
         playback == null ||
         (!playback.playing && playback.positionMs == _previousTickMs);
@@ -423,7 +482,52 @@ class TextAutoScroll {
     }
   }
 
-  void _setMarker(ReaderMarker? marker) => _reader.setMarker(marker);
+  void _setMarker(ReaderMarker? marker) {
+    _marker = marker;
+    _reader.setMarker(marker);
+  }
+
+  /// Puts the marker where the audio is now, without asking the policy.
+  void _syncMarker() {
+    if (!_active || _sentTo != null || _correctionDue) return;
+    final playback = _playback;
+    final estimate = _estimate;
+    if (playback == null ||
+        estimate == null ||
+        _follow.state.audioChapter != playback.audioChapter) {
+      return;
+    }
+    _mark(estimate, playback);
+  }
+
+  /// Draws the marker of [estimate] for [playback] and returns its place.
+  EstimatedPosition? _mark(
+    ChapterEstimate estimate,
+    AutoScrollPlayback playback,
+  ) {
+    final position = estimate.at(playback.positionMs);
+    final atOnce = _markerMoved;
+    _markerMoved = false;
+    final start = estimate.matchedChapter;
+    if (position != null) {
+      _setMarker(
+        ReaderMarker(
+          chapter: position.chapter,
+          block: position.block,
+          fraction: position.blockFraction,
+          perSecond: playback.advancing && !_stalled
+              ? estimate.blockPaceAt(playback.positionMs) * playback.speed
+              : 0,
+          atOnce: atOnce,
+        ),
+      );
+    } else if (estimate.kind == EstimateKind.startOnly && start != null) {
+      _setMarker(ReaderMarker(chapter: start, block: 0, fraction: 0));
+    } else {
+      _setMarker(null);
+    }
+    return position;
+  }
 
   void _sample() {
     if (!_active) return;
@@ -447,24 +551,11 @@ class TextAutoScroll {
         playback != null && state.audioChapter == playback.audioChapter;
     if (!inSync) return;
     samples++;
-    final position = estimate.at(playback.positionMs);
+    final position = _mark(estimate, playback);
     final startOnly =
         position == null && estimate.kind == EstimateKind.startOnly
         ? estimate.matchedChapter
         : null;
-    if (position != null) {
-      _setMarker(
-        ReaderMarker(
-          chapter: position.chapter,
-          block: position.block,
-          fraction: position.blockFraction,
-        ),
-      );
-    } else if (startOnly != null) {
-      _setMarker(ReaderMarker(chapter: startOnly, block: 0, fraction: 0));
-    } else {
-      _setMarker(null);
-    }
     if (!_reader.isReady) return;
     final viewport = position == null
         ? const ViewportFacts.notLaidOut()

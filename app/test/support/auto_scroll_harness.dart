@@ -9,6 +9,7 @@ import 'package:golpo/features/player/text/reader/reader_marker.dart';
 import 'package:golpo/features/player/text/reader/reader_view.dart';
 import 'package:golpo_core/golpo_core.dart';
 
+import 'chrome_harness.dart' show titledChapters;
 import 'follow_harness.dart';
 
 export 'follow_harness.dart'
@@ -33,6 +34,29 @@ extension AutoScrollRigHelpers on FollowRig {
       offsets.add(offset(tester));
     }
   }
+
+  /// Plays on for [time] as the player reports it, ten times a second.
+  Future<void> play(WidgetTester tester, Duration time) async {
+    const step = Duration(milliseconds: 100);
+    for (var t = Duration.zero; t < time; t += step) {
+      clock += step;
+      if (playing) seekTo(positionMs + (100 * speed).round());
+      await tester.pump(step);
+    }
+  }
+
+  /// The text of the plain paragraph with global index [block], on screen.
+  Rect textRect(WidgetTester tester, int block) => tester.getRect(
+    find
+        .descendant(
+          of: find.byKey(readerBlockKey(block)),
+          matching: find.byType(RichText),
+        )
+        .first,
+  );
+
+  /// How long the marker is.
+  double markerLength(WidgetTester tester) => markerRect(tester)!.height;
 
   /// Plays [audio] of audio time quickly: ten seconds of audio each second.
   Future<void> advance(WidgetTester tester, Duration audio) async {
@@ -68,22 +92,32 @@ extension AutoScrollRigHelpers on FollowRig {
   /// The global index of block [b] of text chapter [c].
   int global(int c, int b) => source.globalIndex(c, b);
 
-  /// The marker's rectangle on screen, or null when none is drawn.
-  Rect? markerRect(WidgetTester tester) {
+  /// The rectangle of the whole marker on screen, or null when none is drawn.
+  Rect? markerRect(WidgetTester tester) =>
+      _markerPart(tester, (painter, size) => painter.markRect(size));
+
+  /// The rectangle of its lower end, where the audio is.
+  Rect? markerEnd(WidgetTester tester) =>
+      _markerPart(tester, (painter, size) => painter.endRect(size));
+
+  Rect? _markerPart(
+    WidgetTester tester,
+    Rect Function(ReaderMarkerPainter painter, Size size) part,
+  ) {
     final f = find.byKey(readerMarkerKey);
     if (f.evaluate().isEmpty) return null;
     final box = tester.renderObject<RenderBox>(f);
     final paint = tester.widget<CustomPaint>(f);
     final painter = paint.painter! as ReaderMarkerPainter;
-    return painter.markRect(box.size).shift(box.localToGlobal(Offset.zero));
+    return part(painter, box.size).shift(box.localToGlobal(Offset.zero));
   }
 
-  /// Where the marker is, as a fraction of the reader's height.
+  /// Where the marker ends, as a fraction of the reader's height.
   double? markerFraction(WidgetTester tester) {
     final rect = markerRect(tester);
     if (rect == null) return null;
     final view = tester.getRect(find.byType(CustomScrollView));
-    return (rect.center.dy - view.top) / view.height;
+    return (rect.bottom - view.top) / view.height;
   }
 
   /// The global index of the block the marker is in, or null.
@@ -123,6 +157,7 @@ Future<FollowRig> openAutoScroll(
   int positionMs = 5 * 60 * 1000,
   List<int?>? matches,
   bool playing = true,
+  List<TextChapter>? texts,
 }) => openFollow(
   tester,
   audio: audio,
@@ -131,7 +166,40 @@ Future<FollowRig> openAutoScroll(
   estimates: true,
   positionMs: positionMs,
   playing: playing,
+  texts: texts,
 );
+
+/// Six chapters of 40 paragraphs of about ten lines.
+List<TextChapter> tallChapters() => [
+  for (final chapter in titledChapters(6, blocks: 40))
+    TextChapter(
+      id: chapter.id,
+      title: chapter.title,
+      blocks: [
+        for (var b = 0; b < chapter.blocks.length; b++)
+          ParagraphBlock([
+            TextRun('Paragraph $b ${List.filled(58, 'words').join(' ')}'),
+          ]),
+      ],
+    ),
+];
+
+/// Six chapters of which the second is one paragraph much longer than the
+/// page, between two short ones.
+List<TextChapter> longParagraphChapters() => [
+  for (final chapter in titledChapters(6))
+    chapter.title != 'Title 1'
+        ? chapter
+        : TextChapter(
+            id: chapter.id,
+            title: chapter.title,
+            blocks: [
+              chapter.blocks.first,
+              ParagraphBlock([TextRun(List.filled(1500, 'words').join(' '))]),
+              chapter.blocks.last,
+            ],
+          ),
+];
 
 /// Fails when two automatic scrolls started within 2 seconds of each other
 /// (an animated scroll shows in the tick it starts and the next).

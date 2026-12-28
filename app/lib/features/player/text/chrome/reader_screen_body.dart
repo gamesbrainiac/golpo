@@ -431,7 +431,12 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
       _followOpened = true;
       final saved = _savedForFollow;
       _savedForFollow = null;
-      _follow.textOpened(saved: saved, savedWhileFree: _savedFree);
+      // With listening on, the text opens where the audio is, also when it was
+      // left at a place the listener had scrolled to (LOC-607).
+      _follow.textOpened(
+        saved: saved,
+        savedWhileFree: _savedFree && !ref.read(listeningEnabledProvider),
+      );
       _autoScroll
         ..refollowed()
         ..shown = true;
