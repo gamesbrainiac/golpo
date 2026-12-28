@@ -215,8 +215,9 @@ notices-refresh: ## Re-read the Android libraries from Gradle (slow), then regen
 	node tools/audit/android-libraries.mjs
 	node tools/audit/notices.mjs --write
 
-trace: ## Check spec scenarios have feature scenarios
+trace: ## Check spec scenarios have feature scenarios and every D12 threat has a tagged test
 	node tools/trace/trace.mjs
+	node tools/trace/threat-trace.mjs
 
 sdk-pack-check: ## Build the plugin SDK tarball, fail on any file outside its allowlist, install it into an empty project and run init, validate and test (never publishes)
 	node packages/plugin_sdk/scripts/sdk-pack-check.mjs

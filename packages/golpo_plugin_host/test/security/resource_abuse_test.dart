@@ -408,7 +408,7 @@ void main() {
   });
   tearDownAll(() => _dir.deleteSync(recursive: true));
 
-  group('infinite loop inside a call (cpu-limit)', () {
+  group('infinite loop inside a call (cpu-limit) (T5)', () {
     for (final shape in [
       'for',
       'while',
@@ -960,7 +960,7 @@ void main() {
     });
   });
 
-  group('the rest of the app keeps working while a plugin spins', () {
+  group('the rest of the app keeps working while a plugin spins (T5)', () {
     test('a runaway call and a deadline-bound one never delay a neighbour '
         '(event-based)', () async {
       final lab = _Lab();
@@ -1064,7 +1064,7 @@ void main() {
     });
   });
 
-  group('repeated faults suspend the plugin', () {
+  group('repeated faults suspend the plugin (T5)', () {
     for (final (fixture, shape, reason, sandbox) in [
       ('abuse-infinite-loop.js', 'while', PluginFaultReason.cpuLimit, _fast),
       (

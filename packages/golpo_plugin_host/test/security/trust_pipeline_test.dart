@@ -412,7 +412,7 @@ void main() {
   }
 
   // ===========================================================================
-  group('a tampered, rolled back, replaced or withheld revocation list', () {
+  group('revocation list tampered, rolled back or withheld (T12)', () {
     late Uint8List inForce;
     late _Snapshot before;
 
@@ -764,7 +764,7 @@ void main() {
   });
 
   // ===========================================================================
-  group('rotation statements', () {
+  group('rotation statements (T10)', () {
     late _Snapshot before;
 
     setUp(() async {

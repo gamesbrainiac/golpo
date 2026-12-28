@@ -274,7 +274,7 @@ final class _NoConnect implements PinnedConnector {
 }
 
 void descriptorCases(AbuseRig Function() rig) {
-  group('T8 T9 case 1: off-allowlist file URL in a download descriptor', () {
+  group('T1 T7 case 1: off-allowlist file URL in a download descriptor', () {
     for (final v in _urlVectors) {
       test('refused at descriptor validation: ${v.name}', () async {
         await _expectRefused(rig(), v);
