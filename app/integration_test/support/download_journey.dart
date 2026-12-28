@@ -7,7 +7,11 @@
 // What a journey can change while the app runs:
 //  - [DownloadJourney.https]: the servers (catalogue, store, files);
 //  - [DownloadJourney.network]: what the device says about its connection;
-//  - [DownloadJourney.freeSpace]: what the device says about its storage.
+//  - [DownloadJourney.freeSpace]: what the device says about its storage;
+//  - [DownloadJourney.partFiles]: the disk the downloads are written to.
+//
+// [DownloadJourney.kill] ends the app without a chance to put anything in
+// order.
 library;
 
 import 'dart:async';
@@ -38,6 +42,7 @@ import 'package:golpo_core/playback/testing.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:golpo_plugin_host/testing.dart';
 import 'package:material_ui/material_ui.dart' show MaterialApp;
+import 'package:path/path.dart' as p;
 
 import '../../test/support/external_link_launcher_override.dart';
 import '../../test/support/fake_connectivity_source.dart';
@@ -82,6 +87,13 @@ final class DownloadJourney {
   /// The device's storage; null: unknown, which never blocks a download. Read
   /// at [launch].
   DownloadFreeSpaceProbe? freeSpace;
+
+  /// The disk under the part files. Read at [launch].
+  PartFileSystem partFiles = const IoPartFileSystem();
+
+  /// Wraps the hand-over of a finished download to the library. Read at
+  /// [launch].
+  AddCompletedDownload Function(AddCompletedDownload library)? interceptHandoff;
 
   /// The secure store of the plugin host: in memory, so that no key or token
   /// of a journey is left in the device's own (`plugin-journey` is the one
@@ -167,6 +179,8 @@ final class DownloadJourney {
                 connector: https.connector,
               ),
               freeSpace: freeSpace,
+              partFiles: partFiles,
+              interceptHandoff: interceptHandoff,
             ),
           ),
           audioBackendProvider.overrideWith((ref) {
@@ -230,6 +244,49 @@ final class DownloadJourney {
     });
     await tester.pumpWidget(const SizedBox.shrink());
     _hostClock.cancelAllTimers();
-    await tester.runAsync(_database.close);
+    await tester.runAsync(() async {
+      // What the screens were still reading ends first, or it fails against a
+      // closed database: answers come in order, so one round outlasts one
+      // query of each reader, and a reader asks for a few in a row.
+      for (var round = 0; round < 10; round++) {
+        await _database.customSelect('SELECT 1').get();
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      await _database.close();
+    });
+  }
+
+  /// Kills the app: the next [launch] finds the database and the files exactly
+  /// as they were at this moment. A process cannot be killed inside itself, so
+  /// the storage root is copied first (inside a transaction: no write is half
+  /// done), and the copy takes the root's place once the running app is gone.
+  /// Nothing that app still does on its way out reaches the next one.
+  Future<void> kill() async {
+    final left = Directory('${root.path}-left');
+    addTearDown(() {
+      if (left.existsSync()) left.deleteSync(recursive: true);
+    });
+    await tester.runAsync(
+      () => _database.transaction(() async => _copy(root, left)),
+    );
+    await close();
+    root.deleteSync(recursive: true);
+    left.renameSync(root.path);
+  }
+
+  static void _copy(Directory from, Directory to) {
+    to.createSync();
+    for (final entity in from.listSync(followLinks: false)) {
+      final target = p.join(to.path, p.basename(entity.path));
+      switch (entity) {
+        case Directory():
+          _copy(entity, Directory(target));
+        case File():
+          entity.copySync(target);
+          File(target).setLastModifiedSync(entity.lastModifiedSync());
+        default:
+          throw StateError('neither a file nor a folder: ${entity.path}');
+      }
+    }
   }
 }

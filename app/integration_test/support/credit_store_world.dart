@@ -6,8 +6,10 @@
 //
 // The faults a journey can cause:
 //  - a slow or stuck file: `ServedFile.holdAfter` and `release`;
-//  - a link that no longer works: `ServedFile.refuseWith` (403) and
-//    `refusals`; [CreditStoreWorld.descriptors] counts the new links;
+//  - a connection that breaks: `ServedFile.drop`;
+//  - links that no longer work: [CreditStoreWorld.expireLinks], for good, as a
+//    signed link does; [CreditStoreWorld.descriptors] counts the new links and
+//    [CreditStoreWorld.refused] the requests with an old one;
 //  - an ended session: `store.revokeSessions()`; [SignsInAtOnce] signs in
 //    again.
 library;
@@ -123,12 +125,20 @@ final class CreditStoreWorld {
     world.store.owned.clear();
     final second = File(_second).readAsBytesSync();
     final offered = <Map<String, Object?>>[];
+    Future<void> serve(HttpRequest r) {
+      final link = int.tryParse(r.uri.queryParameters['link'] ?? '') ?? 0;
+      if (link > world._expired) return world.files.handle(r);
+      world.refused++;
+      r.response.statusCode = HttpStatus.forbidden;
+      return r.response.close();
+    }
+
     for (final (i, n) in copies.indexed) {
       final bytes = Uint8List.fromList([for (var c = 0; c < n; c++) ...second]);
       final name = fileName(i);
       world.files.files[name] = ServedFile(bytes);
       final url = 'https://cdn.example.org/$name';
-      https.on(url, world.files.handle);
+      https.on(url, serve);
       offered.add({
         'url': url,
         'size': bytes.length,
@@ -157,7 +167,10 @@ final class CreditStoreWorld {
         world.descriptors++;
         r.response.write(
           jsonEncode({
-            'files': offered,
+            'files': [
+              for (final f in offered)
+                {...f, 'url': '${f['url']}?link=${world.descriptors}'},
+            ],
             'chapters': world._chapters,
             'expiresAt': DateTime.now()
                 .toUtc()
@@ -185,6 +198,15 @@ final class CreditStoreWorld {
 
   /// How many times the store handed out links.
   var descriptors = 0;
+
+  /// How many requests came with a link that had expired.
+  var refused = 0;
+
+  /// The newest link that no longer works.
+  var _expired = 0;
+
+  /// Every link handed out so far stops working.
+  void expireLinks() => _expired = descriptors;
 
   ServedFile file(int i) => files.files[fileName(i)]!;
 

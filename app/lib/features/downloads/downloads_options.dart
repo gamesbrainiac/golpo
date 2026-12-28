@@ -34,6 +34,7 @@ final class DownloadsOptions {
     this.progressBytes = DownloadLimits.transferProgressBytes,
     this.metadataReader = const IsolateMetadataReader(TagMetadataReader()),
     this.interceptHandoff,
+    this.partFiles = const IoPartFileSystem(),
   });
 
   /// Decides every connection (allowlist, HTTPS, private addresses).
@@ -59,6 +60,9 @@ final class DownloadsOptions {
   /// hand-off open). Null in production.
   final AddCompletedDownload Function(AddCompletedDownload library)?
   interceptHandoff;
+
+  /// Where the Dart engine writes part files; tests put a full disk here.
+  final PartFileSystem partFiles;
 }
 
 /// The options of this scope. Tests override it.
