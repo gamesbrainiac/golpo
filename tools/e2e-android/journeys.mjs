@@ -14,6 +14,7 @@ export const JOURNEYS = [
   { name: 'plugin-sandbox', minutes: 5 },
   { name: 'plugin-journey', minutes: 5 },
   { name: 'search-download-play', minutes: 5 },
+  { name: 'download-faults', minutes: 8 },
   { name: 'background-engine', minutes: 5, skip: { ios: "it drives Android's background download engine (WorkManager), which an iPhone does not have" } },
   { name: 'companion-text', minutes: 5 },
   { name: 'listening', minutes: 5 },

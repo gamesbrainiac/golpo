@@ -3,9 +3,7 @@
 /// the real [SearchCoordinator] over a fake plugin, the acquisition is the
 /// steps of `book-acquisition` (the real controller over the fixture
 /// `credit-store`), and its enqueued request goes to the real download
-/// manager of [DownloadPlaybackRig], which plays and hands off. The steps of
-/// the deferred scenarios fail when run: the task named by their tag builds
-/// them.
+/// manager of [DownloadPlaybackRig], which plays and hands off.
 library;
 
 import 'dart:async';
@@ -127,9 +125,6 @@ _Journey _journey(ScenarioContext ctx) =>
     (ctx[_key] as _Journey?) ?? (ctx[_key] = _Journey());
 
 String _book(ScenarioContext ctx) => ctx['$_key.book']! as String;
-
-Never _later(String task, String step) =>
-    throw UnimplementedError('Step not implemented ($task): $step');
 
 /// Registers the steps of the search-to-listen journey.
 void registerSearchToListenSteps(StepRegistry registry) {
@@ -338,47 +333,6 @@ void registerSearchToListenSteps(StepRegistry registry) {
           j.positionBeforeHandOff! + const Duration(seconds: 1),
         );
       },
-    )
-    // Deferred to SRD-403: the faults.
-    ..define(
-      'the process dies while the title downloads and the app launches again',
-      (ctx, args) => _later('SRD-403', 'process kill'),
-    )
-    ..define(
-      'the download goes on from its part file and the library ends with one book for the title',
-      (ctx, args) => _later('SRD-403', 'resume without a duplicate'),
-    )
-    ..define(
-      'a link of the title expires while it downloads',
-      (ctx, args) => _later('SRD-403', 'link expiry'),
-    )
-    ..define(
-      'the descriptor is refreshed, the download goes on and the library ends with one book for the title',
-      (ctx, args) => _later('SRD-403', 'refresh without a duplicate'),
-    )
-    ..define(
-      'Wi-Fi is lost while the title downloads and comes back',
-      (ctx, args) => _later('SRD-403', 'Wi-Fi loss'),
-    )
-    ..define(
-      'the entry waits and then goes on by itself and the library ends with one book for the title',
-      (ctx, args) => _later('SRD-403', 'wait then go on'),
-    )
-    ..define(
-      'the device runs out of space while the title downloads',
-      (ctx, args) => _later('SRD-403', 'disk full'),
-    )
-    ..define(
-      'the entry waits for storage, nothing is added to the library until it finishes and no credit is spent again',
-      (ctx, args) => _later('SRD-403', 'wait for storage'),
-    )
-    ..define(
-      'the plugin\'s sign-in has expired when a link must be refreshed',
-      (ctx, args) => _later('SRD-403', 'sign-in expiry'),
-    )
-    ..define(
-      'the entry shows the sign-in fix and goes on after sign-in, with no second spend and one library book for the title',
-      (ctx, args) => _later('SRD-403', 'sign-in fix'),
     )
     // The spending security (SRD-404).
     ..define(
