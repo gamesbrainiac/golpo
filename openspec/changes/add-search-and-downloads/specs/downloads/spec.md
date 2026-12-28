@@ -503,6 +503,75 @@ When every file is complete and verified the manager SHALL hand the finished boo
 - **WHEN** the descriptor has no chapters
 - **THEN** the book is handed off with files only and the library derives chapters itself
 
+### Requirement: Notice the same audiobook twice in one book
+Golpo SHALL recognise a book whose files hold complete copies of one audiobook: the same number of chapters, the same titles in the same order and the same chapter lengths. It SHALL use only stored durations, titles and chapter times, and SHALL say nothing when it is not sure. It SHALL look at downloads, imports and books already in the library, after the library is shown.
+
+#### Scenario: Two complete copies are recognised
+- **WHEN** a download brings two M4B files of 23 h 26 min with the same 113 chapters, whose lengths differ by at most a second
+- **THEN** the book is reported to hold two copies, each with its format, size and length
+
+#### Scenario: A folder of files beside one file is recognised
+- **WHEN** a book holds one file with 12 titled chapters and 12 files with the same titles and lengths
+- **THEN** the book is reported to hold two copies
+
+#### Scenario: Look-alikes are left alone
+- **WHEN** a book holds two real halves of alike length, a series, files that each count "Chapter 1" to "Chapter 20" with other lengths, files cut into equal pieces, or files without chapter titles
+- **THEN** nothing is reported
+
+#### Scenario: A book from before is noticed
+- **WHEN** the library already holds a book with the same audiobook twice and the app starts
+- **THEN** the library shows first, and then the row of the book says that it holds two copies
+
+### Requirement: The listener chooses which copy stays
+Golpo SHALL put the notice on the book's row and detail page and the choice in the book's actions, and SHALL never open it by itself. The choice SHALL name each copy by format, size and length, offer each copy and "Keep both", and may preselect one with the reason. Nothing SHALL be removed before the listener confirms; the confirmation SHALL say how much space it frees and that it cannot be undone.
+
+#### Scenario: The choice names the copies
+- **WHEN** the listener opens "Choose a copy to keep"
+- **THEN** both copies are listed with format, size and length, one is preselected with a reason, and nothing has changed
+
+#### Scenario: Keep both is remembered
+- **WHEN** the listener confirms "Keep both"
+- **THEN** both copies stay, and the notice does not come back after a restart
+
+#### Scenario: Keeping one copy frees the space of the other
+- **WHEN** the listener confirms the first copy
+- **THEN** the book has the length of one copy, and the files of the second are gone from the device
+
+#### Scenario: The choice fits large text and a screen reader
+- **WHEN** the choice is open at 320 points with 200% text
+- **THEN** every line and button can be reached by scrolling, by keyboard and by screen reader
+
+### Requirement: Keeping one copy keeps the listener's work
+When one copy is kept, Golpo SHALL move the place, bookmarks, chapter matches, correction points and places found by listening of the other copy to the same time in the kept one. Matches made by hand SHALL win over automatic ones. All of it SHALL be one transaction, and files SHALL be removed only after it.
+
+#### Scenario: The place and the bookmarks move
+- **WHEN** the listener is 90 seconds into chapter 5 of the second copy, has a bookmark there, and keeps the first copy
+- **THEN** the place and the bookmark are 90 seconds into chapter 5 of the kept copy
+
+#### Scenario: A match made by hand wins
+- **WHEN** chapter 3 is matched by hand in the removed copy and automatically in the kept one
+- **THEN** the match made by hand stays
+
+#### Scenario: Killed in the middle
+- **WHEN** the app is killed while a copy is being removed
+- **THEN** the next start shows either both copies unchanged or one clean copy, with no file left behind
+
+#### Scenario: Linked files stay
+- **WHEN** the removed copy is a file that Golpo plays from the listener's own folder
+- **THEN** the file leaves the book, stays on the device, and the choice said so
+
+#### Scenario: The book is playing
+- **WHEN** the listener keeps one copy of the book that is playing
+- **THEN** playback goes on at the same time in the kept copy
+
+#### Scenario: The removed copy is not fetched again
+- **WHEN** a copy of a downloaded book was removed and the app starts again
+- **THEN** the finished download lists only the files that are left, and nothing is transferred
+
+#### Scenario: The kept file is missing
+- **WHEN** a file of the copy to keep is not on the device
+- **THEN** nothing is removed, and the listener is told why
+
 ### Requirement: Play while downloading
 Once the first file of a book is complete the manager SHALL expose a book source reporting per-file completeness so the player can start that file while later files transfer, and the Downloads tab SHALL show "Play" on that entry. At hand-off the source SHALL switch to the library copy without losing position.
 

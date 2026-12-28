@@ -1,3 +1,4 @@
+import 'package:golpo/features/library/copies/copies_text.dart';
 import 'package:golpo/features/library/organize/organize_actions.dart';
 import 'package:golpo/features/library/organize/organize_text.dart';
 import 'package:material_ui/material_ui.dart';
@@ -32,6 +33,10 @@ const rowDeleteKey = ValueKey('row-action-delete');
 
 /// Key of the "Find the file" entry of a missing or partly missing book.
 const rowLocateKey = ValueKey('row-action-locate');
+
+/// Key of the "Choose a copy to keep" entry of a book that holds the same
+/// audiobook more than once.
+const rowChooseCopyKey = ValueKey('row-action-choose-copy');
 
 /// Key of the "Remove from library" entry of a missing or partly missing
 /// book (it deletes through the same confirmation as Delete).
@@ -78,6 +83,7 @@ class RowWithActions extends StatefulWidget {
     this.onDetails,
     this.onEdit,
     this.onAddToQueue,
+    this.onChooseCopy,
     this.onLocate,
     this.onReview,
     this.onFind,
@@ -106,6 +112,9 @@ class RowWithActions extends StatefulWidget {
 
   /// Called when "Add to queue" is chosen; hidden when null (folders).
   final VoidCallback? onAddToQueue;
+
+  /// Called when "Choose a copy to keep" is chosen; hidden when null.
+  final VoidCallback? onChooseCopy;
 
   /// Called when "Find the file" is chosen. Set only for a book with missing
   /// files; it then replaces Delete with "Remove from library" (the same
@@ -172,6 +181,7 @@ class _RowWithActionsState extends State<RowWithActions> {
     final onDetails = widget.onDetails;
     final onEdit = widget.onEdit;
     final onAddToQueue = widget.onAddToQueue;
+    final onChooseCopy = widget.onChooseCopy;
     final onLocate = widget.onLocate;
     final onReview = widget.onReview;
     final onFind = widget.onFind;
@@ -236,6 +246,13 @@ class _RowWithActionsState extends State<RowWithActions> {
                   onTap: onDetails,
                   label: 'Details of $title',
                   text: 'Details',
+                ),
+              if (onChooseCopy != null)
+                _item(
+                  key: rowChooseCopyKey,
+                  onTap: onChooseCopy,
+                  label: CopiesText.actionSpoken(title),
+                  text: CopiesText.action,
                 ),
               if (onAddToQueue != null)
                 _item(

@@ -82,6 +82,25 @@ LibraryFeature playbackLibraryFeature({LibraryDatabase Function()? database}) =>
         );
         db.notifyUpdates({const TableUpdate(bookmarksTable)});
       },
+      onPositionsMapped: (db, bookId, map) async {
+        final rows = await db
+            .customSelect(
+              'SELECT id, position_ms FROM $bookmarksTable WHERE book_id = ?',
+              variables: [Variable.withString(bookId)],
+            )
+            .get();
+        for (final r in rows) {
+          await db.customUpdate(
+            'UPDATE $bookmarksTable SET position_ms = ? WHERE id = ?',
+            variables: [
+              Variable.withInt(map(r.read<int>('position_ms'))),
+              Variable.withInt(r.read<int>('id')),
+            ],
+            updates: const {},
+          );
+        }
+        db.notifyUpdates({const TableUpdate(bookmarksTable)});
+      },
       steps: [
         LibraryMigrationStep(
           toVersion: 1,

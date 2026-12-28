@@ -111,6 +111,27 @@ Why an attacker gains little: plugins cannot start calls, so only the app's own 
 
 Accepted: with six slow but honest plugins and a seventh, one call that has run for 3 s or more is lost and must be tried again; the other five finish. It is not run again by itself, since seven slow plugins would then take turns without any finishing. A place comes free every 3 s for each group of six, so an honest plugin behind six more waiting ones needs about 6 s. A hanging plugin that is put out is not counted as faulty, so this alone never pauses it. Alternatives: more runtimes, rejected because of memory; a shorter deadline for everyone, rejected because it stops slow plugins with nobody waiting; choosing by past faults, rejected as a second rule that a plugin could learn to avoid.
 
+### D18. The same audiobook twice in one book
+A source may deliver every format an item has, and Golpo joins all files of a download into one book. The check (`packages/golpo_core/lib/library/copies/book_copies.dart`) is a pure function over what the library stores: file durations and the chapter list. No audio is decoded and nothing is hashed.
+
+**The rule.** The chapter list is cut into 2 or more equal runs. Every run must start at a file border, no chapter may cross that border, and the runs together must be the whole book. Against the first run, every other run must have the same titles in the same order (case, accents and spaces folded), every chapter length within 2 s, and a total length within 30 s. One file against a folder of files is the same rule, because a run may hold any number of files.
+
+**Why it is safe.**
+- The lengths are the proof, not the titles: "Chapter 1" to "Chapter n" is what most books say. Two different recordings may agree on a chapter within 2 s by chance, but every chapter has to agree, and at least 5 of them with clearly different lengths. (This is reasoning, not a measurement over many books.)
+- Equal lengths prove nothing when all chapters are alike (files cut every 10 minutes, a course with fixed lessons). So the run must hold at least 5 chapter lengths that lie more than 10 s (five times the tolerance) apart, hence at least 5 chapters.
+- The copies seen on a device (2026-12-28: 84,384,031 ms and 84,377,504 ms, 113 chapters each) differed by about 1 s per chapter and 6.5 s in total, so both limits leave room.
+- Unknown durations, blank titles, no stored chapters, a file of its own beside the copies (a bonus, a preview) or other titles in the other format: nothing is said. A missed copy costs space; a wrong report could cost a book.
+
+**The question.** `BookCopyKeeper.watchUndecided` reads the candidates with one grouped query, starts with the Library screen after the first frame, and runs again when book files change. That covers downloads, imports and older books with one path. "Keep both" is the settings row `book.<id>.copies` with a fingerprint of the files (sizes, lengths, chapter count), so there is no schema change and new files ask again. The notice is on the row and the detail page; the action stays on the detail page after "Keep both", for a listener who changes their mind.
+
+**Keeping one copy.** Order: the kept files are checked on the device; the player lets the book go, which saves the place; one transaction moves positions, matches and points, removes the parts and chapters of the other copies, renumbers the rest and writes the paths to delete to the settings row `book.<id>.removed`; the player opens the book again; the files are deleted and the row goes. A kill before the commit leaves both copies. A kill after it leaves one, and the leftover sweep at the next start deletes the files in the row (never one a part still names). A time maps chapter by chapter: same chapter, same offset, cut to the kept chapter's length.
+
+**Matches.** The automatic rows come from the copy with more matched chapters. A row made by hand in either copy replaces them, the kept copy's first, and a row with a text chapter before "No match". The stored fingerprint is cleared, so the matcher runs again and carries the manual rows over. Points follow only where their chapter keeps the text chapter they were made for.
+
+**Downloads.** The choice is refused while the book's own download is not finished. A finished entry with one row per file loses the rows of the removed files. Finished entries are never verified or resumed.
+
+**No Undo.** The app's `PendingDelete` markers are a crash sweep, not a bin: a delete removes files at once. Keeping gigabytes for an Undo would withhold the space the listener asked for, so the confirmation says that it cannot be undone. Linked files are never deleted.
+
 ## Risks / Trade-offs
 
 - [iOS background transfers finalise late because decrypt and hand-off need app time] → files show "Finishing" until processed; finalisation runs at next launch; documented in the device checklist.
