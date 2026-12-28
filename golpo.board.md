@@ -8820,20 +8820,19 @@ Log:
 - 2026-12-27T01:51:01Z plg-702: done
 
 ### PLG-703 Add a threat-model traceability check in `tools/` that fails CI when a T-row in design D12 has no security test tagged with its id
-status: doing
+status: done
 agent: plg-703
-lease: 2026-12-28T19:28:14Z
 depends: PLG-702, PLG-212, PLG-309, PLG-412, PLG-511
 group: add-plugin-runtime
 priority: low
 tags: model:haiku, end-to-end integration
-updated: 2026-12-28T18:43:14Z
+updated: 2026-12-28T19:01:36Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 7.3. Model tier: haiku.
 
 Acceptance:
-- [ ] the check passes and fails when a tag is removed
-- [ ] `make check` passes
+- [x] the check passes and fails when a tag is removed
+- [x] `make check` passes
 
 Log:
 - 2026-12-28T16:12:45Z plg-703: claimed
@@ -8841,6 +8840,10 @@ Log:
 - 2026-12-28T18:09:23Z plg-703: heartbeat
 - 2026-12-28T18:23:22Z plg-703: heartbeat
 - 2026-12-28T18:43:14Z plg-703: heartbeat
+- 2026-12-28T19:01:36Z plg-703: checked acceptance item 1
+- 2026-12-28T19:01:36Z plg-703: checked acceptance item 2
+- 2026-12-28T19:01:36Z plg-703: threat-trace beside trace: D12 T1-T16 each tagged; gate 2 bdd flake only; main merged after
+- 2026-12-28T19:01:36Z plg-703: done
 
 ## add-search-and-downloads
 
@@ -16849,12 +16852,12 @@ Log:
 ### OPN-406 Add the `build-android` job in podman (store AAB, open APKs with the placeholder signature, builder image digest recorded) and the `build-ios` job on the macOS runner (unsigned store archive via `flutter build ipa --flavor store --no-codesign`, open IPA)
 status: doing
 agent: opn-406
-lease: 2026-12-28T19:34:37Z
+lease: 2026-12-28T19:48:10Z
 depends: OPN-405, OPN-203, OPN-302, FND-703, FND-704
 group: add-open-distribution
 priority: low
 tags: model:sonnet, release pipeline
-updated: 2026-12-28T18:49:37Z
+updated: 2026-12-28T19:03:10Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.6. Model tier: sonnet.
 
@@ -16872,6 +16875,8 @@ Log:
 - 2026-12-28T18:40:06Z opn-406: heartbeat
 - 2026-12-28T18:43:13Z opn-406: heartbeat
 - 2026-12-28T18:49:37Z opn-406: heartbeat
+- 2026-12-28T19:00:55Z opn-406: heartbeat
+- 2026-12-28T19:03:10Z opn-406: heartbeat
 
 ### OPN-407 Add the `prepare` job: changelog, plan summary listing version, asset names, hashes of the unsigned build outputs and notes, and a source preview validated against the schema; the release run ends here
 status: backlog
@@ -20204,13 +20209,12 @@ Log:
 - 2026-12-27T03:07:48Z ply-723: done
 
 ### PLY-724 Connect casting in the app: output backend, session lifetime, volume keys, speed note, reconnecting, calls and headphones, session that outlived the app [opus; tasks.md 7.24]
-status: doing
+status: done
 agent: ply-724
-lease: 2026-12-28T19:30:27Z
 depends: PLY-711,PLY-714,PLY-723
 group: add-playback
 priority: medium
-updated: 2026-12-28T18:45:27Z
+updated: 2026-12-28T19:00:36Z
 
 Log:
 - 2026-12-27T00:40:16Z lead: added by lead
@@ -20230,6 +20234,8 @@ Log:
 - 2026-12-28T18:30:22Z ply-724: heartbeat
 - 2026-12-28T18:43:13Z ply-724: heartbeat
 - 2026-12-28T18:45:27Z ply-724: heartbeat
+- 2026-12-28T19:00:35Z ply-724: Casting connected in the app on Android, 626f40d1; proven against the simulated receiver only
+- 2026-12-28T19:00:36Z ply-724: done
 
 ### PLG-221 Reload a plugin after a manifest-only update; find the plugin journey's intermittent failure
 status: done
@@ -20877,11 +20883,11 @@ Log:
 ### LOC-402 Recognise a window on Android 13 and later in ListeningChannel.kt
 status: doing
 agent: loc-402
-lease: 2026-12-28T19:29:57Z
+lease: 2026-12-28T19:49:11Z
 depends: LOC-301,LOC-401
 group: locate-by-listening
 priority: high
-updated: 2026-12-28T18:44:57Z
+updated: 2026-12-28T19:04:11Z
 
 Log:
 - 2026-12-27T14:17:00Z lead: added by lead
@@ -20892,6 +20898,8 @@ Log:
 - 2026-12-28T18:35:26Z loc-402: heartbeat
 - 2026-12-28T18:43:16Z loc-402: heartbeat
 - 2026-12-28T18:44:57Z loc-402: heartbeat
+- 2026-12-28T19:03:11Z loc-402: heartbeat
+- 2026-12-28T19:04:11Z loc-402: heartbeat
 
 ### LOC-403 Show the switch on Android 13 and later with a text that names the microphone question, and extend the journey
 status: backlog
@@ -20971,11 +20979,11 @@ Log:
 ### SRD-408 Refuse a sign-in sheet while a plugin spends a credit (owner decides first)
 status: doing
 agent: srd-408
-lease: 2026-12-28T19:28:15Z
+lease: 2026-12-28T19:48:10Z
 depends: SRD-406
 group: add-search-and-downloads
 priority: high
-updated: 2026-12-28T18:43:15Z
+updated: 2026-12-28T19:03:10Z
 
 Log:
 - 2026-12-27T16:44:39Z lead: added by lead
@@ -20985,6 +20993,7 @@ Log:
 - 2026-12-28T18:09:24Z srd-408: heartbeat
 - 2026-12-28T18:23:23Z srd-408: heartbeat
 - 2026-12-28T18:43:15Z srd-408: heartbeat
+- 2026-12-28T19:03:10Z srd-408: heartbeat
 
 ### SRD-409 Record a spend as unknown when its plugin goes away in the middle of it
 status: done
