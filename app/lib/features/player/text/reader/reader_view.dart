@@ -261,6 +261,10 @@ class _ReaderViewState extends State<ReaderView> {
   /// can tell it was interrupted.
   int _userEpoch = 0;
 
+  /// The space above the content of the block of a global index, as the last
+  /// build laid it out.
+  double Function(int g) _gapOf = (_) => 0;
+
   double? _lastWidth;
   TextScaler? _lastScaler;
   int _direction = 1;
@@ -788,21 +792,31 @@ class _ReaderViewState extends State<ReaderView> {
     return (top, object.size.height);
   }
 
-  /// How far the text must scroll for the place [fraction] down block [g] to
-  /// sit at [anchor] of the viewport's height: positive moves forward (the
-  /// text goes up), negative moves back.
+  /// How far below the top of row [g] of height [height] the margin marker
+  /// ends for the place [fraction] down the block.
+  double _markerEndIn(int g, double height, double fraction) {
+    final top = _firstPadding(g) + _gapOf(g);
+    return top + readerMarkerEnd(fraction, height - top - _lastPadding(g));
+  }
+
+  double _firstPadding(int g) => g == 0 ? readerTopPadding : 0;
+  double _lastPadding(int g) => g == _total - 1 ? readerBottomPadding : 0;
+
+  /// How far the text must scroll for the place [fraction] down block [g] (the
+  /// end of the margin marker there) to sit at [anchor] of the viewport's
+  /// height: positive moves forward (the text goes up), negative moves back.
   double? _placeOffset(int g, double fraction, double anchor) {
     final row = _rowGeometry(g);
     final viewport = _viewportBox();
     if (row == null || viewport == null) return null;
     final (top, height) = row;
-    final f = fraction.clamp(0.0, 1.0);
+    final place = _markerEndIn(g, height, fraction);
     var wanted = anchor * viewport.size.height;
     // The first block of a chapter is never put lower than its own top at
     // the top of the view: the end of the chapter before it (and the
     // previous chapter's title in the chrome) is not shown above it.
-    if (g == _starts[_chapterOf(g)]) wanted = math.min(wanted, f * height);
-    return top + f * height - wanted;
+    if (g == _starts[_chapterOf(g)]) wanted = math.min(wanted, place);
+    return top + place - wanted;
   }
 
   ViewportFacts _factsOf(int chapter, int block, double fraction) {
@@ -815,7 +829,7 @@ class _ReaderViewState extends State<ReaderView> {
     final (top, height) = row;
     final h = viewport.size.height;
     return ViewportFacts(
-      markerFraction: (top + fraction.clamp(0.0, 1.0) * height) / h,
+      markerFraction: (top + _markerEndIn(g!, height, fraction)) / h,
       blockInView: top + height > 0.5 && top < h,
     );
   }
@@ -1273,6 +1287,25 @@ class _ReaderViewState extends State<ReaderView> {
       (Theme.of(context).extension<GolpoPalette>() ?? GolpoPalette.dark).accent,
     );
 
+    double extraGap(int c, int b) =>
+        b == 0 && c > 0 ? styles.paragraphSpacing * 3 : 0;
+
+    double gapOf(int g) {
+      final c = _chapterOf(g);
+      final b = g - _starts[c];
+      final blocks = _loaded[c]?.chapter.blocks;
+      if (blocks == null || b >= blocks.length) return 0;
+      return readerGapAbove(
+        blocks[b],
+        b == 0 ? null : blocks[b - 1],
+        styles: styles,
+        spacingUnit: spacingUnit,
+        extra: extraGap(c, b),
+      );
+    }
+
+    _gapOf = gapOf;
+
     Widget row(int g) {
       final c = _chapterOf(g);
       final b = g - _starts[c];
@@ -1297,11 +1330,9 @@ class _ReaderViewState extends State<ReaderView> {
           extraActions: _estimateActions(g),
           imageOrdinal: resident.imageOrdinals[b],
           imageCount: resident.imageCount,
-          extraGapAbove: b == 0 && c > 0 ? styles.paragraphSpacing * 3 : 0,
+          extraGapAbove: extraGap(c, b),
         );
       }
-      final first = g == 0;
-      final last = g == _total - 1;
       return _Region(
         key: readerBlockKey(g),
         index: g,
@@ -1313,8 +1344,8 @@ class _ReaderViewState extends State<ReaderView> {
               padding: EdgeInsetsDirectional.only(
                 start: margin,
                 end: margin,
-                top: first ? 16 : 0,
-                bottom: last ? 48 : 0,
+                top: _firstPadding(g),
+                bottom: _lastPadding(g),
               ),
               child: Stack(
                 children: [
@@ -1345,6 +1376,7 @@ class _ReaderViewState extends State<ReaderView> {
                         chapter: c,
                         block: b,
                         enabled: resident != null,
+                        textTop: gapOf(g),
                         color: markerColor,
                       ),
                     ),

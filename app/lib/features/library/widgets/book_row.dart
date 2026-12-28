@@ -137,6 +137,8 @@ class BookRow extends StatelessWidget {
     required this.title,
     this.author,
     this.sourceLabel,
+    this.notice,
+    this.noticeSpoken,
     this.imageBytes,
     required this.progress,
     this.availability,
@@ -149,6 +151,13 @@ class BookRow extends StatelessWidget {
   final String title;
   final String? author;
   final String? sourceLabel;
+
+  /// Something the listener should look at, shown first on the second line.
+  final String? notice;
+
+  /// [notice] as a screen reader says it, in full; null says [notice].
+  final String? noticeSpoken;
+
   final Uint8List? imageBytes;
   final BookProgress progress;
 
@@ -171,7 +180,7 @@ class BookRow extends StatelessWidget {
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
     final author = _present(this.author);
     final source = _present(sourceLabel);
-    final subtitle = [?author, ?source].join(' · ');
+    final subtitle = [?notice, ?author, ?source].join(' · ');
     final state = availability?.status ?? AvailabilityStatus.available;
     final needsDownload = availability?.needsDownload ?? false;
     final status = _statusText(progress, state, needsDownload);
@@ -181,6 +190,7 @@ class BookRow extends StatelessWidget {
       button: true,
       label: [
         title,
+        ?(noticeSpoken ?? notice),
         ?author,
         ?source,
         _statusSpoken(progress, state, availability),

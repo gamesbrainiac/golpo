@@ -9,7 +9,7 @@ import 'package:golpo_core/golpo_core.dart';
 
 /// What the sampler needs of playback at one moment, for the audio chapter
 /// being played. Positions are media time inside the chapter, so the playback
-/// speed cannot reach them.
+/// speed cannot reach them; [speed] only says how fast the marker grows.
 final class AutoScrollPlayback {
   const AutoScrollPlayback({
     required this.audioChapter,
@@ -17,7 +17,9 @@ final class AutoScrollPlayback {
     required this.durationMs,
     required this.origin,
     required this.playing,
-  });
+    bool? advancing,
+    this.speed = 1,
+  }) : advancing = advancing ?? playing;
 
   /// The player's chapter index.
   final int audioChapter;
@@ -35,6 +37,12 @@ final class AutoScrollPlayback {
   /// Whether sound is wanted (playing, buffering or waiting for a download).
   final bool playing;
 
+  /// Whether sound comes out: [playing], and not waiting for data.
+  final bool advancing;
+
+  /// The playback speed.
+  final double speed;
+
   @override
   bool operator ==(Object other) =>
       other is AutoScrollPlayback &&
@@ -42,11 +50,20 @@ final class AutoScrollPlayback {
       other.positionMs == positionMs &&
       other.durationMs == durationMs &&
       other.origin == origin &&
-      other.playing == playing;
+      other.playing == playing &&
+      other.advancing == advancing &&
+      other.speed == speed;
 
   @override
-  int get hashCode =>
-      Object.hash(audioChapter, positionMs, durationMs, origin, playing);
+  int get hashCode => Object.hash(
+    audioChapter,
+    positionMs,
+    durationMs,
+    origin,
+    playing,
+    advancing,
+    speed,
+  );
 
   @override
   String toString() =>
@@ -72,6 +89,8 @@ AutoScrollPlayback? autoScrollPlaybackOf(PlaybackState? state, String bookId) {
     durationMs: state.chapterDuration.inMilliseconds,
     origin: origin,
     playing: state.isPlaying,
+    advancing: state.status == PlaybackStatus.playing,
+    speed: state.speed,
   );
 }
 

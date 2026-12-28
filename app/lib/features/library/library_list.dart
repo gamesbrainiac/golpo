@@ -4,6 +4,9 @@ import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:golpo/features/book_detail/library_book_route.dart';
+import 'package:golpo/features/library/copies/copies_providers.dart';
+import 'package:golpo/features/library/copies/copies_text.dart';
+import 'package:golpo/features/library/copies/copy_choice.dart';
 import 'package:golpo/features/library/delete_flow.dart';
 import 'package:golpo/features/library/edit/edit_item_screen.dart';
 import 'package:golpo/features/library/library_availability_providers.dart';
@@ -438,6 +441,9 @@ class LibraryRow extends ConsumerWidget {
         final details =
             ref.watch(detailsActionsProvider(book.id)).value ??
             DetailsActions.none;
+        final copies = ref.watch(
+          undecidedCopiesProvider.select((v) => v.value?[book.id]),
+        );
         final isFinished =
             ref.watch(bookRowProvider(book)).value is BookFinished;
         return RowWithActions(
@@ -468,6 +474,9 @@ class LibraryRow extends ConsumerWidget {
           onAddToQueue: () => unawaited(
             addToQueue(context, ref, bookId: book.id, title: book.title),
           ),
+          onChooseCopy: copies == null
+              ? null
+              : () => unawaited(chooseCopy(context, ref, book, copies)),
           onEdit: () => unawaited(showEditItemScreen(context, book)),
           onReview: details.review
               ? () => unawaited(
@@ -501,6 +510,12 @@ class LibraryRow extends ConsumerWidget {
             onLongPress: onLongPress,
             title: book.title,
             author: book.author,
+            notice: copies == null
+                ? null
+                : CopiesText.rowNotice(copies.copies.length),
+            noticeSpoken: copies == null
+                ? null
+                : CopiesText.rowNoticeSpoken(copies.copies.length),
             sourceLabel: ref.watch(sourceLabelProvider(book.sourceId)),
             imageBytes: coverPath == null
                 ? null

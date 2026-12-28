@@ -107,6 +107,15 @@ typedef TimelineMovedHook = Future<void> Function(
   TimelineMove move,
 );
 
+/// Gives every position of the feature on the timeline of [bookId] its new
+/// value, [map] of the old one: the book lost all but one of its copies
+/// (`BookCopyKeeper`). Runs inside that transaction; throwing cancels it.
+typedef PositionsMappedHook = Future<void> Function(
+  LibraryDatabase db,
+  String bookId,
+  int Function(int positionMs) map,
+);
+
 final _featureId = RegExp(r'^[a-z][a-z0-9]*(_[a-z0-9]+)*$');
 final _tableSuffix = RegExp(r'^[a-z0-9]+(_[a-z0-9]+)*$');
 
@@ -120,6 +129,7 @@ final class LibraryFeature {
     this.bookTables = const {},
     this.onBookDeleted,
     this.onTimelineMoved,
+    this.onPositionsMapped,
     this.backupSections = const [],
   });
 
@@ -148,6 +158,10 @@ final class LibraryFeature {
   /// Optional: moves the feature's per-position rows (bookmarks) when books
   /// are bound or unbound, so no row is lost with the removed book.
   final TimelineMovedHook? onTimelineMoved;
+
+  /// Optional: moves the feature's per-position rows (bookmarks) of a book
+  /// whose timeline changed in place.
+  final PositionsMappedHook? onPositionsMapped;
 
   /// Optional sections added to the backup (ids are checked at registration).
   final List<BackupSection> backupSections;
@@ -310,6 +324,20 @@ final class LibraryFeatureRegistry {
       final hook = feature.onTimelineMoved;
       if (hook == null || _disabled.contains(feature.id)) continue;
       await hook(db, move);
+    }
+  }
+
+  /// Runs every enabled feature's positions hook for [bookId], in
+  /// registration order. Called inside the transaction that changes the book.
+  Future<void> runPositionsMapped(
+    LibraryDatabase db,
+    String bookId,
+    int Function(int positionMs) map,
+  ) async {
+    for (final feature in _features.values) {
+      final hook = feature.onPositionsMapped;
+      if (hook == null || _disabled.contains(feature.id)) continue;
+      await hook(db, bookId, map);
     }
   }
 

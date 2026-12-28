@@ -17,7 +17,8 @@
 ///   that arises earlier waits and is issued when the interval has passed
 ///   (and only if it still exists then).
 /// - A backward move (earlier place than the previous sample, a seek) scrolls
-///   only when the block is out of view.
+///   only when the block or, in a block taller than the viewport, the place in
+///   it is out of view.
 /// - The target puts the block at [kAutoScrollAnchor] of the viewport, with a
 ///   [kAutoScrollDuration] ease-out, or instantly when reduced motion is on.
 /// - Seeks are not detected as such: direction is the estimated place against
@@ -56,7 +57,7 @@ enum AutoScrollReason {
   /// seek.
   leftZone,
 
-  /// A backward move that left the block out of view.
+  /// A backward move that left the block, or the place in it, out of view.
   backwardOutOfView,
 
   /// The estimate moved into another text chapter.
@@ -81,14 +82,19 @@ final class ViewportFacts {
   /// built): treated as out of view and out of the zone.
   const ViewportFacts.notLaidOut() : markerFraction = null, blockInView = false;
 
-  /// Where the estimated place (the block's top plus its estimated fraction
-  /// of its height) sits, as a fraction of the viewport height: 0 at the
+  /// Where the estimated place (the end of the margin marker: the block's top
+  /// plus its estimated fraction of its height) sits, as a fraction of the viewport height: 0 at the
   /// top, 1 at the bottom, below 0 or above 1 when off screen. Null when
   /// the block is not laid out.
   final double? markerFraction;
 
   /// Whether any part of the estimated block is on screen.
   final bool blockInView;
+
+  bool get _placeInView {
+    final m = markerFraction;
+    return m != null && m >= 0 && m <= 1;
+  }
 
   bool get _inZone {
     final m = markerFraction;
@@ -289,7 +295,9 @@ final class AutoScrollPolicy {
     } else if (!viewport._inZone) {
       final backward = previous != null && _before(position, previous);
       if (backward) {
-        if (!viewport.blockInView) reason = AutoScrollReason.backwardOutOfView;
+        if (!viewport.blockInView || !viewport._placeInView) {
+          reason = AutoScrollReason.backwardOutOfView;
+        }
       } else {
         reason = AutoScrollReason.leftZone;
       }

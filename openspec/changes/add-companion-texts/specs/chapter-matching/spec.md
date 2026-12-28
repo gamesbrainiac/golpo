@@ -347,7 +347,7 @@ Word offsets per paragraph and chapter SHALL be indexed once when the text is li
 - **THEN** each recomputation stays within 1 millisecond and audio output shows no underruns or position drift
 
 ### Requirement: Auto-scroll while following
-While following, the Text tab SHALL keep the estimated paragraph in view by smooth, infrequent scrolling. It SHALL use a dead band so small estimate changes do not scroll, SHALL never scroll backwards for a backward seek smaller than that dead band, and SHALL jump rather than animate when reduced motion is on. It SHALL work in portrait and landscape.
+While following, the Text tab SHALL keep the estimated place, the end of the margin marker, in view by smooth, infrequent scrolling, also inside a paragraph that is longer than the page. It SHALL use a dead band so small estimate changes do not scroll, SHALL never scroll backwards for a backward seek smaller than that dead band, and SHALL jump rather than animate when reduced motion is on. It SHALL work in portrait and landscape.
 
 #### Scenario: Smooth and infrequent
 - **GIVEN** the reader is following and the estimated paragraph is inside the comfortable zone
@@ -357,6 +357,11 @@ While following, the Text tab SHALL keep the estimated paragraph in view by smoo
 #### Scenario: Paragraph leaves the comfortable zone
 - **WHEN** the estimated paragraph moves below the comfortable zone
 - **THEN** the reader scrolls once with a short ease so that paragraph sits near the upper third of the text area
+
+#### Scenario: Paragraph longer than the page
+- **GIVEN** the reader is following in a paragraph that is longer than the page
+- **WHEN** the audio is read through that paragraph
+- **THEN** the end of the bar stays on the page
 
 #### Scenario: Tiny backward seek
 - **WHEN** the user seeks back 5 seconds and the estimated paragraph is still in view
@@ -373,7 +378,7 @@ While following, the Text tab SHALL keep the estimated paragraph in view by smoo
 - **THEN** auto-scroll behaves as in portrait
 
 ### Requirement: Margin marker and follow indicator
-The Text tab SHALL show a subtle marker in the margin beside the estimated paragraph, with the accessible label "Audio is about here". It SHALL NOT highlight a sentence or word. The indicator SHALL be an icon button in the top row of the Text tab with the spoken name "Estimated position": in the accent colour while following, grey while not, in the error colour without a matching text, each with its own icon shape. The marker SHALL be a shape plus position, not colour alone, and SHALL keep 3 to 1 contrast against the margin. While the ear of `locate-by-listening` works, it stands in for the indicator.
+The Text tab SHALL show a subtle marker in the margin beside the estimated paragraph (its shape: see "The marker grows with the reading"), with the accessible label "Audio is about here". It SHALL NOT highlight a sentence or word. The indicator SHALL be an icon button in the top row of the Text tab with the spoken name "Estimated position": in the accent colour while following, grey while not, in the error colour without a matching text, each with its own icon shape. The marker SHALL be a shape plus position, not colour alone, and SHALL keep 3 to 1 contrast against the margin. While the ear of `locate-by-listening` works, it stands in for the indicator.
 
 #### Scenario: Marker beside the paragraph
 - **WHEN** the estimated paragraph is on screen
@@ -387,6 +392,29 @@ The Text tab SHALL show a subtle marker in the margin beside the estimated parag
 - **GIVEN** the user scrolled far from the estimate
 - **WHEN** the estimated paragraph is out of view
 - **THEN** no marker is drawn and the "Estimated position" indicator is shown as off
+
+### Requirement: The marker grows with the reading
+The marker SHALL be a slim vertical bar with round ends, on every device and with listening on or off. It SHALL start at the top of the estimated paragraph's text and end at the estimated place in it, SHALL have a smallest visible length, and SHALL keep clear of the letters and of the line of a block quote. While the audio plays, it SHALL grow smoothly at the pace of the estimate and the playback speed; while the audio stands still, so SHALL the bar. The next paragraph SHALL start a new bar. A corrected place SHALL move its end there calmly, up or down; a seek and a new chapter SHALL place it at once. With reduced motion it SHALL move in steps.
+
+#### Scenario: The bar grows as the paragraph is read
+- **GIVEN** the reader is following and the audio plays in the middle of a paragraph
+- **WHEN** the audio plays on inside the paragraph
+- **THEN** the bar still starts at the top of the paragraph and its end is further down
+
+#### Scenario: Twice the speed
+- **GIVEN** the reader is following and the audio plays in the middle of a paragraph
+- **WHEN** the listener doubles the playback speed
+- **THEN** the bar grows twice as fast
+
+#### Scenario: The bar stands still on pause
+- **GIVEN** the reader is following and the audio plays in the middle of a paragraph
+- **WHEN** the listener pauses in the middle of the paragraph
+- **THEN** the bar does not grow
+
+#### Scenario: The next paragraph starts a new bar
+- **GIVEN** the reader is following and the audio plays in the middle of a paragraph
+- **WHEN** the audio plays on into the next paragraph
+- **THEN** a short bar is at the top of the next paragraph and no other is drawn
 
 ### Requirement: Manual scroll turns following off
 Scrolling by hand SHALL turn following off and stop auto-scroll; the marker SHALL keep tracking the estimate while it is in view. Auto-scroll SHALL resume only when the user turns following back on (see "Turning follow back on"), never on its own when the audio changes chapter.

@@ -311,7 +311,11 @@ final class FollowRig {
     durationMs: durationMs,
     origin: origin,
     playing: _playing,
+    speed: speed,
   );
+
+  /// The playback speed.
+  double speed = 1;
 
   void _push() {
     if (!estimates) return;
@@ -325,6 +329,12 @@ final class FollowRig {
   /// Plays or pauses.
   void setPlaying(bool value) {
     _playing = value;
+    _push();
+  }
+
+  /// Changes the playback speed.
+  void setSpeed(double value) {
+    speed = value;
     _push();
   }
 
@@ -352,6 +362,9 @@ final class FollowRig {
 
   /// The global index of the block the marker was in when a step noted it.
   int? markedBlock;
+
+  /// What a step measured of the marker, in order.
+  final List<double> markedLengths = [];
 
   /// Leaves follow mode and shows text chapter [index] by hand, as the user
   /// does with the contents.
@@ -472,9 +485,11 @@ Future<FollowRig> openFollow(
   LibraryDatabase? db,
   int blocks = 40,
   int durationMs = 40 * 60 * 1000,
+  List<TextChapter>? texts,
 }) async {
   final rig = FollowRig(
     db: db,
+    texts: texts,
     blocks: blocks,
     durationMs: durationMs,
     chapters: chapters,

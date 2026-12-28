@@ -145,6 +145,16 @@ final class ChapterEstimate {
     );
   }
 
+  /// How much of its block the place [at] passes in a second of audio at
+  /// [positionMs] (a fraction of the block, as `blockFraction`): the pace the
+  /// margin marker grows at. 0 when [at] gives no place.
+  double blockPaceAt(int positionMs) {
+    final map = this.map;
+    final e = map?.estimate(positionMs);
+    if (map == null || e == null) return 0;
+    return map.paceAt(positionMs) * 1000 / space!.wordsInBlock(e.block);
+  }
+
   int _flat(int chapter, int block) {
     final body = this.body;
     if (body != null) return body.flatBlock(chapter, block);

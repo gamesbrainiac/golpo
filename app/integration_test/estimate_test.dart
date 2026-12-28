@@ -464,13 +464,16 @@ final class _Run {
     return null;
   }
 
-  /// Whether the painted marker is on the page, not only on a row that is
-  /// built above or below it.
+  /// Whether the end of the painted marker, where the audio is, is on the
+  /// page, not only on a row that is built above or below it.
   bool get markerOnPage {
     final marker = find.byKey(readerMarkerKey);
     if (marker.evaluate().isEmpty) return false;
     final page = tester.getRect(find.byType(ReaderView));
-    final y = tester.getRect(marker).center.dy;
+    final row = tester.getRect(marker);
+    final painter =
+        tester.widget<CustomPaint>(marker).painter! as ReaderMarkerPainter;
+    final y = row.top + painter.endRect(row.size).center.dy;
     return y >= page.top && y <= page.bottom;
   }
 
@@ -516,6 +519,12 @@ final class _Run {
       reason: '$step: the saved place is the top of the page',
     );
   }
+
+  /// Whether the follow indicator says that the text follows the audio.
+  bool get following => tester
+      .getSemantics(find.byKey(followIndicatorKey))
+      .label
+      .contains('Estimated position, on');
 
   /// The reader's scroll offset.
   double scrollOffset() => tester
@@ -766,6 +775,12 @@ void main() {
     // ---- a correction point: "I'm hearing this" on paragraph 8 while the
     // estimate says paragraph 6 (paragraph 8 starts at word 248)
     final callsBeforeTap = run.audioCalls;
+    // the user's hand, whether or not paragraph 8 is built already: it ends
+    // following
+    expect(run.following, isTrue);
+    await tester.drag(find.byType(ReaderView), const Offset(0, -60));
+    await run.settle(3);
+    expect(run.following, isFalse, reason: 'a scroll by hand ends following');
     await tester.scrollUntilVisible(
       run.paragraph(0, 8),
       100,
@@ -782,10 +797,11 @@ void main() {
     await tester.tap(find.byKey(readerHearingThisKey));
     await run.settle();
     expect(run.audioCalls, callsBeforeTap, reason: 'correcting moves no audio');
-    // the scroll to the paragraph was the user's hand: following is off until
-    // the toggle is tapped, which also moves no audio
+    // following is off until the toggle is tapped, which also moves no audio
+    expect(run.following, isFalse);
     await tester.tap(find.byKey(followIndicatorKey));
     await run.settle();
+    expect(run.following, isTrue);
     expect(run.audioCalls, callsBeforeTap, reason: 'following moves no audio');
     final stored = await run.points();
     expect(stored, hasLength(1));

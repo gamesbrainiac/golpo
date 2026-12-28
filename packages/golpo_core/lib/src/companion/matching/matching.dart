@@ -9,6 +9,7 @@ export 'manual_shift.dart';
 export 'match_correction.dart';
 export 'match_store.dart';
 export 'matter.dart';
+export 'merge_copies.dart';
 export 'normalise.dart';
 export 'rematch.dart';
 export 'score.dart';

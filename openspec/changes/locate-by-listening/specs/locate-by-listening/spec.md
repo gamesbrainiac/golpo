@@ -273,12 +273,17 @@ With the switch on, the Text tab SHALL offer "Find my place" as an ear button in
 - **THEN** the estimate is as it was before and the ear is grey
 
 ### Requirement: The ear takes the place of the position button
-While the ear works, the top row SHALL NOT show the position button of `chapter-matching`. A tap on the ear SHALL turn following on and bring the text to the estimated place at once, before listening has an answer; a place that is found SHALL then correct it. When nothing is found, or listening fails or is cancelled, the text SHALL stay at the estimated place and follow. A scroll by hand after the tap SHALL win over the result.
+While the ear works, the top row SHALL NOT show the position button of `chapter-matching`. A tap on the ear SHALL turn following on and bring the text to the estimated place at once, before listening has an answer; a place that is found SHALL then correct it. When nothing is found, or listening fails or is cancelled, the text SHALL stay at the estimated place and follow. A scroll by hand after the tap SHALL win over the result. With the switch on, opening the Text tab SHALL show the estimated place and follow the audio, also when the listener had read elsewhere by hand before; only a scroll by hand, a chosen chapter or a link ends that.
 
 #### Scenario: One button while listening works
 - **GIVEN** the switch is on and the Text tab is showing
 - **WHEN** the listener chooses "Find my place" and the place is found
 - **THEN** the position button was not shown at any time
+
+#### Scenario: Opening the text follows the audio
+- **GIVEN** the switch is on and the text was left at a place the listener had scrolled to
+- **WHEN** the listener opens the Text tab again
+- **THEN** the text is at the estimated place and follows the audio
 
 #### Scenario: Back to the audio before the answer
 - **GIVEN** the listener has scrolled away and the text no longer follows

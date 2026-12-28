@@ -117,6 +117,49 @@ void main() {
     );
   });
 
+  for (final on in [true, false]) {
+    testWidgets(
+      on
+          ? 'opens at the audio and follows, also where the listener had '
+                'scrolled away before'
+          : 'off: opens where the listener had scrolled to before',
+      (tester) async {
+        const left = TextLocation(chapterIndex: 1, blockIndex: 2);
+        final tab = await openListeningTab(
+          tester,
+          on: on,
+          at: listeningPositionMs,
+          leftAt: left,
+          hears: false,
+        );
+        expect(tab.following, isTrue);
+        expect(tab.markerAt, global(1, estimatedBlock));
+        if (on) {
+          tab.expectBackAt(tester, 1, estimatedBlock);
+        } else {
+          expect(tab.follow.controller.location!.blockIndex, left.blockIndex);
+        }
+      },
+    );
+  }
+
+  testWidgets('follows from the start; a scroll ends it, a pause moves the '
+      'mark and not the text, and the ear brings it back', (tester) async {
+    final tab = await openListeningTab(tester, at: 1000);
+    expect(tab.following, isTrue);
+    tab.follow.seekTo(listeningPositionMs);
+    await tab.settle(tester);
+    tab.expectBackAt(tester, 1, estimatedBlock);
+    await tab.follow.userDrag(tester, dy: 300);
+    expect(tab.following, isFalse);
+    tab.follow.marked = tab.follow.controller.location;
+    await tab.pause(tester);
+    expect(tab.markerAt, global(1, narratedBlock));
+    expect(tab.follow.controller.location, tab.follow.marked);
+    await tab.tap(tester, findMyPlaceKey);
+    tab.expectBackAt(tester, 1, narratedBlock);
+  });
+
   group('the ear brings the text back', () {
     /// Reading elsewhere, in text chapter 5.
     Future<ListeningTabRig> away(

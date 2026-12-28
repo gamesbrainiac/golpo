@@ -213,15 +213,15 @@ final class _Journey {
   Future<T> real<T>(Future<T> Function() body) async =>
       (await tester.runAsync(body)) as T;
 
-  /// Waits for [done]; a journey that gives up says where it stood.
-  /// Whether the mark itself, not only its paragraph, is on the screen.
+  /// Whether the end of the mark, where the audio is, is on the screen; not
+  /// only its paragraph, or its upper part beside words that are read.
   bool get markOnPage {
     final layer = find.byKey(readerMarkerKey);
     if (layer.evaluate().isEmpty) return false;
     final row = tester.getRect(layer);
     final mark =
         (tester.widget<CustomPaint>(layer).painter! as ReaderMarkerPainter)
-            .markRect(row.size)
+            .endRect(row.size)
             .shift(row.topLeft);
     final page = tester.getRect(find.byType(CustomScrollView).first);
     return mark.top >= page.top && mark.bottom <= page.bottom;
@@ -244,6 +244,7 @@ final class _Journey {
     expect(markOnPage, isTrue, reason: 'the mark went off again; $here');
   }
 
+  /// Waits for [done]; a journey that gives up says where it stood.
   Future<void> see(String what, FutureOr<bool> Function() done) async {
     try {
       await until(tester, what, done, limit: const Duration(seconds: 30));
@@ -692,6 +693,8 @@ final class _Journey {
     await goTo(0, 4);
     await play();
     final asked = recogniser.requests.length;
+    // The row of the mark may not be built yet, right after a seek.
+    await see('the mark of the estimate', () => marker != null);
     final estimate = marker;
     expect(
       estimate,
