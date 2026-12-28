@@ -16934,12 +16934,12 @@ Log:
 ### OPN-407 Add the `prepare` job: changelog, plan summary listing version, asset names, hashes of the unsigned build outputs and notes, and a source preview validated against the schema; the release run ends here
 status: doing
 agent: opn-407
-lease: 2026-12-28T21:34:53Z
+lease: 2026-12-28T21:38:38Z
 depends: OPN-403, OPN-406, OPN-305
 group: add-open-distribution
 priority: low
 tags: model:sonnet, release pipeline
-updated: 2026-12-28T20:49:53Z
+updated: 2026-12-28T20:53:38Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.7. Model tier: sonnet.
 
@@ -16951,6 +16951,7 @@ Log:
 - 2026-12-28T20:43:10Z opn-407: claimed
 - 2026-12-28T20:43:13Z opn-407: heartbeat
 - 2026-12-28T20:49:53Z opn-407: claimed
+- 2026-12-28T20:53:38Z opn-407: heartbeat
 
 ### OPN-408 Create the secret inventory with scopes (key, keystore passwords, repository-scoped token as repository secrets) and the secrets-policy test: secrets referenced only in `publish.yml`, which is dispatch-only, owner-actor-only and tag-ref-only, never in build or fork-triggered workflows
 status: backlog
@@ -21494,4 +21495,32 @@ updated: 2026-12-28T20:53:10Z
 
 Log:
 - 2026-12-28T20:53:10Z lead: added by lead
+
+### SRD-423 No "Free" tag in search; "This book is available." on the details page
+status: ready
+group: add-search-and-downloads
+priority: medium
+updated: 2026-12-28T20:53:31Z
+
+Log:
+- 2026-12-28T20:53:31Z lead: added by lead
+
+### SRD-424 Plugins can add their own tags to search results, such as M4B or MP3
+status: backlog
+depends: SRD-423
+group: add-search-and-downloads
+priority: medium
+updated: 2026-12-28T20:53:31Z
+
+Log:
+- 2026-12-28T20:53:31Z lead: added by lead
+
+### TXT-233 Text mode: compact player controls on frosted glass over the text (mockup C)
+status: ready
+group: add-companion-texts
+priority: medium
+updated: 2026-12-28T20:53:32Z
+
+Log:
+- 2026-12-28T20:53:32Z lead: added by lead
 

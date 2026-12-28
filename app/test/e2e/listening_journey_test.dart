@@ -140,7 +140,7 @@ void main() {
             expect(line, isNull);
             expect(notes.single, contains(permissionByHandHint));
             if (granted) recogniser.supportNow = SpeechSupport.ready;
-            time.elapse(const Duration(seconds: 40));
+            time.elapse(permissionLimit);
             expect(recogniser.requests, hasLength(granted ? 1 : 0));
             if (!granted) expect(line, contains('permission not granted'));
             expect(recogniser.prepared, isEmpty);
