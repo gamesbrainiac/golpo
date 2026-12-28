@@ -269,7 +269,7 @@ List<Object?> _outcome(Future<Object?> f) {
 }
 
 void main() {
-  group('six hanging plugins beside an honest one, on the real clock', () {
+  group('six hanging plugins beside an honest one, on the real clock (T5)', () {
     for (final entry in ['search', 'getDownload']) {
       test('the honest $entry starts within 5 s', () async {
         final lab = _Lab(clock: SystemWatchdogClock());

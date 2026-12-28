@@ -232,12 +232,20 @@ final class SleepTimer {
     this.shakeToExtend = true,
     this.autoWindow,
     ShakeSource? shakes,
+    this.playedSpeed,
   }) : _engine = engine {
     _playing = _counts(engine.state.status);
     _session = engine.state.status == PlaybackStatus.playing;
     _subscription = engine.states.listen(_onEngineState);
     _shakeSubscription = shakes?.shakes.listen((_) => _onShake());
   }
+
+  /// The speed the output really plays at when the listener chose `chosen`: a
+  /// Cast speaker may not go as fast, and the end of the chapter then comes
+  /// later. Null: the chosen speed.
+  final double Function(double chosen)? playedSpeed;
+
+  double _speedOf(PlaybackState s) => playedSpeed?.call(s.speed) ?? s.speed;
 
   /// The clock the countdown reads.
   final Clock clock;
@@ -365,7 +373,7 @@ final class SleepTimer {
     }
     _setTarget(s);
     _start(
-      _realLeft(s.position, _targetEnd, s.speed),
+      _realLeft(s.position, _targetEnd, _speedOf(s)),
       mode: SleepTimerMode.endOfChapter,
       anchor: s,
       chosen: sleepDefaultExtension,
@@ -517,7 +525,7 @@ final class SleepTimer {
     _resumeUntil = null;
     if (anchor != null) {
       _anchorPosition = anchor.position;
-      _anchorSpeed = anchor.speed;
+      _anchorSpeed = _speedOf(anchor);
     }
     _state = SleepTimerState(
       status: SleepTimerStatus.running,
@@ -595,12 +603,12 @@ final class SleepTimer {
     final jumped =
         (s.position - _anchorPosition).abs() > chapterJumpTolerance ||
         (!wasPlaying && s.position != _anchorPosition);
-    var resync = _playing != wasPlaying || s.speed != _anchorSpeed;
+    var resync = _playing != wasPlaying || _speedOf(s) != _anchorSpeed;
     if (jumped) {
       resync = true;
       if (s.position < _targetStart || s.position >= _targetEnd) {
         _setTarget(s);
-        final left = _realLeft(s.position, _targetEnd, s.speed);
+        final left = _realLeft(s.position, _targetEnd, _speedOf(s));
         _state = SleepTimerState(
           status: SleepTimerStatus.running,
           mode: SleepTimerMode.endOfChapter,
@@ -625,8 +633,8 @@ final class SleepTimer {
   void _resync(PlaybackState s, DateTime now) {
     _stopTimers();
     _anchorPosition = s.position;
-    _anchorSpeed = s.speed;
-    _checkpoint = _realLeft(s.position, _targetEnd, s.speed);
+    _anchorSpeed = _speedOf(s);
+    _checkpoint = _realLeft(s.position, _targetEnd, _speedOf(s));
     if (_fading && _checkpoint > _fadeWindow) _restoreGain();
     if (_playing) {
       _countingSince = now;

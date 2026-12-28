@@ -122,7 +122,7 @@ void main() {
       expect(_accepted(_withKey(null)).isEncrypted, isFalse);
     });
 
-    test('unknown fields are ignored, including path-like names', () {
+    test('unknown fields are ignored, including path-like names (T8)', () {
       final d = _accepted(
         _validate({
           'files': [
@@ -378,7 +378,7 @@ void main() {
     });
   });
 
-  group('sizeBytes', () {
+  group('sizeBytes (T8)', () {
     final good = <Object, int>{
       1: 1,
       1000.0: 1000,
@@ -501,7 +501,7 @@ void main() {
     });
   });
 
-  group('sha256', () {
+  group('sha256 (T8)', () {
     final digest = _hex(_bytes(32, 0xA0));
     test('lower case hex is kept', () {
       expect(

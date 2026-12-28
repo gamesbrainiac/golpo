@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/audio_output/cast_session_providers.dart';
 import 'package:golpo/features/audio_output/play_on_providers.dart';
 import 'package:golpo/features/player/playback_settings_controller.dart';
 import 'package:golpo/features/player/player_providers.dart';
@@ -67,6 +68,7 @@ final sleepTimerProvider = FutureProvider<SleepTimer>((ref) async {
   final settings = await ref.watch(playbackSettingsStoreProvider.future);
   final shakeAvailable = ref.watch(shakeAvailableProvider);
   final notifications = await ref.watch(sleepTimerNotificationsProvider.future);
+  final session = ref.watch(remotePlaybackSessionProvider);
   final timer = SleepTimer(
     engine: engine,
     clock: ref.watch(playbackClockProvider),
@@ -74,6 +76,9 @@ final sleepTimerProvider = FutureProvider<SleepTimer>((ref) async {
     shakeToExtend: shakeAvailable && await settings.shakeToExtend(),
     autoWindow: await settings.sleepAutoWindow(),
     shakes: ref.watch(shakeSourceProvider),
+    playedSpeed: session == null
+        ? null
+        : (chosen) => session.state.shownSpeed(chosen),
   );
   ref.onDispose(() => unawaited(timer.dispose()));
   // Android: the countdown notification in the last 5 minutes, with "Add 10

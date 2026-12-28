@@ -4,7 +4,7 @@ Feature: From a search to listening
   a confirmation, the download, playing while it downloads, completion and the
   hand-off to the library. Fake plugins stand in for the stores.
 
-  The first three scenarios run now on the real search coordinator, acquisition
+  The first three scenarios run on the real search coordinator, acquisition
   controller, download manager, book source and player over fakes. They join
   what the specs of unified-search, book-acquisition and downloads decide
   one by one, and so repeat none of their scenarios (the sheet that cannot be
@@ -14,9 +14,9 @@ Feature: From a search to listening
   scenario checks one; no book is in the library before the hand-off.
 
   The same journey through the app's own screens (host, tablet, iOS simulator)
-  is in device_journey.feature. The scenarios tagged @SRD-403 add the faults; the
-  task that builds them gives them the layer tag they need. The two tagged with
-  the security tag guard the spending (dart test --tags security).
+  is in device_journey.feature, and with a fault in the middle in
+  faults_journey.feature. The two tagged with the security tag guard the
+  spending (dart test --tags security).
 
   Scenario: A credit title found in a search is acquired once and queued
     Given the enabled account plugin "Credit Store" using the fixture "credit-store"
@@ -62,31 +62,6 @@ Feature: From a search to listening
     And the journey's queue shows "Dracula" as added to the library
     And the journey's player goes on from the library copy at the same position
     And the plugin "Credit Store" receives exactly 1 acquire call
-
-  @wip @SRD-403
-  Scenario: The process is killed in the middle of the journey
-    When the process dies while the title downloads and the app launches again
-    Then the download goes on from its part file and the library ends with one book for the title
-
-  @wip @SRD-403
-  Scenario: The link expires in the middle of the journey
-    When a link of the title expires while it downloads
-    Then the descriptor is refreshed, the download goes on and the library ends with one book for the title
-
-  @wip @SRD-403
-  Scenario: Wi-Fi is lost in the middle of the journey
-    When Wi-Fi is lost while the title downloads and comes back
-    Then the entry waits and then goes on by itself and the library ends with one book for the title
-
-  @wip @SRD-403
-  Scenario: The disk is full in the middle of the journey
-    When the device runs out of space while the title downloads
-    Then the entry waits for storage, nothing is added to the library until it finishes and no credit is spent again
-
-  @wip @SRD-403
-  Scenario: Sign-in expires in the middle of the journey
-    When the plugin's sign-in has expired when a link must be refreshed
-    Then the entry shows the sign-in fix and goes on after sign-in, with no second spend and one library book for the title
 
   @security
   Scenario: No spend path calls acquire without a confirmation

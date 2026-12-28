@@ -141,6 +141,20 @@ class GolpoAudioHandler extends svc.BaseAudioHandler
   /// both; the notification actions of a later task act on it.
   SleepTimer? sleepTimer;
 
+  /// The speed the output really plays at ([MediaSessionController
+  /// .playedSpeed]); call [refreshSpeed] when its answer changes. Applies to
+  /// the current and to later attachments.
+  double Function(double chosen)? get playedSpeed => _playedSpeed;
+  set playedSpeed(double Function(double chosen)? value) {
+    _playedSpeed = value;
+    _controller?.playedSpeed = value;
+  }
+
+  double Function(double chosen)? _playedSpeed;
+
+  /// Publishes the state again because [playedSpeed] answers differently.
+  void refreshSpeed() => _controller?.refresh();
+
   MediaSessionController? _controller;
   MediaButtonController? _buttons;
 
@@ -200,6 +214,7 @@ class GolpoAudioHandler extends svc.BaseAudioHandler
     );
     final route = _route;
     if (route != null) controller.updateRoute(route);
+    controller.playedSpeed = _playedSpeed;
     controller.start();
     _watchSkipIntervals(engine);
     _buttons = MediaButtonController(

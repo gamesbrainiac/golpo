@@ -203,7 +203,7 @@ void main() {
     });
   }
 
-  group('the id of another installed plugin', () {
+  group('the id of another installed plugin (T10)', () {
     for (final source in SameIdSource.values) {
       test('from ${source.name}: a package for plugin B signed by plugin A\'s '
           'key replaces neither', () async {
@@ -389,7 +389,7 @@ void main() {
     });
   });
 
-  group('two installs of the same id at once', () {
+  group('two installs of the same id at once (T10)', () {
     test('two fresh installs: exactly one is installed, the other is a '
         'conflict and leaves nothing', () async {
       var waiting = 0;
@@ -496,7 +496,7 @@ void main() {
   });
 
   // open-store-plugins design D6: the ids of the shipped bundled index.
-  group('an id reserved for a Golpo plugin', () {
+  group('an id reserved for a Golpo plugin (T10)', () {
     const reserved = 'org.golpo.librivox';
 
     setUp(() {

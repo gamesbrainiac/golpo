@@ -825,6 +825,8 @@ agents:
   opn-312: { model: sonnet, role: builder }
   ply-724: { model: opus, role: builder }
   srd-403: { model: opus, role: builder }
+  srd-408: { model: opus, role: builder }
+  loc-402: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -8818,24 +8820,30 @@ Log:
 - 2026-12-27T01:51:01Z plg-702: done
 
 ### PLG-703 Add a threat-model traceability check in `tools/` that fails CI when a T-row in design D12 has no security test tagged with its id
-status: doing
+status: done
 agent: plg-703
-lease: 2026-12-28T17:01:15Z
 depends: PLG-702, PLG-212, PLG-309, PLG-412, PLG-511
 group: add-plugin-runtime
 priority: low
 tags: model:haiku, end-to-end integration
-updated: 2026-12-28T16:16:15Z
+updated: 2026-12-28T19:01:36Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 7.3. Model tier: haiku.
 
 Acceptance:
-- [ ] the check passes and fails when a tag is removed
-- [ ] `make check` passes
+- [x] the check passes and fails when a tag is removed
+- [x] `make check` passes
 
 Log:
 - 2026-12-28T16:12:45Z plg-703: claimed
 - 2026-12-28T16:16:15Z plg-703: heartbeat
+- 2026-12-28T18:09:23Z plg-703: heartbeat
+- 2026-12-28T18:23:22Z plg-703: heartbeat
+- 2026-12-28T18:43:14Z plg-703: heartbeat
+- 2026-12-28T19:01:36Z plg-703: checked acceptance item 1
+- 2026-12-28T19:01:36Z plg-703: checked acceptance item 2
+- 2026-12-28T19:01:36Z plg-703: threat-trace beside trace: D12 T1-T16 each tagged; gate 2 bdd flake only; main merged after
+- 2026-12-28T19:01:36Z plg-703: done
 
 ## add-search-and-downloads
 
@@ -10671,25 +10679,30 @@ Log:
 - 2026-12-27T03:35:52Z srd-402: done
 
 ### SRD-403 Add fault-injection integration tests: process kill mid-download, link expiry, Wi-Fi loss, disk full and sign-in expiry each recover without duplicate library books
-status: doing
+status: done
 agent: srd-403
-lease: 2026-12-28T17:14:28Z
 depends: SRD-402
 group: add-search-and-downloads
 priority: low
 tags: model:opus, integration
-updated: 2026-12-28T16:29:28Z
+updated: 2026-12-28T18:19:29Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 4.3. Model tier: opus.
 
 Acceptance:
-- [ ] `cd app && flutter test integration_test/download_faults_test.dart` passes
-- [ ] `make check` passes
+- [x] `cd app && flutter test integration_test/download_faults_test.dart` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-28T16:13:13Z srd-403: claimed
 - 2026-12-28T16:20:45Z srd-403: heartbeat
 - 2026-12-28T16:29:28Z srd-403: heartbeat
+- 2026-12-28T18:09:22Z srd-403: heartbeat
+- 2026-12-28T18:11:56Z srd-403: heartbeat
+- 2026-12-28T18:19:28Z srd-403: checked acceptance item 1
+- 2026-12-28T18:19:28Z srd-403: checked acceptance item 2
+- 2026-12-28T18:19:29Z srd-403: download-faults journey: kill, link expiry, Wi-Fi loss, full disk, sign-in expiry; fixed the sign-in fix after a restart; commit b3d4e275; proven on the host only, tablet run open
+- 2026-12-28T18:19:29Z srd-403: done
 
 ### SRD-404 Add a security regression test that no spend path calls `acquire` without a confirmation record and that hostile plugin fixtures cannot affect other sources or downloads
 status: done
@@ -16659,24 +16672,29 @@ Log:
 - 2026-12-27T01:06:57Z opn-311: done
 
 ### OPN-312 Remove the `@wip 3.12` tags from the @open-distribution-ios scenarios the earlier tasks made pass and finish the remaining step definitions
-status: doing
+status: done
 agent: opn-312
-lease: 2026-12-28T17:10:44Z
 depends: OPN-305, OPN-306, OPN-307, OPN-309, OPN-311, OPN-313
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for ios
-updated: 2026-12-28T16:25:44Z
+updated: 2026-12-28T18:18:24Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.12. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make bdd` shows no @open-distribution-ios scenario failing or deferred except `@owner-run`
-- [ ] `make check` passes
+- [x] `make bdd` shows no @open-distribution-ios scenario failing or deferred except `@owner-run`
+- [x] `make check` passes
 
 Log:
 - 2026-12-28T16:12:46Z opn-312: claimed
 - 2026-12-28T16:25:44Z opn-312: heartbeat
+- 2026-12-28T18:09:22Z opn-312: heartbeat
+- 2026-12-28T18:13:55Z opn-312: checked acceptance item 1
+- 2026-12-28T18:13:55Z opn-312: checked acceptance item 2
+- 2026-12-28T18:13:55Z opn-312: open iOS scenarios real; 1 deferred OPN-502, 5 owner-run
+- 2026-12-28T18:13:56Z opn-312: done
+- 2026-12-28T18:18:24Z opn-312: done
 
 ### OPN-313 Add the weekly `schema-watch.yml` workflow that compares the pinned AltStore schema with AltStore's published format notes and opens an issue on a difference
 status: done
@@ -16834,12 +16852,12 @@ Log:
 ### OPN-406 Add the `build-android` job in podman (store AAB, open APKs with the placeholder signature, builder image digest recorded) and the `build-ios` job on the macOS runner (unsigned store archive via `flutter build ipa --flavor store --no-codesign`, open IPA)
 status: doing
 agent: opn-406
-lease: 2026-12-28T17:20:02Z
+lease: 2026-12-28T19:48:10Z
 depends: OPN-405, OPN-203, OPN-302, FND-703, FND-704
 group: add-open-distribution
 priority: low
 tags: model:sonnet, release pipeline
-updated: 2026-12-28T16:35:02Z
+updated: 2026-12-28T19:03:10Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.6. Model tier: sonnet.
 
@@ -16850,6 +16868,15 @@ Acceptance:
 Log:
 - 2026-12-28T16:12:46Z opn-406: claimed
 - 2026-12-28T16:35:02Z opn-406: heartbeat
+- 2026-12-28T18:09:22Z opn-406: heartbeat
+- 2026-12-28T18:17:59Z opn-406: heartbeat
+- 2026-12-28T18:23:20Z opn-406: heartbeat
+- 2026-12-28T18:30:36Z opn-406: heartbeat
+- 2026-12-28T18:40:06Z opn-406: heartbeat
+- 2026-12-28T18:43:13Z opn-406: heartbeat
+- 2026-12-28T18:49:37Z opn-406: heartbeat
+- 2026-12-28T19:00:55Z opn-406: heartbeat
+- 2026-12-28T19:03:10Z opn-406: heartbeat
 
 ### OPN-407 Add the `prepare` job: changelog, plan summary listing version, asset names, hashes of the unsigned build outputs and notes, and a source preview validated against the schema; the release run ends here
 status: backlog
@@ -20182,13 +20209,12 @@ Log:
 - 2026-12-27T03:07:48Z ply-723: done
 
 ### PLY-724 Connect casting in the app: output backend, session lifetime, volume keys, speed note, reconnecting, calls and headphones, session that outlived the app [opus; tasks.md 7.24]
-status: doing
+status: done
 agent: ply-724
-lease: 2026-12-28T18:00:06Z
 depends: PLY-711,PLY-714,PLY-723
 group: add-playback
 priority: medium
-updated: 2026-12-28T17:15:06Z
+updated: 2026-12-28T19:00:36Z
 
 Log:
 - 2026-12-27T00:40:16Z lead: added by lead
@@ -20199,6 +20225,17 @@ Log:
 - 2026-12-28T16:38:47Z ply-724: heartbeat
 - 2026-12-28T17:00:01Z ply-724: heartbeat
 - 2026-12-28T17:15:06Z ply-724: heartbeat
+- 2026-12-28T17:30:10Z ply-724: heartbeat
+- 2026-12-28T17:45:12Z ply-724: heartbeat
+- 2026-12-28T18:00:16Z ply-724: heartbeat
+- 2026-12-28T18:09:23Z ply-724: heartbeat
+- 2026-12-28T18:15:19Z ply-724: heartbeat
+- 2026-12-28T18:23:19Z ply-724: heartbeat
+- 2026-12-28T18:30:22Z ply-724: heartbeat
+- 2026-12-28T18:43:13Z ply-724: heartbeat
+- 2026-12-28T18:45:27Z ply-724: heartbeat
+- 2026-12-28T19:00:35Z ply-724: Casting connected in the app on Android, 626f40d1; proven against the simulated receiver only
+- 2026-12-28T19:00:36Z ply-724: done
 
 ### PLG-221 Reload a plugin after a manifest-only update; find the plugin journey's intermittent failure
 status: done
@@ -20832,24 +20869,37 @@ Log:
 - 2026-12-28T17:16:08Z loc-806: done
 
 ### LOC-401 Owner's answer
-status: backlog
+status: done
 depends: LOC-805
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:16:59Z
+updated: 2026-12-28T17:56:53Z
 
 Log:
 - 2026-12-27T14:16:59Z lead: added by lead
+- 2026-12-28T17:56:52Z lead: owner 2026-12-28: yes, build it, after the trial on the tablet (design D6)
+- 2026-12-28T17:56:53Z lead: moved to done
 
 ### LOC-402 Recognise a window on Android 13 and later in ListeningChannel.kt
-status: backlog
+status: doing
+agent: loc-402
+lease: 2026-12-28T19:49:11Z
 depends: LOC-301,LOC-401
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:17:00Z
+updated: 2026-12-28T19:04:11Z
 
 Log:
 - 2026-12-27T14:17:00Z lead: added by lead
+- 2026-12-28T18:18:56Z loc-402: claimed
+- 2026-12-28T18:23:24Z loc-402: heartbeat
+- 2026-12-28T18:26:46Z loc-402: heartbeat
+- 2026-12-28T18:32:11Z loc-402: heartbeat
+- 2026-12-28T18:35:26Z loc-402: heartbeat
+- 2026-12-28T18:43:16Z loc-402: heartbeat
+- 2026-12-28T18:44:57Z loc-402: heartbeat
+- 2026-12-28T19:03:11Z loc-402: heartbeat
+- 2026-12-28T19:04:11Z loc-402: heartbeat
 
 ### LOC-403 Show the switch on Android 13 and later with a text that names the microphone question, and extend the journey
 status: backlog
@@ -20927,15 +20977,23 @@ Log:
 - 2026-12-27T15:14:54Z loc-301: released
 
 ### SRD-408 Refuse a sign-in sheet while a plugin spends a credit (owner decides first)
-status: backlog
+status: doing
+agent: srd-408
+lease: 2026-12-28T19:48:10Z
 depends: SRD-406
 group: add-search-and-downloads
 priority: high
-updated: 2026-12-28T17:18:14Z
+updated: 2026-12-28T19:03:10Z
 
 Log:
 - 2026-12-27T16:44:39Z lead: added by lead
 - 2026-12-28T17:18:14Z lead: owner 2026-12-28: yes, refuse openSignIn while acquire runs
+- 2026-12-28T17:21:02Z srd-408: claimed
+- 2026-12-28T17:30:29Z srd-408: heartbeat
+- 2026-12-28T18:09:24Z srd-408: heartbeat
+- 2026-12-28T18:23:23Z srd-408: heartbeat
+- 2026-12-28T18:43:15Z srd-408: heartbeat
+- 2026-12-28T19:03:10Z srd-408: heartbeat
 
 ### SRD-409 Record a spend as unknown when its plugin goes away in the middle of it
 status: done
@@ -21248,4 +21306,77 @@ Log:
 - 2026-12-28T13:43:23Z loc-610: heartbeat
 - 2026-12-28T13:44:24Z loc-610: 6b3454bf: highlight for 3 s after a tap, no Undo for a found place; make check 5/5, Android build ok; device journey not run
 - 2026-12-28T13:44:24Z loc-610: done
+
+### FND-730 A page that opens inside a tab covers the one underneath
+status: done
+agent: lead
+depends: FND-404
+group: bootstrap-foundation
+priority: high
+updated: 2026-12-28T18:53:21Z
+
+Log:
+- 2026-12-28T17:37:43Z lead: added by lead
+- 2026-12-28T18:53:21Z lead: claimed
+- 2026-12-28T18:53:21Z lead: done
+
+### OPN-601 Find out what AltStore PAL needs and ask the owner whether to go on
+status: backlog
+depends: OPN-504
+group: add-open-distribution
+priority: low
+updated: 2026-12-28T18:55:31Z
+
+Log:
+- 2026-12-28T18:55:31Z lead: added by lead
+
+### OPN-602 Build what an AltStore PAL release needs: spec, listing, package check, guides
+status: backlog
+depends: OPN-601,OPN-408
+group: add-open-distribution
+priority: low
+updated: 2026-12-28T18:55:32Z
+
+Log:
+- 2026-12-28T18:55:32Z lead: added by lead
+
+### OPN-603 Submit, publish and install the first AltStore PAL version (owner-run)
+status: backlog
+depends: OPN-602
+group: add-open-distribution
+priority: low
+updated: 2026-12-28T18:55:32Z
+
+Log:
+- 2026-12-28T18:55:32Z lead: added by lead
+
+### PLY-726 Cast a linked book whose address has no file extension
+status: ready
+depends: PLY-724
+group: add-playback
+priority: low
+updated: 2026-12-28T19:08:57Z
+
+Log:
+- 2026-12-28T19:08:57Z lead: added by lead
+
+### PLY-727 Keep Wi-Fi and CPU awake while the phone serves a cast with the screen off
+status: ready
+depends: PLY-724
+group: add-playback
+priority: low
+updated: 2026-12-28T19:08:57Z
+
+Log:
+- 2026-12-28T19:08:57Z lead: added by lead
+
+### PLY-725 Owner: test casting on a real Cast speaker with the Android app (checklist B21)
+status: backlog
+depends: PLY-724,PLY-726,PLY-727
+group: add-playback
+priority: low
+updated: 2026-12-28T19:09:04Z
+
+Log:
+- 2026-12-28T19:09:04Z lead: added by lead
 

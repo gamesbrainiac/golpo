@@ -54,6 +54,20 @@ void main() {
     expect(timer.remaining, const Duration(minutes: 2));
   });
 
+  test('remaining follows the speed the output really plays at', () async {
+    var heard = 3.0;
+    final slow = SleepTimer(
+      engine: world.engine,
+      clock: world.clock,
+      playedSpeed: (chosen) => heard,
+    );
+    addTearDown(slow.dispose);
+    await world.engine.setSpeed(3);
+    heard = 2;
+    slow.startEndOfChapter();
+    expect(slow.remaining, const Duration(minutes: 2));
+  });
+
   test('pauses at the chapter end, not into the next chapter', () async {
     timer.startEndOfChapter();
     await run(const Duration(minutes: 4, seconds: 5));

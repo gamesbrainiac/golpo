@@ -91,6 +91,14 @@ Settings SHALL show the app version and build number and a screen listing open-s
 - **WHEN** the user opens Settings
 - **THEN** the app version and build number are visible
 
+### Requirement: A page covers the one underneath
+Every page that opens inside a tab SHALL have a solid background over its whole area, so that nothing of the page underneath is visible through it while it slides in, is swiped back or closes, in light and dark mode.
+
+#### Scenario: Opening a page on iPhone
+- **GIVEN** an iPhone with the Settings tab open
+- **WHEN** the user opens the playback settings and the page is halfway in
+- **THEN** nothing of the Settings page is visible through the new page
+
 ### Requirement: Leaving a text field on iPhone and iPad
 On iPhone and iPad every text field, on a screen, in a sheet or in a dialog, SHALL lose the on-screen keyboard when the user touches anything outside it or drags the content around it, by one rule for the whole app. The touch SHALL still act on the control it lands on, and a touch in another field SHALL move the focus without closing the keyboard in between. With a hardware keyboard a touch outside SHALL leave the focus in the field.
 

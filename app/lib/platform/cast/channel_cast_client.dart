@@ -229,6 +229,31 @@ final class ChannelCastClient implements CastClient {
     if (!_devicesChanges.isClosed) _devicesChanges.add(_devices);
   }
 
+  @override
+  Future<String?> receiverAddress(String id) async {
+    try {
+      return await _call<String>('receiverAddress', {'id': id});
+    } on Object catch (error) {
+      debugPrint('Cast receiver address not known: ${error.runtimeType}');
+      return null;
+    }
+  }
+
+  @override
+  Future<CastLeftover> endLeftover() async {
+    try {
+      final answer = await _channel.invokeMethod<Object>('endLeftover', {
+        'appId': CastReceiverConfig.appId,
+      });
+      return CastLeftover.values.asNameMap()[answer] ?? CastLeftover.none;
+    } on MissingPluginException {
+      return CastLeftover.none;
+    } on Object catch (error) {
+      debugPrint('Cast leftover not ended: ${error.runtimeType}');
+      return CastLeftover.unconfirmed;
+    }
+  }
+
   Future<T?> _call<T>(String method, [Object? arguments]) async {
     try {
       return await _channel.invokeMethod<T>(method, arguments);

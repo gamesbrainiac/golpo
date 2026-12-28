@@ -634,6 +634,49 @@ void main() {
       expect(await rig.titlesIn(DownloadEntryState.active), ['A', 'B']);
     });
 
+    test('auth-required after a restart: the same fix, and the sign-in resumes '
+        'it (SRD-403)', () async {
+      await rig.close();
+      var signedOut = true;
+      rig = DownloadManagerRig(
+        descriptorLookup: (_) async => signedOut
+            ? throw const DescriptorLookupRefused(RefreshAttention.signIn)
+            : desc('fresh'),
+      );
+      await running('A');
+      await rig.kill();
+      await rig.launch();
+      final r = await record('A');
+      expect(r.entry.state, DownloadEntryState.needsAttention);
+      expect(r.entry.stateReason, 'auth-required');
+      expect(r.entry.attentionFix, DownloadManager.signInFix);
+      expect(rig.engine.started, isEmpty);
+      signedOut = false;
+      expect(await rig.manager.resumeAfterSignIn(rigPluginId), 1);
+      await rig.settle();
+      expect(await rig.titlesIn(DownloadEntryState.active), ['A']);
+      expect(rig.engine.started.single.url.path, '/fresh/0.mp3');
+    });
+
+    test('only an account failure has an account fix', () {
+      RefreshAttention? of(DescriptorFetchError error, {bool account = true}) =>
+          accountAttentionOf(
+            DescriptorFetchFailed(error, pluginHasAccount: account),
+          );
+      const auth = DescriptorFetchError.authRequired;
+      const entitled = DescriptorFetchError.notEntitled;
+      expect(of(auth), RefreshAttention.signIn);
+      expect(of(auth, account: false), RefreshAttention.settingsAuth);
+      expect(of(entitled), RefreshAttention.notEntitled);
+      expect(
+        of(entitled, account: false),
+        RefreshAttention.settingsNotEntitled,
+      );
+      for (final other in DescriptorFetchError.values) {
+        if (other != auth && other != entitled) expect(of(other), isNull);
+      }
+    });
+
     test('not-entitled: needs attention, never retried on its own', () async {
       await running('A');
       source().failWith(DescriptorFetchError.notEntitled);

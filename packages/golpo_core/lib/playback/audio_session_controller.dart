@@ -46,6 +46,13 @@ import 'playback_state.dart';
 /// it had when it started mixing, the state in which the card showed. Only
 /// while the book plays: a paused book has nothing to keep.
 ///
+/// **While a remote output plays** ([playsElsewhere], a Cast speaker) the
+/// phone makes no sound, so nothing that happens to the phone's own audio
+/// touches the book: a call, another app or headphones unplugged do not pause
+/// the speaker, the end of a call does not start it, and a pause made before
+/// the move is not undone after it. A volume lowered before the move is
+/// restored.
+///
 /// Events are handled one at a time, in order.
 final class AudioSessionController {
   /// Creates the controller; nothing happens before [start].
@@ -53,6 +60,7 @@ final class AudioSessionController {
     required this.engine,
     required this.port,
     required this.settings,
+    this.playsElsewhere,
   });
 
   /// The engine commanded.
@@ -63,6 +71,9 @@ final class AudioSessionController {
 
   /// Where the mixing setting is kept.
   final PlaybackSettingsStore settings;
+
+  /// Whether the book plays on a remote output now; null where there is none.
+  final bool Function()? playsElsewhere;
 
   bool _mix = false;
   bool _ducked = false;
@@ -151,6 +162,11 @@ final class AudioSessionController {
 
   Future<void> _handle(AudioSessionEvent event) async {
     if (_disposed) return;
+    if (playsElsewhere?.call() ?? false) {
+      _resumeBook = null;
+      await _setDucked(false);
+      return;
+    }
     switch (event) {
       case InterruptionBegan(kind: InterruptionKind.duck):
         await _setDucked(true);

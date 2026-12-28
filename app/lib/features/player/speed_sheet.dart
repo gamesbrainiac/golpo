@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/audio_output/cast_session_providers.dart';
 import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/player/player_sheet.dart';
@@ -13,6 +14,9 @@ const speedSliderKey = ValueKey('speed-slider');
 
 /// Key of the large speed label at the top of the sheet.
 const speedValueKey = ValueKey('speed-value');
+
+/// Key of the line that says a speaker plays at another speed, for tests.
+const speedLimitKey = ValueKey('speed-limit');
 
 /// Key of the "Use for this book" button.
 const speedUseForBookKey = ValueKey('speed-use-for-book');
@@ -77,11 +81,13 @@ class _SpeedSheetState extends ConsumerState<SpeedSheet> {
     final theme = Theme.of(context);
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
     final engine = ref.watch(playbackEngineProvider).value;
-    final reported = PlaybackSpeed.of(
-      ref.watch(playbackStateProvider).value?.speed ?? 1.0,
-    );
+    // The state has the speed that is heard; the sheet is about the choice,
+    // which a slower speaker does not change.
+    final heard = ref.watch(playbackStateProvider).value?.speed ?? 1.0;
+    final note = ref.watch(speedNoteProvider);
+    final reported = PlaybackSpeed.of(engine?.state.speed ?? heard);
     ref.listen(playbackStateProvider, (_, next) {
-      final value = next.value?.speed;
+      final value = engine?.state.speed ?? next.value?.speed;
       if (value != null && PlaybackSpeed.of(value) == _pending) {
         setState(() => _pending = null);
       }
@@ -117,6 +123,17 @@ class _SpeedSheetState extends ConsumerState<SpeedSheet> {
                     ),
                   ),
                 ),
+                if (note != null)
+                  Center(
+                    child: Text(
+                      'Playing at ${PlaybackSpeed.of(heard).label}. $note',
+                      key: speedLimitKey,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: palette.textSecondary,
+                      ),
+                    ),
+                  ),
                 Semantics(
                   label: 'Playback speed',
                   child: Slider(

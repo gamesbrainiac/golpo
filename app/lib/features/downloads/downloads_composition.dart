@@ -385,6 +385,7 @@ final class DownloadsComposition {
         ? HttpRangeEngine(
             policy: options.transferPolicy,
             clock: clock,
+            files: options.partFiles,
             progressBytes: options.progressBytes,
           )
         : null;
@@ -425,12 +426,21 @@ final class DownloadsComposition {
           allowlists[pluginId] ?? DomainAllowlist.parse(const []),
       descriptorLookup: (entry) async {
         await _loadAllowlist(plugins, allowlists, entry.pluginId);
+        final DescriptorFetch fetched;
         try {
-          final fetched = await source.fetch(entry, CancelToken());
-          return fetched is DescriptorFetched ? fetched.descriptor : null;
+          fetched = await source.fetch(entry, CancelToken());
         } on Object catch (e) {
           logDownloadsProblem('A descriptor could not be fetched', e);
           return null;
+        }
+        switch (fetched) {
+          case DescriptorFetched(:final descriptor):
+            return descriptor;
+          case DescriptorFetchFailed():
+            // An expired sign-in needs "Sign in", also after a restart.
+            final account = accountAttentionOf(fetched);
+            if (account != null) throw DescriptorLookupRefused(account);
+            return null;
         }
       },
       // The tab asks before it cancels or removes; never a second time.

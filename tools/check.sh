@@ -107,9 +107,9 @@ run_step() {
           echo "error: GOLPO_CHECK_ROOT is not a directory: $GOLPO_CHECK_ROOT" >&2
           return 2
         fi
-        node tools/trace/trace.mjs --root "$GOLPO_CHECK_ROOT"
+        node tools/trace/trace.mjs --root "$GOLPO_CHECK_ROOT" && node tools/trace/threat-trace.mjs --root "$GOLPO_CHECK_ROOT"
       else
-        node tools/trace/trace.mjs
+        node tools/trace/trace.mjs && node tools/trace/threat-trace.mjs
       fi
       ;;
     *)

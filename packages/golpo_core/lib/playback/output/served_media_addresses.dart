@@ -20,7 +20,9 @@ typedef ReceiverAddressOf = Future<String?> Function(RemoteDevice receiver);
 
 /// The file the server hands out for [source]: a file in the clear
 /// ([CastFileMedia]) or a decrypted download ([CastDecryptedMedia]).
-typedef CastMediaOf = CastMedia Function(BackendSource source);
+/// It may take time (a linked document is opened by the platform); a throw
+/// means the file cannot be offered.
+typedef CastMediaOf = FutureOr<CastMedia> Function(BackendSource source);
 
 /// Serves **one file at a time**, the one the receiver plays, to the receiver
 /// and to nobody else:
@@ -59,6 +61,10 @@ final class ServedMediaAddresses implements RemoteMediaAddresses {
   String? _address;
   String? _servedReceiver;
   String? _servedLocation;
+
+  /// Bumped by [close], so a file still being prepared then is not served
+  /// after the session is over.
+  int _closes = 0;
 
   static CastMedia _fileOf(BackendSource source) {
     final location = source.location;
@@ -101,22 +107,36 @@ final class ServedMediaAddresses implements RemoteMediaAddresses {
     if (_network.wifiAddress == null) {
       throw const CastServingUnavailable('not on Wi-Fi');
     }
+    final closes = _closes;
     final address = await _receiverAddress(receiver);
     if (address == null) {
       throw const CastServingUnavailable('the receiver address is not known');
     }
     // Replaces the session of the file before: only one file is reachable.
-    final session = await _server.start(
-      receiverAddress: address,
-      files: [_mediaOf(source)],
-    );
+    final media = await _mediaOf(source);
+    final CastFileSession session;
+    try {
+      if (closes != _closes) throw _over;
+      session = await _server.start(receiverAddress: address, files: [media]);
+    } on Object {
+      // Until a session is returned the source is still ours to release.
+      if (media is CastDecryptedMedia) await media.source.close();
+      rethrow;
+    }
+    if (closes != _closes) {
+      await session.stop();
+      throw _over;
+    }
     _servedReceiver = receiver.id;
     _servedLocation = source.location;
     return session.urlFor(0);
   }
 
+  static const _over = CastServingUnavailable('the session is over');
+
   @override
   Future<void> close() async {
+    _closes++;
     _servedReceiver = _servedLocation = null;
     try {
       await _server.stop();

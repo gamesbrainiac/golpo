@@ -61,6 +61,22 @@ class CastSessionControllerTest {
 
         override fun hasSession() = session
 
+        var joins = false
+        var probes = 0
+
+        /** What a probe says; null: it never answers. */
+        var busy: Boolean? = false
+
+        override fun joinsSavedSession() = joins
+
+        override fun probe(deviceId: String, done: (Boolean) -> Unit) {
+            probes++
+            check(!throwing)
+            busy?.let(done)
+        }
+
+        override fun address(deviceId: String): String? = if (deviceId == "kitchen") "192.168.1.7" else null
+
         override fun select(deviceId: String): Boolean {
             calls += "select:$deviceId"
             session = reachable
@@ -568,5 +584,174 @@ class CastSessionControllerTest {
         clock.advance(1_001)
         assertEquals(listOf<Any?>(CastFailure.TIMEOUT), reply.answers)
         assertTrue(gateway.calls.count { it == "status" } > 1)
+    }
+
+    // A receiver in use (task 7.24).
+
+    @Test
+    fun `a receiver that plays for another app is refused as busy and left alone`() {
+        gateway.busy = true
+        val reply = Reply()
+        cast.connect(1, "kitchen", reply)
+        assertEquals(listOf<Any?>(CastFailure.BUSY), reply.answers)
+        assertEquals("busy", CastFailure.BUSY.code)
+        assertTrue("nothing was selected or ended", gateway.calls.isEmpty())
+        assertTrue(events.connections.isEmpty())
+        assertEquals("no timer is left", 0, clock.waiting)
+    }
+
+    @Test
+    fun `take over selects the receiver without asking who uses it`() {
+        gateway.busy = true
+        val reply = Reply()
+        cast.connect(1, "kitchen", reply, takeOver = true)
+        assertEquals(0, gateway.probes)
+        assertEquals(listOf("select:kitchen"), gateway.calls)
+        cast.onStarted(session)
+        assertEquals(listOf<Any?>("ok"), reply.answers)
+    }
+
+    @Test
+    fun `a receiver that does not say who uses it is tried`() {
+        gateway.busy = null
+        cast.connect(1, "kitchen", Reply())
+        assertTrue(gateway.calls.isEmpty())
+        clock.advance(CastLimits.PROBE_MS)
+        assertEquals(listOf("select:kitchen"), gateway.calls)
+
+        gateway.throwing = true
+        gateway.session = false
+        gateway.calls.clear()
+        ended()
+        cast.connect(2, "bedroom", Reply())
+        assertEquals(listOf("select:bedroom"), gateway.calls)
+    }
+
+    @Test
+    fun `a disconnect while the receiver is asked selects nothing later`() {
+        gateway.busy = null
+        val reply = Reply()
+        cast.connect(1, "kitchen", reply)
+        cast.disconnect(stopReceiver = true, reply = Reply())
+        clock.advance(CastLimits.CONNECT_MS)
+        assertEquals(1, reply.answers.size)
+        assertTrue(gateway.calls.none { it.startsWith("select") })
+    }
+
+    @Test
+    fun `the address is the receiver's, and none for an unknown one`() {
+        assertEquals("192.168.1.7", cast.receiverAddress("kitchen"))
+        assertNull(cast.receiverAddress("bedroom"))
+        cast.close()
+        assertNull(cast.receiverAddress("kitchen"))
+    }
+
+    // A session that outlived the app (task 7.24).
+
+    private var stored = 0L
+
+    private fun memory() = StoredCastMemory({ stored }, { stored = it }, { 5_000_000_000 + clock.now })
+
+    private fun restarted(): CastSessionController = CastSessionController(gateway, clock, events, memory())
+
+    /** The app was killed while it cast. */
+    private fun killed() {
+        val before = restarted()
+        before.connect(1, "kitchen", Reply())
+        before.onStarted(session)
+        gateway.calls.clear()
+        gateway.session = false
+        gateway.joins = true
+    }
+
+    @Test
+    fun `without a session of an earlier run nothing is touched`() {
+        val reply = Reply()
+        restarted().endLeftover(reply)
+        assertEquals(listOf<Any?>(LEFTOVER_NONE), reply.answers)
+        assertTrue(gateway.calls.isEmpty())
+        assertEquals(0, clock.waiting)
+    }
+
+    @Test
+    fun `the session the app was killed in is joined and stopped, and never reported`() {
+        killed()
+        val again = restarted()
+        val reply = Reply()
+        events.connections.clear()
+        again.endLeftover(reply)
+        assertTrue(reply.answers.isEmpty())
+        gateway.session = true
+        val joined = Any()
+        again.onResumed(joined)
+        assertEquals(listOf("end:true"), gateway.calls)
+        assertTrue("not before the receiver confirmed", reply.answers.isEmpty())
+        gateway.session = false
+        again.onEnded(joined)
+        assertEquals(listOf<Any?>(LEFTOVER_ENDED), reply.answers)
+        assertTrue(events.connections.isEmpty())
+        assertEquals("forgotten", 0L, stored)
+        assertEquals(0, clock.waiting)
+    }
+
+    @Test
+    fun `a receiver that cannot be reached is unconfirmed, and still ends when it is joined later`() {
+        killed()
+        val again = restarted()
+        val reply = Reply()
+        again.endLeftover(reply)
+        clock.advance(CastLimits.LEFTOVER_MS)
+        assertEquals(listOf<Any?>(LEFTOVER_UNCONFIRMED), reply.answers)
+        again.onResumed(session)
+        assertEquals(listOf("end:true"), gateway.calls)
+        again.onEnded(session)
+        assertEquals(0L, stored)
+    }
+
+    @Test
+    fun `a failed join tells a receiver that is done from one that is silent`() {
+        killed()
+        val done = Reply()
+        restarted().apply { endLeftover(done) }.onResumeFailed(session, gone = true)
+        assertEquals(listOf<Any?>(LEFTOVER_ENDED), done.answers)
+        assertEquals(0L, stored)
+
+        killed()
+        val silent = Reply()
+        restarted().apply { endLeftover(silent) }.onResumeFailed(session, gone = false)
+        assertEquals(listOf<Any?>(LEFTOVER_UNCONFIRMED), silent.answers)
+        assertTrue("asked again at the next start", stored > 0)
+    }
+
+    @Test
+    fun `an ended session and an old one leave nothing behind`() {
+        val first = restarted()
+        first.connect(1, "kitchen", Reply())
+        first.onStarted(session)
+        assertTrue(stored > 0)
+        gateway.session = false
+        first.onEnded(session)
+        assertEquals(0L, stored)
+
+        killed()
+        clock.advance(StoredCastMemory.KEEP_MS + 1)
+        val reply = Reply()
+        restarted().endLeftover(reply)
+        assertEquals(listOf<Any?>(LEFTOVER_NONE), reply.answers)
+    }
+
+    @Test
+    fun `the mark of a session is written now and then, not with every status`() {
+        var writes = 0
+        var now = 1_000L
+        val memory = StoredCastMemory({ 0 }, { writes++ }, { now })
+        repeat(20) {
+            memory.touch()
+            now += 1_000
+        }
+        assertEquals(1, writes)
+        now += StoredCastMemory.TOUCH_MS
+        memory.touch()
+        assertEquals(2, writes)
     }
 }

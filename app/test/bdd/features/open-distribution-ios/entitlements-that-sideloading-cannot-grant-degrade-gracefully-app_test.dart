@@ -17,7 +17,7 @@ void main() {
         await itDisablesTheFeatureExplainsWhyInPlainLanguageAndDoesNotCrash(
           tester,
         );
-      }, tags: ['wip']);
+      });
     },
   );
 }

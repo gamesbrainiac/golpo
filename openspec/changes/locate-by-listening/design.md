@@ -127,6 +127,16 @@ So: no Android code and no permission before the owner has agreed. If yes, only 
 
 Until then Android shows no switch. Devices below API 33 never get one.
 
+**Answered (owner, 2026-12-28): "Yes, build it".** The owner was first told that the microphone is never used, then asked again with the facts above, and chose to have the tablet tried first. The trial was a separate small app on the owner's Samsung tablet (Android 16), 15 s of a LibriVox story as 16 kHz mono PCM through a pipe to `createOnDeviceSpeechRecognizer`, `en-US` installed:
+
+| Fed | Words | Time | Microphone |
+| --- | --- | --- | --- |
+| at normal speed | nearly all of three sentences | 15.3 s | not opened |
+| as fast as it was read | most lost, 12 words left | 1.2 s | not opened |
+| 8 s of silence | none, error 7 | 8.2 s | not opened |
+
+"Not opened" was seen by `AudioManager.registerAudioRecordingCallback` in the app and by the recording log of `dumpsys audio`, which does list real use by the keyboard. The emulator (API 37) gave the same picture. A second run on the tablet looked for the limit: two pieces of 15 s at 1, 1.5, 2 and 3 times normal speed, two of 8 s and one of 5 s at 1 and 2 times. The words were the same at every speed, and the answer came as the audio ended: 15 s of audio took 15.4 s at 1x, 7.9 s at 2x and 5.3 s at 3x. The microphone stayed closed in all fourteen runs. So on Android the audio is fed at three times normal speed in steps of 100 ms of audio, never without a pace, and the window stays at 15 s as on iPhone. This is one narrator on one device; the pace is one constant, and an empty answer is tried once more at normal speed. A pipe takes 65536 bytes (2 s) before anybody reads it: only more than that proves that the recogniser reads. The recording callback is a second safeguard: if a recording starts while Golpo recognises, Golpo cancels at once and switches the feature off on that device; the listener is told why. The Settings text says that on some devices the microphone could open for up to half a second.
+
 ### D7. Automatic points in their own table
 Table `text_heard_points` (schema version 9): `book_id` (cascade), `audio_chapter_id`, `audio_ms`, `text_block`, `word_offset`, `created_at`, key as in `text_correction_points`. An own table, not a column: the listener's store, its backup section and its tests stay as they are.
 

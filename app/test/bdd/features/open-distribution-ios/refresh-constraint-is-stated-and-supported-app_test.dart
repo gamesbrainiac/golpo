@@ -13,6 +13,6 @@ void main() {
     testWidgets('''About shows the note''', (tester) async {
       await theUserOpensAboutInTheOpenIosApp(tester);
       await itShowsAShortNoteThatAltstoreMustRefreshTheAppRegularly(tester);
-    }, tags: ['wip']);
+    });
   });
 }

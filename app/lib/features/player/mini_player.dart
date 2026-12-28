@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:golpo/features/audio_output/cast_notice.dart';
+import 'package:golpo/features/audio_output/cast_session_providers.dart';
 import 'package:golpo/features/audio_output/output_presentation.dart';
 import 'package:golpo/features/audio_output/output_route_providers.dart';
 import 'package:golpo/features/audio_output/play_on_picker.dart';
@@ -88,6 +90,7 @@ class MiniPlayer extends ConsumerWidget {
         : (state.position.inMilliseconds / total).clamp(0.0, 1.0);
     final error = state.error;
     final route = outputRouteOrDefault(ref.watch(outputRouteProvider));
+    final castNotice = ref.watch(castNoticeProvider);
 
     return SafeArea(
       top: false,
@@ -211,6 +214,7 @@ class MiniPlayer extends ConsumerWidget {
                 ),
               ),
               if (error != null) _ErrorLine(error: error, engine: engine),
+              if (castNotice != null) CastNoticeLine(notice: castNotice),
               if (hasDownloadNotice(
                 state,
                 switchFailure: switchFailure,
