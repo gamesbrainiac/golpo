@@ -312,7 +312,8 @@ The Text tab follows the audio: while it shows **Following the audio chapter**, 
 chapter moves the reader to the matched text chapter. Any scroll by hand, contents pick or internal
 link sets it free and a free reader never moves on its own, including on audio
 chapter changes. The position button in the top row (accent colour while following, grey while not, red
-for an audio chapter without a text; each with its own icon and spoken name) turns following back on, as does switching to Cover and back. For a text chapter that matches a
+for an audio chapter without a text; each with its own icon and spoken name) turns following back on, as does switching to Cover and back. While finding the place by listening
+works (below), the button is not shown and a tap on the ear does this; only the red button stays. For a text chapter that matches a
 different audio chapter the strip below it offers **Listen from this chapter**, which seeks to that
 audio chapter, keeps the play or pause state and follows; a text chapter with no audio shows "No
 matching audio chapter".
@@ -334,7 +335,8 @@ On an iPhone the estimate can be corrected by listening. This is off by default;
 with "Find the place by listening" in Settings. When playback pauses with the Text tab showing, when the
 Text tab is opened, and on **Find my place** (the ear in the top row), Golpo takes the 15 seconds of the book before the position
 from the book's own file, has the phone's own speech recognition turn them into words, and searches the
-text for them. A sure hit becomes an automatic correction point; an unsure one changes nothing. A sure hit
+text for them. A tap on the ear also brings the text back to the estimated position at once, so the position button
+is not shown while this works. A sure hit becomes an automatic correction point; an unsure one changes nothing. A sure hit
 in another text chapter is only suggested, never applied.
 
 What a contributor and a listener should know:

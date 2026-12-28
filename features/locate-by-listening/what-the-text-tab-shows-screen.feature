@@ -7,6 +7,7 @@ Feature: What the Text tab shows
     Then the ear shows that it is listening and then the found state, the text goes to the place and Undo is offered below the text
 
   Scenario: Not sure
+    Given the text is following the audio
     When the listener chooses "Find my place" and the result is not sure
     Then the ear shows the not found state and nothing has moved
 

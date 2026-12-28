@@ -291,8 +291,9 @@ asks for. It has two states, following and free.
 - **Free**: any user scroll, text contents pick or internal link turns following off. A scroll
   caused by the controller's own jump does not. A user scroll while a jump is in flight wins. While
   free, audio chapter changes and match changes never move the reader.
-- **Turning it back on**: tapping the indicator (the position button in the top row), switching to
-  Cover and back to Text, or "Listen from this chapter".
+- **Turning it back on**: tapping the indicator (the position button in the top row) or, while finding the
+  place by listening works, the ear that stands in for it; switching to Cover and back to Text; or "Listen
+  from this chapter".
 - **Opening the Text tab**: the first time for a book it shows the matched chapter of the playing
   audio chapter, unless a reading position was saved in that same chapter while the user was reading
   by hand; the saved place then wins.
@@ -364,7 +365,9 @@ per open reader that drives the policy; `ReaderScreenBody` creates it and feeds 
   reader is free. A very short chapter has it at the chapter start.
 - **Screen readers.** The indicator keeps its label ("Estimated position, on/off"); the custom action
   "Go to the estimated position" turns following on and lands at the estimate (or lands again when
-  already following). Nothing moves focus or announces a tick.
+  already following). Where the ear stands in for the indicator it has the same action, its hint says that
+  a tap also brings the text back, and "The text no longer follows the audio" is said when a scroll or a
+  link ends following. Nothing moves focus or announces a tick.
 
 ## Real-world fixtures and the golden test
 
@@ -526,7 +529,8 @@ by screen readers, and follows the estimate even while the reader is free (not f
 never scrolls the page.
 
 **The follow indicator.** The position button (48 by 48 points) in the top row, beside Contents and
-Appearance. Its colour and its icon shape say the state, and its tooltip and spoken name say it in words:
+Appearance. While finding the place by listening is on and works, it is not shown and the ear does its job
+(see "What the Text tab shows"); only the red one stays. Its colour and its icon shape say the state, and its tooltip and spoken name say it in words:
 
 | State | Colour | Icon | Name |
 | --- | --- | --- | --- |
@@ -681,7 +685,7 @@ chapter, where its start or end may be a little off. "Not now" is remembered whi
 ### What the Text tab shows
 
 With the switch on, the top row has an ear, **Find my place**. With the switch off it is not shown. A tap
-listens, whatever the ear shows. Its colour and shape say what listening has come to; its tooltip and a
+brings the text back to the estimated place at once, turns following on and listens, whatever the ear shows. Its colour and shape say what listening has come to; its tooltip and a
 screen reader say it in words:
 
 | Ear | Means | In words |
@@ -693,7 +697,11 @@ screen reader say it in words:
 | grey, crossed out | this text or this device cannot do it | the reason |
 
 - An automatic recognition that finds nothing changes nothing, not even the ear.
-- When "Find my place" finds the place, the text goes there and following is turned on.
+- When "Find my place" finds the place, the text goes there. When it finds none, fails or is cancelled, the
+  text stays at the estimated place and follows. If the listener scrolls after the tap, the text stays with them.
+- **The ear stands in for the position button**, which is not shown while the ear works. The button stays with the
+  switch off, where the ear is crossed out (nothing else would bring the text back), and in red for an audio
+  chapter without a text. While it is not known yet whether the ear works, the button is not shown.
 - **Undo** is under the text for as long as the place can be taken back: until about 30 seconds of audio
   further on. It puts the points back as they were.
 - **Messages go by themselves.** Why no place was found stands over the last lines of the text for 6 seconds
@@ -703,7 +711,7 @@ screen reader say it in words:
   chapter. So does the Undo of a chapter match, for that chapter.
 - If the listener has scrolled away (free reading), a place found by itself does not move the page. The text
   goes to it when following is turned on again.
-- Where the four buttons and the title do not fit in one row (a narrow window, large text), the buttons stand
+- Where the buttons and the title do not fit in one row (a narrow window, large text), the buttons stand
   above the title. A title that is cut off can be tapped to read all of it.
 
 The code is in `app/lib/features/player/text/listening/` (`listening_ear.dart`, `listening_bar.dart`, the
@@ -828,7 +836,8 @@ a counted word of the matched text chapter.
 
 The automated tests (`app/test/features/player/text/estimate_journey_test.dart` and the
 `@chapter-matching` scenarios) use hand-computed values; only a device tells you whether the estimate
-feels right on a real recording. Use a book with a linked text and chapter matches (the owner's
+feels right on a real recording. The steps name the position button, so switch "Find the place by listening"
+off for them; with it on, the ear does the same (step 3) and only the red button shows (step 7). Use a book with a linked text and chapter matches (the owner's
 LibriVox test book and its Gutenberg text work). This has not been run on a device for this page.
 
 1. Open the book, switch to **Text**, and check the card on the book says "N of M audio chapters

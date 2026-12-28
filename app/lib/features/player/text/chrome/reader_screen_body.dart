@@ -18,8 +18,12 @@ import 'package:golpo/features/player/text/chrome/reader_chrome_providers.dart';
 import 'package:golpo/features/player/text/chrome/reader_chrome_text.dart';
 import 'package:golpo/features/player/text/chrome/reader_contents_sheet.dart';
 import 'package:golpo/features/player/text/chrome/reader_top_row.dart';
+import 'package:golpo/features/player/text/chrome/state_icon_button.dart'
+    show topRowTarget;
 import 'package:golpo/features/player/text/follow_providers.dart';
 import 'package:golpo/features/player/text/listening/listening_bar.dart';
+import 'package:golpo/features/player/text/listening/listening_text.dart'
+    show followingAgain, followingEnded;
 import 'package:golpo/features/player/text/reader/paragraph_actions.dart';
 import 'package:golpo/features/player/text/reader/reader_boundary.dart';
 import 'package:golpo/features/player/text/reader/reader_column.dart';
@@ -551,7 +555,10 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
   void _announceIndicator(FollowIndicator before, FollowIndicator now) {
     if (_tapping || !widget.textShown || !mounted) return;
     if (before.on && !now.on && now.enabled) {
-      announceToScreenReader(context, '${now.label}, off');
+      announceToScreenReader(
+        context,
+        _earStandsIn ? followingEnded : '${now.label}, off',
+      );
     }
   }
 
@@ -590,15 +597,33 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
     announceToScreenReader(context, text);
   }
 
-  /// The "Go to the estimated position" action of the indicator (screen
-  /// readers): turns following on and lands at the estimate, or, when it is
-  /// already on, lands there again. Focus is never moved by the ticks.
+  /// The "Go to the estimated position" action of the indicator, or of the
+  /// ear in its place (screen readers): turns following on and lands at the
+  /// estimate, or, when it is already on, lands there again. Focus is never
+  /// moved by the ticks. The ear is no toggle that could say its new state.
   void _goToEstimate() {
+    final wasFree = !_follow.state.following;
+    _backToAudio(_autoScroll.landNow);
+    if (_earStandsIn && wasFree && _follow.state.following) {
+      announceToScreenReader(context, followingAgain);
+    }
+  }
+
+  /// Turns following on and goes to the estimated place; [following] is what
+  /// to do when it is on already.
+  void _backToAudio(VoidCallback following) {
     try {
-      if (_follow.state.following) {
-        _autoScroll.landNow();
-      } else {
+      final now = _follow.state;
+      final audio = now.audioChapter;
+      if (now.following) {
+        following();
+      } else if (now.indicator.enabled) {
         _onIndicator();
+      } else if (audio != null &&
+          (_autoScroll.estimateFor(audio)?.hasEstimate ?? false)) {
+        // A book without chapters has no match, but can have an estimate.
+        _follow.listenFromChapter(audio);
+        _autoScroll.landNow();
       }
     } on Object catch (e) {
       logCompanionTextProblem('The jump to the estimate failed', e);
@@ -607,8 +632,19 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
 
   // ------------------------------------------ finding by listening (LOC-602)
 
+  /// The ear is there and the position button is not (LOC-606): it brings the
+  /// text back to the audio as well.
+  bool _earStandsIn = false;
+
   /// The listener moved the text after "Find my place": it stays with them.
   bool _movedSinceAsked = false;
+
+  /// "Find my place" was tapped. The text goes back to the audio at once and
+  /// follows, whatever listening then comes to; what it finds corrects it.
+  void _findAsked() {
+    _movedSinceAsked = false;
+    _backToAudio(_autoScroll.landUnlessInZone);
+  }
 
   /// "Find my place" found the place: turns following on and lands there once.
   /// A place found by itself needs nothing here: the estimate changes, and the
@@ -620,7 +656,8 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
       if (audio == null) return;
       _pending = null;
       _autoScroll.landAfterCorrection();
-      if (!_follow.state.following) _follow.listenFromChapter(audio);
+      // Also while following: a jump of the tap that still runs is over.
+      _follow.listenFromChapter(audio);
     } on Object catch (e) {
       logCompanionTextProblem('The jump to the found place failed', e);
     }
@@ -1042,6 +1079,23 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
     };
   }
 
+  /// The position button; what keeps its place until the matches are [known];
+  /// or null while the ear stands in for it. An audio chapter without a text
+  /// always has it: it is the one notice of that (task 2.31).
+  Widget? _position({required bool known, required bool earWorks}) {
+    final indicator = _followState.indicator;
+    _earStandsIn = earWorks && (indicator.enabled || !known);
+    if (_earStandsIn) return null;
+    if (!known) return const SizedBox(width: topRowTarget);
+    return FollowIndicatorButton(
+      key: followIndicatorKey,
+      indicator: indicator,
+      onTap: _onIndicator,
+      onGoToEstimate: _goToEstimate,
+      onExplain: () => _say(kFollowNoMatchNote),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final appearance =
@@ -1082,9 +1136,12 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
       textShown: widget.textShown,
       chapterLabel: _chapterLabel,
       message: _message,
-      onAsked: () => _movedSinceAsked = false,
+      onAsked: _findAsked,
       onFound: _placeFound,
-      builder: (context, ear, under) => LayoutBuilder(
+      onGoToEstimate: matchesKnown && _followState.indicator.enabled
+          ? _goToEstimate
+          : null,
+      builder: (context, ear, under, {required earWorks}) => LayoutBuilder(
         builder: (context, box) => Column(
           children: [
             // At large text sizes in a small slot the chrome may take at most
@@ -1110,15 +1167,10 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
                         title: _shownTitle,
                         onFullTitle: () => _message.show(context, _shownTitle),
                         ear: ear,
-                        position: matchesKnown
-                            ? FollowIndicatorButton(
-                                key: followIndicatorKey,
-                                indicator: _followState.indicator,
-                                onTap: _onIndicator,
-                                onGoToEstimate: _goToEstimate,
-                                onExplain: () => _say(kFollowNoMatchNote),
-                              )
-                            : null,
+                        position: _position(
+                          known: matchesKnown,
+                          earWorks: earWorks,
+                        ),
                         onContents: _source == null ? null : _openContents,
                         onAppearance: () =>
                             unawaited(showReaderAppearanceSheet(context)),

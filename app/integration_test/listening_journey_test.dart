@@ -16,8 +16,10 @@
 //   1. a pause listens; playing on ends it and nothing has changed,
 //   2. a pause finds the place, and the text goes there,
 //   3. Undo takes it back, and nothing listens again by itself,
-//   4. "Find my place" finds it again,
-//   5. a paragraph the listener marked stays: a pause near it does not listen,
+//   4. the listener scrolls away: the ear brings the text back at once, also
+//      when it finds no place (there is no position button),
+//   5. "Find my place" finds it again,
+//   6. a paragraph the listener marked stays: a pause near it does not listen,
 //      and "Find my place" says that the mark stays.
 //
 // Real: the whole app in real time, the audio files and SOUND (played by the
@@ -65,6 +67,7 @@ import 'package:golpo/features/library/widgets/row_actions.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/player/text/auto_scroll/auto_scroll_providers.dart';
+import 'package:golpo/features/player/text/chrome/follow_indicator.dart';
 import 'package:golpo/features/player/text/chrome/passing_message.dart';
 import 'package:golpo/features/player/text/follow_providers.dart';
 import 'package:golpo/features/player/text/listening/listening_bar.dart';
@@ -142,6 +145,7 @@ void main() {
     await journey.playOnEndsIt();
     await journey.pauseFindsThePlace();
     await journey.undo();
+    await journey.earBringsTheTextBack();
     await journey.findMyPlace();
     await journey.ownMarkStays();
     await journey.close();
@@ -650,6 +654,11 @@ final class _Journey {
       asShipped ? 'the Text tab' : 'the Text tab with "Find my place"',
       () => marker != null && (asShipped || ear == EarState.none),
     );
+    expect(
+      find.byKey(followIndicatorKey),
+      asShipped ? findsOneWidget : findsNothing,
+      reason: 'the position button is there only without listening',
+    );
     // Resuming would play a few seconds again and blur every place below.
     await drive(
       'the smart rewind is off',
@@ -726,7 +735,33 @@ final class _Journey {
     _saw('undone: $here');
   }
 
-  /// 4. "Find my place".
+  /// 4. The ear in place of the position button.
+  Future<void> earBringsTheTextBack() async {
+    bool following() =>
+        container.read(textFollowControllerProvider(_bookId)).state.following;
+    final estimate = marker;
+    for (var i = 0; i < 6 && (markOnPage || following()); i++) {
+      final page = find.byType(CustomScrollView).first;
+      await tester.drag(page, Offset(0, -tester.getSize(page).height * 0.6));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    expect(following(), isFalse);
+    expect(markOnPage, isFalse, reason: 'scrolled away; $here');
+    recogniser.answer = null; // Takes as long as it likes.
+    await tap('"$findMyPlaceLabel"', findMyPlaceKey);
+    await see('the text comes back at once', () => markOnPage && following());
+    expect(ear, EarState.working, reason: 'before there is an answer');
+    recogniser.complete(const SpeechWindowWords([]));
+    await see('no place', () => ear == EarState.notFound);
+    await settled();
+    expect(following(), isTrue);
+    expect(marker, estimate);
+    expect(find.byKey(followIndicatorKey), findsNothing);
+    recogniser.answer = hear;
+    _saw('back: by the ear, without a place; $here');
+  }
+
+  /// 5. "Find my place".
   Future<void> findMyPlace() async {
     final asked = recogniser.requests.length;
     await tap('"$findMyPlaceLabel"', findMyPlaceKey);
@@ -741,7 +776,7 @@ final class _Journey {
     _saw('asked: $here');
   }
 
-  /// 5. What the listener marked wins.
+  /// 6. What the listener marked wins.
   Future<void> ownMarkStays() async {
     await goTo(1, 3);
     await see(

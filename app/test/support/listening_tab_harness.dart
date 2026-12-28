@@ -9,12 +9,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/companion_text/review/review_port.dart';
 import 'package:golpo/features/library/library_providers.dart';
+import 'package:golpo/features/player/text/chrome/follow_indicator.dart';
 import 'package:golpo/features/player/text/chrome/passing_message.dart';
+import 'package:golpo/features/player/text/chrome/reader_top_row.dart';
 import 'package:golpo/features/player/text/follow_providers.dart';
 import 'package:golpo/features/player/text/listening/listening_bar.dart';
 import 'package:golpo/features/player/text/listening/listening_ear.dart';
 import 'package:golpo/features/player/text/listening/listening_providers.dart';
 import 'package:golpo/features/player/text/listening/listening_text.dart';
+import 'package:golpo/features/player/text/reader/reader_source.dart';
 import 'package:golpo/features/settings/listening_controller.dart';
 import 'package:golpo/platform/listening/speech_window_recogniser_provider.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -198,6 +201,30 @@ final class ListeningTabRig {
 
   /// Every state the ear showed, in order.
   final List<EarState> ears = [];
+
+  /// Whether the position button was in the top row, in every frame since the
+  /// row was first there; a value that stays is one entry.
+  final List<bool> positionButton = [];
+
+  void _watchFrames() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!identical(_scenario, this)) return;
+    if (find.byType(ReaderTopRow).evaluate().isNotEmpty) {
+      final shown = find.byKey(followIndicatorKey).evaluate().isNotEmpty;
+      if (positionButton.lastOrNull != shown) positionButton.add(shown);
+    }
+    _watchFrames();
+  });
+
+  /// The text follows, and the marker is in view, in block [block] of audio
+  /// chapter [audio].
+  void expectBackAt(WidgetTester tester, int audio, int block) {
+    expect(following, isTrue);
+    expect(follow.markerBlock(tester), follow.global(audio, block));
+    expect(
+      follow.markerFraction(tester),
+      inInclusiveRange(kAutoScrollZoneTop, kAutoScrollZoneBottom),
+    );
+  }
 
   /// The text chapter and the block the narrator is in at [ms] of an audio
   /// chapter; null for sound that is not in the text.
@@ -429,6 +456,7 @@ Future<ListeningTabRig> openListeningTab(
   double textScale = 1,
   String language = 'en',
   SpeechSupport support = SpeechSupport.ready,
+  bool searchable = true,
 }) async {
   final db = await linkedLibrary(tester);
   final rig = ListeningTabRig._(
@@ -443,7 +471,11 @@ Future<ListeningTabRig> openListeningTab(
     language: language,
   );
   rig.recogniser.supportNow = support;
+  if (!searchable) {
+    rig.follow.rig.openWith = (_) async => ReaderOpened(rig.follow.source);
+  }
   _scenario = rig;
+  rig._watchFrames();
   addTearDown(() => _scenario = null);
   await rig.follow.pump(tester);
   unmountAtEnd(tester);

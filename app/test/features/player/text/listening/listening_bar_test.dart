@@ -31,15 +31,20 @@ void main() {
     tester,
   ) async {
     final tab = await openListeningTab(tester, on: false);
+    // Its place is kept while the matches are read, as ever.
+    tab.positionButton.clear();
     await tab.pause(tester);
     expect(find.byKey(findMyPlaceKey), findsNothing);
     expect(tab.recogniser.requests, isEmpty);
+    expect(tab.positionButton, [true]);
     tab.setOn(true);
     await tab.settle(tester);
     expect(find.byKey(findMyPlaceKey), findsOneWidget);
     tab.setOn(false);
     await tab.settle(tester);
     expect(find.byKey(findMyPlaceKey), findsNothing);
+    // One change each time, without a frame in between.
+    expect(tab.positionButton, [true, false, true]);
   });
 
   testWidgets('a pause moves the marker and the text, says so once, Undo', (
@@ -110,6 +115,133 @@ void main() {
       tab.follow.rig.said.where((s) => s == placeFoundLabel),
       hasLength(1),
     );
+  });
+
+  group('the ear brings the text back', () {
+    /// Reading elsewhere, in text chapter 5.
+    Future<ListeningTabRig> away(
+      WidgetTester tester, {
+      SpeechSupport support = SpeechSupport.ready,
+    }) async {
+      final tab = await openListeningTab(tester, support: support);
+      await tab.follow.userDrag(tester);
+      await tab.follow.controller.jumpTo(const TextLocation(chapterIndex: 4));
+      await tab.settle(tester);
+      expect(tab.following, isFalse);
+      return tab;
+    }
+
+    testWidgets('at once, and it stays there without a place', (tester) async {
+      final tab = await away(tester);
+      tab.recogniser.answer = null;
+      await tab.tap(tester, findMyPlaceKey);
+      expect(tab.ear(tester).state, EarState.working);
+      tab.expectBackAt(tester, 1, estimatedBlock);
+      tab.recogniser.complete(const SpeechWindowWords([]));
+      await tab.settle(tester);
+      expect(tab.ear(tester).state, EarState.notFound);
+      tab.expectBackAt(tester, 1, estimatedBlock);
+      expect(tab.positionButton, [false]);
+    });
+
+    testWidgets('also when it fails', (tester) async {
+      final tab = await away(tester);
+      tab.recogniser.answer = (_) =>
+          const SpeechWindowFailed(SpeechWindowFailure.audioUnreadable);
+      await tab.tap(tester, findMyPlaceKey);
+      expect(tab.ear(tester).state, EarState.notFound);
+      tab.expectBackAt(tester, 1, estimatedBlock);
+    });
+
+    testWidgets('also when a seek cancels it', (tester) async {
+      final tab = await away(tester);
+      tab.recogniser.answer = null;
+      await tab.tap(tester, findMyPlaceKey);
+      tab.follow.seekTo(listeningPositionMs + 10 * 16000);
+      await tab.settle(tester);
+      expect(tab.recogniser.cancelled, 1);
+      tab.expectBackAt(tester, 1, estimatedBlock + 10);
+    });
+
+    testWidgets('again with a second tap while it listens', (tester) async {
+      final tab = await away(tester);
+      tab.recogniser.answer = null;
+      await tab.tap(tester, findMyPlaceKey);
+      await tab.follow.userDrag(tester, dy: 900);
+      expect(tab.following, isFalse);
+      await tab.tap(tester, findMyPlaceKey);
+      expect(tab.recogniser.requests, hasLength(1));
+      tab
+        ..expectBackAt(tester, 1, estimatedBlock)
+        ..recogniser.complete(tab.hear(tab.recogniser.requests.single));
+      await tab.settle(tester);
+      tab.expectBackAt(tester, 1, narratedBlock);
+    });
+
+    testWidgets('while a question waits; a scroll after the yes counts', (
+      tester,
+    ) async {
+      final tab = await away(tester, support: SpeechSupport.needsDownload);
+      await tab.tap(tester, findMyPlaceKey);
+      expect(find.byKey(languageDataYesKey), findsOneWidget);
+      expect(tab.positionButton, [false]);
+      tab
+        ..expectBackAt(tester, 1, estimatedBlock)
+        ..recogniser.answer = null;
+      await tester.tap(find.byKey(languageDataYesKey));
+      await tester.pump();
+      await tab.follow.userDrag(tester);
+      final at = tab.follow.controller.location;
+      await tab.settle(tester);
+      tab.recogniser.complete(tab.hear(tab.recogniser.requests.single));
+      await tab.settle(tester);
+      expect(tab.ear(tester).state, EarState.found);
+      expect(tab.following, isFalse);
+      expect(tab.follow.controller.location, at);
+    });
+
+    testWidgets('by keyboard', (tester) async {
+      final tab = await away(tester);
+      tab.recogniser.answer = null;
+      bool focused() =>
+          Focus.of(tester.element(find.byType(EarIcon))).hasPrimaryFocus;
+      for (var i = 0; i < 30 && !focused(); i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+      }
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tab.settle(tester);
+      expect(focused(), isTrue);
+      tab.expectBackAt(tester, 1, estimatedBlock);
+    });
+
+    testWidgets('but not a place found by itself', (tester) async {
+      final tab = await away(tester);
+      tab.follow.marked = tab.follow.controller.location;
+      await tab.pause(tester);
+      expect(tab.ear(tester).state, EarState.found);
+      expect(tab.following, isFalse);
+      expect(tab.follow.controller.location, tab.follow.marked);
+    });
+  });
+
+  testWidgets('a text without words to search: the position button stays, and '
+      'the ear offers nothing it cannot do', (tester) async {
+    final handle = tester.ensureSemantics();
+    final tab = await openListeningTab(tester, searchable: false);
+    expect(tab.ear(tester).state, EarState.unavailable);
+    expect(followIndicatorText(tester), '$kFollowingLabel, on');
+    final ear = tester.getSemantics(find.byKey(findMyPlaceKey));
+    expect(ear.hint, isEmpty);
+    expect(
+      ear.getSemanticsData().customSemanticsActionIds ?? const <int>[],
+      isEmpty,
+    );
+    await tab.follow.userDrag(tester);
+    expect(tab.follow.rig.said.last, '$kEstimatedPositionLabel, off');
+    await tab.follow.tapIndicator(tester);
+    expect(tab.following, isTrue);
+    handle.dispose();
   });
 
   testWidgets('the text stays with a listener who scrolls meanwhile', (
