@@ -134,36 +134,38 @@ void useDraculaPlayer() {
     ..chapterTitles = draculaChapterTitles;
 }
 
-/// The manifest of the first-party LibriVox plugin, as the repository holds it.
-Map<String, Object?> libriVoxManifestJson() => jsonDecode(
-  File('../plugins/org.golpo.librivox/manifest.json').readAsStringSync(),
-) as Map<String, Object?>;
-
-/// The LibriVox manifest, parsed by the app's own parser.
-PluginManifest libriVoxManifest() {
-  final parsed = PluginManifest.fromJson(libriVoxManifestJson());
+/// The manifest of the first-party plugin [id], as the repository holds it,
+/// parsed by the app's own parser.
+PluginManifest bundledManifest(String id) {
+  final json = jsonDecode(
+    File('../plugins/$id/manifest.json').readAsStringSync(),
+  );
+  final parsed = PluginManifest.fromJson(json as Map<String, Object?>);
   return switch (parsed) {
     ManifestParsed(:final manifest) => manifest,
-    _ => fail('the LibriVox manifest was refused: $parsed'),
+    _ => fail('the manifest of $id was refused: $parsed'),
   };
 }
 
+/// The LibriVox manifest.
+PluginManifest libriVoxManifest() => bundledManifest('org.golpo.librivox');
+
 /// A package shipped inside the app: what the store edition offers.
-final class BundledLibriVoxSource implements InstallSource {
+final class BundledOpenLibrarySource implements InstallSource {
   @override
   InstallSourceKind get kind => InstallSourceKind.bundled;
 
   @override
-  String get origin => 'org.golpo.librivox';
+  String get origin => 'org.golpo.openlibrary';
 
   @override
   Stream<List<int>> open() => Stream.value(Uint8List(0));
 }
 
-/// What the app asks before it installs LibriVox from its own list.
-ConsentRequest libriVoxConsent() => ConsentRequest.of(
-  manifest: libriVoxManifest(),
+/// What the app asks before it installs Open Library from its own list.
+ConsentRequest openLibraryConsent() => ConsentRequest.of(
+  manifest: bundledManifest('org.golpo.openlibrary'),
   trust: TrustLevel.firstParty,
   signer: null,
-  source: BundledLibriVoxSource(),
+  source: BundledOpenLibrarySource(),
 );

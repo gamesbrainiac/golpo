@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Renews the pictures of the project's landing page: the reference pictures of app/test/landing/landing_pictures_test.dart
 # (app/test/landing/goldens/*.png). Run it when a screen shown on the landing page changed, then LOOK at the pictures and
-# read the words of the page again (docs/publishing-the-docs-site.md, "The landing page"). It rewrites only those twelve
+# read the words of the page again (docs/publishing-the-docs-site.md, "The landing page"). It rewrites only those
 # pictures; it needs a Mac, because goldens are recorded on macOS (app/test/support/golden_policy.dart).
 set -euo pipefail
 

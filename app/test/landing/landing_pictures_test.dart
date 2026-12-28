@@ -20,8 +20,11 @@ import 'package:golpo/features/player/text/reader/reader_highlight.dart';
 import 'package:golpo/features/player/text/reader_appearance_providers.dart';
 import 'package:golpo/features/player/text/reader_appearance_sheet.dart';
 import 'package:golpo/features/plugins/add/consent_sheet.dart';
+import 'package:golpo/features/plugins/add/offered_plugins.dart';
 import 'package:golpo/theme/golpo_theme.dart';
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_plugin_host/golpo_plugin_host.dart'
+    show BundledPluginMode;
 import 'package:material_ui/material_ui.dart';
 
 import '../support/bookmark_harness.dart';
@@ -271,30 +274,29 @@ void main() {
     await _picture(tester, 'search');
   });
 
-  testWidgets('the prompt before LibriVox is installed', (tester) async {
+  testWidgets('the prompt before Open Library is installed', (tester) async {
     landingDevice(tester, phoneWindow);
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: GolpoTheme.dark(),
-        debugShowCheckedModeBanner: false,
-        home: Scaffold(
-          body: Builder(
-            builder: (context) {
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                showModalBottomSheet<void>(
-                  context: context,
-                  isScrollControlled: true,
-                  useSafeArea: true,
-                  builder: (_) =>
-                      ConsentSheet(request: libriVoxConsent(), onAccept: () {}),
-                );
-              });
-              return const SizedBox.expand();
-            },
-          ),
-        ),
-      ),
-    );
+    pluginScenario
+      ..bundledPlugins = BundledPluginMode.offer
+      ..offered = {
+        for (final manifest in [
+          libriVoxManifest(),
+          bundledManifest('org.golpo.openlibrary'),
+        ])
+          manifest.id: (name: manifest.name, sentence: manifest.description),
+      };
+    await openPluginScreen(tester, addScreenLocation);
+    final screen = tester.element(find.byKey(offeredPluginsKey));
+    showModalBottomSheet<void>(
+      context: screen,
+      isScrollControlled: true,
+      useRootNavigator: true,
+      useSafeArea: true,
+      builder: (_) =>
+          ConsentSheet(request: openLibraryConsent(), onAccept: () {}),
+    ).ignore();
+    await tester.pumpAndSettle();
+    await tester.pump(consentArmDelay);
     await tester.pumpAndSettle();
     await _picture(tester, 'consent');
   });
