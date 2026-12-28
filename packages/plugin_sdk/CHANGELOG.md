@@ -2,6 +2,15 @@
 
 All notable changes to `@golpoaudio/plugin-sdk`. The package version and the host API version are two different numbers: this file says which host API each release targets.
 
+## 0.2.2 (host API 1.3)
+
+The host API and the commands are unchanged. The guides and the limits say more about how the app calls a plugin:
+
+- **When `search` is called.** The app now calls it 2 seconds after the user stops typing, from 3 letters on, or at once when the user presses Search. It keeps a finished answer in memory for 10 minutes and shows it again without a new call.
+- **One copy of a book.** A download descriptor must hold the files of one format only. The `source` guide says how to choose.
+- **The same `displayName` every time.** The host knows an account by this name. A name that changes voids what the user confirmed.
+- **New limit `pluginPlacePatienceMs` (3 seconds).** When all places for running plugins are busy, the call that has run longest is stopped after this time. It ends with `rate-limited`, reason `slot-needed`, and it is not a fault.
+
 ## 0.2.1 (host API 1.3)
 
 ### New: the requests of a failed test

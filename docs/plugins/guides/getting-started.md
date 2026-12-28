@@ -67,7 +67,7 @@ npx golpo-plugin --version
 ```
 
 ```text output
-0.2.1
+0.2.2
 ```
 
 ## 3. Implement search
