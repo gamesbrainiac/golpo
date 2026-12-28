@@ -139,9 +139,11 @@ final class CastWorld {
   FakeAudioBackend get phone => playback.backend;
 
   /// Starts the picker's model and the loss controller.
-  Future<void> openPicker() async {
+  Future<void> openPicker({
+    OutputPlatform platform = OutputPlatform.android,
+  }) async {
     coordinator = DefaultOutputCoordinator(
-      platform: OutputPlatform.android,
+      platform: platform,
       local: port,
       session: session,
     );

@@ -224,6 +224,16 @@ final class RemoteSessionState {
       ? 'Limited by this device'
       : null;
 
+  /// The note the picker shows while a receiver plays and volume boost is
+  /// on ([boostOn]): boost is a local-only effect (the phone's gain), so it
+  /// is left off on Cast and the setting stays on. Null on the phone, where
+  /// boost applies, and while boost is off.
+  String? boostNote({required bool boostOn}) =>
+      isRemote && boostOn ? boostUnavailableNote : null;
+
+  /// The words of [boostNote].
+  static const boostUnavailableNote = 'Boost unavailable on this output';
+
   @override
   bool operator ==(Object other) =>
       other is RemoteSessionState &&

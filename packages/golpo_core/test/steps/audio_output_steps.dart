@@ -17,6 +17,7 @@ import 'package:test/test.dart';
 
 import '../support/cast_session_world.dart';
 import 'audio_output_cast_steps.dart';
+import 'audio_output_effects_steps.dart';
 import 'audio_output_error_steps.dart';
 import 'audio_output_serving_steps.dart';
 import 'playback_media_session_steps.dart';
@@ -26,6 +27,7 @@ import 'registry.dart';
 /// Registers the steps of `features/audio-output` tagged `@domain`.
 void registerAudioOutputSteps(StepRegistry registry) {
   registerAudioOutputCastSteps(registry);
+  registerAudioOutputEffectsSteps(registry);
   registerAudioOutputServingSteps(registry);
   registerAudioOutputErrorSteps(registry);
   // Supported outputs: AirPlay on Android (PLY-702).
@@ -296,20 +298,6 @@ void registerAudioOutputSteps(StepRegistry registry) {
     // Output indicator in the system media controls.
     'iOS and audio plays on a Bluetooth device',
     'it shows no output icon and the player still shows it',
-    // Remote playback to the end of the capability (PLY-719); each throws until the
-    // task named by its scenario's @wip tag implements it.
-    'a book plays on an iPhone',
-    'the user picks an AirPlay speaker in the system picker',
-    'the speaker plays and Golpo shows it as the current output',
-    'iOS and a book plays on an AirPlay speaker',
-    'playback continues',
-    'playback paused 2 hours on "Kitchen" at 10:00',
-    'playback restarts at 9:30',
-    'volume boost is on and "Kitchen" is current',
-    'the book plays',
-    'no boost is applied, the setting stays on and the picker notes "Boost unavailable on this output"',
-    'volume boost is on and an AirPlay speaker is current',
-    'boost is applied',
   ]) {
     registry.define(text, (ctx, args) {
       throw UnimplementedError(text);

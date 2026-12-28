@@ -25,6 +25,9 @@ const playOnVolumeKey = ValueKey('play-on-volume');
 /// Key of the inline message under the rows, for tests.
 const playOnMessageKey = ValueKey('play-on-message');
 
+/// Key of the note that boost is unavailable on a Cast speaker, for tests.
+const playOnBoostNoteKey = ValueKey('play-on-boost-note');
+
 /// Keys of the error of a speaker that could not be used, and of its
 /// buttons, for tests.
 const playOnFailureKey = ValueKey('play-on-failure');
@@ -256,6 +259,7 @@ class _PlayOnSheetState extends ConsumerState<PlayOnSheet>
     final session = ref.watch(remotePlaybackSessionProvider);
     final cast = ref.watch(remoteSessionStateProvider);
     final failure = cast.failure;
+    final boostNote = ref.watch(boostNoteProvider);
     final ios = ref.watch(outputPlatformProvider) == OutputPlatform.ios;
     final nearby = ios
         ? NearbyPrompt.none
@@ -341,6 +345,19 @@ class _PlayOnSheetState extends ConsumerState<PlayOnSheet>
                       failure: failure,
                       session: session,
                       palette: palette,
+                    ),
+                  if (boostNote != null)
+                    Padding(
+                      key: playOnBoostNoteKey,
+                      padding: const EdgeInsets.symmetric(
+                        vertical: GolpoSpacing.md,
+                      ),
+                      child: Text(
+                        boostNote,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: palette.textSecondary,
+                        ),
+                      ),
                     ),
                   if (_message != null)
                     Semantics(

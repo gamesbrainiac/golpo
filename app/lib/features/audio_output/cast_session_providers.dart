@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/audio_output/play_on_providers.dart';
+import 'package:golpo/features/player/playback_settings_controller.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/platform/cast/channel_local_network_monitor.dart';
 import 'package:golpo/platform/cast/linked_cast_media.dart';
@@ -220,6 +221,17 @@ final speedNoteProvider = Provider<String?>((ref) {
   ref.watch(playbackStateProvider);
   final engine = ref.watch(playbackEngineProvider).value;
   return engine == null ? null : session.speedNote(engine.state.speed);
+});
+
+/// The picker's note "Boost unavailable on this output" while a receiver
+/// plays and volume boost is on, or null.
+final boostNoteProvider = Provider<String?>((ref) {
+  final session = ref.watch(remoteSessionStateProvider);
+  if (!session.isRemote) return null;
+  // The engine knows whether boost is on and says when that changes.
+  ref.watch(playbackSettingsChangesProvider);
+  final engine = ref.watch(playbackEngineProvider).value;
+  return engine == null ? null : session.boostNote(boostOn: engine.volumeBoost);
 });
 
 /// Something the player says about the speaker.

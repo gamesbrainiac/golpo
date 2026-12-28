@@ -5,19 +5,16 @@ Feature: Permissions on first use
   is chosen, after an explanation, and the picker keeps working when denied. iOS never
   asks for local network access.
 
-  @wip
   Scenario: No prompt at launch
     Given a fresh install
     When the app is used for local playback only
     Then no local network or nearby devices prompt appears
 
-  @wip
   Scenario: Explanation first
     Given the permission was never requested
     When the user first opens the picker
     Then an explanation is shown before the system prompt
 
-  @wip
   Scenario: Permission denied
     Given the user denied the permission
     When the picker opens
