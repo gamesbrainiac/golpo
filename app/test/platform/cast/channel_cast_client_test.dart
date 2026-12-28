@@ -72,6 +72,44 @@ void main() {
     expect(missing.devices, isEmpty);
   });
 
+  test('the end of a leftover session is asked for and read', () async {
+    MethodCall? asked;
+    Object? answer;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      asked = call;
+      final now = answer;
+      if (now is PlatformException) throw now;
+      return now;
+    });
+    final client = ChannelCastClient(channel);
+    for (final expected in CastLeftover.values) {
+      answer = expected.name;
+      expect(await client.endLeftover(), expected);
+    }
+    expect(asked!.method, 'endLeftover');
+    expect(asked!.arguments, {'appId': CastReceiverConfig.appId});
+    answer = PlatformException(code: 'failed');
+    expect(await client.endLeftover(), CastLeftover.unconfirmed);
+    messenger.setMockMethodCallHandler(channel, null);
+    expect(await client.endLeftover(), CastLeftover.none);
+  });
+
+  test(
+    'a receiver address is asked for by id and is null when not known',
+    () async {
+      messenger.setMockMethodCallHandler(
+        channel,
+        (call) async =>
+            (call.arguments as Map)['id'] == 'k' ? '192.168.1.7' : null,
+      );
+      final client = ChannelCastClient(channel);
+      expect(await client.receiverAddress('k'), '192.168.1.7');
+      expect(await client.receiverAddress('b'), isNull);
+      messenger.setMockMethodCallHandler(channel, null);
+      expect(await client.receiverAddress('k'), isNull);
+    },
+  );
+
   test('session calls without a platform answer throw UnsupportedError', () {
     messenger.setMockMethodCallHandler(channel, null);
     expect(ChannelCastClient(channel).play, throwsUnsupportedError);

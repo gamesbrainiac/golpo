@@ -103,6 +103,13 @@ final class MediaSessionController {
   /// does nothing.
   BookmarkAdder? bookmarkAdder;
 
+  /// The speed the output really plays at when the listener chose `chosen`
+  /// (a Cast speaker may not go as fast), so the platform's scrubber runs at
+  /// the speed that is heard. Settable because the app wires it after the
+  /// handler exists; call [refresh] when its answer changes. Null: the chosen
+  /// speed.
+  double Function(double chosen)? playedSpeed;
+
   /// How far the engine's position may drift from the platform's
   /// extrapolation before the state is published again.
   final Duration positionTolerance;
@@ -200,7 +207,7 @@ final class MediaSessionController {
       port.publishItem(item);
     }
     final next = mediaSessionState(
-      s,
+      s.copyWith(speed: playedSpeed?.call(s.speed), error: s.error),
       options: _options,
       skipBack: engine.skipBackInterval,
       skipForward: engine.skipForwardInterval,

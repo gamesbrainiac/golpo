@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/audio_output/cast_session_providers.dart';
 import 'package:golpo/features/audio_output/output_presentation.dart';
 import 'package:golpo/features/audio_output/play_on_providers.dart';
 import 'package:golpo/platform/audio/route_picker_view.dart';
@@ -23,6 +24,16 @@ const playOnVolumeKey = ValueKey('play-on-volume');
 
 /// Key of the inline message under the rows, for tests.
 const playOnMessageKey = ValueKey('play-on-message');
+
+/// Keys of the error of a speaker that could not be used, and of its
+/// buttons, for tests.
+const playOnFailureKey = ValueKey('play-on-failure');
+const playOnRetryKey = ValueKey('play-on-retry');
+const playOnTakeOverKey = ValueKey('play-on-take-over');
+const playOnCancelKey = ValueKey('play-on-cancel');
+
+/// Key of the line shown while a speaker is connected to, for tests.
+const playOnConnectingKey = ValueKey('play-on-connecting');
 
 /// Key of the Nearby devices explanation (Allow, Not now), for tests.
 const playOnNearbyExplainKey = ValueKey('play-on-nearby-explain');
@@ -192,12 +203,18 @@ class _PlayOnSheetState extends ConsumerState<PlayOnSheet>
   }
 
   void _setVolume(double value) {
+    final session = ref.read(remotePlaybackSessionProvider);
+    if (session != null && session.state.isRemote) {
+      unawaited(session.setVolume(value));
+      return;
+    }
     setState(() => _volume = value);
     unawaited(ref.read(systemVolumePortProvider)?.setVolume(value));
   }
 
   Future<void> _choose(OutputChoice choice) async {
     if (choice.isCurrent) return;
+    setState(() => _message = null);
     final coordinator = await ref.read(outputCoordinatorProvider.future);
     final outcome = await coordinator.select(choice.id);
     if (!mounted) return;
@@ -207,6 +224,11 @@ class _PlayOnSheetState extends ConsumerState<PlayOnSheet>
         setState(() => _message = null);
       case OutputSwitchOutcome.systemSwitcherOpened:
         Navigator.of(context).pop();
+      case OutputSwitchOutcome.failed
+          when choice.isRemote &&
+              ref.read(remotePlaybackSessionProvider) != null:
+        // The session says why, with the ways forward.
+        break;
       case OutputSwitchOutcome.failed:
         setState(
           () => _message =
@@ -231,6 +253,9 @@ class _PlayOnSheetState extends ConsumerState<PlayOnSheet>
     final theme = Theme.of(context);
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
     final choices = ref.watch(outputChoicesProvider);
+    final session = ref.watch(remotePlaybackSessionProvider);
+    final cast = ref.watch(remoteSessionStateProvider);
+    final failure = cast.failure;
     final ios = ref.watch(outputPlatformProvider) == OutputPlatform.ios;
     final nearby = ios
         ? NearbyPrompt.none
@@ -295,6 +320,28 @@ class _PlayOnSheetState extends ConsumerState<PlayOnSheet>
                       padding: EdgeInsets.all(GolpoSpacing.lg),
                       child: Center(child: CircularProgressIndicator()),
                     ),
+                  if (cast.phase == RemoteSessionPhase.connecting)
+                    Semantics(
+                      liveRegion: true,
+                      child: Padding(
+                        key: playOnConnectingKey,
+                        padding: const EdgeInsets.symmetric(
+                          vertical: GolpoSpacing.md,
+                        ),
+                        child: Text(
+                          'Connecting to ${cast.device?.name}…',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: palette.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (failure != null && session != null)
+                    _FailurePanel(
+                      failure: failure,
+                      session: session,
+                      palette: palette,
+                    ),
                   if (_message != null)
                     Semantics(
                       liveRegion: true,
@@ -337,11 +384,75 @@ class _PlayOnSheetState extends ConsumerState<PlayOnSheet>
           const SizedBox(height: GolpoSpacing.md),
           _VolumeRow(
             palette: palette,
-            volume: _volume,
-            available: _volumeAvailable,
+            volume: cast.isRemote ? cast.volume : _volume,
+            available: cast.isRemote || _volumeAvailable,
             onChanged: _setVolume,
           ),
           const SizedBox(height: GolpoSpacing.lg),
+        ],
+      ),
+    );
+  }
+}
+
+/// Why a speaker could not be used, with the ways forward: Retry or Take
+/// over, where they can help, and Cancel. The book plays on where it was.
+class _FailurePanel extends StatelessWidget {
+  const _FailurePanel({
+    required this.failure,
+    required this.session,
+    required this.palette,
+  });
+
+  final RemoteStartFailure failure;
+  final RemotePlaybackSession session;
+  final GolpoPalette palette;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final target = Size.square(playOnTargetSize(context));
+    return Padding(
+      key: playOnFailureKey,
+      padding: const EdgeInsets.symmetric(vertical: GolpoSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              failure.message,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: palette.textSecondary,
+              ),
+            ),
+          ),
+          const SizedBox(height: GolpoSpacing.sm),
+          Wrap(
+            spacing: GolpoSpacing.sm,
+            children: [
+              if (failure.canRetry)
+                FilledButton(
+                  key: playOnRetryKey,
+                  style: FilledButton.styleFrom(minimumSize: target),
+                  onPressed: () => unawaited(session.retry()),
+                  child: const Text('Retry'),
+                ),
+              if (failure.canTakeOver)
+                FilledButton(
+                  key: playOnTakeOverKey,
+                  style: FilledButton.styleFrom(minimumSize: target),
+                  onPressed: () => unawaited(session.takeOver()),
+                  child: const Text('Take over'),
+                ),
+              TextButton(
+                key: playOnCancelKey,
+                style: TextButton.styleFrom(minimumSize: target),
+                onPressed: session.dismissFailure,
+                child: const Text('Cancel'),
+              ),
+            ],
+          ),
         ],
       ),
     );

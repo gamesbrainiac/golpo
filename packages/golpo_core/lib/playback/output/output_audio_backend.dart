@@ -29,13 +29,19 @@ import 'remote_audio_backend.dart';
 ///   chosen speed.
 final class OutputAudioBackend
     implements UpdatableAudioBackend, ExternallyMovedBackend {
-  /// Creates the backend over the phone's player [local], which it owns.
-  OutputAudioBackend(this.local) : _active = local, _last = local.status {
+  /// Creates the backend over the phone's player [local]. [dispose] also
+  /// disposes [local] unless [ownsLocal] is false.
+  OutputAudioBackend(this.local, {this.ownsLocal = true})
+    : _active = local,
+      _last = local.status {
     _follow(local);
   }
 
   /// The phone's player.
   final UpdatableAudioBackend local;
+
+  /// Whether [local] ends with this object.
+  final bool ownsLocal;
 
   UpdatableAudioBackend _active;
   final _localSubscriptions = <StreamSubscription<Object?>>[];
@@ -228,7 +234,7 @@ final class OutputAudioBackend
     await _durations.close();
     await _errors.close();
     await _moves.close();
-    await local.dispose();
+    if (ownsLocal) await local.dispose();
   }
 
   // Moves.

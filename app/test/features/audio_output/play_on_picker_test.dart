@@ -56,11 +56,13 @@ void main() {
   ) async {
     twoDevices();
     await openPlayOnPicker(tester);
-    // Casting itself is not built yet, so the coordinator answers failed.
-    await tester.tap(rowNamed('Kitchen'));
+    // The AirPods go away while the list still shows them.
+    testPlayer.localOutputs.refuse = true;
+    await tester.tap(rowNamed('AirPods'));
     await tester.pumpAndSettle();
     expect(find.byKey(playOnMessageKey), findsOneWidget);
-    expect(find.textContaining("Couldn't switch to Kitchen"), findsOneWidget);
+    expect(find.textContaining("Couldn't switch to AirPods"), findsOneWidget);
+    expect(find.byKey(playOnFailureKey), findsNothing);
     expectRow('This phone', OutputKind.phoneSpeaker, current: true);
     expect(find.text('Play on'), findsOneWidget);
   });

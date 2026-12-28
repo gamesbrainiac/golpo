@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/audio_output/cast_session_providers.dart';
 import 'package:golpo/features/audio_output/output_route_providers.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/platform/audio/audio_service_setup.dart';
@@ -10,6 +11,7 @@ import 'package:golpo/platform/audio/nearby_devices_permission_adapter.dart';
 import 'package:golpo/platform/audio/route_picker_view.dart';
 import 'package:golpo/platform/audio/system_volume_port.dart';
 import 'package:golpo/platform/cast/channel_cast_client.dart';
+import 'package:golpo/platform/cast/channel_local_network_monitor.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart' show WidgetBuilder;
 
@@ -70,6 +72,7 @@ final outputCoordinatorProvider = FutureProvider.autoDispose<OutputCoordinator>(
       platform: ref.watch(outputPlatformProvider),
       local: ref.watch(localOutputPortProvider) ?? _PhoneOnlyPort(),
       remote: ref.watch(remoteTransportProvider),
+      session: ref.watch(remotePlaybackSessionProvider),
     );
     ref.onDispose(() => unawaited(coordinator.dispose()));
     await coordinator.start();
@@ -82,6 +85,9 @@ final outputCoordinatorProvider = FutureProvider.autoDispose<OutputCoordinator>(
         ? ref.watch(castClientProvider)
         : null;
     if (cast != null) {
+      // The file server needs the phone's address before a speaker is chosen.
+      final network = ref.watch(localNetworkMonitorProvider);
+      if (network is ChannelLocalNetworkMonitor) await network.start();
       final discovery = CastDiscoveryController(
         client: cast,
         permission: ref.watch(nearbyDevicesPermissionPortProvider),

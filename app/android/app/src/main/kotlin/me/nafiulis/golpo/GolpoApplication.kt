@@ -30,6 +30,7 @@ import me.nafiulis.golpo.engine_hook.EngineHookPlugin
  * switcher ([OutputSwitcherChannel], which starts settings screens as a new
  * task and reports `failed` when the system switcher needs a foreground app)
  * and Cast ([CastChannel], `unavailable` without Play services),
+ * the phone's Wi-Fi address ([LocalNetworkChannel]),
  * and the background download engine ([DownloadsChannel], SRD-316).
  * The notification permission and the Nearby devices permission need an
  * activity to prompt through (PLY-606): on every engine they first answer
@@ -87,12 +88,14 @@ class GolpoApplication : Application(), EngineHookPlugin.Registrar {
         InstallSourceChannel.register(messenger, this)
         OutputSwitcherChannel.register(messenger, this)
         CastChannel.register(messenger, this)
+        LocalNetworkChannel.register(messenger, this)
         DownloadsChannel.register(messenger, this)
         registerActivityChannelsUnavailable(messenger)
     }
 
     override fun unregisterEngineChannels(messenger: BinaryMessenger) {
         CastChannel.unregister(messenger)
+        LocalNetworkChannel.unregister(messenger)
         DownloadsChannel.unregister(messenger, this)
     }
 

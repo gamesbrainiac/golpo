@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/audio_output/cast_session_providers.dart';
 import 'package:golpo/features/audio_output/output_route_providers.dart';
 import 'package:golpo/features/downloads/downloads_options.dart';
 import 'package:golpo/features/library/library_providers.dart';
@@ -141,27 +142,46 @@ final playbackEngineProvider = FutureProvider<PlaybackEngine>((ref) async {
     store: DriftPlayQueueStore(await ref.watch(libraryDatabaseProvider.future)),
   );
   await queue.restore();
+  // Android: the way to a Cast speaker (task 7.24). The session lives as long
+  // as the engine, and a speaker that an earlier run left playing is stopped
+  // before the phone makes a sound.
+  final session = ref.watch(remotePlaybackSessionProvider);
+  final leftover = ref.watch(leftoverSessionGuardProvider);
+  unawaited(leftover?.start());
   final engine = PlaybackEngine(
     queue: queue,
     bookmarks: bookmarks,
-    backend: ref.watch(audioBackendProvider),
+    backend:
+        ref.watch(outputAudioBackendProvider) ??
+        ref.watch(audioBackendProvider),
     store: store,
     source: source,
     clock: ref.watch(playbackClockProvider),
     settings: settings,
     capabilities: ref.watch(playbackCapabilitiesProvider),
-    activateSession: ref.watch(audioSessionPortProvider)?.activate,
+    activateSession: activationFor(
+      session,
+      leftover,
+      ref.watch(audioSessionPortProvider)?.activate,
+    ),
   );
   ref.onDispose(() => unawaited(engine.dispose()));
   return engine;
 });
 
 /// The engine's state for the UI: [PlaybackState.initial] until the engine
-/// exists, then every change.
+/// exists, then every change. Its speed is the one that is heard: a Cast
+/// speaker may play slower than the listener chose ([heardStates]).
 final playbackStateProvider = StreamProvider<PlaybackState>((ref) async* {
   final engine = await ref.watch(playbackEngineProvider.future);
-  yield engine.state;
-  yield* engine.states;
+  final session = ref.watch(remotePlaybackSessionProvider);
+  if (session == null) {
+    yield engine.state;
+    yield* engine.states;
+  } else {
+    yield heardState(engine.state, session.state);
+    yield* heardStates(engine, session);
+  }
 });
 
 /// Bookmark rules over the library's bookmarks (the library database opened
@@ -198,7 +218,13 @@ final mediaSessionProvider = FutureProvider<GolpoAudioHandler?>((ref) async {
       (await ref.read(bookmarkServiceProvider.future)).add(bookId, positionMs);
   // PLY-604: a play press that woke the app (the system's resume card) and
   // found its book gone says so instead of doing nothing.
-  handler?.onWakePlayFailed = ref.read(systemNoticesProvider).nothingToResume;
+  final notices = ref.read(systemNoticesProvider);
+  final leftover = ref.read(leftoverSessionGuardProvider);
+  handler?.onWakePlayFailed = () async {
+    // The book is there; the play waits for a speaker (task 7.24).
+    if (leftover?.blocked ?? false) return;
+    await notices.nothingToResume();
+  };
   handler?.shareArtwork = ref.read(systemNoticesProvider).shareArtwork;
   // Task 4.7: the sleep timer runs beside the engine with no UI.
   // It never holds the session back: the timer attaches when it exists.
@@ -212,6 +238,13 @@ final mediaSessionProvider = FutureProvider<GolpoAudioHandler?>((ref) async {
   }
   if (handler != null && handler.platform == MediaSessionPlatform.android) {
     observeOutputRoute(ref, handler.updateRoute);
+  }
+  // Task 7.24: the platform's scrubber runs at the speed of the speaker.
+  final session = ref.read(remotePlaybackSessionProvider);
+  if (handler != null && session != null) {
+    handler.playedSpeed = (chosen) => session.state.shownSpeed(chosen);
+    final changes = session.changes.listen((_) => handler.refreshSpeed());
+    ref.onDispose(() => unawaited(changes.cancel()));
   }
   // Task 2.8: a press that started the app (queued before the engine was
   // attached) runs now.
@@ -228,6 +261,7 @@ final mediaSessionProvider = FutureProvider<GolpoAudioHandler?>((ref) async {
     handler?.onWakePlayFailed = null;
     handler?.shareArtwork = null;
     handler?.sleepTimer = null;
+    handler?.playedSpeed = null;
     unawaited(handler?.detach());
   });
   return handler;
@@ -342,10 +376,12 @@ final audioSessionControllerProvider = FutureProvider<AudioSessionController?>((
   if (port == null) return null;
   final engine = await ref.watch(playbackEngineProvider.future);
   final settings = await ref.watch(playbackSettingsStoreProvider.future);
+  final session = ref.watch(remotePlaybackSessionProvider);
   final controller = AudioSessionController(
     engine: engine,
     port: port,
     settings: settings,
+    playsElsewhere: session == null ? null : () => session.state.isRemote,
   );
   ref.onDispose(() => unawaited(controller.dispose()));
   await controller.start();

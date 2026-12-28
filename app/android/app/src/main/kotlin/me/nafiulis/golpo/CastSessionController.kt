@@ -11,13 +11,17 @@ package me.nafiulis.golpo
  *   with a [CastFailure] when the time is up, the connection drops, the session ends, a newer call
  *   replaces it or the engine goes away.
  * - **Only [connect] starts a session.** One that the SDK brings along by itself is not reported, gets
- *   no command and is ended when the listener chooses a receiver.
+ *   no command and is ended when the listener chooses a receiver. One of an earlier run of the app
+ *   ([CastMemory]) is ended as soon as the SDK joins it ([endLeftover]).
+ * - **A receiver in use is not taken** unless the call says so: [connect] asks what runs there first and
+ *   answers [CastFailure.BUSY], with nothing changed on the receiver.
  * - A failure is a fixed word. No address, title, device name or SDK message is passed on or logged.
  */
 class CastSessionController(
     private val gateway: CastGateway,
     private val timers: CastTimers,
     private val events: CastEvents,
+    private val memory: CastMemory = NoCastMemory,
 ) : CastGatewayListener {
     private enum class Phase {
         /** No session of ours. */
@@ -25,6 +29,9 @@ class CastSessionController(
 
         /** A receiver was chosen; an earlier session has to end first. */
         CLEARING,
+
+        /** Asks what runs on the receiver; nothing is selected yet. */
+        PROBING,
 
         /** The receiver was selected and has not accepted yet. */
         CONNECTING,
@@ -75,9 +82,65 @@ class CastSessionController(
     /** A start was given up before the SDK said how it went: it must not become a session. */
     private var lateStart = false
 
+    /** The listener agreed to take the receiver from another app. */
+    private var takeOver = false
+
+    // A session of an earlier run.
+
+    /** The app died while it cast: a session the SDK joins by itself is that one, and it must end. */
+    private var leftover = memory.isRecent()
+    private var leftoverCall: Call? = null
+
+    /** The SDK joined it and was told to end it. */
+    private var leftoverEnding = false
+
+    /**
+     * Ends the session of an earlier run, which the SDK joins by its saved id when it starts
+     * ([CastGateway.joinsSavedSession]). Answers `none`, `ended` or `unconfirmed` (the receiver was not
+     * reached in time; it still ends when it is joined later).
+     */
+    fun endLeftover(reply: CastReply) {
+        if (closed || !leftover) return reply.success(LEFTOVER_NONE)
+        leftoverCall?.succeed(LEFTOVER_UNCONFIRMED)
+        leftoverCall = Call(reply, CastLimits.LEFTOVER_MS) { it.succeed(LEFTOVER_UNCONFIRMED) }
+        if (guarded(false) { gateway.hasSession() }) {
+            stopLeftover()
+        } else if (!guarded(false) { gateway.joinsSavedSession() }) {
+            // The SDK has run in this process all along and has no session: it is over.
+            leftoverOver()
+        }
+    }
+
+    private fun stopLeftover() {
+        leftoverEnding = true
+        guarded(Unit) { gateway.end(stopReceiver = true) }
+    }
+
+    private fun leftoverOver() {
+        leftover = false
+        leftoverEnding = false
+        memory.forget()
+        leftoverCall?.succeed(LEFTOVER_ENDED)
+        leftoverCall = null
+    }
+
+    override fun onResumeFailed(session: Any, gone: Boolean) {
+        if (closed) return
+        if (leftover && (phase == Phase.IDLE || phase == Phase.PROBING)) {
+            leftoverEnding = false
+            if (gone) {
+                leftoverOver()
+            } else {
+                leftoverCall?.succeed(LEFTOVER_UNCONFIRMED)
+                leftoverCall = null
+            }
+        }
+        onEnded(session)
+    }
+
     // Connecting and leaving.
 
-    fun connect(token: Long, deviceId: String, reply: CastReply) {
+    fun connect(token: Long, deviceId: String, reply: CastReply, takeOver: Boolean = false) {
         if (closed) return reply.failure(CastFailure.ENDED)
         connecting?.fail(CastFailure.SUPERSEDED)
         val hadSession = phase == Phase.CONNECTED || phase == Phase.SUSPENDED
@@ -85,19 +148,53 @@ class CastSessionController(
         if (hadSession) events.connection(this.token, CastConnection.DISCONNECTED)
         this.token = token
         this.deviceId = deviceId
+        this.takeOver = takeOver
         connecting = Call(reply, CastLimits.CONNECT_MS) { giveUpConnecting(CastFailure.TIMEOUT) }
         val alreadyEnding = phase == Phase.ENDING
         if (alreadyEnding || guarded(false) { gateway.hasSession() }) {
             phase = Phase.CLEARING
-            if (!alreadyEnding) guarded(Unit) { gateway.end(stopReceiver = hadSession) }
+            if (!alreadyEnding) guarded(Unit) { gateway.end(stopReceiver = hadSession || leftover) }
         } else {
-            select()
+            probe()
         }
     }
 
     private fun forgetSession() {
         previous = session ?: previous
         session = null
+    }
+
+    /** Asks whether another app plays there. No answer in time counts as free: every Cast app does so. */
+    private fun probe() {
+        if (takeOver) return select()
+        phase = Phase.PROBING
+        val asker = connecting
+        var open = true
+        val answer = { busy: Boolean ->
+            if (open) {
+                open = false
+                if (phase == Phase.PROBING && connecting === asker) {
+                    if (busy) {
+                        phase = Phase.IDLE
+                        asker?.fail(CastFailure.BUSY)
+                    } else {
+                        select()
+                    }
+                }
+            }
+        }
+        val limit = timers.schedule(CastLimits.PROBE_MS) { answer(false) }
+        val asked = guarded(false) {
+            gateway.probe(deviceId) { busy ->
+                limit.cancel()
+                answer(busy)
+            }
+            true
+        }
+        if (!asked) {
+            limit.cancel()
+            answer(false)
+        }
     }
 
     private fun select() {
@@ -146,6 +243,7 @@ class CastSessionController(
     private fun left(why: CastFailure?) {
         phase = Phase.IDLE
         forgetSession()
+        if (why == null) memory.forget()
         val waiting = disconnects.toList()
         disconnects.clear()
         events.connection(token, CastConnection.DISCONNECTED)
@@ -173,6 +271,7 @@ class CastSessionController(
         if (closed) return
         closed = true
         connecting?.fail(CastFailure.ENDED)
+        leftoverCall?.succeed(LEFTOVER_UNCONFIRMED)
         dropSession(CastFailure.ENDED)
         for (call in disconnects.toList()) call.succeed()
         disconnects.clear()
@@ -190,7 +289,7 @@ class CastSessionController(
 
     override fun onStarted(session: Any) {
         if (closed) return
-        if (phase == Phase.IDLE && lateStart) {
+        if ((phase == Phase.IDLE || phase == Phase.PROBING) && lateStart) {
             // Too late: nobody waits for this session any more.
             lateStart = false
             guarded(Unit) { gateway.end(stopReceiver = true) }
@@ -200,6 +299,8 @@ class CastSessionController(
         if (this.session != null && this.session !== session) return
         this.session = session
         phase = Phase.CONNECTED
+        leftover = false
+        memory.touch()
         events.connection(token, CastConnection.CONNECTED)
         connecting?.succeed()
         connecting = null
@@ -216,7 +317,8 @@ class CastSessionController(
                 // What the SDK remembers is from before the drop: only a fresh answer is reported.
                 ask()
             }
-            // A session nobody asked for.
+            // A session nobody asked for: the one of an earlier run ends, any other is left alone.
+            Phase.IDLE, Phase.PROBING -> if (leftover) stopLeftover()
             else -> Unit
         }
     }
@@ -233,13 +335,17 @@ class CastSessionController(
     override fun onEnded(session: Any) {
         if (closed) return
         when (phase) {
-            Phase.IDLE -> lateStart = false
+            Phase.IDLE, Phase.PROBING -> {
+                lateStart = false
+                if (leftoverEnding) leftoverOver()
+            }
             Phase.CLEARING -> {
+                if (leftover) leftoverOver()
                 for (call in disconnects.toList()) call.succeed()
                 disconnects.clear()
                 // Not from inside the SDK's own callback.
                 val waiting = connecting
-                timers.schedule(0) { if (phase == Phase.CLEARING && connecting === waiting) select() }
+                timers.schedule(0) { if (phase == Phase.CLEARING && connecting === waiting) probe() }
             }
             Phase.CONNECTING -> if (this.session === session) {
                 phase = Phase.IDLE
@@ -256,6 +362,10 @@ class CastSessionController(
             }
         }
     }
+
+    /** The address the file server may answer; null when it is not known. */
+    fun receiverAddress(deviceId: String): String? =
+        if (closed) null else guarded(null) { gateway.address(deviceId) }
 
     // Commands.
 
@@ -440,6 +550,7 @@ class CastSessionController(
         playing = status?.playing == true
         if (status != null) {
             pushes++
+            memory.touch()
             events.status(token, status)
         }
         if (playing) startPolling() else stopPolling()
@@ -492,6 +603,12 @@ object CastLimits {
     const val CONNECT_MS = 14_000L
     const val COMMAND_MS = 9_000L
     const val VOLUME_SETTLE_MS = 1_000L
+
+    /** How long [CastSessionController.connect] waits to hear what runs on the receiver. */
+    const val PROBE_MS = 3_000L
+
+    /** How long the SDK may take to join and stop the session of an earlier run. */
+    const val LEFTOVER_MS = 8_000L
     const val POLL_MS = 1_000L
 
     /** Below Dart's `CastSessionLimits.volumeTolerance`. */
@@ -522,9 +639,17 @@ enum class CastFailure(val code: String) {
     /** A newer call took its place. */
     SUPERSEDED("superseded"),
 
+    /** The receiver plays for another app and the call did not ask to take it. */
+    BUSY("busy"),
+
     /** No Google Play services, or the Cast framework never started. */
     UNAVAILABLE("unavailable"),
 }
+
+/** What [CastSessionController.endLeftover] answers (`CastLeftover` in Dart). */
+const val LEFTOVER_NONE = "none"
+const val LEFTOVER_ENDED = "ended"
+const val LEFTOVER_UNCONFIRMED = "unconfirmed"
 
 enum class CastConnection(val wire: String) {
     CONNECTED("connected"),
@@ -586,6 +711,63 @@ fun interface CastTimer {
     fun cancel()
 }
 
+/**
+ * Remembers across runs of the app that a session is open, so the next run can stop a speaker that
+ * still plays. It keeps a time and nothing else: no address, no name, no title.
+ */
+interface CastMemory {
+    /** Whether an earlier run left a session open, recently enough that the speaker may still sound. */
+    fun isRecent(): Boolean
+
+    /** A session is open now. Cheap: it may be called once a second. */
+    fun touch()
+
+    /** The session ended. */
+    fun forget()
+}
+
+private object NoCastMemory : CastMemory {
+    override fun isRecent() = false
+
+    override fun touch() {}
+
+    override fun forget() {}
+}
+
+/** [CastMemory] over one stored number ([load] and [save], 0 for none) and the wall clock. */
+class StoredCastMemory(
+    private val load: () -> Long,
+    private val save: (Long) -> Unit,
+    private val now: () -> Long,
+) : CastMemory {
+    private var written = 0L
+
+    override fun isRecent(): Boolean {
+        val at = load()
+        return at > 0 && now() - at in -KEEP_MS..KEEP_MS
+    }
+
+    override fun touch() {
+        val at = now()
+        if (written > 0 && at - written in 0 until TOUCH_MS) return
+        written = at
+        save(at)
+    }
+
+    override fun forget() {
+        written = 0
+        save(0)
+    }
+
+    companion object {
+        /** A speaker whose file server is gone plays only what it had buffered. */
+        const val KEEP_MS = 60 * 60 * 1000L
+
+        /** How often [touch] writes. */
+        const val TOUCH_MS = 30_000L
+    }
+}
+
 /** Runs a block later on the main thread. */
 fun interface CastTimers {
     fun schedule(delayMs: Long, block: () -> Unit): CastTimer
@@ -598,6 +780,15 @@ fun interface CastTimers {
 interface CastGateway {
     /** Whether the SDK has a session now, of whatever origin and in whatever state. */
     fun hasSession(): Boolean
+
+    /** Whether the SDK was started to join the session it saved in an earlier run. */
+    fun joinsSavedSession(): Boolean
+
+    /** Tells whether another app runs on the receiver, without changing anything there. */
+    fun probe(deviceId: String, done: (Boolean) -> Unit)
+
+    /** The receiver's address on the network, or null when it is not known. */
+    fun address(deviceId: String): String?
 
     /** Selects the receiver, which makes the SDK start a session; false when it is not there. */
     fun select(deviceId: String): Boolean
@@ -640,7 +831,10 @@ interface CastGatewayListener {
 
     fun onSuspended(session: Any)
 
-    /** Ended, or failed to start or resume. */
+    /** The SDK could not join a session again; [gone] when the receiver says that it is over. */
+    fun onResumeFailed(session: Any, gone: Boolean)
+
+    /** Ended, or failed to start. */
     fun onEnded(session: Any)
 
     fun onMediaChanged()

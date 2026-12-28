@@ -105,6 +105,7 @@ export 'playback/output/cast_client.dart';
 export 'playback/output/cast_media.dart';
 export 'playback/output/cast_serving_limits.dart';
 export 'playback/output/cast_session_limits.dart';
+export 'playback/output/leftover_session_guard.dart';
 export 'playback/output/local_network_monitor.dart';
 export 'playback/output/output_audio_backend.dart';
 export 'playback/output/output_coordinator.dart';
