@@ -77,6 +77,9 @@ enum ListeningSkip {
   /// The listener refused the permission.
   permissionRefused,
 
+  /// See [SpeechSupport.microphoneRisk].
+  microphoneRisk,
+
   /// The audio chapter has no estimate that a place could correct.
   noEstimate,
 
@@ -176,6 +179,11 @@ abstract final class ListeningPolicy {
   /// A recognition that takes longer is cancelled.
   static const timeLimit = Duration(seconds: 10);
 
+  /// The same on Android, whose recogniser needs the audio at a pace: 15
+  /// seconds take 5.3, and after an empty answer once more 15.4 at normal speed
+  /// (design D6).
+  static const timeLimitAndroid = Duration(seconds: 25);
+
   /// No automatic recognition with a correction point this near, in audio.
   static const nearPoint = Duration(seconds: 60);
 
@@ -209,6 +217,8 @@ abstract final class ListeningPolicy {
         return ListeningSkip.languageUnsupported;
       case SpeechSupport.permissionRefused:
         return ListeningSkip.permissionRefused;
+      case SpeechSupport.microphoneRisk:
+        return ListeningSkip.microphoneRisk;
       case SpeechSupport.needsPermission:
         return ListeningSkip.needsPermission;
       case SpeechSupport.needsDownload:

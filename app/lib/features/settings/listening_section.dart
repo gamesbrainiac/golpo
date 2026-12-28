@@ -17,6 +17,8 @@ const listeningDownloadNoKey = ValueKey('listening-download-no');
 const listeningTryAgainKey = ValueKey('listening-try-again');
 const listeningOpenSettingsKey = ValueKey('listening-open-settings');
 const listeningAllowKey = ValueKey('listening-allow');
+const listeningExplanationYesKey = ValueKey('listening-explanation-yes');
+const listeningExplanationNoKey = ValueKey('listening-explanation-no');
 
 /// Smallest target: 48, which meets the 44 pt minimum of the spec and
 /// Android's 48 dp.
@@ -25,7 +27,8 @@ const double _minTarget = 48;
 /// The Settings section with the switch "Find the place by listening"
 /// (locate-by-listening design D9). It is off after installation, says what
 /// it does in one sentence, and when the device cannot do it, says why and
-/// what helps. Shown on iPhone only: Android has no switch before task 4.3.
+/// what helps. Shown on iPhone and on Android 13 and later, where the words
+/// name the microphone question (design D6).
 class ListeningSection extends ConsumerStatefulWidget {
   const ListeningSection({super.key});
 
@@ -61,6 +64,10 @@ class _ListeningSectionState extends ConsumerState<ListeningSection>
 
   @override
   Widget build(BuildContext context) {
+    // Android says a moment later whether there is a switch.
+    ref.listen(listeningSwitchShownProvider, (_, shown) {
+      if (shown) unawaited(_recheck());
+    });
     if (!ref.watch(listeningSwitchShownProvider)) {
       return const SizedBox.shrink();
     }
@@ -71,7 +78,11 @@ class _ListeningSectionState extends ConsumerState<ListeningSection>
     final language = SearchStrings.languageName(
       value?.language ?? ref.watch(listeningLanguageProvider),
     );
-    final message = value == null ? null : _message(value, language);
+    final android = ref.watch(listeningOnAndroidProvider);
+    final message = value == null
+        ? null
+        : _message(value, language, android: android);
+    final sentence = android ? listeningSentenceAndroid : listeningSentence;
     void toggle() => unawaited(on ? controller.turnOff() : controller.turnOn());
     final canChange = value?.canChange ?? false;
     return Column(
@@ -90,7 +101,7 @@ class _ListeningSectionState extends ConsumerState<ListeningSection>
           toggled: on,
           enabled: canChange,
           label: listeningLabel,
-          hint: message ?? listeningSentence,
+          hint: message ?? sentence,
           excludeSemantics: true,
           onTap: canChange ? toggle : null,
           child: InkWell(
@@ -104,10 +115,7 @@ class _ListeningSectionState extends ConsumerState<ListeningSection>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(listeningTitle),
-                        Text(
-                          listeningSentence,
-                          style: theme.textTheme.bodySmall,
-                        ),
+                        Text(sentence, style: theme.textTheme.bodySmall),
                       ],
                     ),
                   ),
@@ -132,21 +140,35 @@ class _ListeningSectionState extends ConsumerState<ListeningSection>
   /// The text of what is going on or what is wrong; null when nothing.
   String? _message(
     ListeningSwitchState state,
-    String? language,
-  ) => switch (state.step) {
+    String? language, {
+    required bool android,
+  }) => switch (state.step) {
     ListeningStep.checking => listeningChecking,
     ListeningStep.loading => listeningLoading,
-    ListeningStep.asking => listeningDownloadQuestion(language),
+    ListeningStep.explaining => listeningExplanation,
+    ListeningStep.asking =>
+      android
+          ? listeningDownloadQuestionAndroid(language)
+          : listeningDownloadQuestion(language),
     ListeningStep.idle => switch (state.problem) {
       null => null,
-      ListeningSwitchProblem.deviceUnsupported => listeningDeviceUnsupported,
+      ListeningSwitchProblem.deviceUnsupported =>
+        android
+            ? listeningDeviceUnsupportedAndroid
+            : listeningDeviceUnsupported,
+      ListeningSwitchProblem.microphoneRisk => listeningMicrophoneRisk,
       ListeningSwitchProblem.languageUnsupported =>
         listeningLanguageUnsupported(language),
-      ListeningSwitchProblem.permissionRefused => listeningPermissionRefused,
-      ListeningSwitchProblem.permissionLost => listeningPermissionLost,
-      ListeningSwitchProblem.downloadMissing => listeningDownloadMissing(
-        language,
-      ),
+      ListeningSwitchProblem.permissionRefused =>
+        android
+            ? listeningPermissionRefusedAndroid
+            : listeningPermissionRefused,
+      ListeningSwitchProblem.permissionLost =>
+        android ? listeningPermissionLostAndroid : listeningPermissionLost,
+      ListeningSwitchProblem.downloadMissing =>
+        android
+            ? listeningDownloadMissingAndroid(language)
+            : listeningDownloadMissing(language),
     },
   };
 
@@ -162,7 +184,18 @@ class _ListeningSectionState extends ConsumerState<ListeningSection>
         state.step == ListeningStep.checking ||
         state.step == ListeningStep.loading;
     final buttons = <Widget>[
-      if (state.step == ListeningStep.asking) ...[
+      if (state.step == ListeningStep.explaining) ...[
+        _button(
+          listeningExplanationYesKey,
+          listeningExplanationYes,
+          () => unawaited(controller.answerExplanation(yes: true)),
+        ),
+        _button(
+          listeningExplanationNoKey,
+          listeningDownloadNo,
+          () => unawaited(controller.answerExplanation(yes: false)),
+        ),
+      ] else if (state.step == ListeningStep.asking) ...[
         _button(
           listeningDownloadYesKey,
           listeningDownloadYes,

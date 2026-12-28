@@ -4,10 +4,13 @@ library;
 import 'dart:async';
 
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/library/import/watched_folder_hook.dart';
 import 'package:golpo/features/settings/listening_controller.dart';
 import 'package:golpo/features/settings/listening_section.dart';
 import 'package:golpo/features/settings/listening_text.dart';
+import 'package:golpo/platform/listening/speech_window_recogniser_provider.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -30,7 +33,7 @@ void main() {
     expect(find.byKey(listeningStatusKey), findsNothing);
   });
 
-  testWidgets('has no switch where the platform is not an iPhone', (
+  testWidgets('has no switch where the device is not offered one', (
     tester,
   ) async {
     await ensureGolpoApp(tester);
@@ -341,6 +344,181 @@ void main() {
     expect(find.byKey(listeningStatusKey), findsNothing);
     expect(listeningSwitchIsOn(tester), isTrue);
   });
+
+  group('Android', () {
+    setUp(showListeningSwitchOfAndroid);
+
+    testWidgets('the sentence names the permission and what could happen', (
+      tester,
+    ) async {
+      await openListeningSettings(tester);
+      expect(find.text(listeningSentenceAndroid), findsOneWidget);
+      expect(find.text(listeningSentence), findsNothing);
+      for (final part in [
+        'microphone permission',
+        'up to half a second',
+        'records and stores nothing',
+      ]) {
+        expect(listeningSentenceAndroid, contains(part));
+        expect(
+          listeningExplanation,
+          contains(part.replaceAll('microphone permission', 'permission')),
+        );
+      }
+      for (final text in [
+        listeningSentenceAndroid,
+        listeningExplanation,
+        listeningMicrophoneRisk,
+        listeningPermissionRefusedAndroid,
+        listeningPermissionLostAndroid,
+        listeningDeviceUnsupportedAndroid,
+        listeningDownloadQuestionAndroid('English'),
+        listeningDownloadMissingAndroid('English'),
+      ]) {
+        expect(text, isNot(matches('iPhone|iOS|Apple')));
+      }
+    });
+
+    testWidgets('a refusal is said once and never asked again', (tester) async {
+      testRecogniser
+        ..supportNow = SpeechSupport.needsPermission
+        ..supportAfterPrepare = SpeechSupport.permissionRefused;
+      await openListeningSettings(tester);
+      await tapListeningSwitch(tester);
+      await tester.tap(find.byKey(listeningExplanationYesKey));
+      await tester.pumpAndSettle();
+      expect(listeningSwitchIsOn(tester), isFalse);
+      expect(listeningStatusText(tester), listeningPermissionRefusedAndroid);
+      expect(find.byKey(listeningOpenSettingsKey), findsOneWidget);
+      await tapListeningSwitch(tester);
+      expect(find.byKey(listeningExplanationYesKey), findsNothing);
+      expect(testRecogniser.microphoneAllowed, 1);
+    });
+
+    testWidgets('after the permission the language data has its own question', (
+      tester,
+    ) async {
+      testRecogniser
+        ..supportNow = SpeechSupport.needsPermission
+        ..supportAfterPrepare = SpeechSupport.needsDownload;
+      await openListeningSettings(tester);
+      await tapListeningSwitch(tester);
+      await tester.tap(find.byKey(listeningExplanationYesKey));
+      await tester.pumpAndSettle();
+      expect(testRecogniser.prepared, hasLength(1));
+      expect(
+        listeningStatusText(tester),
+        listeningDownloadQuestionAndroid('English'),
+      );
+      testRecogniser.supportAfterPrepare = SpeechSupport.ready;
+      await tester.tap(find.byKey(listeningDownloadYesKey));
+      await tester.pumpAndSettle();
+      expect(testRecogniser.prepared, hasLength(2));
+      expect(testRecogniser.microphoneAllowed, 1);
+      expect(listeningSwitchIsOn(tester), isTrue);
+    });
+
+    testWidgets('a permission that ended is explained again before it is '
+        'asked for', (tester) async {
+      await openListeningSettings(tester);
+      await tapListeningSwitch(tester);
+      testRecogniser.supportNow = SpeechSupport.needsPermission;
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(listeningStatusText(tester), listeningPermissionLostAndroid);
+      expect(testRecogniser.prepared, isEmpty);
+      await tester.tap(find.byKey(listeningAllowKey));
+      await tester.pumpAndSettle();
+      expect(listeningStatusText(tester), listeningExplanation);
+      expect(testRecogniser.prepared, isEmpty);
+      await tester.tap(find.byKey(listeningExplanationYesKey));
+      await tester.pumpAndSettle();
+      expect(testRecogniser.microphoneAllowed, 1);
+      expect(find.byKey(listeningStatusKey), findsNothing);
+    });
+
+    testWidgets('a device marked by a safeguard: off, for good, and why', (
+      tester,
+    ) async {
+      await openListeningSettings(tester);
+      await tapListeningSwitch(tester);
+      expect(appContainer(tester).read(listeningEnabledProvider), isTrue);
+      testRecogniser.supportNow = SpeechSupport.microphoneRisk;
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(appContainer(tester).read(listeningEnabledProvider), isFalse);
+      expect(listeningStatusText(tester), listeningMicrophoneRisk);
+      await tapListeningSwitch(tester);
+      expect(listeningSwitchIsOn(tester), isFalse);
+      expect(testRecogniser.prepared, isEmpty);
+    });
+
+    testWidgets('the screen reader hears the explanation', (tester) async {
+      ensureScreenReader(tester);
+      testRecogniser.supportNow = SpeechSupport.needsPermission;
+      await openListeningSettings(tester);
+      await tapListeningSwitch(tester);
+      final status = tester.getSemantics(
+        find.bySemanticsLabel(listeningExplanation).last,
+      );
+      expect(status.getSemanticsData().flagsCollection.isLiveRegion, isTrue);
+      releaseScreenReader();
+    });
+
+    testWidgets('the explanation fits 320 points at 200% text', (tester) async {
+      useDevice(tester, phone, size: const Size(320, 640), textScale: 2);
+      testRecogniser.supportNow = SpeechSupport.needsPermission;
+      await openListeningSettings(tester);
+      await tapListeningSwitch(tester);
+      expect(tester.takeException(), isNull);
+      for (final key in [
+        listeningExplanationYesKey,
+        listeningExplanationNoKey,
+      ]) {
+        await tester.ensureVisible(find.byKey(key));
+        final rect = tester.getRect(find.byKey(key));
+        expect(rect.height, greaterThanOrEqualTo(48));
+        expect(rect.right, lessThanOrEqualTo(320));
+      }
+    });
+  });
+
+  test(
+    'Android is asked whether there is a switch; an iPhone is not',
+    () async {
+      Future<bool> shown(
+        WatchedFolderPlatform platform, {
+        bool? offered,
+      }) async {
+        final container = ProviderContainer(
+          overrides: [
+            watchedFolderPlatformProvider.overrideWithValue(platform),
+            listeningOfferedProvider.overrideWith(
+              (ref) async => offered ?? fail('nobody asks here'),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+        container.listen(listeningSwitchShownProvider, (_, _) {});
+        if (offered != null) {
+          await container.read(listeningOfferedProvider.future);
+        }
+        return container.read(listeningSwitchShownProvider);
+      }
+
+      expect(await shown(WatchedFolderPlatform.ios), isTrue);
+      expect(await shown(WatchedFolderPlatform.other), isFalse);
+      expect(await shown(WatchedFolderPlatform.android, offered: true), isTrue);
+      expect(
+        await shown(WatchedFolderPlatform.android, offered: false),
+        isFalse,
+      );
+    },
+  );
 
   group('accessibility', () {
     testWidgets('the screen reader hears label, state and the sentence', (

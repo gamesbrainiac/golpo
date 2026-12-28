@@ -86,6 +86,13 @@ String listeningProblemText(ListeningProblem problem) => switch (problem) {
   ListeningProblem.permissionRefused =>
     'Golpo may not use speech recognition. You can allow it in the system '
         'settings.',
+  ListeningProblem.microphoneRisk =>
+    'Golpo has switched listening off on this device: its speech recognition '
+        'may have opened the microphone. Nothing was recorded. Settings says '
+        'more.',
+  ListeningProblem.otherRecording =>
+    'Another app began to record, so Golpo stopped listening. Try again when '
+        'it has finished.',
   ListeningProblem.ownPointStays =>
     'You marked another place near here yourself, and that stays.',
   ListeningProblem.tooSlow => 'That took too long. Nothing has changed.',
@@ -98,3 +105,9 @@ String listeningProblemText(ListeningProblem problem) => switch (problem) {
     'The text could not be searched. Opening it again can help.',
   ListeningProblem.failed => 'That did not work. Nothing has changed.',
 };
+
+/// The missing permission on Android. Only the switch in Settings asks for it
+/// (design D6), so this is a reason and no question.
+const String microphoneNeededLabel =
+    'Golpo does not have the microphone permission, which Android\'s speech '
+    'recognition needs. "Find the place by listening" in Settings explains it.';

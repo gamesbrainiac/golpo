@@ -1,0 +1,13 @@
+@locate-by-listening @widget
+Feature: The microphone stays closed on Android
+  A device that does not keep to the book's file is not asked again.
+
+  Scenario: The device does not keep to the book's audio
+    Given listening is on, on an Android device whose recogniser does not read the book's audio
+    When a recognition is stopped for it
+    Then the listener reads that listening was switched off on this device, and the switch cannot be turned on again
+
+  Scenario: Another app begins to record
+    Given listening is on, on an Android device where another app begins to record
+    When a recognition is stopped for it
+    Then the listener reads that another app began to record, and the switch stays on

@@ -62,6 +62,37 @@ void main() {
     });
   }
 
+  test('prepare sends the leave to ask for the microphone only when it is '
+      'given', () async {
+    answer = (_) => 'ready';
+    await recogniser.prepare('en', mayAskForMicrophone: true);
+    expect(argumentsOf('prepare'), {
+      'language': 'en',
+      'languagesInUse': <String>[],
+      'mayAskForMicrophone': true,
+    });
+  });
+
+  test('offered: what Android says, and no where nobody answers', () async {
+    answer = (_) => true;
+    expect(await listeningOffered(), isTrue);
+    answer = (_) => false;
+    expect(await listeningOffered(), isFalse);
+    answer = (_) => throw PlatformException(code: 'x');
+    expect(await listeningOffered(), isFalse);
+    messenger.setMockMethodCallHandler(_channel, null);
+    expect(await listeningOffered(), isFalse);
+  });
+
+  test('a linked file of Android goes over as its address', () async {
+    answer = (_) => {'words': <Object?>[]};
+    await recogniser.recognise(_request('content://media/external/audio/1'));
+    expect(
+      argumentsOf('recognise')['location'],
+      'content://media/external/audio/1',
+    );
+  });
+
   group('prepare says why language data did not come', () {
     late List<String> problems;
     setUp(() {

@@ -14,7 +14,7 @@ The owner decided on 2026-12-27 (`openspec/config.yaml`): "Build the feature to 
 - **One button while it works.** The ear in the top row also brings the text back to the audio, so the position button is not shown while listening works. Nothing is drawn beside the text, and the text a tap went to is highlighted for 3 seconds. A found place has no Undo; only "Match this chapter" has one.
 - **A sure hit in another chapter than the matched one is only suggested.** No chapter match changes by itself.
 - **Small load**: one recognition at a time, about 15 seconds of audio, never continuous, never in the background, not in low power mode or on a hot device unless asked, and not where a point is already near.
-- **iPhone first.** Android follows only after the owner has answered one question: Android asks for the microphone permission even for a file (design D6).
+- **iPhone first, then Android 13 and later.** Android asks for the microphone permission even for a file; the owner agreed to that on 2026-12-28, with an explanation before the question and two safeguards against the microphone (design D6).
 - `add-companion-texts` no longer says that speech recognition is ruled out.
 
 Out of scope:
@@ -38,8 +38,8 @@ None as a delta. The sentences in `add-companion-texts` (proposal, design D16, `
 ## Impact
 
 - `packages/golpo_core/lib/src/companion/listening/` (search, decision when to listen, service), `position/` (automatic points in the estimate), schema version 9.
-- `app/lib/platform/listening/`, `app/ios/Runner/Listening/`, later `app/android/app/src/main/kotlin/me/nafiulis/golpo/`.
+- `app/lib/platform/listening/`, `app/ios/Runner/Listening/`, `app/android/app/src/main/kotlin/me/nafiulis/golpo/listening/`.
 - `app/lib/features/settings/`, `app/lib/features/player/text/`.
-- `Info.plist` gets `NSSpeechRecognitionUsageDescription`. The privacy manifest does not change. The Android manifest changes only after the owner's answer.
+- `Info.plist` gets `NSSpeechRecognitionUsageDescription`. The privacy manifest does not change. The Android manifest gets `RECORD_AUDIO`, after the owner's yes of 2026-12-28.
 - `make e2e-ios` and `make e2e-android` get a journey `listening`.
 - No new dependency; nothing is added to the app's download except code.

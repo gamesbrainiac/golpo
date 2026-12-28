@@ -11,7 +11,7 @@ See proposal.md (Why). This change builds on design D16 of `add-companion-texts`
 | Table and migration | `packages/golpo_core/lib/library/db/tables.dart`, `migrations/m0009_heard_points.dart` |
 | Channel adapter | `app/lib/platform/listening/` |
 | iPhone | `app/ios/Runner/Listening/` |
-| Android | `app/android/app/src/main/kotlin/me/nafiulis/golpo/ListeningChannel.kt` |
+| Android | `app/android/app/src/main/kotlin/me/nafiulis/golpo/listening/ListeningChannel.kt` |
 | Switch | `app/lib/features/settings/listening_section.dart` |
 | Text tab | `app/lib/features/player/text/listening/` |
 | Gherkin | `features/locate-by-listening/` |
@@ -114,7 +114,7 @@ LOC-201 owns the search (`listening/`): normalise, numbers as digits and words a
 The point is not "end of the window is the last word", as the lead's design implied: the last words are often cut or wrong. The recogniser gives a time for each word, so the point ties the time of the last AGREEING word to its place in the text. Where a system gives no times, the end of the window stands in, less the words after the last agreeing one.
 
 ### D5. When to listen
-`ListeningPolicy` is pure Dart: input is the state (switch, foreground, Text tab, playing, reason of the pause, sleep timer, low power, heat, points near, last cancelled) and a trigger; output is listen, skip with a reason, or cancel. Rules as in the spec. A pause must last 1 s, so that a double tap costs nothing. Opening the tab during playback is allowed, because recognition reads the file beside the player; playing on then does not cancel it. A pause by the sleep timer does not count: the listener is asleep. "Find my place" does run then: who taps is awake. "Near" is 60 s of audio. A cancelled or unsuccessful attempt counts for 15 s of audio, because the next window would be mostly the same seconds. Playing on cancels only what a pause started: a requested place stays true. Of two recognitions that contradict each other the newer wins: near an old point nothing runs by itself, so the listener asked for the newer one. On iPhone, low power is `isLowPowerModeEnabled` and hot is `thermalState` `serious` or worse; on Android `isPowerSaveMode` and `THERMAL_STATUS_SEVERE` or worse. The time limit is 10 s, about five times the longest run of the trial.
+`ListeningPolicy` is pure Dart: input is the state (switch, foreground, Text tab, playing, reason of the pause, sleep timer, low power, heat, points near, last cancelled) and a trigger; output is listen, skip with a reason, or cancel. Rules as in the spec. A pause must last 1 s, so that a double tap costs nothing. Opening the tab during playback is allowed, because recognition reads the file beside the player; playing on then does not cancel it. A pause by the sleep timer does not count: the listener is asleep. "Find my place" does run then: who taps is awake. "Near" is 60 s of audio. A cancelled or unsuccessful attempt counts for 15 s of audio, because the next window would be mostly the same seconds. Playing on cancels only what a pause started: a requested place stays true. Of two recognitions that contradict each other the newer wins: near an old point nothing runs by itself, so the listener asked for the newer one. On iPhone, low power is `isLowPowerModeEnabled` and hot is `thermalState` `serious` or worse; on Android `isPowerSaveMode` and `THERMAL_STATUS_SEVERE` or worse. The time limit is 10 s, about five times the longest run of the trial; on Android it is 25 s, because the audio goes in at a pace (D6): 5.3 s, and 15.4 s more when an empty answer is tried again.
 
 Recognition runs at low priority (`SpeechAnalyzer.Options`), without keeping the model in memory afterwards.
 
@@ -125,7 +125,7 @@ There is a second problem. Google on `EXTRA_AUDIO_SOURCE`: "If this extra is not
 
 So: no Android code and no permission before the owner has agreed. If yes, only from API 33 (`EXTRA_AUDIO_SOURCE`), only `createOnDeviceSpeechRecognizer` when `isOnDeviceRecognitionAvailable`, never `createSpeechRecognizer` (its documentation says that audio is likely to go to servers, and `EXTRA_PREFER_OFFLINE` "may have no effect"). The audio goes through a pipe; if nothing is read from it within 500 ms the recognition is cancelled, the feature is switched off and marked as not possible on this device. That shortens a wrong use of the microphone, it does not rule it out, and the Settings text on Android must say so. Language data: `checkRecognitionSupport` and, after the listener's yes, `triggerModelDownload` (API 33; progress from API 34), which "might trigger user interaction to approve the download". Word times only from API 34 (`EXTRA_REQUEST_WORD_TIMING`). The two on-device calls are marked as deprecated for a coming Android version; that is watched, not solved here.
 
-Until then Android shows no switch. Devices below API 33 never get one.
+Until then Android shows no switch. Devices below API 33 never get one. On API 33 and later without an on-device recogniser the switch is there, cannot be turned on and says why.
 
 **Answered (owner, 2026-12-28): "Yes, build it".** The owner was first told that the microphone is never used, then asked again with the facts above, and chose to have the tablet tried first. The trial was a separate small app on the owner's Samsung tablet (Android 16), 15 s of a LibriVox story as 16 kHz mono PCM through a pipe to `createOnDeviceSpeechRecognizer`, `en-US` installed:
 
@@ -136,6 +136,15 @@ Until then Android shows no switch. Devices below API 33 never get one.
 | 8 s of silence | none, error 7 | 8.2 s | not opened |
 
 "Not opened" was seen by `AudioManager.registerAudioRecordingCallback` in the app and by the recording log of `dumpsys audio`, which does list real use by the keyboard. The emulator (API 37) gave the same picture. A second run on the tablet looked for the limit: two pieces of 15 s at 1, 1.5, 2 and 3 times normal speed, two of 8 s and one of 5 s at 1 and 2 times. The words were the same at every speed, and the answer came as the audio ended: 15 s of audio took 15.4 s at 1x, 7.9 s at 2x and 5.3 s at 3x. The microphone stayed closed in all fourteen runs. So on Android the audio is fed at three times normal speed in steps of 100 ms of audio, never without a pace, and the window stays at 15 s as on iPhone. This is one narrator on one device; the pace is one constant, and an empty answer is tried once more at normal speed. A pipe takes 65536 bytes (2 s) before anybody reads it: only more than that proves that the recogniser reads. The recording callback is a second safeguard: if a recording starts while Golpo recognises, Golpo cancels at once and switches the feature off on that device; the listener is told why. The Settings text says that on some devices the microphone could open for up to half a second.
+
+**As built (2026-12-28, tasks 4.2 and 4.3).**
+
+- *Proof of reading.* The pipe is made 16 KiB small (`F_SETPIPE_SZ`), and before the book's audio go as many zero bytes as it holds and 100 ms more. When all of them are in, somebody has read; only then does the book's audio follow. That is 0.6 s of silence, written as fast as it is read. If a device refuses the small pipe, the size it answers is used. The writing end never blocks. The 500 ms count from `startListening`; the recogniser's process was woken just before by `checkRecognitionSupport` on the same object, so that a slow start is not taken for a microphone. Words that arrive although nothing was read count as the same proof against the device.
+- *Recordings of other apps.* Android tells an app that a recording runs, not whose it is (package and uid are hidden). So the rule goes by time. What records already when the recognition starts does not count. Any recording that starts during it stops the recogniser at once. Then Golpo looks for one second longer: a recording that ends in that second ended with the recogniser, so it was the recogniser's, and the device is marked. One that goes on is another app's (the keyboard's dictation, a call): the device is not marked, the listener reads that another app began to record, and may try again. If it happens twice in a row without an undisturbed recognition between, the device is marked all the same: a recogniser that keeps the microphone open after `cancel` and `destroy` would look like that. The rule errs on the side of the microphone: a dictation of less than a second at that moment switches the feature off for nothing.
+- *A marked device.* The mark is in `golpo_listening.xml`, which no backup takes. `support` then answers `microphoneRisk`, before everything else; the switch goes off, cannot go on, and Settings says why. Only clearing the app's data or a new installation removes the mark.
+- *One question for one call.* `prepare` asks for the permission or loads language data, never both, and asks only with `mayAskForMicrophone`, which only the answer to Golpo's explanation sends. A refusal is kept, so Android's second question never comes; the way back is the system settings. A question that was closed without an answer is no refusal. A permission given "only this time" ends with the app: the switch then shows that it is missing. "Find my place" never asks, it points to Settings.
+- *The audio.* `MediaExtractor` and `MediaCodec` cut MP4, WAV and FLAC by the time of their samples. For MP3 Golpo counts the frames itself, because the extractor's table is coarse and the player's clock is not: a constant rate is trusted at any length, a variable one only with a table and up to 7 minutes; the rest is "clock uncertain". Ogg is refused. A linked file is opened through its `content:` address, only from Android's own providers for files on the device.
+- *Word times* (API 34) are not asked for. Nobody has seen what they count from when the audio comes at three times its speed after 0.6 s of silence, and a wrong time is a wrong place. Without them the end of the window counts (D4). To be tried on the tablet.
 
 ### D7. Automatic points in their own table
 Table `text_heard_points` (schema version 9): `book_id` (cascade), `audio_chapter_id`, `audio_ms`, `text_block`, `word_offset`, `created_at`, key as in `text_correction_points`. An own table, not a column: the listener's store, its backup section and its tests stay as they are.
@@ -156,7 +165,7 @@ The switch is stored on the device (`companion.listening`) and left out of the b
 | --- | --- |
 | iOS 26 and later | None by the system. Golpo asks once before language data is loaded, if it is missing |
 | iOS 16.1 to 18 | Once: "Golpo would like to access Speech Recognition", with our reason |
-| Android 13 and later, if the owner agrees | Once: allow Golpo to record audio. Golpo explains first why. Perhaps one by the system for the language data |
+| Android 13 and later | Once: allow Golpo to record audio, after Golpo has explained why and the listener has said "Continue". Golpo asks before language data is loaded; perhaps the system asks too |
 | Android 12 and older | None, no switch |
 
 The question about language data comes at most once for a language that the system says it has but cannot use (a simulator on 2026-12-27, see D1): when the download ends without an error and changes nothing, the switch goes on with the note that this device does not recognise the language, as for any language it does not know. In the iPhone 17 simulator with iOS 27.2 this is always so for English.
@@ -199,7 +208,7 @@ The owner said: "When the user presses the button to sync audio and text, the te
 - Nothing that was recognised is stored, logged, shown or exported. The attempts of D9b hold counts and technical names only, stay in memory, and leave the app only when the listener copies them.
 - iPhone privacy manifest: no change. Speech recognition is not named among the categories on Apple's page about required reason APIs that we could read; `NSPrivacyCollectedDataTypes` stays empty.
 - App Store Connect: no "Audio Data". Apple: "Data that is processed only on device is not 'collected'".
-- Play Console: not declared as collected; Google says the same of data "only processed locally on the user's device and not sent off device". `RECORD_AUDIO` would appear among the app's permissions.
+- Play Console: not declared as collected; Google says the same of data "only processed locally on the user's device and not sent off device". `RECORD_AUDIO` is among the app's permissions, so the store page lists the microphone; `docs/platform-config.md` has the words for it.
 
 ### D11. Tests on devices
 `SpeechTranscriber` does not work in the iPhone simulator: forum users report `isAvailable` `false` and no languages (none of them marked as Apple staff). Of `SFSpeechRecognizer` forum users report that it works there with limits. For `DictationTranscriber` we found nothing.
@@ -207,6 +216,8 @@ The owner said: "When the user presses the button to sync audio and text, the te
 So the journey `listening` has two parts. (1) The whole way with the real app, real file and real cutting, and a fake at the port that answers with the words for the requested time; it proves pause, place, highlight, own points and cancel. (2) The real `support` call, whose answer is printed; if it says `ready` without a permission or download, one real recognition follows, else the journey says "real recognition not available here" and does not count it as passed. The audio is made on the Mac at run time (`say` reading a public domain passage) and never committed. Real recognition with a real narrator is checked by the owner on the iPhone.
 
 What the simulator can do, seen on 2026-12-27 (iPhone 17, iOS 27.2): `SpeechTranscriber` is not available. `DictationTranscriber` reports English as installed, reservation and download end without an error, and there is still no audio format, so no usable model. Real recognition therefore does not run there, and it stays a check for the owner's iPhone (task 8.4).
+
+On Android the first part begins with the app as installed: the switch is there and off (Android 13 and later), and a pause asks nobody. The second part asks the real recogniser. The microphone permission of the test copy is given by hand on the tablet; without it the line says "skipped: permission not granted", and the journey never asks. Only the tablet proves that reading begins within 500 ms, that the microphone stays closed, that the smaller pipe and the silence change no words, and that the cut is at the player's time.
 
 ## Sources read on 2026-12-27
 
@@ -233,4 +244,4 @@ Additive: one new table, one new switch that is off. Removing the feature means 
 
 ## Open Questions
 
-- For the owner: may Golpo ask for the microphone permission on Android for this (D6)? Recommendation: first finish the iPhone, then decide with that experience.
+- None. The question about Android's microphone permission was answered on 2026-12-28 (D6).

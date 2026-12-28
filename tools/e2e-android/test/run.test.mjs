@@ -24,7 +24,9 @@ const program = (path, text) => (writeFileSync(path, text), chmodSync(path, 0o75
 program(join(sdk, 'platform-tools/adb'), `#!/bin/sh\nexec "${process.execPath}" "${join(here, 'fake-adb.mjs')}" "$@"\n`);
 // The pretend APK is a text file holding its application id.
 program(join(sdk, 'build-tools/36.0.0/aapt2'), `#!/bin/sh\nfor f; do :; done\nif grep -q unreadable "$f"; then exit 1; fi\necho "package: name='$(cat "$f")' versionCode='1'"\n`);
-program(join(root, 'build.sh'), '#!/bin/sh\necho "pretend build ${MODE:-unset}"\nexit "${FAKE_BUILD_STATUS:-0}"\n');
+program(join(root, 'build.sh'), '#!/bin/sh\necho "pretend build ${MODE:-unset}"\necho "made: $E2E_MADE_FIXTURES"\nexit "${FAKE_BUILD_STATUS:-0}"\n');
+
+program(join(root, 'say'), '#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = -o ] && printf RIFF > "$2"; shift; done\n');
 
 /** Every call of every run: [{ name, calls }]. */
 const everyRun = [];
@@ -38,12 +40,13 @@ async function e2e(name, { apkId = TEST_ID, fake = {}, env = {}, args = [], left
   writeFileSync(join(state, 'app.apk'), apkId);
   if (left) writeFileSync(join(state, 'installed'), '');
   const base = { ...process.env };
-  for (const key of ['CI', 'DEVICE', 'ONLY', 'KEEP', 'MODE', 'ANDROID_SERIAL', 'ANDROID_SDK_ROOT']) delete base[key];
+  for (const key of ['CI', 'DEVICE', 'ONLY', 'KEEP', 'MODE', 'SPEECH_DATA', 'ANDROID_SERIAL', 'ANDROID_SDK_ROOT']) delete base[key];
   const child = spawn(process.execPath, [join(here, '../run.mjs'), ...args], {
     env: {
       ...base,
       ANDROID_HOME: sdk,
       E2E_BUILD: join(root, 'build.sh'),
+      E2E_SAY: join(root, 'say'),
       E2E_APK: join(state, 'app.apk'),
       E2E_OUT: out,
       E2E_POLL_MS: '5',
@@ -306,8 +309,27 @@ test('the script and the app name the same journeys in the same order, and the s
   assert.ok(read('environment.dart').includes(`testCopyId = '${TEST_ID}'`));
 });
 
-test('listening runs on both platforms: on Android it shows that there is no switch', () => {
+test('listening runs on both platforms: on Android it first shows that nothing starts by itself', () => {
   assert.equal(JOURNEYS.find((j) => j.name === 'listening').skip, undefined);
+});
+
+test('listening: the build gets a voice, and nobody but a person gives the microphone permission', async () => {
+  const speech = 'packages/golpo_core/test/fixtures/listening/speech';
+  const r = await e2e('listening', { env: { ONLY: 'listening' } });
+  assert.equal(r.status, 0, r.output);
+  const made = (run) => Object.keys(JSON.parse(run.output.match(/^made: (.*)$/m)[1]));
+  assert.deepEqual(made(r), [`${speech}-1.wav`, `${speech}-2.wav`]);
+  assert.ok(!r.calls.some((c) => c.join(' ').includes('RECORD_AUDIO')));
+  const loads = await e2e('listening with data', { env: { ONLY: 'listening', SPEECH_DATA: '1' } });
+  assert.equal(loads.status, 0, loads.output);
+  assert.deepEqual(made(loads), [`${speech}-1.wav`, `${speech}-2.wav`, `${speech}-data`]);
+  assert.ok(!loads.calls.some((c) => c.join(' ').includes('RECORD_AUDIO')));
+  assert.deepEqual(made(await e2e('no voice needed')), []);
+  for (const [value, message] of [['1', /SPEECH_DATA=1 is for the journey listening/], ['yes', /SPEECH_DATA=1 or nothing/]]) {
+    const refused = await e2e('SPEECH_DATA refused', { env: { SPEECH_DATA: value } });
+    assert.equal(refused.status, 2, refused.output);
+    assert.match(refused.output, message);
+  }
 });
 
 test('the fixtures hold the files the journeys read, and nothing private', () => {

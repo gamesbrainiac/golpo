@@ -14,6 +14,34 @@ const listeningSentence =
     'recognition read a few seconds of the audiobook; the audio stays on '
     'this device and the microphone is not used.';
 
+/// The same on Android (owner's terms of 2026-12-28, design D6): what Android
+/// asks for, what could happen on some devices, and that nothing is recorded.
+const listeningSentenceAndroid =
+    'Finds your place in the text by letting this device\'s own speech '
+    'recognition read a few seconds of the audiobook; the audio stays on '
+    'this device. Android asks for the microphone permission for this. Golpo '
+    'does not use the microphone, and records and stores nothing. On some '
+    'devices the microphone could open for up to half a second; Golpo then '
+    'stops and switches this off.';
+
+/// Golpo's explanation, before Android asks whether Golpo may record audio.
+const listeningExplanation =
+    'Android will now ask whether Golpo may record audio. Its speech '
+    'recognition needs that permission, although Golpo gives it only the '
+    'sound of your audiobook. Golpo records and stores nothing. On some '
+    'devices the microphone could open for up to half a second; Golpo then '
+    'stops at once and switches this off.';
+
+/// Goes on to Android's question.
+const listeningExplanationYes = 'Continue';
+
+/// A safeguard ended listening on this device.
+const listeningMicrophoneRisk =
+    'Golpo has switched this off, and it cannot be used on this device: the '
+    'speech recognition of this device did not keep to the sound of the '
+    'audiobook and may have opened the microphone. Golpo stopped it at once, '
+    'and recorded and stored nothing.';
+
 /// The spoken label of the switch (its state is added by the platform).
 const listeningLabel = 'Find the place by listening';
 
@@ -32,6 +60,11 @@ String listeningDownloadQuestion(String? language) =>
     'language data from Apple. Other apps on this device share it. '
     'Download it now?';
 
+/// The same on Android.
+String listeningDownloadQuestionAndroid(String? language) =>
+    'To recognise ${language ?? 'this language'}, Android has to download '
+    'language data. Other apps on this device share it. Download it now?';
+
 /// The answer that loads the language data.
 const listeningDownloadYes = 'Download';
 
@@ -43,6 +76,12 @@ String listeningDownloadMissing(String? language) =>
     'The language data for ${language ?? 'this language'} is missing, so '
     'listening cannot work. Go online and try again.';
 
+/// The same on Android, which may load it when it suits the device.
+String listeningDownloadMissingAndroid(String? language) =>
+    'The language data for ${language ?? 'this language'} is not here, so '
+    'listening cannot work yet. Android may still be loading it. Go online '
+    'and try again later.';
+
 /// The way to load it again.
 const listeningTryAgain = 'Try again';
 
@@ -51,6 +90,12 @@ const listeningPermissionRefused =
     'Speech recognition is not allowed for Golpo. Allow it in the system '
     'settings to use this.';
 
+/// The same on Android.
+const listeningPermissionRefusedAndroid =
+    'Golpo does not have the microphone permission, which Android\'s speech '
+    'recognition needs, so this stays off. You can allow it in the system '
+    'settings.';
+
 /// The way to the system settings.
 const listeningOpenSettings = 'Open settings';
 
@@ -58,6 +103,11 @@ const listeningOpenSettings = 'Open settings';
 const listeningPermissionLost =
     'Golpo no longer has your permission for speech recognition, so listening '
     'cannot work.';
+
+/// The same on Android.
+const listeningPermissionLostAndroid =
+    'Golpo no longer has the microphone permission, which Android\'s speech '
+    'recognition needs, so listening cannot work.';
 
 /// The way to ask for the permission again.
 const listeningAllow = 'Allow';
@@ -72,3 +122,8 @@ String listeningLanguageUnsupported(String? language) =>
 const listeningDeviceUnsupported =
     'This device or system version cannot recognise speech by itself, so this '
     'cannot be turned on. Updating iOS may help.';
+
+/// The same on Android 13 and later; older ones have no switch.
+const listeningDeviceUnsupportedAndroid =
+    'This device cannot recognise speech by itself, so this cannot be turned '
+    'on.';

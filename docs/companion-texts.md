@@ -331,7 +331,7 @@ rules are in [chapter-matching.md](chapter-matching.md).
 
 ### Finding the place by listening
 
-On an iPhone the estimate can be corrected by listening. This is off by default; the listener turns it on
+On an iPhone, and on Android 13 and later, the estimate can be corrected by listening. This is off by default; the listener turns it on
 with "Find the place by listening" in Settings. When playback pauses with the Text tab showing, when the
 Text tab is opened, and on **Find my place** (the ear in the top row), Golpo takes the 15 seconds of the book before the position
 from the book's own file, has the phone's own speech recognition turn them into words, and searches the
@@ -346,7 +346,9 @@ What a contributor and a listener should know:
   of the audio or the words. When the system's recognition fails, the app log gets the name and number
   of the error, never its text. "Last attempts" in Settings shows the same names and numbers for the newest 20
   attempts, with the format of the audio and without any word, title or path; it is in memory only. See [platform-config.md](platform-config.md) for the store declarations.
-- **iPhone only for now.** Android has no switch and no code for this.
+- **Android asks for the microphone permission,** although Golpo gives it only the book's file. Golpo explains
+  that before Android asks, and switches this off on a device whose recogniser does not keep to the file.
+  Before Android 13 there is no switch.
 - **Only audio that is on the device.** A part of the book that is not downloaded is not listened to.
 - **Some MP3 files do not qualify.** MP3 files with a variable bit rate are used only up to 7 minutes,
   because the player's clock is not exact in them. M4B, M4A, WAV and constant-rate MP3 files qualify at any length.
@@ -360,7 +362,8 @@ What a contributor and a listener should know:
 How it works, what it needs and when it does nothing, with the reasons, is in
 [chapter-matching.md](chapter-matching.md) ("Finding the place by listening"). The code is in
 `packages/golpo_core/lib/src/companion/listening/` (search, policy, service, the port to the device),
-`app/ios/Runner/Listening/` (the iPhone side) and `app/lib/features/settings/listening_*.dart` (the switch
+`app/ios/Runner/Listening/` (the iPhone side), `app/android/app/src/main/kotlin/me/nafiulis/golpo/listening/`
+(the Android side) and `app/lib/features/settings/listening_*.dart` (the switch
 and the last attempts).
 
 ### Links in book text

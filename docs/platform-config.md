@@ -16,6 +16,7 @@ Native configuration for background audio (task PLY-202). Configured for `audio_
 | `res/drawable/ic_stat_golpo.xml` | White headphones vector | Status bar icon of the playback notification (task 2.3) | `AudioServiceConfig.androidNotificationIcon` |
 | `res/drawable/ic_action_add_bookmark.xml`, `res/drawable/ic_action_bookmark_added.xml` | White vectors, no theme attributes: a bookmark with a plus, and with a check mark for a few seconds after a bookmark was added | The Add bookmark custom action of the media notification (task 2.11) | `golpo_audio_handler.dart` (`addBookmarkIcon`, `bookmarkAddedIcon`) |
 | `res/raw/keep.xml` | `tools:keep` of `ic_stat_golpo`, both bookmark icons and `audio_service_*` | audio_service looks these drawables up by name at run time, so the release resource shrinker must keep them | release builds |
+| `AndroidManifest.xml` | `RECORD_AUDIO`; the feature `android.hardware.microphone` not required; a query for `android.speech.RecognitionService` | Android demands the permission for on-device speech recognition of the book's own file. Asked for only from the switch, after an explanation. Without the second line Google Play would hide Golpo from devices without a microphone. See "Privacy declarations" below | `listening/ListeningChannel.kt` |
 | `build.gradle.kts` | `minSdk = 26` | Project minimum | config.yaml |
 | iOS `Info.plist` | `UIBackgroundModes` = `audio` | Keep playing in the background and with the screen locked | audio_service, just_audio |
 | iOS `PrivacyInfo.xcprivacy` | free space `E174.1`, file dates `C617.1` and `3B52.1`, stored settings `CA92.1`; no tracking, no collected data | Apple's declaration for the app's own Swift code; add a reason when new code uses another listed function | the app itself; packages bring their own |
@@ -134,13 +135,13 @@ Known platform limits: another Android app can declare the same custom scheme an
 
 ## Privacy declarations for "Find the place by listening" (LOC-701)
 
-What the feature does, as the code does it today (`app/ios/Runner/Listening/`; the rules are in `openspec/changes/locate-by-listening`, design D10):
+What the feature does, as the code does it today (`app/ios/Runner/Listening/`, `app/android/app/src/main/kotlin/me/nafiulis/golpo/listening/`; the rules are in `openspec/changes/locate-by-listening`, design D10):
 
-- **What is processed.** When the listener has turned the switch on, Golpo cuts about 15 seconds of the audiobook's own file, the seconds before the current position, and gives them to the speech recognition of iOS. The system turns them into words. Golpo searches the companion text for those words.
-- **Where.** On the device. The code uses only the recognition the system runs on the device (`SpeechTranscriber` and `DictationTranscriber` on iOS 26 and later; `SFSpeechRecognizer` with `requiresOnDeviceRecognition` on iOS 16.1 to 18, and only when `supportsOnDeviceRecognition` is true). Where the system could do it only through a server, nothing is recognised.
-- **What leaves the device.** Nothing. The audio window is held in memory and deleted after use; it is never written to a file. The recognised words are never stored, logged, shown or exported. Settings, "Last attempts", keeps the newest 20 attempts in memory until the app closes or the switch is turned off: time, result, reason, error names and numbers, the format and rounded size of the audio, how long each step took, and how many words were heard. It holds no word, title, file name or path, and leaves the app only when the listener chooses "Copy". There is no network call in the listening code. The system itself may download language data from Apple once, after the listener has agreed to a question that says so; that data is shared between apps and contains no audio of the listener.
-- **The microphone.** Never. The audio comes from the book's file. The app has no `NSMicrophoneUsageDescription` and no audio session code in the listening code.
-- **Android.** Nothing yet: no listening code, no switch, no `RECORD_AUDIO` in any manifest. This changes only after the owner's answer to design D6; then these declarations are written again.
+- **What is processed.** When the listener has turned the switch on, Golpo cuts about 15 seconds of the audiobook's own file, the seconds before the current position, and gives them to the speech recognition of iOS or, from Android 13, of Android. The system turns them into words. Golpo searches the companion text for those words.
+- **Where.** On the device. The code uses only the recognition the system runs on the device (`SpeechTranscriber` and `DictationTranscriber` on iOS 26 and later; `SFSpeechRecognizer` with `requiresOnDeviceRecognition` on iOS 16.1 to 18, and only when `supportsOnDeviceRecognition` is true; on Android only `SpeechRecognizer.createOnDeviceSpeechRecognizer`, and only when `isOnDeviceRecognitionAvailable` is true). Where the system could do it only through a server, nothing is recognised.
+- **What leaves the device.** Nothing. The audio window is held in memory and deleted after use; it is never written to a file. The recognised words are never stored, logged, shown or exported. Settings, "Last attempts", keeps the newest 20 attempts in memory until the app closes or the switch is turned off: time, result, reason, error names and numbers, the format and rounded size of the audio, how long each step took, and how many words were heard. It holds no word, title, file name or path, and leaves the app only when the listener chooses "Copy". There is no network call in the listening code. The system itself may download language data (from Apple, or from the maker of the Android recogniser) once, after the listener has agreed to a question that says so; that data is shared between apps and contains no audio of the listener.
+- **The microphone.** Golpo never uses it. The audio comes from the book's file. The iPhone app has no `NSMicrophoneUsageDescription` and no audio session code in the listening code.
+- **The microphone permission on Android** (owner's yes of 2026-12-28, design D6). Android demands `RECORD_AUDIO` for its speech recognition also when it hears a file. Golpo asks for it in one place, after the listener has turned the switch on and has read why. Google documents that a recogniser that does not support a file as its source opens the microphone instead, and there is no way to ask beforehand. So Golpo stops the recognition when the recogniser has not begun to read the file's audio within half a second, or when a recording starts while it runs, and then switches the feature off on that device. On such a device the microphone could be open for up to half a second. Golpo receives none of that sound and stores nothing. The text of the switch says all this.
 
 ### The permission text and when it is shown
 
@@ -149,7 +150,12 @@ What the feature does, as the code does it today (`app/ios/Runner/Listening/`; t
 | 26 and later | No permission dialog. Golpo asks its own question before the system loads language data that is missing | After the listener turns the switch on, never at start-up |
 | 16.1 to 18 | One system dialog, "Golpo would like to access Speech Recognition", with the text of `NSSpeechRecognitionUsageDescription` | After the listener turns the switch on (`prepare`), once; never at start-up |
 
-The text: "Golpo turns a few seconds of your audiobook into words on this device to find your place in the text. It does not use the microphone."
+| Android | What the system shows | When |
+|---|---|---|
+| 13 and later | One system dialog, whether Golpo may record audio. Before it Golpo explains why Android asks | After the listener turns the switch on and answers the explanation with "Continue"; after a refusal never again |
+| 12 and older | Nothing: there is no switch | |
+
+The text on the iPhone: "Golpo turns a few seconds of your audiobook into words on this device to find your place in the text. It does not use the microphone."
 
 ### Suggested answers for the stores (to be confirmed by the owner)
 
@@ -160,7 +166,8 @@ These are suggestions from the design, not declarations. The answers in the stor
 | iPhone privacy manifest (`PrivacyInfo.xcprivacy`) | No change. `NSPrivacyCollectedDataTypes` stays empty, `NSPrivacyTracking` stays false | Speech recognition is not among the required reason API categories that Apple's page lists (read on 2026-12-27). A check keeps the manifest as it was (see below) |
 | App Store Connect, App Privacy | Do not declare "Audio Data" | Apple: data that is processed only on the device is not "collected" |
 | App Store Connect, review notes | Say where the switch is (Settings, "Find the place by listening"), that it is off by default and that the audio stays on the device | A reviewer who finds an unexplained speech permission text may ask |
-| Google Play Console, Data safety | Do not declare audio as collected or shared | Google says that data processed only locally on the device and not sent off it is not collected. `RECORD_AUDIO` is not in the manifests, so the permission list shows none |
+| Google Play Console, Data safety | Do not declare audio as collected or shared | Google says that data processed only locally on the device and not sent off it is not collected. The permission list of the store page shows the microphone, because of `RECORD_AUDIO` |
+| Google Play Console, notes for the review, and the store description | "Golpo asks for the microphone permission only if you turn on Find the place by listening. Android requires it for its on-device speech recognition, which hears only the sound of your audiobook. Golpo records and stores nothing." | A listener or reviewer who sees the permission needs the reason |
 
 Apple's page on required reason APIs and the Play Console help were read by the designer on 2026-12-27. The owner should read them again at the time of the upload, because both stores change their forms.
 
@@ -171,13 +178,14 @@ Apple's page on required reason APIs and the Play Console help were read by the 
 - the iPhone app's `Info.plist` has `NSSpeechRecognitionUsageDescription` with a text;
 - no plist of the iPhone app has `NSMicrophoneUsageDescription`;
 - `PrivacyInfo.xcprivacy` is the one from before the feature, entry by entry; a new category, reason or collected data type fails it, and whoever needs one changes the test in the same commit and tells the owner, because the store answers above change with it;
-- no `AndroidManifest.xml` of any source set (`main`, `debug`, `profile`, `e2e` and any flavour or build type that gets one) names `RECORD_AUDIO`.
+- only the `main` `AndroidManifest.xml` names `RECORD_AUDIO`, once; no other source set (`debug`, `profile`, `e2e` and any flavour or build type that gets one) does, and no manifest has a foreground service of the type microphone;
+- only `listening/ListeningChannel.kt` asks for it, and only `listening_controller.dart` lets it.
 
-Beside it, `app/test/platform/ios/listening_sources_test.dart` checks the Swift code (no microphone, no audio session, no file, no log, no network, the old way only on the device and asking only in `prepare`), and `app/test/platform/config_assertions_test.dart` keeps `RECORD_AUDIO` out of the main manifest.
+Beside it, `app/test/platform/ios/listening_sources_test.dart` checks the Swift code (no microphone, no audio session, no file, no log, no network, the old way only on the device and asking only in `prepare`), and `ListeningSourcesTest.kt` the Kotlin code (only the recogniser on the device, no recorder, no file, no log, no network).
 
 ## Deliberately absent
 
-`READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, `MANAGE_EXTERNAL_STORAGE` (use the system file picker), `RECORD_AUDIO`, any location permission, `SYSTEM_ALERT_WINDOW`. No Bluetooth or local-network iOS usage strings, and no `NSBonjourServices`: there is no Cast on iOS (owner decision of 2026-12-26), so iOS never asks for local network access; `app/test/platform/ios/no_cast_on_ios_test.dart` checks it.
+`READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, `MANAGE_EXTERNAL_STORAGE` (use the system file picker), any location permission, `SYSTEM_ALERT_WINDOW`. No Bluetooth or local-network iOS usage strings, and no `NSBonjourServices`: there is no Cast on iOS (owner decision of 2026-12-26), so iOS never asks for local network access; `app/test/platform/ios/no_cast_on_ios_test.dart` checks it.
 
 ## Open items for later tasks
 

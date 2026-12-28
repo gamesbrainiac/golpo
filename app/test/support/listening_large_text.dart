@@ -43,6 +43,7 @@ final class LargeTextCheck {
   Future<void> showTextTab(WidgetTester tester) async {
     Future<ListeningTabRig> open([
       SpeechSupport support = SpeechSupport.ready,
+      bool android = false,
     ]) async {
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(milliseconds: 100));
@@ -52,6 +53,7 @@ final class LargeTextCheck {
         size: _size,
         textScale: scale,
         support: support,
+        android: android,
       );
     }
 
@@ -80,6 +82,9 @@ final class LargeTextCheck {
       await tab.tap(tester, findMyPlaceKey);
       await _check(tester, support.name, _inTab);
     }
+    tab = await open(SpeechSupport.needsPermission, true);
+    await tab.tap(tester, findMyPlaceKey);
+    await _check(tester, 'Android, no permission', _inTab);
 
     tab = await open();
     tab.narrator = (_, _) => (6, estimatedBlock);
@@ -104,12 +109,18 @@ final class LargeTextCheck {
             support: support,
           ),
     };
-    for (final MapEntry(key: name, value: state) in states.entries) {
+    for (final (name, state, android) in [
+      for (final MapEntry(:key, :value) in states.entries) ...[
+        (key, value, false),
+        ('$key, Android', value, true),
+      ],
+    ]) {
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             listeningSwitchShownProvider.overrideWithValue(true),
+            listeningOnAndroidProvider.overrideWithValue(android),
             listeningSwitchProvider.overrideWith(() => _Fixed(state)),
           ],
           child: MaterialApp(

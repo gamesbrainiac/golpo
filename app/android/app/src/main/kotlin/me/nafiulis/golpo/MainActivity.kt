@@ -9,6 +9,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import me.nafiulis.golpo.downloads.QueueNotifications
+import me.nafiulis.golpo.listening.ListeningChannel
 
 /**
  * The activity audio_service binds to, plus the one platform call Golpo
@@ -17,7 +18,9 @@ import me.nafiulis.golpo.downloads.QueueNotifications
  * `request`, answering `granted`, `denied` or `notRequired` (before API 33).
  * It also answers the Nearby devices permission ([NearbyDevicesChannel]) and
  * passes the files other apps share or open with Golpo on ([IncomingFilesChannel]).
- * Both need this activity, so they are registered while it is attached to
+ * "Find the place by listening" ([ListeningChannel]) is here too: its one
+ * permission question needs a window, and it stops when the app is not seen.
+ * They need this activity, so they are registered while it is attached to
  * the engine and handed back to [GolpoApplication]'s `unavailable` answer
  * when it leaves (PLY-606). The channels that need no activity are
  * registered on every engine by [GolpoApplication].
@@ -26,6 +29,7 @@ class MainActivity : AudioServiceActivity() {
     private var pending: MethodChannel.Result? = null
     private var nearbyDevices: NearbyDevicesChannel? = null
     private var incomingFiles: IncomingFilesChannel? = null
+    private var listening: ListeningChannel? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -37,6 +41,7 @@ class MainActivity : AudioServiceActivity() {
         incomingFiles = IncomingFilesChannel.register(flutterEngine.dartExecutor.binaryMessenger).also {
             it.accept(intent)
         }
+        listening = ListeningChannel.register(flutterEngine.dartExecutor.binaryMessenger, this)
         // The download notification's Resume and Cancel buttons (SRD-327).
         QueueNotifications.acceptLaunch(this, intent)
     }
@@ -47,6 +52,16 @@ class MainActivity : AudioServiceActivity() {
         QueueNotifications.acceptLaunch(this, intent)
     }
 
+    override fun onStart() {
+        super.onStart()
+        listening?.onSeen(true)
+    }
+
+    override fun onStop() {
+        listening?.onSeen(false)
+        super.onStop()
+    }
+
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         // The engine goes on without this activity (the media service keeps
         // playing): no handler may keep a destroyed activity.
@@ -55,6 +70,8 @@ class MainActivity : AudioServiceActivity() {
         nearbyDevices = null
         incomingFiles?.detach()
         incomingFiles = null
+        listening?.detach()
+        listening = null
         pending?.success("unavailable")
         pending = null
         super.cleanUpFlutterEngine(flutterEngine)
@@ -96,6 +113,7 @@ class MainActivity : AudioServiceActivity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (nearbyDevices?.onRequestPermissionsResult(requestCode) == true) return
+        if (listening?.onRequestPermissionsResult(requestCode, grantResults) == true) return
         if (requestCode != REQUEST_CODE) return
         pending?.success(status())
         pending = null

@@ -15,11 +15,13 @@ import 'package:golpo/features/player/text/chrome/passing_message.dart';
 import 'package:golpo/features/player/text/listening/listening_ear.dart';
 import 'package:golpo/features/player/text/listening/listening_providers.dart';
 import 'package:golpo/features/player/text/listening/listening_text.dart';
+import 'package:golpo/features/settings/listening_controller.dart';
 import 'package:golpo/features/settings/listening_text.dart'
     show
         listeningAllow,
         listeningDownloadNo,
         listeningDownloadQuestion,
+        listeningDownloadQuestionAndroid,
         listeningDownloadYes,
         listeningLoading;
 import 'package:golpo_core/golpo_core.dart';
@@ -226,11 +228,15 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
     if (!mounted) return;
     final before = _state.status;
     final status = next.status;
+    final stopped =
+        next.blocked == ListeningProblem.microphoneRisk &&
+        _state.blocked != ListeningProblem.microphoneRisk;
     setState(() {
       _state = next;
       if (status is! ListeningIdle || next.suggestion != null) _edit = null;
       if (!identical(status, before)) _take(status);
     });
+    if (stopped) unawaited(_stopForGood());
     if (identical(status, before)) return;
     if (status is ListeningNow) {
       widget.message.hide();
@@ -240,6 +246,18 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
     // said by [_ask].
     if (status is ListeningPlaceFound && !status.requested && status.changed) {
       announceToScreenReader(context, placeFoundLabel);
+    }
+  }
+
+  /// Android only: a safeguard against the microphone ended listening on this
+  /// device. The listener is told, also when nobody had asked, and the switch
+  /// goes off, which takes the ear away (design D6).
+  Future<void> _stopForGood() async {
+    _say(listeningProblemText(ListeningProblem.microphoneRisk));
+    try {
+      await ref.read(listeningSwitchProvider.notifier).stopForGood();
+    } on Object catch (e) {
+      logCompanionTextProblem('Listening was not switched off', e);
     }
   }
 
@@ -256,6 +274,9 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
         _question = null;
       case ListeningNotSure():
         _notFound(placeNotSureLabel);
+      case ListeningNotAvailable(problem: ListeningProblem.needsPermission)
+          when _onAndroid:
+        _notFound(microphoneNeededLabel);
       case ListeningNotAvailable(
         problem: final problem &&
             (ListeningProblem.needsDownload ||
@@ -267,6 +288,8 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
         _notFound(listeningProblemText(problem));
     }
   }
+
+  bool get _onAndroid => ref.read(listeningOnAndroidProvider);
 
   void _notFound(String reason) {
     _ear = EarState.notFound;
@@ -300,6 +323,8 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
       switch (now.status) {
         case ListeningPlaceFound():
           said = placeFoundLabel;
+        case ListeningNotAvailable(problem: ListeningProblem.microphoneRisk):
+          said = null; // [_stopForGood] has said it.
         case ListeningNotSure() || ListeningNotAvailable():
           said = _questionText ?? _reason;
           if (_question == null) _showReason();
@@ -442,9 +467,12 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
 
   /// What has to be answered first, or null.
   String? get _questionText => switch (_question) {
-    ListeningProblem.needsDownload => listeningDownloadQuestion(
-      SearchStrings.languageName(widget.text?.language ?? ''),
-    ),
+    ListeningProblem.needsDownload =>
+      (_onAndroid
+          ? listeningDownloadQuestionAndroid
+          : listeningDownloadQuestion)(
+        SearchStrings.languageName(widget.text?.language ?? ''),
+      ),
     final question? => listeningProblemText(question),
     null => null,
   };

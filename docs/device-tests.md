@@ -114,7 +114,7 @@ work with the iOS side of the app, not how fast or how long they run on a phone.
 | `search-download-play` | twice: a free book is found, opened, downloaded and played to the end; then a book for a credit: read its details, sign in, say no and then yes to the confirmation, listen to the first file while the second is on its way, go on listening when the book has moved to the library | the app's screens, native sandbox, the plugin's account and credit calls, the download manager, and **sound**: the downloaded MP3s are decoded and played at volume zero | the internet, the store and its files (made-up answers inside the test copy); the store's sign-in page; the secure storage (kept in memory); the background engine (the app's other engine moves the bytes); audio focus and media notification |
 | `background-engine` | the background engine takes a download, retries, reports the failure; a cancelled one is forgotten | WorkManager, foreground service, encrypted request store, name lookup | nothing, but **no bytes arrive** (below) |
 | `companion-text` | search "dracula", choose the audiobook, download and link the text, 27 of 27 chapters matched, Read, the text follows the audio, "Listen from this chapter" | the Gutenberg plugin (which only development builds have) with its frozen index, the download manager, EPUB check and conversion, chapter matching, the reader, **sound** at volume zero | the internet and the EPUB (below); the audiobook: 27 silent files of 8 seconds, put into the library without the importer; the background engine; audio focus and media notification |
-| `listening` | on Android first the app as it is: no switch anywhere in Settings, no "Find my place", and a pause asks nobody for anything. Then on both the switch in Settings, Read, then: a pause listens and playing on ends it; a pause finds the place and the text goes there; after a scroll the ear brings the text back even without a place, with no position button; "Find my place", with the sentence that was heard highlighted for 3 seconds; a paragraph the listener marked stays. After that, on iOS only, what the real speech recognition says it can do | screens, conversion and chapter matching of the text, the search, the points, database, **sound** at volume zero: a voice of the Mac, on Android silent files | in these steps, speech recognition: a stand-in answers with the words that are said in the asked seconds; on Android the switch, which the journey shows for this part; the importer; the text's file picker |
+| `listening` | on Android first the app as installed: the switch in Settings is off (before Android 13 there is none), no "Find my place", and a pause asks nobody for anything. Then on both the switch in Settings, Read, then: a pause listens and playing on ends it; a pause finds the place and the text goes there; after a scroll the ear brings the text back even without a place, with no position button; "Find my place", with the sentence that was heard highlighted for 3 seconds; a paragraph the listener marked stays. After that what the real speech recognition says it can do | screens, conversion and chapter matching of the text, the search, the points, database, **sound** at volume zero: a voice of the Mac | in these steps, speech recognition: a stand-in answers with the words that are said in the asked seconds; before Android 13 the switch, which the journey shows for this part; the importer; the text's file picker |
 | `plugin-isolation` | a book plays and the Library scrolls while plugins run away: endless loop, unbounded memory, two floods of host calls, a worker that must be killed | **sound** at volume zero with the player's own count of empty outputs, frames on the display, installer, native sandbox with its normal limits | the wedged worker (a test seam); runs are compared with a control (below) |
 
 **Not covered yet: a background download that completes.** The background engine accepts only HTTPS on port 443 of a
@@ -168,16 +168,29 @@ itself while a field has the focus: it still shows that the app gives up the foc
 
 ### Reading `listening`
 
-It takes one to two minutes. For the simulator the Mac's voice "Samantha" reads a made-up story of two chapters
-(`packages/golpo_core/test/fixtures/listening/journey.txt`) into `build/e2e-ios/speech/`; the sound is made for each run and
+It takes one to two minutes. The Mac's voice "Samantha" reads a made-up story of two chapters
+(`packages/golpo_core/test/fixtures/listening/journey.txt`) into `build/e2e-ios/speech/` or `build/e2e-android/speech/`; the sound is made for each run and
 never committed. Each chapter begins with 35 seconds of silence, so the estimate is ahead of the narrator and only listening
 puts it right.
 
 On Android (`make e2e-android ONLY=listening`) the log is in `build/e2e-android/` and begins with a part of its own, with
-the steps `book`, `no switch` and `reading`, and `left alone` for a pause after which nothing was asked. Golpo has no speech
-recognition there, so the steps after it show that the shared parts work on the device, with the switch shown by the journey
-and the stand-in for the recognition; the last line is always `real recognition: NOT RUN`. The files are silent, because
-nobody has to understand them.
+the steps `book`, `as installed` and `reading`, and `left alone` for a pause after which nothing was asked. Then come the steps
+below with the stand-in, and the real recogniser at the end. On a computer that is no Mac there is no voice: the files are
+silent and the last line is `real recognition: NOT RUN`.
+
+**The microphone permission on Android is given by hand.** The journey never asks for it and the command never grants it.
+Every run installs the test copy anew, so without help the last line is
+`real recognition: NOT RUN, skipped: permission not granted`. To run the real recognition:
+
+```sh no-check
+make e2e-android ONLY=listening SPEECH_DATA=1
+```
+
+When the screen has stood still at the end for a moment, open the system settings on the device: Apps, "Golpo test",
+Permissions, Microphone, "Allow only while using the app". Then go back to "Golpo test". The journey waits 90 seconds for
+both. `SPEECH_DATA=1` also lets it download Android's language data for English, which stays on the device. The line
+`speech systems after it:` has `read`, the milliseconds until the recogniser had read the silence at the start (at most 500),
+and `risk` when a safeguard has marked the device. "Golpo test" has a mark of its own, which goes with it.
 
 `build/e2e-ios/listening.log` has one line starting with `LISTENING` for each step that was reached: `book`, `switch`,
 `reading`, `cancelled`, `found`, `back`, `asked`, `own mark`. The first one missing is the step that failed; a line `gave up
@@ -200,9 +213,9 @@ make e2e-ios ONLY=listening SPEECH_DATA=1
 
 **downloads Apple's language data for English** into the temporary simulator, which is deleted afterwards with the data
 (unless `KEEP=1`), and then runs the real recognition. It needs the internet and waits for at most five minutes. Data that
-does not come is `NOT RUN` with the reason, not a failure. A question for a permission is never answered.
+does not come is `NOT RUN` with the reason, not a failure. A question for a permission is never asked or answered.
 
-With `SPEECH_DATA=1` a line `speech systems:` comes first. It says for each of Apple's two systems, by names and numbers only:
+With `SPEECH_DATA=1` a line `speech systems:` comes first. On iOS it says for each of Apple's two systems, by names and numbers only:
 whether it is available, the state of the language data (`status`), whether the language is `installed`, the audio `format` or
 `none`, how many languages are `reserved` and the `limit`, and how the last `reserve` and `download` ended (`nothing-to-load`
 means that the system had no installation to offer; both are missing when nothing was loaded in this run). A language that is

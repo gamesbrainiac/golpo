@@ -96,6 +96,7 @@ final class ListeningService {
     this._onProblem,
     this._attempts,
     Set<String>? unsuitableFiles,
+    this._timeLimit = ListeningPolicy.timeLimit,
   }) : _heard = HeardPointStore(_database),
        _own = CorrectionPointStore(_database),
        _estimates = ChapterEstimateSource(_database),
@@ -111,6 +112,7 @@ final class ListeningService {
   final Clock _clock;
   final void Function(String problem)? _onProblem;
   final ListeningAttemptLog? _attempts;
+  final Duration _timeLimit;
   final HeardPointStore _heard;
   final CorrectionPointStore _own;
   final ChapterEstimateSource _estimates;
@@ -444,7 +446,7 @@ final class ListeningService {
       return Future.value();
     }
     final run = _run = _Run(trigger, window!, _text!, _clock.now());
-    run.limit = _clock.schedule(ListeningPolicy.timeLimit, () {
+    run.limit = _clock.schedule(_timeLimit, () {
       const answer = ListeningNotAvailable(ListeningProblem.tooSlow);
       run.faults.add(ListeningFault('${run.step} too-slow'));
       _keepAttempt(run, answer, run.window.duration);
@@ -637,6 +639,7 @@ final class ListeningService {
             await _recogniser.support(language) == SpeechSupport.ready,
           SpeechWindowFailure.audioNotOnDevice ||
           SpeechWindowFailure.audioUnreadable ||
+          SpeechWindowFailure.otherRecording ||
           SpeechWindowFailure.clockUncertain => false,
         },
       };
@@ -783,6 +786,7 @@ final class ListeningService {
   static bool _holdsForFile(SpeechWindowFailure reason) => switch (reason) {
     SpeechWindowFailure.clockUncertain => true,
     SpeechWindowFailure.audioUnreadable ||
+    SpeechWindowFailure.otherRecording ||
     SpeechWindowFailure.notReady ||
     SpeechWindowFailure.audioNotOnDevice ||
     SpeechWindowFailure.failed => false,
@@ -796,17 +800,25 @@ final class ListeningService {
     SpeechWindowFailure.clockUncertain => ListeningProblem.fileUnsuitable,
     SpeechWindowFailure.audioUnreadable => ListeningProblem.audioUnreadable,
     SpeechWindowFailure.failed => ListeningProblem.recognitionFailed,
-    SpeechWindowFailure.notReady => switch (await _recogniser.support(
-      language,
-    )) {
+    SpeechWindowFailure.otherRecording => ListeningProblem.otherRecording,
+    SpeechWindowFailure.notReady => switch (await _supportNow(language)) {
       SpeechSupport.ready => ListeningProblem.recognitionFailed,
       SpeechSupport.needsDownload => ListeningProblem.needsDownload,
       SpeechSupport.needsPermission => ListeningProblem.needsPermission,
       SpeechSupport.permissionRefused => ListeningProblem.permissionRefused,
       SpeechSupport.languageUnsupported => ListeningProblem.languageUnsupported,
       SpeechSupport.deviceUnsupported => ListeningProblem.deviceUnsupported,
+      SpeechSupport.microphoneRisk => ListeningProblem.microphoneRisk,
     },
   };
+
+  /// What the device says after a recognition it was not ready for. That it
+  /// will not listen again is told also when nobody had asked.
+  Future<SpeechSupport> _supportNow(String language) async {
+    final support = await _recogniser.support(language);
+    if (support == SpeechSupport.microphoneRisk) _noteBlocked(support);
+    return support;
+  }
 
   /// Ends the running recognition and the wait after a pause. [answer] is for
   /// the listener who asked; [replaced] means another one starts in its place.
@@ -869,6 +881,9 @@ final class ListeningService {
     ListeningSkip.permissionRefused => const ListeningNotAvailable(
       ListeningProblem.permissionRefused,
     ),
+    ListeningSkip.microphoneRisk => const ListeningNotAvailable(
+      ListeningProblem.microphoneRisk,
+    ),
     ListeningSkip.noAudio || ListeningSkip.noText =>
       const ListeningNotAvailable(ListeningProblem.notReady),
     // Never the answer to "Find my place", or it cannot be seen.
@@ -903,6 +918,7 @@ final class ListeningService {
     final blocked = switch (support) {
       SpeechSupport.deviceUnsupported => ListeningProblem.deviceUnsupported,
       SpeechSupport.languageUnsupported => ListeningProblem.languageUnsupported,
+      SpeechSupport.microphoneRisk => ListeningProblem.microphoneRisk,
       _ => null,
     };
     if (blocked == _state.blocked) return;

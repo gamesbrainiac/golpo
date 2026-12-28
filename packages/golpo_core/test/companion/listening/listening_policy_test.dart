@@ -75,6 +75,7 @@ void main() {
     ListeningSkip.permissionRefused: _facts(
       support: SpeechSupport.permissionRefused,
     ),
+    ListeningSkip.microphoneRisk: _facts(support: SpeechSupport.microphoneRisk),
   };
   final savesWork = <ListeningSkip, ListeningFacts>{
     ListeningSkip.sleepTimer: _facts(sleepTimer: true),

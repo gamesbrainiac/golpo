@@ -10,3 +10,9 @@ import 'channel_speech_window_recogniser.dart';
 final speechWindowRecogniserProvider = Provider<SpeechWindowRecogniser>(
   (ref) => ChannelSpeechWindowRecogniser(onProblem: logCompanionTextProblem),
 );
+
+/// Whether this Android can have listening at all ([listeningOffered]); asked
+/// once, on Android only.
+final listeningOfferedProvider = FutureProvider<bool>(
+  (ref) => listeningOffered(),
+);

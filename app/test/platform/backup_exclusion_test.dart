@@ -60,6 +60,8 @@ void main() {
         for (final rule in entry.value) {
           expect(
             rule.startsWith('sharedpref/FlutterSecure') ||
+                // Whether this device can listen (locate-by-listening D6).
+                rule == 'sharedpref/golpo_listening.xml' ||
                 required.contains(rule),
             isTrue,
             reason: 'unexpected exclude $rule',
