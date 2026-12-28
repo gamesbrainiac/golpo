@@ -79,7 +79,7 @@ void main() {
     });
   });
 
-  group('hostile corpus is rejected', () {
+  group('hostile corpus is rejected (T10, T11, T16)', () {
     for (final item in fixtures.corpus) {
       test('${item.name}: ${item.description}', () async {
         final before = snapshot(tmp);

@@ -406,7 +406,7 @@ void main() {
     });
   });
 
-  group('escalation', () {
+  group('escalation (T6)', () {
     test('eval, Function and every function constructor, also through '
         'constructor chains of host functions and globalThis, build code that '
         'sees the same globals and nothing more', () async {

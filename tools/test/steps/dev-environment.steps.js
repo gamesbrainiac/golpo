@@ -176,6 +176,8 @@ const checkTree = (world, failing) => {
   for (const n of ['format', 'analyze', 'test']) put(`tools/${n}.sh`, stub(n));
   put('tools/bdd/run.mjs', `import { appendFileSync } from 'node:fs';\nappendFileSync('${dir}/ran', 'bdd\\n');\nprocess.exit(${failing === 'bdd' ? 1 : 0});\n`, 0o644);
   put('tools/trace/trace.mjs', `import { appendFileSync } from 'node:fs';\nappendFileSync('${dir}/ran', 'trace\\n');\nprocess.exit(${failing === 'trace' ? 1 : 0});\n`, 0o644);
+  // check.sh also runs the threat trace after trace.mjs; a stub keeps the fixture complete (it does not log a step name).
+  put('tools/trace/threat-trace.mjs', 'process.exit(0);\n', 0o644);
   const env = { ...process.env, GOLPO_GATE_QUEUE: '0' };
   delete env.GOLPO_CHECK_STEPS;
   const r = spawnSync('bash', [join(dir, 'tools/check.sh')], { cwd: dir, encoding: 'utf8', env });

@@ -28,3 +28,14 @@ configuration error (bad option, malformed `in-progress.txt`, listed spec
 missing).
 
 Unit tests: `npm --prefix tools test -- trace`.
+
+## Threat traceability
+
+`tools/trace/threat-trace.mjs` (run by `make trace` and by the `trace` step of
+`make check`) reads the T-rows of the threat model table under `### D12` in
+`openspec/changes/add-plugin-runtime/design.md` and fails when one has no live
+Dart test whose title carries its id as a whole word (`group('... (T5)', ...)`).
+Scanned: `packages/golpo_plugin_host/test` and `packages/golpo_core/test`.
+Comments, `skip:` tests and tests inside a skipped group do not count. A title
+naming an id that is not in the table fails. A missing D12 heading, table or
+T rows fails. Unit tests: `node --test tools/trace/test/threat-trace.test.mjs`.

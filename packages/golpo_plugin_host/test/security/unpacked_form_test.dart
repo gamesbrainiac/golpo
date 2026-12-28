@@ -426,7 +426,7 @@ void main() {
     });
   });
 
-  group('the bytes hashed are the bytes installed', () {
+  group('the bytes hashed are the bytes installed (T11)', () {
     for (final form in [_Form.link, _Form.release]) {
       test('through a ${form.name}: a bundle swapped on the server after the '
           'manifest was reviewed is never fetched again', () async {
@@ -581,7 +581,7 @@ void main() {
     });
   });
 
-  group('the bundle hash', () {
+  group('the bundle hash (T11)', () {
     final sha = sha256Hex(_bundle);
     // bundle section -> expected first error.
     final cases = <String, (Map<String, Object?>, PackageErrorCode)>{

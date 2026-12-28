@@ -413,7 +413,7 @@ void main() {
     });
   });
 
-  group('unsafe paths', () {
+  group('unsafe paths (T16)', () {
     final unsafe = <String, String>{
       'traversal': '../../manifest.json',
       'inner traversal': 'a/../../plugin.js',
@@ -554,7 +554,7 @@ void main() {
     });
   });
 
-  group('size budget and decompression bombs', () {
+  group('size budget and decompression bombs (T16)', () {
     test('honest headers over 5 MB are refused before any write', () async {
       final big = List<int>.filled(maxPackageBytes + 1, 0x20);
       await expectRejected(

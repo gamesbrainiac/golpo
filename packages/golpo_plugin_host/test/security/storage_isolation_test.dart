@@ -338,7 +338,7 @@ void main() {
     ''');
   }
 
-  group('cross-plugin reads and writes through the real sandbox', () {
+  group('cross-plugin reads and writes through the real sandbox (T3)', () {
     late Map<String, Object?> victimBefore;
 
     setUp(() async {
@@ -1320,7 +1320,7 @@ void main() {
     }
   });
 
-  group('quota exhaustion', () {
+  group('quota exhaustion (T15)', () {
     late _World q;
     late Map<String, Object?> bystanderBefore;
     const hog = 'org.quota.hog';

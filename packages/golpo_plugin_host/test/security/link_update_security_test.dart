@@ -151,7 +151,7 @@ void main() {
     expectOnlyVersion(version);
   }
 
-  group('a hijacked repository of a signed plugin', () {
+  group('a hijacked repository of a signed plugin (T10)', () {
     setUp(() async {
       await rig.installFromRepository(_repo, signer: rig.publisher);
       await seedData();
@@ -332,7 +332,7 @@ void main() {
     });
   });
 
-  group('a hijacked package link of a signed plugin', () {
+  group('a hijacked package link of a signed plugin (T10)', () {
     setUp(() async {
       await rig.installFromLink(_link, signer: rig.publisher);
       await seedData();
@@ -373,7 +373,7 @@ void main() {
     });
   });
 
-  group('a hijacked manifest link of a signed plugin', () {
+  group('a hijacked manifest link of a signed plugin (T10)', () {
     /// Serves the files of [entries] beside the manifest link; a missing
     /// `signature` answers 404 (unsigned, design D9).
     void serveManifest(List<ZipEntry> entries) {
@@ -485,7 +485,7 @@ void main() {
     });
   });
 
-  group('a hijacked repository of an unsigned plugin', () {
+  group('a hijacked repository of an unsigned plugin (T10)', () {
     setUp(() async {
       await rig.installFromRepository(_repo);
       await seedData();
