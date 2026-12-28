@@ -21046,19 +21046,21 @@ Log:
 - 2026-12-28T05:53:31Z loc-605: done
 
 ### PLG-222 A plugin that hashes without pause stays clearly inside the 5-point rule on dropped frames
-status: doing
+status: done
 agent: plg-222
-lease: 2026-12-28T13:30:23Z
 depends: PLG-220
 group: add-plugin-runtime
 priority: medium
-updated: 2026-12-28T12:45:23Z
+updated: 2026-12-28T13:25:55Z
 
 Log:
 - 2026-12-27T22:32:21Z lead: added by lead
 - 2026-12-28T12:38:48Z plg-222: claimed
 - 2026-12-28T12:39:28Z plg-222: heartbeat
 - 2026-12-28T12:45:23Z plg-222: heartbeat
+- 2026-12-28T13:23:47Z plg-222: heartbeat
+- 2026-12-28T13:23:47Z plg-222: worker hashes from native memory without Dart garbage (921933b5); host gate done, five tablet runs by the lead are open
+- 2026-12-28T13:25:55Z plg-222: done
 
 ### LOC-606 Take the position button out of the top row while listening is switched on and usable; the ear brings the text back
 status: done
@@ -21183,13 +21185,17 @@ Log:
 ### LOC-610 Highlight the text a sync goes to for 3 seconds, no Undo after a found place
 status: doing
 agent: loc-610
-lease: 2026-12-28T13:32:24Z
+lease: 2026-12-28T13:55:28Z
 depends: LOC-608,LOC-609
 group: locate-by-listening
 priority: high
-updated: 2026-12-28T12:47:24Z
+updated: 2026-12-28T13:10:28Z
 
 Log:
 - 2026-12-28T12:47:24Z lead: added by lead
 - 2026-12-28T12:47:24Z loc-610: claimed
+- 2026-12-28T12:47:44Z loc-610: heartbeat
+- 2026-12-28T12:58:06Z loc-610: heartbeat
+- 2026-12-28T13:08:09Z loc-610: heartbeat
+- 2026-12-28T13:10:28Z loc-610: heartbeat
 
