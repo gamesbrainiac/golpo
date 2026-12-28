@@ -255,6 +255,23 @@ enum RefreshAttention {
   final String userMessage;
 }
 
+/// What an entry needs when its plugin gave no descriptor because of the
+/// account ([DescriptorFetchFailed.error]); null for every other failure.
+RefreshAttention? accountAttentionOf(DescriptorFetchFailed failure) =>
+    switch (failure.error) {
+      DescriptorFetchError.authRequired =>
+        failure.pluginHasAccount
+            ? RefreshAttention.signIn
+            : RefreshAttention.settingsAuth,
+      DescriptorFetchError.notEntitled =>
+        failure.pluginHasAccount
+            ? RefreshAttention.notEntitled
+            : RefreshAttention.settingsNotEntitled,
+      DescriptorFetchError.offline ||
+      DescriptorFetchError.transient ||
+      DescriptorFetchError.refused => null,
+    };
+
 /// The result of [DescriptorRefresher.refresh].
 sealed class RefreshOutcome {
   const RefreshOutcome();
@@ -456,20 +473,12 @@ final class DescriptorRefresher {
           :final pluginHasAccount,
           :final pluginNetworkError,
         ):
+          final account = accountAttentionOf(fetch);
+          if (account != null) return RefreshNeedsAttention(account);
           switch (error) {
-            case DescriptorFetchError.authRequired:
-              return RefreshNeedsAttention(
-                pluginHasAccount
-                    ? RefreshAttention.signIn
-                    : RefreshAttention.settingsAuth,
-              );
-            case DescriptorFetchError.notEntitled:
-              return RefreshNeedsAttention(
-                pluginHasAccount
-                    ? RefreshAttention.notEntitled
-                    : RefreshAttention.settingsNotEntitled,
-              );
-            case DescriptorFetchError.refused:
+            case DescriptorFetchError.authRequired ||
+                DescriptorFetchError.notEntitled ||
+                DescriptorFetchError.refused:
               return const RefreshNeedsAttention(RefreshAttention.failed);
             case DescriptorFetchError.offline when offline != null && offline():
               state.count--;
