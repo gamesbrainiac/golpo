@@ -21104,12 +21104,11 @@ Log:
 - 2026-12-28T07:44:30Z srd-421: done
 
 ### LOC-607 A vertical bar that grows with the reading replaces the triangle in the margin
-status: doing
+status: done
 agent: loc-607
-lease: 2026-12-28T08:14:42Z
 group: locate-by-listening
 priority: high
-updated: 2026-12-28T07:29:42Z
+updated: 2026-12-28T07:54:29Z
 
 Log:
 - 2026-12-28T06:49:26Z lead: added by lead
@@ -21119,14 +21118,17 @@ Log:
 - 2026-12-28T07:11:15Z loc-607: heartbeat
 - 2026-12-28T07:16:54Z loc-607: heartbeat
 - 2026-12-28T07:29:42Z loc-607: heartbeat
+- 2026-12-28T07:49:41Z loc-607: heartbeat
+- 2026-12-28T07:54:29Z loc-607: make check exit 0 with five PASS lines and make build-android-host exit 0, on 4d65b88a (work in 80081ad2); simulator journeys not run, left to the lead
+- 2026-12-28T07:54:29Z loc-607: done
 
 ### SRD-422 Ask plugins less often while searching: 2 s after typing, 3 letters, library at once, recent results kept
 status: doing
 agent: srd-422
-lease: 2026-12-28T08:28:03Z
+lease: 2026-12-28T08:34:41Z
 group: add-search-and-downloads
 priority: high
-updated: 2026-12-28T07:43:03Z
+updated: 2026-12-28T07:49:41Z
 
 Log:
 - 2026-12-28T07:19:08Z lead: added by lead
@@ -21135,4 +21137,5 @@ Log:
 - 2026-12-28T07:29:42Z srd-422: heartbeat
 - 2026-12-28T07:34:44Z srd-422: heartbeat
 - 2026-12-28T07:43:03Z srd-422: heartbeat
+- 2026-12-28T07:49:41Z srd-422: heartbeat
 
