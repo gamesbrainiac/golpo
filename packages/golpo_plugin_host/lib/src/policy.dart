@@ -218,8 +218,16 @@ const Duration pluginIdleUnloadAfter = Duration(minutes: 5);
 
 /// Most runtimes loaded (loading, ready or busy) at once: 6 (design D4).
 /// A plugin needing a 7th evicts the least recently used idle runtime; when
-/// none is idle its call waits in its own queue for a slot.
+/// none is idle its call waits in its own queue for a slot, and after
+/// [pluginPlacePatience] the scheduler makes room.
 const int pluginMaxLoadedRuntimes = 6;
+
+/// How long a call may wait for one of the [pluginMaxLoadedRuntimes] places
+/// before the scheduler makes room, and how long a running call is safe from
+/// that: 3 seconds (design D17 of add-search-and-downloads). With
+/// [pluginCancelGrace] for a worker that does not answer, a waiting call
+/// starts within 5 seconds.
+const Duration pluginPlacePatience = Duration(seconds: 3);
 
 // ==========================================================================
 // Fetch and HTTP client

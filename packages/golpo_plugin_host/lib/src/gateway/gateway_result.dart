@@ -98,8 +98,8 @@ final class GatewayError {
   /// The taxonomy `reason`: the plugin's (`not-found`, `cancelled`) or the
   /// host's (`offline`) for a reported error; the `plugin-fault` reason
   /// (`invalid-output`, `timeout`, ...); `capability-missing` for
-  /// [GatewayErrorCode.unsupported]; `queue-full` or `queue-wait` for a
-  /// host refusal; the argument's name for
+  /// [GatewayErrorCode.unsupported]; `queue-full`, `queue-wait` or
+  /// `slot-needed` for a host refusal; the argument's name for
   /// [GatewayErrorCode.invalidArgument].
   final String? reason;
 

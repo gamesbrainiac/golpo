@@ -38,7 +38,8 @@
       "pluginFaultSuspendThreshold": 5,
       "pluginFaultWindowMs": 600000,
       "pluginIdleUnloadAfterMs": 300000,
-      "pluginMaxLoadedRuntimes": 6
+      "pluginMaxLoadedRuntimes": 6,
+      "pluginPlacePatienceMs": 3000
     },
     "fetch": {
       "fetchMaxResponseBytes": 10485760,

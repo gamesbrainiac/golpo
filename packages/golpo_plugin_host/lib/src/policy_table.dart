@@ -49,6 +49,7 @@ const Map<String, Map<String, Object>> policyTable = {
     'pluginFaultWindow': pluginFaultWindow,
     'pluginIdleUnloadAfter': pluginIdleUnloadAfter,
     'pluginMaxLoadedRuntimes': pluginMaxLoadedRuntimes,
+    'pluginPlacePatience': pluginPlacePatience,
   },
   'fetch': {
     'fetchMaxResponseBytes': fetchMaxResponseBytes,
