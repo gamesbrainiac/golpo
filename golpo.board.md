@@ -714,6 +714,9 @@ agents:
   loc-801: { model: opus, role: builder }
   loc-604: { model: opus, role: builder }
   loc-605: { model: opus, role: builder }
+  srd-409: { model: opus, role: builder }
+  srd-407: { model: opus, role: builder }
+  txt-329: { model: sonnet, role: builder }
   nrl-101: { model: opus, role: builder }
   nrl-201: { model: opus, role: builder }
   nrl-301: { model: sonnet, role: builder }
@@ -19368,13 +19371,16 @@ Log:
 - 2026-12-26T16:50:21Z plg-127: done
 
 ### TXT-329 A text file with thousands of chapter headings takes seconds to prepare
-status: backlog
+status: doing
+agent: txt-329
+lease: 2026-12-28T06:11:31Z
 group: add-companion-texts
 priority: low
-updated: 2026-12-26T14:38:26Z
+updated: 2026-12-28T05:26:31Z
 
 Log:
 - 2026-12-26T14:38:26Z lead: added by lead
+- 2026-12-28T05:26:31Z txt-329: claimed
 
 ### OPN-418 Extend the release key guide with the second key, the release signing key (task 4.18)
 status: done
@@ -20709,14 +20715,18 @@ Log:
 - 2026-12-27T17:43:58Z lead: done
 
 ### LOC-802 The same journey on the tablet, with the fake at the port, and a check that Android shows no switch and starts
-status: backlog
+status: done
+agent: lead
 depends: LOC-801
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:16:57Z
+updated: 2026-12-28T05:26:02Z
 
 Log:
 - 2026-12-27T14:16:57Z lead: added by lead
+- 2026-12-28T05:26:02Z lead: claimed
+- 2026-12-28T05:26:02Z lead: make e2e-android ONLY=listening passed on the tablet (56 s) and in the full run (54 s) on 5000a1b1
+- 2026-12-28T05:26:02Z lead: done
 
 ### LOC-803 Write docs/listening-iphone-checklist.md, at most one page
 status: done
@@ -20820,14 +20830,17 @@ Log:
 - 2026-12-27T17:43:53Z srd-404: done
 
 ### SRD-407 Keep one plugin from being locked out by six hanging ones
-status: backlog
+status: doing
+agent: srd-407
+lease: 2026-12-28T06:11:30Z
 depends: SRD-404
 group: add-search-and-downloads
 priority: low
-updated: 2026-12-27T14:27:52Z
+updated: 2026-12-28T05:26:30Z
 
 Log:
 - 2026-12-27T14:27:52Z lead: added by lead
+- 2026-12-28T05:26:30Z srd-407: claimed
 
 ### PLY-608 On iPhone the player's clock equals the audio after a seek, also in variable rate MP3 files
 status: ready
@@ -20858,14 +20871,17 @@ Log:
 - 2026-12-27T16:44:39Z lead: added by lead
 
 ### SRD-409 Record a spend as unknown when its plugin goes away in the middle of it
-status: backlog
+status: doing
+agent: srd-409
+lease: 2026-12-28T06:11:30Z
 depends: SRD-406
 group: add-search-and-downloads
 priority: high
-updated: 2026-12-27T16:44:41Z
+updated: 2026-12-28T05:26:30Z
 
 Log:
 - 2026-12-27T16:44:41Z lead: added by lead
+- 2026-12-28T05:26:30Z srd-409: claimed
 
 ### NRL-101 Log every request made for a plugin, with the exact cause of a failure
 status: done
