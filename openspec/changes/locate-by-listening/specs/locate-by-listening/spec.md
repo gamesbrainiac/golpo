@@ -304,17 +304,12 @@ The highlight SHALL be a background behind the words, SHALL leave every letter a
 - **THEN** every line stands where it stood, nothing is drawn beside the text and only the found place was announced
 
 ### Requirement: The ear takes the place of the position button
-While the ear works, the top row SHALL NOT show the position button of `chapter-matching`. A tap on the ear SHALL turn following on and bring the text to the estimated place at once, before listening has an answer; a place that is found SHALL then correct it. When nothing is found, or listening fails or is cancelled, the text SHALL stay at the estimated place and follow. A scroll by hand after the tap SHALL win over the result. With the switch on, opening the Text tab SHALL show the estimated place and follow the audio, also when the listener had read elsewhere by hand before; only a scroll by hand, a chosen chapter or a link ends that.
+While the ear works, the top row SHALL NOT show the position button of `chapter-matching`. A tap on the ear SHALL turn following on and bring the text to the estimated place at once, before listening has an answer; a place that is found SHALL then correct it. When nothing is found, or listening fails or is cancelled, the text SHALL stay at the estimated place and follow. A scroll by hand after the tap SHALL win over the result.
 
 #### Scenario: One button while listening works
 - **GIVEN** the switch is on and the Text tab is showing
 - **WHEN** the listener chooses "Find my place" and the place is found
 - **THEN** the position button was not shown at any time
-
-#### Scenario: Opening the text follows the audio
-- **GIVEN** the switch is on and the text was left at a place the listener had scrolled to
-- **WHEN** the listener opens the Text tab again
-- **THEN** the text is at the estimated place and follows the audio
 
 #### Scenario: Back to the audio before the answer
 - **GIVEN** the listener has scrolled away and the text no longer follows
@@ -330,6 +325,14 @@ While the ear works, the top row SHALL NOT show the position button of `chapter-
 - **GIVEN** the listener chose "Find my place" and there is no answer yet
 - **WHEN** the listener scrolls away and then the place is found
 - **THEN** the text stays where the listener scrolled to
+
+### Requirement: Opening the Text tab follows the audio
+With the switch on, opening the Text tab SHALL show the estimated place and follow the audio, also when the listener had read elsewhere by hand before; only a scroll by hand, a chosen chapter or a link ends that.
+
+#### Scenario: Opening the text follows the audio
+- **GIVEN** the switch is on and the text was left at a place the listener had scrolled to
+- **WHEN** the listener opens the Text tab again
+- **THEN** the text is at the estimated place and follows the audio
 
 ### Requirement: The ear says what it took over
 While the ear stands in for the position button, a screen reader SHALL hear from the ear that it also brings the text back to the audio, and SHALL find the action "Go to the estimated position" on it. The end of following by a scroll or a link SHALL be announced once.
