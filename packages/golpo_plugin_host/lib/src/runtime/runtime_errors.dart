@@ -435,9 +435,12 @@ enum SuspensionReason {
 /// the suspension began. The plugin list shows it as paused ("Paused after
 /// repeated errors" for [SuspensionReason.repeatedFaults]).
 final class PluginSuspended extends PluginRuntimeException {
-  const PluginSuspended(this.reason);
+  const PluginSuspended(this.reason, {this.delivered = false});
 
   final SuspensionReason reason;
+
+  /// The plugin had the call already: what it did with it is not known.
+  final bool delivered;
 
   /// The management status (plugin-management spec, "Plugin list screen").
   String get status => 'paused';
@@ -449,9 +452,12 @@ final class PluginSuspended extends PluginRuntimeException {
 /// No plugin with this id is installed, or it was removed before the call
 /// finished (the call was stopped and nothing of it is delivered).
 final class PluginNotInstalled extends PluginRuntimeException {
-  const PluginNotInstalled(this.pluginId);
+  const PluginNotInstalled(this.pluginId, {this.delivered = false});
 
   final String pluginId;
+
+  /// The plugin had the call already: what it did with it is not known.
+  final bool delivered;
 
   @override
   String toString() => 'PluginNotInstalled($pluginId)';
