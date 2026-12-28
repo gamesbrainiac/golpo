@@ -4,8 +4,13 @@ Feature: Availability badges
   price availability never reaches the screen.
 
   Scenario: Each availability maps to a badge
-    Given plugin results with the availabilities "owned", "free", "credits 1" and "credits 2"
-    Then the badges read "Owned", "Free", "1 credit" and "2 credits"
+    Given plugin results with the availabilities "owned", "credits 1" and "credits 2"
+    Then the badges read "Owned", "1 credit" and "2 credits"
+
+  Scenario: A free audiobook has no tag
+    Given the plugin "Mock Store" returns the item "Dracula" by "Bram Stoker" with the availability "free"
+    Then the item "Dracula" has no badge
+    And the spoken label of "Dracula" is "Dracula, Bram Stoker, Mock Store"
 
   Scenario: Library results show Play
     Given the library contains the book "Dracula"

@@ -18,7 +18,7 @@ Feature: Automatic download after acquisition
     And the getDownload call of "Mock Store" rejects with "network"
     And the user opened the details of "Dracula" from "Mock Store"
     When the user taps "Use 1 credit" and confirms
-    Then the detail message reads "You own this title. Download will retry." with the action "Download now"
+    Then the detail message reads "This book is available. Download will retry." with the action "Download now"
     And no spend confirmation is offered again
 
   Scenario: Invalid descriptor

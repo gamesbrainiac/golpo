@@ -251,11 +251,15 @@ The host SHALL render only items that passed contract validation, SHALL display 
 - **THEN** only the first is shown
 
 ### Requirement: Availability badges
-Each result row SHALL show a badge derived from the item: "Play" for a book in the library, "Owned" for `owned`, "Free" for `free`, "1 credit" or "N credits" for `credits`, and "Free text" for a text result. A result with a price availability is dropped, so no price is ever shown. A badge SHALL never be the only carrier of meaning: it SHALL include text and a screen reader label.
+Each result row SHALL show a badge derived from the item: "Play" for a book in the library, "Owned" for `owned`, "1 credit" or "N credits" for `credits`, and "Free text" for a text result. A `free` audiobook has no badge at all and nothing is read in its place. A result with a price availability is dropped, so no price is ever shown. A badge SHALL never be the only carrier of meaning: it SHALL include text and a screen reader label.
 
 #### Scenario: Each availability maps to a badge
-- **WHEN** results include owned, free, credits 1 and credits 2
-- **THEN** the badges read "Owned", "Free", "1 credit", and "2 credits"
+- **WHEN** results include owned, credits 1 and credits 2
+- **THEN** the badges read "Owned", "1 credit", and "2 credits"
+
+#### Scenario: A free audiobook has no tag
+- **WHEN** a result is `free`
+- **THEN** its row shows no badge and its spoken label is title, authors and source only
 
 #### Scenario: Library results show Play
 - **WHEN** a library book appears in "In your library"

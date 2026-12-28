@@ -63,7 +63,7 @@ void main() {
     await open(tester);
     descriptors.handler = (_) async => const StartDescriptorFailed('network');
     await _spend(tester);
-    expect(find.text('You own this title. Download will retry.'), findsOne);
+    expect(find.text('This book is available. Download will retry.'), findsOne);
     expect(find.text('Download now'), findsOneWidget);
     descriptors.handler = (_) async => StartDescriptorFetched(_valid());
     await tester.tap(find.text('Download now'));

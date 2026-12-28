@@ -169,7 +169,7 @@ A confirmation SHALL be good only for the plugin version and the signed-in accou
 The cost and available methods used for any decision, label or confirmation SHALL come from `getDetails` for that title, and the search item availability SHALL be informational only. If details contradict the search badge, details SHALL win and the screen SHALL show the details-based options.
 
 #### Scenario: Search says free, details say credit
-- **WHEN** the search badge showed "Free" and details return `acquireMethods: ['credit']`
+- **WHEN** the search result said it was `free` and details return `acquireMethods: ['credit']`
 - **THEN** the screen offers "Use 1 credit" and never starts an unconfirmed acquisition
 
 #### Scenario: Zero or negative cost rejected
@@ -269,7 +269,7 @@ After an acquisition is verified, the host SHALL call `getDownload`, validate th
 
 #### Scenario: Download start fails after acquisition
 - **WHEN** `getDownload` rejects with `network` after a successful acquire
-- **THEN** the screen shows "You own this title. Download will retry." with "Download now" and never asks to spend again
+- **THEN** the screen shows "This book is available. Download will retry." with "Download now" and never asks to spend again
 
 #### Scenario: Invalid descriptor
 - **WHEN** the descriptor is rejected as `invalid-descriptor`

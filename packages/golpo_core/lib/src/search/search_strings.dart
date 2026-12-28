@@ -12,9 +12,6 @@ abstract final class SearchStrings {
   /// Badge of an `owned` availability.
   static const owned = 'Owned';
 
-  /// Badge of a `free` availability.
-  static const free = 'Free';
-
   /// Badge of a text result (spoken as [freeTextSpoken]).
   static const freeText = 'Free text';
 

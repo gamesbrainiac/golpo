@@ -89,7 +89,7 @@ abstract final class DownloadsText {
             'check again, or dismiss.',
       PendingStatus.adding => 'Confirmed. Adding to downloads.',
       PendingStatus.downloadWillRetry =>
-        'You own this title. The download will retry.',
+        'This book is available. The download will retry.',
       PendingStatus.rejected => DownloadStartStrings.rejected,
     };
   }

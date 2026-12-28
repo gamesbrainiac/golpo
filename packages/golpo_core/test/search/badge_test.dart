@@ -32,7 +32,7 @@ final _currency = RegExp(
 
 void main() {
   group('badge mapping', () {
-    test('owned, free, 1 credit and 2 credits', () {
+    test('owned, free (no badge), 1 credit and 2 credits', () {
       final rows = _rows([
         'owned',
         'free',
@@ -41,7 +41,7 @@ void main() {
       ]);
       expect(rows.map((r) => r.badge?.label), [
         'Owned',
-        'Free',
+        null,
         '1 credit',
         '2 credits',
       ]);
@@ -85,7 +85,7 @@ void main() {
         'free',
       ]);
       expect(rows, hasLength(1));
-      expect(rows.single.badge, SearchBadge.free);
+      expect(rows.single.badge, isNull);
     });
 
     test('an unknown availability value is dropped; null maps to no badge', () {
