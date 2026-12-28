@@ -8822,12 +8822,12 @@ Log:
 ### PLG-703 Add a threat-model traceability check in `tools/` that fails CI when a T-row in design D12 has no security test tagged with its id
 status: doing
 agent: plg-703
-lease: 2026-12-28T18:54:23Z
+lease: 2026-12-28T19:28:14Z
 depends: PLG-702, PLG-212, PLG-309, PLG-412, PLG-511
 group: add-plugin-runtime
 priority: low
 tags: model:haiku, end-to-end integration
-updated: 2026-12-28T18:09:23Z
+updated: 2026-12-28T18:43:14Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 7.3. Model tier: haiku.
 
@@ -8839,6 +8839,8 @@ Log:
 - 2026-12-28T16:12:45Z plg-703: claimed
 - 2026-12-28T16:16:15Z plg-703: heartbeat
 - 2026-12-28T18:09:23Z plg-703: heartbeat
+- 2026-12-28T18:23:22Z plg-703: heartbeat
+- 2026-12-28T18:43:14Z plg-703: heartbeat
 
 ## add-search-and-downloads
 
@@ -16847,12 +16849,12 @@ Log:
 ### OPN-406 Add the `build-android` job in podman (store AAB, open APKs with the placeholder signature, builder image digest recorded) and the `build-ios` job on the macOS runner (unsigned store archive via `flutter build ipa --flavor store --no-codesign`, open IPA)
 status: doing
 agent: opn-406
-lease: 2026-12-28T19:02:59Z
+lease: 2026-12-28T19:34:37Z
 depends: OPN-405, OPN-203, OPN-302, FND-703, FND-704
 group: add-open-distribution
 priority: low
 tags: model:sonnet, release pipeline
-updated: 2026-12-28T18:17:59Z
+updated: 2026-12-28T18:49:37Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.6. Model tier: sonnet.
 
@@ -16865,6 +16867,11 @@ Log:
 - 2026-12-28T16:35:02Z opn-406: heartbeat
 - 2026-12-28T18:09:22Z opn-406: heartbeat
 - 2026-12-28T18:17:59Z opn-406: heartbeat
+- 2026-12-28T18:23:20Z opn-406: heartbeat
+- 2026-12-28T18:30:36Z opn-406: heartbeat
+- 2026-12-28T18:40:06Z opn-406: heartbeat
+- 2026-12-28T18:43:13Z opn-406: heartbeat
+- 2026-12-28T18:49:37Z opn-406: heartbeat
 
 ### OPN-407 Add the `prepare` job: changelog, plan summary listing version, asset names, hashes of the unsigned build outputs and notes, and a source preview validated against the schema; the release run ends here
 status: backlog
@@ -20199,11 +20206,11 @@ Log:
 ### PLY-724 Connect casting in the app: output backend, session lifetime, volume keys, speed note, reconnecting, calls and headphones, session that outlived the app [opus; tasks.md 7.24]
 status: doing
 agent: ply-724
-lease: 2026-12-28T19:00:19Z
+lease: 2026-12-28T19:30:27Z
 depends: PLY-711,PLY-714,PLY-723
 group: add-playback
 priority: medium
-updated: 2026-12-28T18:15:19Z
+updated: 2026-12-28T18:45:27Z
 
 Log:
 - 2026-12-27T00:40:16Z lead: added by lead
@@ -20219,6 +20226,10 @@ Log:
 - 2026-12-28T18:00:16Z ply-724: heartbeat
 - 2026-12-28T18:09:23Z ply-724: heartbeat
 - 2026-12-28T18:15:19Z ply-724: heartbeat
+- 2026-12-28T18:23:19Z ply-724: heartbeat
+- 2026-12-28T18:30:22Z ply-724: heartbeat
+- 2026-12-28T18:43:13Z ply-724: heartbeat
+- 2026-12-28T18:45:27Z ply-724: heartbeat
 
 ### PLG-221 Reload a plugin after a manifest-only update; find the plugin journey's intermittent failure
 status: done
@@ -20866,15 +20877,21 @@ Log:
 ### LOC-402 Recognise a window on Android 13 and later in ListeningChannel.kt
 status: doing
 agent: loc-402
-lease: 2026-12-28T19:03:56Z
+lease: 2026-12-28T19:29:57Z
 depends: LOC-301,LOC-401
 group: locate-by-listening
 priority: high
-updated: 2026-12-28T18:18:56Z
+updated: 2026-12-28T18:44:57Z
 
 Log:
 - 2026-12-27T14:17:00Z lead: added by lead
 - 2026-12-28T18:18:56Z loc-402: claimed
+- 2026-12-28T18:23:24Z loc-402: heartbeat
+- 2026-12-28T18:26:46Z loc-402: heartbeat
+- 2026-12-28T18:32:11Z loc-402: heartbeat
+- 2026-12-28T18:35:26Z loc-402: heartbeat
+- 2026-12-28T18:43:16Z loc-402: heartbeat
+- 2026-12-28T18:44:57Z loc-402: heartbeat
 
 ### LOC-403 Show the switch on Android 13 and later with a text that names the microphone question, and extend the journey
 status: backlog
@@ -20954,11 +20971,11 @@ Log:
 ### SRD-408 Refuse a sign-in sheet while a plugin spends a credit (owner decides first)
 status: doing
 agent: srd-408
-lease: 2026-12-28T18:54:24Z
+lease: 2026-12-28T19:28:15Z
 depends: SRD-406
 group: add-search-and-downloads
 priority: high
-updated: 2026-12-28T18:09:24Z
+updated: 2026-12-28T18:43:15Z
 
 Log:
 - 2026-12-27T16:44:39Z lead: added by lead
@@ -20966,6 +20983,8 @@ Log:
 - 2026-12-28T17:21:02Z srd-408: claimed
 - 2026-12-28T17:30:29Z srd-408: heartbeat
 - 2026-12-28T18:09:24Z srd-408: heartbeat
+- 2026-12-28T18:23:23Z srd-408: heartbeat
+- 2026-12-28T18:43:15Z srd-408: heartbeat
 
 ### SRD-409 Record a spend as unknown when its plugin goes away in the middle of it
 status: done
@@ -21280,12 +21299,15 @@ Log:
 - 2026-12-28T13:44:24Z loc-610: done
 
 ### FND-730 A page that opens inside a tab covers the one underneath
-status: ready
+status: done
+agent: lead
 depends: FND-404
 group: bootstrap-foundation
 priority: high
-updated: 2026-12-28T17:37:43Z
+updated: 2026-12-28T18:53:21Z
 
 Log:
 - 2026-12-28T17:37:43Z lead: added by lead
+- 2026-12-28T18:53:21Z lead: claimed
+- 2026-12-28T18:53:21Z lead: done
 
