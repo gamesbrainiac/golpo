@@ -7,7 +7,7 @@ Future<void> theListenerChoosesAndThePlaceIsFound(
   WidgetTester tester,
   String param1,
 ) async {
-  final tab = await openListeningTab(tester);
+  final tab = listeningTabOrNull ?? await openListeningTab(tester);
   final hear = tab.recogniser.answer!;
   tab.recogniser.answer = null;
   await tab.tapText(tester, param1);

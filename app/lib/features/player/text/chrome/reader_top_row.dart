@@ -16,8 +16,8 @@ const readerAppearanceButtonKey = ValueKey('reader-appearance-button');
 /// less the buttons get a line of their own.
 const double _minTitleWidth = 96;
 
-/// The one row above the text: the chapter title, the ear, the position,
-/// Contents and Appearance. In a narrow place or with large text the buttons
+/// The one row above the text: the chapter title, the ear or the position (or
+/// both), Contents and Appearance. In a narrow place or with large text the buttons
 /// stand above the title, so that they are in reach without scrolling.
 class ReaderTopRow extends StatelessWidget {
   const ReaderTopRow({
@@ -38,8 +38,8 @@ class ReaderTopRow extends StatelessWidget {
   /// "Find my place", or null while it is switched off.
   final Widget? ear;
 
-  /// The position button, or null until the chapter matches are known; its
-  /// place is kept then.
+  /// The position button (or what keeps its place), or null while the ear
+  /// stands in for it.
   final Widget? position;
   final VoidCallback? onContents;
   final VoidCallback onAppearance;
@@ -48,7 +48,7 @@ class ReaderTopRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final buttons = [
       ?ear,
-      position ?? const SizedBox(width: topRowTarget),
+      ?position,
       IconButton(
         key: readerContentsButtonKey,
         tooltip: readerContentsLabel,
