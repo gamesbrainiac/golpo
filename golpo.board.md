@@ -20881,13 +20881,12 @@ Log:
 - 2026-12-27T16:44:39Z lead: added by lead
 
 ### SRD-409 Record a spend as unknown when its plugin goes away in the middle of it
-status: doing
+status: done
 agent: srd-409
-lease: 2026-12-28T06:54:41Z
 depends: SRD-406
 group: add-search-and-downloads
 priority: high
-updated: 2026-12-28T06:09:41Z
+updated: 2026-12-28T06:22:21Z
 
 Log:
 - 2026-12-27T16:44:41Z lead: added by lead
@@ -20895,6 +20894,8 @@ Log:
 - 2026-12-28T05:38:44Z srd-409: heartbeat
 - 2026-12-28T05:49:41Z srd-409: heartbeat
 - 2026-12-28T06:09:41Z srd-409: heartbeat
+- 2026-12-28T06:22:21Z srd-409: 59e534fb: removal, turning-off and pause during acquire are recorded unknown; an update was already right; displayName rule in the account guide; make check exit 0, five PASS
+- 2026-12-28T06:22:21Z srd-409: done
 
 ### NRL-101 Log every request made for a plugin, with the exact cause of a failure
 status: done
@@ -21048,11 +21049,11 @@ Log:
 ### LOC-606 Take the position button out of the top row while listening is switched on and usable; the ear brings the text back
 status: doing
 agent: loc-606
-lease: 2026-12-28T07:02:59Z
+lease: 2026-12-28T07:06:52Z
 depends: LOC-605
 group: locate-by-listening
 priority: high
-updated: 2026-12-28T06:17:59Z
+updated: 2026-12-28T06:21:52Z
 
 Log:
 - 2026-12-28T05:53:49Z lead: added by lead
@@ -21063,18 +21064,23 @@ Log:
 - 2026-12-28T06:05:59Z loc-606: heartbeat
 - 2026-12-28T06:09:43Z loc-606: heartbeat
 - 2026-12-28T06:17:59Z loc-606: heartbeat
+- 2026-12-28T06:18:48Z loc-606: heartbeat
+- 2026-12-28T06:18:51Z loc-606: heartbeat
+- 2026-12-28T06:21:52Z loc-606: heartbeat
 
 ### SRD-421 Notice the same audiobook twice in one book and ask which copy to keep
 status: doing
 agent: srd-421
-lease: 2026-12-28T07:01:00Z
+lease: 2026-12-28T07:07:52Z
 group: add-search-and-downloads
 priority: high
-updated: 2026-12-28T06:16:00Z
+updated: 2026-12-28T06:22:52Z
 
 Log:
 - 2026-12-28T06:03:05Z lead: added by lead
 - 2026-12-28T06:03:05Z srd-421: claimed
 - 2026-12-28T06:09:44Z srd-421: heartbeat
 - 2026-12-28T06:16:00Z srd-421: heartbeat
+- 2026-12-28T06:18:46Z srd-421: heartbeat
+- 2026-12-28T06:22:52Z srd-421: heartbeat
 
