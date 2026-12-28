@@ -21079,12 +21079,11 @@ Log:
 - 2026-12-28T07:10:39Z loc-606: done
 
 ### SRD-421 Notice the same audiobook twice in one book and ask which copy to keep
-status: doing
+status: done
 agent: srd-421
-lease: 2026-12-28T07:56:14Z
 group: add-search-and-downloads
 priority: high
-updated: 2026-12-28T07:11:14Z
+updated: 2026-12-28T07:44:30Z
 
 Log:
 - 2026-12-28T06:03:05Z lead: added by lead
@@ -21098,14 +21097,19 @@ Log:
 - 2026-12-28T06:41:23Z srd-421: heartbeat
 - 2026-12-28T06:49:43Z srd-421: heartbeat
 - 2026-12-28T07:11:14Z srd-421: heartbeat
+- 2026-12-28T07:29:41Z srd-421: heartbeat
+- 2026-12-28T07:35:53Z srd-421: heartbeat
+- 2026-12-28T07:36:57Z srd-421: heartbeat
+- 2026-12-28T07:44:30Z srd-421: built on worktree-agent-ab04d48bc82bdabb9 at 7a228f6e; full check failed only on the board parser (plan line, fixed on main), parser test and tests of merged files pass; not merged, no device run
+- 2026-12-28T07:44:30Z srd-421: done
 
 ### LOC-607 A vertical bar that grows with the reading replaces the triangle in the margin
 status: doing
 agent: loc-607
-lease: 2026-12-28T08:01:54Z
+lease: 2026-12-28T08:14:42Z
 group: locate-by-listening
 priority: high
-updated: 2026-12-28T07:16:54Z
+updated: 2026-12-28T07:29:42Z
 
 Log:
 - 2026-12-28T06:49:26Z lead: added by lead
@@ -21114,16 +21118,21 @@ Log:
 - 2026-12-28T07:05:04Z loc-607: heartbeat
 - 2026-12-28T07:11:15Z loc-607: heartbeat
 - 2026-12-28T07:16:54Z loc-607: heartbeat
+- 2026-12-28T07:29:42Z loc-607: heartbeat
 
 ### SRD-422 Ask plugins less often while searching: 2 s after typing, 3 letters, library at once, recent results kept
 status: doing
 agent: srd-422
-lease: 2026-12-28T08:04:08Z
+lease: 2026-12-28T08:28:03Z
 group: add-search-and-downloads
 priority: high
-updated: 2026-12-28T07:19:08Z
+updated: 2026-12-28T07:43:03Z
 
 Log:
 - 2026-12-28T07:19:08Z lead: added by lead
 - 2026-12-28T07:19:08Z srd-422: claimed
+- 2026-12-28T07:24:00Z srd-422: heartbeat
+- 2026-12-28T07:29:42Z srd-422: heartbeat
+- 2026-12-28T07:34:44Z srd-422: heartbeat
+- 2026-12-28T07:43:03Z srd-422: heartbeat
 
