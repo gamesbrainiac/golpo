@@ -478,6 +478,30 @@ void main() {
       },
     );
 
+    test('that began too slowly is not tried again by itself, and the listener '
+        'who asked can', () async {
+      final rig = await ListeningRig.create();
+      final works = rig.recogniser.answer;
+      rig.recogniser.answer = (_) => const SpeechWindowFailed(
+        SpeechWindowFailure.notStarted,
+        cause: 'pipe-not-read',
+      );
+      await rig.start();
+      await rig.pauseAndWait(_noon);
+      expect(rig.recogniser.requests, hasLength(1));
+      expect(rig.service.state.status, isA<ListeningIdle>());
+      expect(rig.service.state.blocked, isNull);
+      await rig.service.findMyPlace();
+      expect(rig.recogniser.requests, hasLength(2));
+      expect(
+        rig.service.state.status,
+        _notAvailable(ListeningProblem.recognitionFailed),
+      );
+      rig.recogniser.answer = works;
+      await rig.service.findMyPlace();
+      expect(rig.service.state.status, isA<ListeningPlaceFound>());
+    });
+
     test('of a file with an uncertain clock is asked for once a session, and '
         'the next file still works', () async {
       const file = Duration(milliseconds: chapterWords * msPerWord);

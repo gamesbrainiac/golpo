@@ -181,7 +181,9 @@ abstract final class ListeningPolicy {
 
   /// The same on Android, whose recogniser needs the audio at a pace: 15
   /// seconds take 5.3, and after an empty answer once more 15.4 at normal speed
-  /// (design D6).
+  /// (design D6). It may also take up to 3 seconds to begin to read, usually
+  /// 0.5. Only when both tries begin that late can the second one run out of
+  /// this limit; that counts as nothing.
   static const timeLimitAndroid = Duration(seconds: 25);
 
   /// No automatic recognition with a correction point this near, in audio.

@@ -17,8 +17,10 @@ export interface PageView {
   readonly body: string;
   /** The landing page: it greets the reader with the large logo. */
   readonly home: boolean;
-  /** Link to the landing page from this page. */
+  /** Link to the start page of the docs (README.html) from this page: what the logo leads to. */
   readonly homeHref: string;
+  /** Link to the landing page of the project site (index.html), when the site has one. */
+  readonly siteHref?: string | undefined;
 }
 
 /** Inline style: the pages load nothing from outside and run no script. Colours follow the system theme. */
@@ -41,6 +43,8 @@ a:hover { text-decoration-thickness: 3px; text-decoration-color: var(--mark); }
 .brand svg { width: 2.75rem; height: 2.75rem; }
 .top :focus-visible { outline-color: var(--head-fg); }
 .banner { margin: 0; font-size: 0.95rem; }
+.site-link { margin-left: auto; color: var(--head-fg); font-weight: 600; min-height: 2.75rem; display: inline-flex; align-items: center; }
+.site-link:hover { text-decoration-color: var(--head-fg); }
 .layout { display: grid; grid-template-columns: 17rem minmax(0, 1fr); min-height: 80vh; }
 .side { padding: 1.5rem 1rem 3rem 1.5rem; background: var(--side); }
 .nav-group + .nav-group { margin-top: 1.6rem; }
@@ -117,6 +121,11 @@ export function renderDocument(view: PageView): string {
     '<header class="top">',
     `<a class="brand" href="${escapeHtml(view.homeHref)}">${logo}Golpo plugin docs</a>`,
     `<p class="banner">For host API <strong>${escapeHtml(view.targets)}</strong></p>`,
+    ...(view.siteHref === undefined
+      ? []
+      : [
+          `<a class="site-link" href="${escapeHtml(view.siteHref)}">Golpo home</a>`,
+        ]),
     "</header>",
     '<div class="layout">',
     '<div class="side">',

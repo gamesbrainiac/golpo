@@ -10,7 +10,7 @@ golpoExplainsWhyAndroidAsksForTheMicrophoneAndAndroidsQuestionComesOnlyAfterAYes
   WidgetTester tester,
 ) async {
   expect(listeningStatusText(tester), listeningExplanation);
-  expect(listeningExplanation, contains('up to half a second'));
+  expect(listeningExplanation, contains('up to 3 seconds'));
   expect(listeningSwitchIsOn(tester), isFalse);
   expect(testRecogniser.prepared, isEmpty);
   await tapExplanationButton(tester, listeningExplanationYesKey);

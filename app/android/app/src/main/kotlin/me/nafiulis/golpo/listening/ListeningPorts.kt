@@ -23,6 +23,9 @@ interface DeviceMarks {
 
     /** How many recognitions in a row were stopped because another app seemed to record. */
     var disturbed: Int
+
+    /** How many recognitions in a row ended before the recogniser had read the pipe. */
+    var unread: Int
 }
 
 /** The languages of the on-device recogniser, or the number of the error in place of them. */

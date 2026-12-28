@@ -163,7 +163,8 @@ Future<String> tryRealRecognition(
       );
   final ms = watch.elapsedMilliseconds;
   if (permissionByHand && facts != null) {
-    // How soon the recogniser read the pipe (design D6).
+    // How soon the recogniser read the pipe ("read=520ms", or "read=no"), and
+    // how many in a row did not in time (design D6). Also before a failure.
     note('$realRecognitionFacts after it: ${await facts(language)}');
   }
   if (result is! SpeechWindowWords) {

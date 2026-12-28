@@ -411,7 +411,7 @@ async function verifyRun(releases) {
   const api = await startFakeApi({ releases });
   cleanups.push(async () => { repo.cleanup(); await api.close(); });
   let text = '';
-  const result = await runPrepare({ root: repo.root, tag: 'v1.4.0', defaultBranch: 'main', codeRepo: 'owner/code', api: api.url, io: { write: (t) => { text += t; } }, steps: STEPS.slice(0, 1) });
+  const result = await runPrepare({ root: repo.root, tag: 'v1.4.0', defaultBranch: 'main', codeRepo: 'owner/code', api: api.url, io: { write: (t) => { text += t; } }, steps: STEPS.filter((s) => s.id === 'verify') });
   return { result, text, api, repo };
 }
 

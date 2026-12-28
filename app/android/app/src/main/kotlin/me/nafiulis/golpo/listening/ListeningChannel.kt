@@ -23,7 +23,8 @@ import io.flutter.plugin.common.MethodChannel
  * - `recognise(id, location, startMs, endMs, language)`: `{words: [{text}], system}`, `{failure, cause, system}` or
  *   `{cancelled}`, with `audio` and `times`. No word has a time (see [AndroidSpeechEngine]).
  * - `cancel(id)`, `load()`: `{lowPower, hot}`.
- * - `facts(language)`: names and numbers for a test; `read` is how many ms the last recognition took to read.
+ * - `facts(language)`: names and numbers for a test; `read` is how long the last recognition took to read (`520ms`), or
+ *   `no`, and `misses` how many in a row did not read in time.
  *
  * It lives as long as [activity] is attached to the engine: a question needs a window, and nothing is recognised
  * when the app is not seen ([onSeen]).
@@ -35,7 +36,7 @@ class ListeningChannel private constructor(private val activity: Activity, priva
     private val later = MainThreadLater(main)
     private val marks = StoredDeviceMarks(app)
     private var question: ((Boolean?) -> Unit)? = null
-    private var readAfterMs: Long? = null
+    private var read: String? = null
     private var isSeen = true
 
     private val engines: () -> SpeechEngine = {
@@ -45,6 +46,7 @@ class ListeningChannel private constructor(private val activity: Activity, priva
     private val desk = ListeningDesk(AndroidDeviceFacts(app), marks, engines, later, ::ask)
     private val listener = WindowListener(desk, AndroidWindowCutter(app, main), later) { language, sound, done ->
         check(Build.VERSION.SDK_INT >= ListeningDesk.FIRST_SDK)
+        read = "no"
         WindowRun(
             language,
             sound,
@@ -54,7 +56,7 @@ class ListeningChannel private constructor(private val activity: Activity, priva
             marks,
             later,
             { Thread(it, "golpo-listening").start() },
-            { readAfterMs = it },
+            { read = "${it}ms" },
             done,
         )
     }
@@ -100,9 +102,10 @@ class ListeningChannel private constructor(private val activity: Activity, priva
             "system" to SYSTEM_NAME,
             "language" to language,
             "status" to support.wire,
-            "limit" to "${WindowRun.READ_LIMIT_MS}",
+            "limit" to "${WindowRun.READ_LIMIT_MS}ms",
+            "misses" to "${marks.unread}",
         )
-        readAfterMs?.let { facts["read"] = "$it" }
+        read?.let { facts["read"] = it }
         marks.risk?.let { facts["risk"] = it }
         result.success(listOf(facts))
     }

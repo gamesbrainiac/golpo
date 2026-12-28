@@ -1,3 +1,4 @@
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
@@ -21,12 +22,107 @@ const stub = (text, task) => {
   });
 };
 
-stub('a push to main introduces a static analysis warning', 'FND-701');
-stub('the hosted run fails and the warning is shown in the job summary', 'FND-701');
-stub('a commit made with hooks disabled is pushed to main', 'FND-701');
-stub('the hosted run applies the same format, analysis and traceability checks and fails if they fail', 'FND-701');
 stub('the audit finds a new high severity advisory for an existing dependency', 'FND-705');
 stub('the audit fails and names the dependency and the advisory', 'FND-705');
+
+// "CI runs the same gates" (FND-701): the `static` job of .github/workflows/ci.yml, run on a fixture repository.
+// The fixture holds the real Makefile, tools/check.sh and the real traceability check. Its format and analysis
+// steps are small stand-ins (no Dart toolchain is needed) that print what the real tools print. The job's own
+// command and its "Result lines" step are read out of ci.yml, so a change to either is what these steps run.
+const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '../../..');
+const workflow = () => readFileSync(join(repoRoot, '.github/workflows/ci.yml'), 'utf8');
+const JOB_LOG = '/tmp/golpo-ci/check.log';
+const JOB_COMMAND = 'GOLPO_CHECK_STEPS=format,analyze,trace make check';
+const staticJobStep = (name) => {
+  const job = workflow().split(/^ {2}static:\n/m)[1].split(/^ {2}[a-z-]+:\n/m)[0];
+  const m = job.match(new RegExp(`- name: ${name}\\n(?: {8}.*\\n)*? {8}run: \\|\\n((?: {10}.*\\n|\\n)+)`));
+  assert.ok(m, `the static job has no step "${name}"`);
+  return m[1].replace(/^ {10}/gm, '');
+};
+
+function staticJobFixture(world, { warning, malformedSpec }) {
+  world.createFixtureRepo();
+  for (const f of ['Makefile', 'tools/versions.env', 'tools/check.sh', 'tools/lib/toolchain.sh']) {
+    mkdirSync(dirname(join(world.repoDir, f)), { recursive: true });
+    cpSync(join(repoRoot, f), join(world.repoDir, f));
+  }
+  for (const f of ['trace.mjs', 'threat-trace.mjs', 'parse-feature.mjs', 'parse-spec.mjs', 'in-progress.mjs', 'normalise.mjs', 'compare.mjs']) {
+    mkdirSync(join(world.repoDir, 'tools/trace'), { recursive: true });
+    cpSync(join(repoRoot, 'tools/trace', f), join(world.repoDir, 'tools/trace', f));
+  }
+  mkdirSync(join(world.repoDir, 'tools/bdd'), { recursive: true });
+  cpSync(join(repoRoot, 'tools/bdd/tags.mjs'), join(world.repoDir, 'tools/bdd/tags.mjs'));
+  world.writeFile('.dart_tool/package_config.json', '{}\n');
+  world.writeFile('tools/format.sh', '#!/usr/bin/env bash\necho "stand-in format step ran"\n');
+  world.writeFile(
+    'tools/analyze.sh',
+    `#!/usr/bin/env bash\necho "stand-in analyze step ran"\n${
+      warning
+        ? "printf '%s\\n' 'Analyzing fixture...' '  warning - lib/main.dart:3:8 - Unused import: `x`; $(touch injected) ${{ secrets.TOKEN }} <b>bold</b> - unused_import' '1 issue found.'\nexit 1\n"
+        : ''
+    }`,
+  );
+  world.run('chmod', ['+x', 'tools/format.sh', 'tools/analyze.sh', 'tools/check.sh']);
+  world.writeSpec(
+    'demo',
+    '### Requirement: Demo\nThe app SHALL demo.\n\n#### Scenario: Shown\n- **WHEN** a\n- **THEN** b\n',
+    { change: 'chg' },
+  );
+  world.writeInProgress(['chg:demo']);
+  if (!malformedSpec) world.writeFeature('demo', 'demo', '@demo @tooling\nFeature: Demo\n\n  Scenario: Shown\n    When a\n    Then b\n');
+  world.run('git', ['add', '-A']);
+  return world;
+}
+
+/** Runs the job's command, then its "Result lines" step against the log, as the hosted job does. */
+function runStaticJob(world) {
+  assert.ok(workflow().includes(JOB_COMMAND), 'the static job no longer runs ' + JOB_COMMAND);
+  const r = world.run('bash', ['-c', `${JOB_COMMAND} 2>&1 | tee check.log; exit \${PIPESTATUS[0]}`], { env: { CI: '' } });
+  const logPath = join(world.repoDir, 'check.log');
+  const summaryPath = join(world.repoDir, 'summary.md');
+  writeFileSync(summaryPath, '');
+  const step = staticJobStep('Result lines').replaceAll(JOB_LOG, logPath);
+  const summary = world.run('bash', ['-c', step], { env: { GITHUB_STEP_SUMMARY: summaryPath } });
+  assert.equal(summary.code, 0, 'the result step itself must not fail: ' + summary.stderr);
+  world.job = r;
+  world.summary = readFileSync(summaryPath, 'utf8');
+}
+
+When('a push to main introduces a static analysis warning', function () {
+  staticJobFixture(this, { warning: true });
+  runStaticJob(this);
+});
+Then('the hosted run fails and the warning is shown in the job summary', function () {
+  assert.notEqual(this.job.code, 0, 'the job command must fail on a warning');
+  assert.match(this.summary, /^FAIL analyze$/m);
+  assert.match(this.summary, /^PASS format$/m);
+  assert.match(this.summary, /^ {2}warning - lib\/main\.dart:3:8 - Unused import/m, this.summary);
+  // The lines are text from files: shown as plain text, never run, never markup.
+  assert.ok(!existsSync(join(this.repoDir, 'injected')), 'a command inside an analyzer line was run');
+  assert.ok(this.summary.includes('${{ secrets.TOKEN }}'), 'the analyzer line must stay literal text');
+  assert.ok(!/[`<>&]/.test(this.summary.split('~~~text')[1]), 'markup characters must not reach the summary');
+  assert.ok(this.summary.includes('~~~text') && this.summary.trimEnd().endsWith('~~~'), 'lines belong in a code fence');
+  assert.ok(!this.summary.includes('Analyzing fixture'), 'only analyzer findings and formatter lines belong in it');
+});
+
+When('a commit made with hooks disabled is pushed to main', function () {
+  staticJobFixture(this, { warning: false, malformedSpec: true });
+  // A hook that would refuse the commit exists, and the commit is made with every hook turned off.
+  this.writeFile('.git/hooks/pre-commit', '#!/bin/sh\nexit 1\n');
+  this.run('chmod', ['+x', '.git/hooks/pre-commit']);
+  gitIn(this, 'commit', '-q', '--no-verify', '-m', 'skip the hooks');
+  assert.equal(this.result.code, 0, this.result.stderr);
+  // The "push": the hosted job checks out the commit, which has no local hooks at all.
+  runStaticJob(this);
+});
+Then('the hosted run applies the same format, analysis and traceability checks and fails if they fail', function () {
+  assert.ok(this.job.stdout.includes('stand-in format step ran'));
+  assert.ok(this.job.stdout.includes('stand-in analyze step ran'));
+  assert.notEqual(this.job.code, 0, 'a scenario without a feature scenario must fail the run:\n' + this.job.stdout);
+  assert.match(this.summary, /^PASS format$/m);
+  assert.match(this.summary, /^PASS analyze$/m);
+  assert.match(this.summary, /^FAIL trace$/m);
+});
 
 // "Skipped or deleted tests" (FND-508): tools/guardrails/test-removal.mjs against a fixture repository whose
 // `main` holds tests and whose branch deletes a test file, skips a test and adds a new @wip scenario.

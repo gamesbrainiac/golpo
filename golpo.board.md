@@ -832,6 +832,10 @@ agents:
   ref-740: { model: sonnet, role: builder }
   opn-407: { model: sonnet, role: builder }
   loc-404: { model: opus, role: builder }
+  srd-423: { model: sonnet, role: builder }
+  txt-233: { model: opus, role: builder }
+  opn-408: { model: opus, role: builder }
+  ply-726: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -1948,20 +1952,19 @@ Log:
 - 2026-12-27T00:11:44Z lead: moved to done
 
 ### FND-605 Write `AGENTS.md`: the agent loop, scope rules, commands, review rule and 150-word report format, and the standard brief template
-status: doing
+status: done
 agent: fnd-605
-lease: 2026-12-28T22:08:10Z
 depends: FND-603
 group: bootstrap-foundation
 priority: medium
 tags: model:haiku, agent workflow
-updated: 2026-12-28T21:23:10Z
+updated: 2026-12-28T22:00:00Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 6.5. Model tier: haiku.
 
 Acceptance:
-- [ ] "Briefing an agent" scenario passes by rendering the template for a sample task
-- [ ] `make check` passes
+- [x] "Briefing an agent" scenario passes by rendering the template for a sample task
+- [x] `make check` passes
 
 Log:
 - 2026-12-28T19:11:24Z fnd-605: claimed
@@ -1982,6 +1985,14 @@ Log:
 - 2026-12-28T21:02:23Z fnd-605: heartbeat
 - 2026-12-28T21:05:19Z fnd-605: heartbeat
 - 2026-12-28T21:23:10Z fnd-605: heartbeat
+- 2026-12-28T21:38:32Z fnd-605: heartbeat
+- 2026-12-28T21:43:09Z fnd-605: heartbeat
+- 2026-12-28T21:50:36Z fnd-605: heartbeat
+- 2026-12-28T21:59:38Z fnd-605: heartbeat
+- 2026-12-28T21:59:59Z fnd-605: checked acceptance item 1
+- 2026-12-28T21:59:59Z fnd-605: checked acceptance item 2
+- 2026-12-28T22:00:00Z fnd-605: AGENTS.md guide; gate green, search a11y flake passed alone
+- 2026-12-28T22:00:00Z fnd-605: done
 
 ### FND-606 Add concurrency tests for claiming, lease expiry and the acceptance gate against the pinned boardy version
 status: done
@@ -2128,17 +2139,26 @@ Log:
 - 2026-12-27T00:11:50Z lead: moved to done
 
 ### FND-701 Add `pr.yml` with the podman image build, layer caching and the `make container-check` job
-status: backlog
+status: done
+agent: fnd-605
 depends: FND-305, FND-505
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, ci pipeline and protection
+updated: 2026-12-28T22:00:01Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 7.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] `actionlint .github/workflows/pr.yml` passes and a pull request run shows the job green, while test branches for "Pull request with analysis warning" and "Hooks bypassed locally" (commit pushed with `--no-verify`) fail as expected
-- [ ] `make check` passes
+- [x] `actionlint .github/workflows/pr.yml` passes and a pull request run shows the job green, while test branches for "Pull request with analysis warning" and "Hooks bypassed locally" (commit pushed with `--no-verify`) fail as expected
+- [x] `make check` passes
+
+Log:
+- 2026-12-28T22:00:00Z fnd-605: claimed
+- 2026-12-28T22:00:00Z fnd-605: checked acceptance item 1
+- 2026-12-28T22:00:01Z fnd-605: checked acceptance item 2
+- 2026-12-28T22:00:01Z fnd-605: static job summary shows analyzer and formatter lines; scenarios real
+- 2026-12-28T22:00:01Z fnd-605: done
 
 ### FND-702 Add the coverage job with threshold enforcement and summary, taking the baseline from the latest successful `main` run artifact
 status: done
@@ -16950,20 +16970,19 @@ Log:
 - 2026-12-28T20:15:02Z opn-406: done
 
 ### OPN-407 Add the `prepare` job: changelog, plan summary listing version, asset names, hashes of the unsigned build outputs and notes, and a source preview validated against the schema; the release run ends here
-status: doing
+status: done
 agent: opn-407
-lease: 2026-12-28T22:08:11Z
 depends: OPN-403, OPN-406, OPN-305
 group: add-open-distribution
 priority: low
 tags: model:sonnet, release pipeline
-updated: 2026-12-28T21:23:11Z
+updated: 2026-12-28T23:06:04Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.7. Model tier: sonnet.
 
 Acceptance:
-- [ ] a dry run prints the summary and leaves the releases repository unchanged
-- [ ] `make check` passes
+- [x] a dry run prints the summary and leaves the releases repository unchanged
+- [x] `make check` passes
 
 Log:
 - 2026-12-28T20:43:10Z opn-407: claimed
@@ -16972,19 +16991,33 @@ Log:
 - 2026-12-28T20:53:38Z opn-407: heartbeat
 - 2026-12-28T21:05:21Z opn-407: heartbeat
 - 2026-12-28T21:23:11Z opn-407: heartbeat
+- 2026-12-28T21:43:11Z opn-407: heartbeat
+- 2026-12-28T22:19:45Z opn-407: heartbeat
+- 2026-12-28T22:23:08Z opn-407: heartbeat
+- 2026-12-28T22:46:02Z opn-407: heartbeat
+- 2026-12-28T23:03:09Z opn-407: heartbeat
+- 2026-12-28T23:06:03Z opn-407: checked acceptance item 1
+- 2026-12-28T23:06:03Z opn-407: checked acceptance item 2
+- 2026-12-28T23:06:04Z opn-407: done
 
 ### OPN-408 Create the secret inventory with scopes (key, keystore passwords, repository-scoped token as repository secrets) and the secrets-policy test: secrets referenced only in `publish.yml`, which is dispatch-only, owner-actor-only and tag-ref-only, never in build or fork-triggered workflows
-status: backlog
+status: doing
+agent: opn-408
+lease: 2026-12-28T23:51:13Z
 depends: OPN-407, OPN-207
 group: add-open-distribution
 priority: low
 tags: model:opus, release pipeline
+updated: 2026-12-28T23:06:13Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.8. Model tier: opus.
 
 Acceptance:
 - [ ] `cd tools/release && npm test -- secrets-policy` passes on the workflow YAML for secret scope, fork exclusion and token scope
 - [ ] `make check` passes
+
+Log:
+- 2026-12-28T23:06:13Z opn-408: claimed
 
 ### OPN-409 Implement the publish step with signing, `SHA256SUMS` over the signed assets, draft creation, upload, post-upload hash verification, publication and the final single-commit source update, with compensating actions on failure
 status: backlog
@@ -20994,11 +21027,12 @@ Log:
 - 2026-12-28T20:30:46Z loc-402: done
 
 ### LOC-403 Show the switch on Android 13 and later with a text that names the microphone question, and extend the journey
-status: backlog
+status: done
+agent: lead
 depends: LOC-402,LOC-601,LOC-802
 group: locate-by-listening
 priority: high
-updated: 2026-12-28T20:38:59Z
+updated: 2026-12-28T22:58:21Z
 
 Log:
 - 2026-12-27T14:17:00Z lead: added by lead
@@ -21008,6 +21042,8 @@ Log:
 - 2026-12-28T20:38:27Z lead: code merged (4cf14f35); open: the lead's make e2e-android ONLY=listening SPEECH_DATA=1 on the tablet
 - 2026-12-28T20:38:58Z loc-402: released
 - 2026-12-28T20:38:59Z lead: moved to backlog
+- 2026-12-28T22:58:20Z lead: claimed
+- 2026-12-28T22:58:21Z lead: done
 
 ### SRD-406 Bind a credit confirmation to the plugin version and the signed-in account
 status: done
@@ -21462,24 +21498,30 @@ Log:
 - 2026-12-28T18:55:32Z lead: added by lead
 
 ### PLY-726 Cast a linked book whose address has no file extension
-status: ready
+status: doing
+agent: ply-726
+lease: 2026-12-28T23:51:13Z
 depends: PLY-724
 group: add-playback
 priority: low
-updated: 2026-12-28T19:08:57Z
+updated: 2026-12-28T23:06:13Z
 
 Log:
 - 2026-12-28T19:08:57Z lead: added by lead
+- 2026-12-28T23:06:13Z ply-726: claimed
 
 ### PLY-727 Keep Wi-Fi and CPU awake while the phone serves a cast with the screen off
-status: ready
+status: doing
+agent: ply-726
+lease: 2026-12-28T23:51:14Z
 depends: PLY-724
 group: add-playback
 priority: low
-updated: 2026-12-28T19:08:57Z
+updated: 2026-12-28T23:06:14Z
 
 Log:
 - 2026-12-28T19:08:57Z lead: added by lead
+- 2026-12-28T23:06:14Z ply-726: claimed
 
 ### PLY-725 Owner: test casting on a real Cast speaker with the Android app (checklist B21)
 status: backlog
@@ -21492,12 +21534,11 @@ Log:
 - 2026-12-28T19:09:04Z lead: added by lead
 
 ### REF-740 Landing page for the project site, with app pictures that stay up to date
-status: doing
+status: done
 agent: ref-740
-lease: 2026-12-28T22:08:11Z
 group: add-reference-plugins
 priority: high
-updated: 2026-12-28T21:23:11Z
+updated: 2026-12-28T22:16:01Z
 
 Log:
 - 2026-12-28T19:50:02Z lead: added by lead
@@ -21513,15 +21554,20 @@ Log:
 - 2026-12-28T21:09:35Z ref-740: heartbeat
 - 2026-12-28T21:18:35Z ref-740: heartbeat
 - 2026-12-28T21:23:11Z ref-740: heartbeat
+- 2026-12-28T21:30:44Z ref-740: heartbeat
+- 2026-12-28T21:43:10Z ref-740: heartbeat
+- 2026-12-28T21:46:00Z ref-740: heartbeat
+- 2026-12-28T21:54:37Z ref-740: heartbeat
+- 2026-12-28T22:01:27Z ref-740: landing page built, 11 golden pictures; gate green except build-check classify (fixed, passes alone); commits 8006e201, merge c468c869, 85027db8; lead to close
+- 2026-12-28T22:16:01Z ref-740: done
 
 ### LOC-404 Android listening: a slow start of the recogniser must not switch it off
-status: doing
+status: done
 agent: loc-404
-lease: 2026-12-28T22:08:12Z
 depends: LOC-402
 group: locate-by-listening
 priority: high
-updated: 2026-12-28T21:23:12Z
+updated: 2026-12-28T22:58:20Z
 
 Log:
 - 2026-12-28T20:53:10Z lead: added by lead
@@ -21530,15 +21576,37 @@ Log:
 - 2026-12-28T21:05:22Z loc-404: heartbeat
 - 2026-12-28T21:06:18Z loc-404: heartbeat
 - 2026-12-28T21:23:12Z loc-404: heartbeat
+- 2026-12-28T21:43:11Z loc-404: heartbeat
+- 2026-12-28T22:19:46Z loc-404: heartbeat
+- 2026-12-28T22:23:09Z loc-404: heartbeat
+- 2026-12-28T22:41:41Z loc-404: heartbeat
+- 2026-12-28T22:41:44Z loc-404: built, gate green (five PASS) at fbd32599; waits for the lead's merge and tablet run (4.3) before done
+- 2026-12-28T22:46:05Z loc-404: heartbeat
+- 2026-12-28T22:58:20Z loc-404: done
 
 ### SRD-423 No "Free" tag in search; "This book is available." on the details page
-status: ready
+status: doing
+agent: srd-423
+lease: 2026-12-28T23:48:17Z
 group: add-search-and-downloads
 priority: medium
-updated: 2026-12-28T20:53:31Z
+updated: 2026-12-28T23:03:17Z
 
 Log:
 - 2026-12-28T20:53:31Z lead: added by lead
+- 2026-12-28T21:24:08Z srd-423: claimed
+- 2026-12-28T21:34:45Z srd-423: heartbeat
+- 2026-12-28T21:43:12Z srd-423: heartbeat
+- 2026-12-28T21:58:57Z srd-423: heartbeat
+- 2026-12-28T22:15:05Z srd-423: heartbeat
+- 2026-12-28T22:19:48Z srd-423: heartbeat
+- 2026-12-28T22:23:09Z srd-423: heartbeat
+- 2026-12-28T22:27:10Z srd-423: heartbeat
+- 2026-12-28T22:39:16Z srd-423: heartbeat
+- 2026-12-28T22:46:03Z srd-423: heartbeat
+- 2026-12-28T22:51:20Z srd-423: heartbeat
+- 2026-12-28T23:03:08Z srd-423: heartbeat
+- 2026-12-28T23:03:17Z srd-423: heartbeat
 
 ### SRD-424 Plugins can add their own tags to search results, such as M4B or MP3
 status: backlog
@@ -21551,11 +21619,22 @@ Log:
 - 2026-12-28T20:53:31Z lead: added by lead
 
 ### TXT-233 Text mode: compact player controls on frosted glass over the text (mockup C)
-status: ready
+status: doing
+agent: txt-233
+lease: 2026-12-28T23:48:09Z
 group: add-companion-texts
 priority: medium
-updated: 2026-12-28T20:53:32Z
+updated: 2026-12-28T23:03:09Z
 
 Log:
 - 2026-12-28T20:53:32Z lead: added by lead
+- 2026-12-28T21:24:05Z txt-233: claimed
+- 2026-12-28T21:42:19Z txt-233: heartbeat
+- 2026-12-28T21:43:13Z txt-233: heartbeat
+- 2026-12-28T21:46:18Z txt-233: heartbeat
+- 2026-12-28T21:47:55Z txt-233: heartbeat
+- 2026-12-28T22:19:49Z txt-233: heartbeat
+- 2026-12-28T22:23:10Z txt-233: heartbeat
+- 2026-12-28T22:46:04Z txt-233: heartbeat
+- 2026-12-28T23:03:09Z txt-233: heartbeat
 

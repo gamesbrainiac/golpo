@@ -8,6 +8,16 @@ Feature: The microphone stays closed on Android
     When a recognition is stopped for it
     Then the listener reads that listening was switched off on this device, and the switch cannot be turned on again
 
+  Scenario: The recogniser starts too slowly once
+    Given listening is on, on an Android device whose recogniser once does not begin to read in time
+    When a recognition is stopped for it
+    Then the listener reads that it did not work and can be tried again, the switch stays on, and the next try works
+
+  Scenario: The recogniser does not start three times in a row
+    Given listening is on, on an Android device whose recogniser never begins to read
+    When three recognitions in a row are stopped for it
+    Then the listener reads that listening was switched off on this device, and the switch cannot be turned on again
+
   Scenario: Another app begins to record
     Given listening is on, on an Android device where another app begins to record
     When a recognition is stopped for it
