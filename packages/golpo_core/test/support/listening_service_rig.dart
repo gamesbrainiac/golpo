@@ -23,6 +23,45 @@ const chapterWords = 4000;
 /// [chapter], one word every [msPerWord].
 typedef Said = ({int chapter, int from});
 
+/// Words before the last narrated paragraph of [endingChapter].
+const endingStoryWords = 6720;
+
+/// The last narrated words of [endingChapter] (LOC-609): they repeat a phrase.
+const endingParagraph =
+    'In the wake of a crisis over police brutality, many Americans decided '
+    "that their country's problem was that it had too many police officers, "
+    'when in fact its problem was it had too few.';
+
+/// A chapter whose narration ends with [endingParagraph]; after it come notes
+/// that nobody reads. With [heading] they stand under a heading "Footnotes"
+/// and are not counted; without, they count as words of the chapter.
+TextChapter endingChapter({bool heading = true}) {
+  String words(String name, int from, int count) =>
+      [for (var i = from; i < from + count; i++) '$name${i * 7919}'].join(' ');
+  ParagraphBlock paragraph(String text) => ParagraphBlock([TextRun(text)]);
+  return TextChapter(
+    id: 'ending',
+    title: 'One',
+    blocks: [
+      for (var i = 0; i < endingStoryWords; i += 40)
+        paragraph(words('story', i, 40)),
+      paragraph(endingParagraph),
+      if (heading)
+        const HeadingBlock(2, [TextRun('Footnotes')])
+      else
+        paragraph('Footnotes'),
+      for (var i = 0; i < 160; i += 40) paragraph(words('note', i, 40)),
+    ],
+  );
+}
+
+/// When the narrator of [endingChapter] has said the last word.
+final endingSaidMs =
+    (endingStoryWords + countWords(endingParagraph)) * msPerWord;
+
+/// How long the audio chapter goes on after that.
+const endingTailMs = 26000;
+
 /// One listening Text tab.
 final class ListeningRig {
   ListeningRig._(this.device, this.text, this.timeline, this.matches) {
@@ -33,7 +72,8 @@ final class ListeningRig {
   /// A rig with [textChapters] chapters. Without [files] the book is one file;
   /// without [chapters] it has one chapter of 20 minutes per text chapter.
   /// [withChapters] false gives a book without any. With [repeatedChapter]
-  /// the third text chapter tells the second once more.
+  /// the third text chapter tells the second once more. [texts] are the text's
+  /// chapters instead of the made ones.
   static Future<ListeningRig> create({
     int textChapters = 4,
     List<Duration>? files,
@@ -41,15 +81,20 @@ final class ListeningRig {
     bool withChapters = true,
     List<int?>? matches,
     bool repeatedChapter = false,
+    List<TextChapter>? texts,
   }) async {
     final device = CompanionBackupDevice();
     addTearDown(device.close);
     await device.book('x');
     await device.link('x');
-    final text = ListeningBook('made', [
-      for (var c = 0; c < textChapters; c++)
-        _chapter(c, words: repeatedChapter && c == 2 ? 1 : c),
-    ]);
+    final text = ListeningBook(
+      'made',
+      texts ??
+          [
+            for (var c = 0; c < textChapters; c++)
+              _chapter(c, words: repeatedChapter && c == 2 ? 1 : c),
+          ],
+    );
     const length = Duration(milliseconds: chapterWords * msPerWord);
     final starts =
         chapterStarts ?? [for (var c = 0; c < textChapters; c++) length * c];
@@ -72,6 +117,13 @@ final class ListeningRig {
     addTearDown(rig.service.dispose);
     return rig;
   }
+
+  /// A rig with the one chapter [endingChapter].
+  static Future<ListeningRig> ending({bool heading = true}) => create(
+    texts: [endingChapter(heading: heading)],
+    files: [Duration(milliseconds: endingSaidMs + endingTailMs)],
+    chapterStarts: const [Duration.zero],
+  );
 
   static TextChapter _chapter(int c, {required int words}) {
     final random = Random(words + 1);
@@ -206,7 +258,7 @@ final class ListeningRig {
           chapter,
           timeline.positionInChapter(position).inMilliseconds,
         );
-        if (said != null && said.from < chapterWords) {
+        if (said != null && said.from < text.words[said.chapter].length) {
           word = text.words[said.chapter][said.from];
         }
       }

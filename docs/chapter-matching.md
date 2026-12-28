@@ -651,7 +651,11 @@ through it. This is optional and off by default. The decision is in
    narrator.
 4. **A place.** A sure answer inside the matched chapter becomes an automatic correction point. It ties
    the time of the last agreeing word to that word (the last words of a window are often cut off, so
-   the end of the window is not used). The points are in their own table, `text_heard_points`, apart from the listener's.
+   the end of the window is not used). At a pause the place is therefore the last word heard, or a few
+   words on when the last ones were lost. This holds at a chapter's last word too: the estimate stays
+   there while the audio goes on without text (music, or notes under a heading such as "Footnotes",
+   which are not counted). Notes that Golpo does not know as notes count as text, so the estimate runs
+   through them until the audio chapter ends. The points are in their own table, `text_heard_points`, apart from the listener's.
    The estimate (`ChapterEstimateSource`) uses both kinds. The recognised words are not kept: they
    are not stored, logged, shown or exported. Settings, "Last attempts", shows how many there were, with the
    result, the cause and the format of the audio, until the app closes or the switch is turned off.
@@ -767,10 +771,10 @@ chapter-relative position in milliseconds (media time), so playback speed cannot
   whose word is in it, at or just before 20:00.
 - **Sanitising** (the factory never throws): points are sorted by audio position and kept only when
   strictly increasing in both audio and word after the previous kept one and strictly inside the
-  chapter: audio in `(0, duration)`, word in `[1, totalWords - 1]`. Duplicates, out-of-range points,
-  contradicting points and points that coincide with the chapter start or end are dropped (a point at
-  the last word adds nothing; the end anchor already says it). With no usable point the map is the
-  proportional map.
+  chapter: audio in `(0, duration)`, word in `[1, totalWords]`. Duplicates, out-of-range points,
+  contradicting points and points that coincide with the chapter start or end are dropped. A point at
+  the last word before the audio ends counts: the estimate stays on that word for the rest of the
+  audio. With no usable point the map is the proportional map.
 - **Very short chapters** (spec "Estimate boundaries and fallbacks"): a chapter under
   `CompanionTextLimits.veryShortChapterMs` (30 s) OR under `veryShortChapterWords` (100 counted
   words) has the reason `NoEstimateReason.veryShort`: no marker, no scroll, the reader shows the

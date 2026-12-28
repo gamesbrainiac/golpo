@@ -48,6 +48,41 @@ Future<void> _lateAnswer(ListeningRig rig) async {
 /// Registers the steps.
 void registerLocateByListeningServiceSteps(StepRegistry registry) {
   registry
+    // The end of a chapter.
+    ..define(
+      'the narrator says the last words of a chapter 26 seconds before its '
+      'audio ends, notes that are not read follow in the text, and a place was '
+      'found 7 seconds earlier',
+      (ctx, args) async {
+        final rig = ctx.state['listening.rig'] = await ListeningRig.ending();
+        ctx.state['listening.started'] = true;
+        await rig.start();
+        rig.play(Duration(milliseconds: endingSaidMs - 7000));
+        await rig.service.findMyPlace();
+        expect(await rig.heardCount(), 1);
+      },
+    )
+    ..define('the listener pauses there and chooses "Find my place"', (
+      ctx,
+      args,
+    ) async {
+      final rig = await _rig(ctx);
+      rig.pause(Duration(milliseconds: endingSaidMs));
+      await rig.service.findMyPlace();
+      expect(await rig.heardCount(), 2);
+    })
+    ..define(
+      'the estimate is at the last word that was said and stays there until '
+      'the audio chapter ends',
+      (ctx, args) async {
+        final estimate = await (await _rig(ctx)).estimate(0);
+        for (final after in [0, 1000, endingTailMs]) {
+          final at = estimate.at(endingSaidMs + after)!;
+          expect(at.word, endingSaidMs ~/ msPerWord);
+          expect(at.blockFraction, 1);
+        }
+      },
+    )
     // Cancelling.
     ..define('a recognition is running', (ctx, args) => _recognitionRuns(ctx))
     ..define(
