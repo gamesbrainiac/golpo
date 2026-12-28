@@ -7,7 +7,7 @@ Defines the Text tab inside the full-screen player and how companion texts (EPUB
 ## ADDED Requirements
 
 ### Requirement: Cover and Text switch in the player
-When the audiobook has a linked text, the full-screen player header SHALL show a Cover / Text switch. Selecting Text SHALL show the reader in the area of the cover while the chapter button, scrubber, transport controls and the control row remain visible and operable. In portrait the reader SHALL take the full content width of the player and, vertically, the cover square plus the area of the title and author below it (the chapter button, header, scrubber, transport controls and control row keep their positions and sizes exactly), the title and author SHALL be hidden and not read by a screen reader while Text is on, and the reader's own title row SHALL carry the chapter; in landscape the title and author stay. The Text tab's follow indicator and "Listen from this chapter" strip SHALL be at least 48 points tall at every text size. Books without a text SHALL show no switch.
+When the audiobook has a linked text, the full-screen player header SHALL show a Cover / Text switch. Selecting Text SHALL show the reader in place of the cover while every control of the player stays reachable and operable. In portrait (phone and tablet) the reader SHALL reach from the header to the bottom edge of the screen, the controls SHALL lie over it on one panel (see "Player controls over the text"), the title and author SHALL be hidden and not read by a screen reader while Text is on, and the reader's own title row SHALL carry the chapter; in landscape the controls stay beside the text as under Cover, and the title and author stay. The Cover tab SHALL look the same with and without a text. The Text tab's follow indicator and "Listen from this chapter" strip SHALL be at least 48 points tall at every text size. Books without a text SHALL show no switch.
 
 #### Scenario: Switch appears with a text
 - **GIVEN** a book with a linked text
@@ -27,6 +27,32 @@ When the audiobook has a linked text, the full-screen player header SHALL show a
 - **GIVEN** the user left the player on Text
 - **WHEN** the same book's player is reopened
 - **THEN** the Text tab is selected
+
+### Requirement: Player controls over the text
+In portrait the Text tab SHALL show the player controls on one panel at the lower edge of the screen, with the text of the book going on under it. From the top the panel SHALL hold: previous chapter, the chapter name (which opens the chapter list) and next chapter; the time played, the scrubber and the time left in the chapter; then speed, sleep timer, skip back, play or pause, skip forward, bookmarks and output. Speed SHALL show its value, the others an icon without a word; each SHALL keep the spoken label it has under Cover and a target of at least 44 by 44 points. A running sleep timer SHALL show its time left, and the time left in the book SHALL be part of the scrubber's spoken label.
+
+The panel SHALL be translucent and blur the text behind it, with a tint that keeps its text at a contrast of at least 4.5 to 1 and its icons at 3 to 1 whatever lies behind it. It SHALL be solid where the system asks for high contrast. Its content SHALL keep clear of the system's bar at the bottom edge. With large text the panel SHALL grow, and its rows wrap, so that nothing is cut off; its content SHALL never take more than half of the screen, and scroll inside then.
+
+The part of the text under the panel SHALL NOT count as visible: the followed place, a found place, a jump and the highlight SHALL land above the panel, the last line of the text SHALL scroll clear of it, and messages, questions and the Back control SHALL appear above it.
+
+#### Scenario: The text goes on under the panel
+- **GIVEN** the Text tab is open in portrait while a book plays
+- **WHEN** the user scrolls to the end of the text
+- **THEN** the text is visible under the panel on the way and its last line ends above the panel
+
+#### Scenario: The followed line stays above the panel
+- **GIVEN** the reader is following in portrait with the controls over the text
+- **WHEN** the audio advances past the last line above the panel
+- **THEN** the reader scrolls and the followed line is above the panel
+
+#### Scenario: Every control is on the panel
+- **WHEN** the Text tab is open in portrait at 100 and at 200 percent text
+- **THEN** every control of the player is on the panel with its spoken label and a target of at least 44 by 44 points
+
+#### Scenario: High contrast makes the panel solid
+- **GIVEN** the system asks for high contrast
+- **WHEN** the Text tab is open in portrait
+- **THEN** nothing of the text shows through the panel
 
 ### Requirement: Reader chrome and gestures
 The reader SHALL scroll vertically by touch, SHALL show the current text chapter title, a button to open the text table of contents, and the appearance button. Scrolling SHALL NOT trigger player gestures such as swipe down to dismiss, which SHALL apply only from the player header.

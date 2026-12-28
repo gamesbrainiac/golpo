@@ -79,37 +79,23 @@ void main() {
       await openPlayerWithText(tester);
       final calls = List.of(testPlayer.backend.calls);
       final playing = testPlayer.backend.status.isSounding;
-      final rects = {
-        for (final k in [
-          playerTitleKey,
-          playerScrubberKey,
-          playerPlayPauseKey,
-          playerSpeedKey,
-          playerChapterButtonKey,
-        ])
-          k: tester.getRect(find.byKey(k)),
-      };
       final cover = tester.getRect(find.byKey(playerCoverKey));
       await tapTab(tester, playerTabTextKey);
       expect(readerShowing, isTrue);
       expect(find.byKey(playerCoverKey), findsNothing);
       expect(tabLabel(tester, playerTabTextKey), 'Text, selected');
-      for (final e in rects.entries) {
-        expect(tester.getRect(find.byKey(e.key)), e.value, reason: '${e.key}');
+      for (final key in [
+        playerScrubberKey,
+        playerPlayPauseKey,
+        playerSpeedKey,
+        playerChapterButtonKey,
+      ]) {
+        expect(find.byKey(key).hitTestable(), findsOneWidget, reason: '$key');
       }
       final slot = tester.getRect(find.byKey(playerTextSlotKey));
-      expect(
-        slot.width,
-        closeTo(rects[playerScrubberKey]!.width, 1),
-        reason: 'the whole content width',
-      );
       expect(slot.width, greaterThan(cover.width));
-      expect(slot.top, closeTo(cover.top, 1), reason: 'from the cover top');
-      expect(
-        slot.bottom,
-        greaterThanOrEqualTo(rects[playerTitleKey]!.bottom),
-        reason: 'the reader gets the cover area and the titles area',
-      );
+      expect(slot.top, lessThanOrEqualTo(cover.top));
+      expect(slot.bottom, greaterThan(cover.bottom));
       expect(tester.getRect(find.byType(ReaderScreenBody)), slot);
       expect(testPlayer.backend.calls, calls, reason: 'no engine command');
       expect(testPlayer.backend.status.isSounding, playing);

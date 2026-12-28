@@ -53,11 +53,13 @@ library;
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
+import 'dart:ui' show FrameTiming;
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/player/frosted_panel.dart';
 import 'package:golpo/features/player/text/reader/reader_limits.dart';
 import 'package:golpo/features/player/text/reader/reader_source.dart';
 import 'package:golpo/features/player/text/reader/reader_view.dart';
@@ -245,6 +247,7 @@ Future<ReaderController> _show(
   WidgetTester tester,
   ReaderTextSource source, {
   TextLocation start = TextLocation.start,
+  bool underPanel = false,
 }) async {
   final controller = ReaderController();
   tester.view
@@ -259,6 +262,12 @@ Future<ReaderController> _show(
       debugShowCheckedModeBanner: false,
       theme: GolpoTheme.dark(),
       home: Scaffold(
+        // As the player shows it in portrait: the text goes on under the
+        // frosted panel (task 2.33), 150 points high.
+        extendBody: underPanel,
+        bottomNavigationBar: underPanel
+            ? const FrostedPanel(child: SizedBox(height: 150))
+            : null,
         body: ReaderView(
           source: source,
           appearance: const ReaderAppearance(typeface: ReaderTypeface.sans),
@@ -445,7 +454,14 @@ void main() {
           ],
         ),
       ]);
-      await _show(tester, source);
+      // The blur over the text costs the raster thread, which the times of
+      // [_frame] do not show. A device reports it; a host test does not.
+      final raster = <Duration>[];
+      void onTimings(List<FrameTiming> timings) =>
+          raster.addAll([for (final t in timings) t.rasterDuration]);
+      tester.binding.addTimingsCallback(onTimings);
+      addTearDown(() => tester.binding.removeTimingsCallback(onTimings));
+      await _show(tester, source, underPanel: true);
       for (var i = 0; i < 6; i++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
@@ -479,6 +495,16 @@ void main() {
           '$mostBuilt of 2000';
       // ignore: avoid_print
       print('PERF scroll: $line');
+      final drawn = raster.skip(30).toList()..sort();
+      if (drawn.isNotEmpty) {
+        // ignore: avoid_print
+        print(
+          'PERF raster (panel ${frostedPanelBlur ? 'blurred' : 'solid'}): '
+          'frames ${drawn.length}, p50 ${_ms(_percentile(drawn, .5))} ms, '
+          'p90 ${_ms(_percentile(drawn, .9))} ms, '
+          'p99 ${_ms(_percentile(drawn, .99))} ms, max ${_ms(drawn.last)} ms',
+        );
+      }
       expect(
         mostBuilt,
         lessThanOrEqualTo(_maxBuiltParagraphs),

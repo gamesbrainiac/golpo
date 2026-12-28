@@ -7,7 +7,7 @@ Defines the full-screen player and the mini player: what is shown, how it behave
 ## ADDED Requirements
 
 ### Requirement: Full-screen player layout
-The system SHALL provide a full-screen player showing cover art, title, author, a chapter button, a scrubber with elapsed time, time remaining in the chapter and "left in book", previous chapter, skip back, play/pause, skip forward, next chapter, and a row of four controls: speed, sleep timer, bookmarks and output. The output control SHALL show an icon for the current output kind and open the "Play on" picker defined by the `audio-output` capability.
+The system SHALL provide a full-screen player showing cover art, title, author, a chapter button, a scrubber with elapsed time, time remaining in the chapter and "left in book", previous chapter, skip back, play/pause, skip forward, next chapter, and a row of four controls: speed, sleep timer, bookmarks and output. The output control SHALL show an icon for the current output kind and open the "Play on" picker defined by the `audio-output` capability. While the Text tab shows in portrait, the same controls stand on a compact panel over the text instead (`text-reader`, "Player controls over the text").
 
 #### Scenario: Open the player
 - **GIVEN** a book is loaded
@@ -30,7 +30,7 @@ The system SHALL provide a full-screen player showing cover art, title, author, 
 - **THEN** a placeholder cover with the book title initial is drawn
 
 ### Requirement: Scrubber
-The scrubber SHALL show chapter elapsed time on the left, chapter remaining time on the right and book remaining time beneath, SHALL preview the target time while dragging, and SHALL seek only when the drag ends.
+The scrubber SHALL show chapter elapsed time on the left, chapter remaining time on the right and book remaining time beneath (on the panel over the text the book remaining time is spoken only), SHALL preview the target time while dragging, and SHALL seek only when the drag ends.
 
 #### Scenario: Drag preview
 - **GIVEN** a book is playing

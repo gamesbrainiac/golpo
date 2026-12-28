@@ -34,6 +34,12 @@ export 'package:golpo/features/player/text/reader/paragraph_actions.dart'
 // (a link, a restored position, a font-size change) is made by choosing a new
 // landing block, so the target sits exactly at the top.
 
+// Something may lie over the lower part of the text: the player's controls in
+// portrait (task 2.33). The bottom padding of the MediaQuery says how much. The
+// view goes on under it, but only the part above it is "the page": that is
+// what every place is put on and measured against, and the last block ends
+// above it.
+
 /// Keys whose press scrolls the text (paging, arrows, Home, End, Space).
 final Set<LogicalKeyboardKey> _scrollKeys = {
   LogicalKeyboardKey.pageUp,
@@ -276,6 +282,13 @@ class _ReaderViewState extends State<ReaderView>
   /// Counts the times the user took the text over, so an automatic scroll
   /// can tell it was interrupted.
   int _userEpoch = 0;
+
+  /// How much of the lower part of the view is covered, as of the last build.
+  double _covered = 0;
+
+  /// The height of the page: the part of [viewport] that is not covered.
+  double _pageHeight(RenderBox viewport) =>
+      math.max(1, viewport.size.height - _covered);
 
   /// The space above the content of the block of a global index, as the last
   /// build laid it out.
@@ -837,10 +850,11 @@ class _ReaderViewState extends State<ReaderView>
   }
 
   double _firstPadding(int g) => g == 0 ? readerTopPadding : 0;
-  double _lastPadding(int g) => g == _total - 1 ? readerBottomPadding : 0;
+  double _lastPadding(int g) =>
+      g == _total - 1 ? readerBottomPadding + _covered : 0;
 
   /// How far the text must scroll for the place [fraction] down block [g] (the
-  /// estimated place there) to sit at [anchor] of the viewport's
+  /// estimated place there) to sit at [anchor] of the page's
   /// height: positive moves forward (the text goes up), negative moves back.
   double? _placeOffset(int g, double fraction, double anchor) {
     final row = _rowGeometry(g);
@@ -848,7 +862,7 @@ class _ReaderViewState extends State<ReaderView>
     if (row == null || viewport == null) return null;
     final (top, height) = row;
     final place = _placeEndIn(g, height, fraction);
-    var wanted = anchor * viewport.size.height;
+    var wanted = anchor * _pageHeight(viewport);
     // The first block of a chapter is never put lower than its own top at
     // the top of the view: the end of the chapter before it (and the
     // previous chapter's title in the chrome) is not shown above it.
@@ -864,7 +878,7 @@ class _ReaderViewState extends State<ReaderView>
       return const ViewportFacts.notLaidOut();
     }
     final (top, height) = row;
-    final h = viewport.size.height;
+    final h = _pageHeight(viewport);
     return ViewportFacts(
       markerFraction: (top + _placeEndIn(g!, height, fraction)) / h,
       blockInView: top + height > 0.5 && top < h,
@@ -955,7 +969,7 @@ class _ReaderViewState extends State<ReaderView>
     final word = placeOfWord(block, target.word)?.word;
     final line =
         (word == null ? null : _linesOf(g, word).firstOrNull) ?? all.first;
-    final page = viewport.size.height;
+    final page = _pageHeight(viewport);
     if (line.bottom < -page || line.top > 2 * page) return false;
     final position = _scroll.position;
     final to = (position.pixels + _scrollToShow(all, line, page)).clamp(
@@ -1367,6 +1381,7 @@ class _ReaderViewState extends State<ReaderView>
 
   @override
   Widget build(BuildContext context) {
+    _covered = MediaQuery.paddingOf(context).bottom;
     final styles = ReaderTextStyles.of(context, widget.appearance);
     final scaler = MediaQuery.textScalerOf(context);
     final rtl = isRightToLeftLanguage(widget.source.manifest.language);
@@ -1405,26 +1420,30 @@ class _ReaderViewState extends State<ReaderView>
     double width,
   ) {
     if (_bootFailed) {
-      return _Message(
-        text: 'This part of the text could not be loaded.',
-        action: 'Retry',
-        actionKey: readerChapterRetryKey,
-        onAction: () {
-          setState(() => _bootFailed = false);
-          _boot();
-        },
+      return SafeArea(
+        child: _Message(
+          text: 'This part of the text could not be loaded.',
+          action: 'Retry',
+          actionKey: readerChapterRetryKey,
+          onAction: () {
+            setState(() => _bootFailed = false);
+            _boot();
+          },
+        ),
       );
     }
     if (!_ready) {
-      return Center(
-        child: Semantics(
-          label: 'Loading text',
-          child: const CircularProgressIndicator(),
+      return SafeArea(
+        child: Center(
+          child: Semantics(
+            label: 'Loading text',
+            child: const CircularProgressIndicator(),
+          ),
         ),
       );
     }
     if (_empty) {
-      return const _Message(text: 'This text has no content.');
+      return const SafeArea(child: _Message(text: 'This text has no content.'));
     }
     final percent = widget.appearance.fontPercent / 100;
     final insetUnit = scaler.scale(readerInsetStep * percent);
@@ -1596,7 +1615,7 @@ class _ReaderViewState extends State<ReaderView>
         if (_back.isNotEmpty)
           PositionedDirectional(
             start: 12,
-            bottom: 12,
+            bottom: 12 + _covered,
             child: FilledButton.tonalIcon(
               key: readerBackKey,
               style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
