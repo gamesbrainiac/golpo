@@ -3,6 +3,7 @@ package me.nafiulis.golpo.listening
 import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.media.AudioFormat
 import android.media.AudioManager
@@ -37,8 +38,8 @@ class AndroidDeviceFacts(private val context: Context) : DeviceFacts {
 }
 
 /** In a file of its own that no backup takes (res/xml/backup_rules.xml, data_extraction_rules.xml). */
-class StoredDeviceMarks(context: Context) : DeviceMarks {
-    private val stored = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+class StoredDeviceMarks(private val stored: SharedPreferences) : DeviceMarks {
+    constructor(context: Context) : this(context.getSharedPreferences(FILE, Context.MODE_PRIVATE))
 
     override var risk: String?
         get() = stored.getString("risk", null)
@@ -51,6 +52,10 @@ class StoredDeviceMarks(context: Context) : DeviceMarks {
     override var disturbed: Int
         get() = stored.getInt("disturbed", 0)
         set(value) = stored.edit().putInt("disturbed", value).apply()
+
+    override var unread: Int
+        get() = stored.getInt("unread", 0)
+        set(value) = stored.edit().putInt("unread", value).apply()
 
     private companion object {
         const val FILE = "golpo_listening"

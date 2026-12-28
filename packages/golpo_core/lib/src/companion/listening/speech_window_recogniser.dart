@@ -256,6 +256,12 @@ enum SpeechWindowFailure {
   /// likely another one, so it was stopped (design D6).
   otherRecording,
 
+  /// Android only: the recogniser had not begun to read the audio within 3
+  /// seconds, so it was stopped (design D6). A slow start is the usual reason,
+  /// and another try can work. It is left to the listener: a microphone that
+  /// Android does not report could be open for as long again.
+  notStarted,
+
   /// The system's recognition failed.
   failed,
 }
