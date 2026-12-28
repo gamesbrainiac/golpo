@@ -3,162 +3,208 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Plugin author docs | Golpo plugin docs</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; font-src 'self'; style-src 'sha256-NDSZuIeu9dz44m8bE7JIYzMIuxoMPxMepL2vtOfTKds='; script-src 'sha256-E5uJk8/80H5rXATcELzc/0ZSqM8nvZcbKq4GkZ2bMeo='; base-uri 'none'; form-action 'none'">
+<title>Golpo: an open source audiobook player with the text beside it</title>
+<meta name="description" content="Golpo is an open source audiobook player for Android and iPhone. It plays the books you already have and keeps the text beside them.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22116%22%20fill%3D%22%23F7AE33%22%2F%3E%3Crect%20x%3D%22136%22%20y%3D%22112%22%20width%3D%22250%22%20height%3D%22304%22%20rx%3D%2234%22%20fill%3D%22%230E6B5E%22%2F%3E%3Cpath%20d%3D%22M166%20372%20H386%20V398%20a18%2018%200%200%201%20-18%2018%20H166%20a22%2022%200%200%201%200%20-44%20Z%22%20fill%3D%22%23FFF4DC%22%2F%3E%3Cpath%20d%3D%22M318%20372%20V446%20L340%20428%20L362%20446%20V372%20Z%22%20fill%3D%22%23F0785A%22%2F%3E%3Cpath%20d%3D%22M112%20258%20C112%20140%20176%2076%20261%2076%20C346%2076%20410%20140%20410%20258%22%20fill%3D%22none%22%20stroke%3D%22%231B2233%22%20stroke-width%3D%2226%22%20stroke-linecap%3D%22round%22%2F%3E%3Crect%20x%3D%2280%22%20y%3D%22206%22%20width%3D%2262%22%20height%3D%22112%22%20rx%3D%2231%22%20fill%3D%22%23F0785A%22%2F%3E%3Crect%20x%3D%22380%22%20y%3D%22206%22%20width%3D%2262%22%20height%3D%22112%22%20rx%3D%2231%22%20fill%3D%22%23F0785A%22%2F%3E%3Cg%20fill%3D%22%23FFF4DC%22%3E%3Ccircle%20cx%3D%22216%22%20cy%3D%22234%22%20r%3D%2217%22%2F%3E%3Ccircle%20cx%3D%22306%22%20cy%3D%22234%22%20r%3D%2217%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M231%20272%20q30%2030%2060%200%22%20fill%3D%22none%22%20stroke%3D%22%23FFF4DC%22%20stroke-width%3D%2214%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%23F0785A%22%20opacity%3D%22.8%22%3E%3Cellipse%20cx%3D%22186%22%20cy%3D%22274%22%20rx%3D%2218%22%20ry%3D%2212%22%2F%3E%3Cellipse%20cx%3D%22336%22%20cy%3D%22274%22%20rx%3D%2218%22%20ry%3D%2212%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
 <style>
-:root { color-scheme: light dark; --bg: #ffffff; --fg: #1b2233; --muted: #4f5a6b; --side: #eaf4ef; --head: #0e6b5e; --head-fg: #fff4dc; --link: #0b5f53; --mark: #f7ae33; --here: #ffe2a8; --here-fg: #1b2233; --code-bg: #f3f7f5; --border: #cfe0d8; --focus: #b3432a; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --bg: #101b19; --fg: #eef3ef; --muted: #b3c4bd; --side: #16302a; --head: #0b4f45; --head-fg: #fff4dc; --link: #f9c367; --mark: #f7ae33; --here: #f7ae33; --here-fg: #1b2233; --code-bg: #182925; --border: #2f4a43; --focus: #ffb39c; }
-}
+@font-face { font-family: Sora; src: url("landing/fonts/Sora.ttf") format("truetype"); font-weight: 100 800; font-display: swap; }
+@font-face { font-family: Inter; src: url("landing/fonts/Inter.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
 * { box-sizing: border-box; }
-html { scroll-padding-top: 1rem; }
-body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 1rem; line-height: 1.65; }
-h1, h2, h3, h4, .brand { font-weight: 750; letter-spacing: -0.018em; text-wrap: balance; }
-a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
-a:hover { text-decoration-thickness: 3px; text-decoration-color: var(--mark); }
-:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 0.25rem; }
-.skip-link { position: absolute; left: 1rem; top: -4rem; padding: 0.5rem 1rem; background: var(--bg); color: var(--fg); border: 2px solid var(--focus); border-radius: 0.5rem; z-index: 1; }
-.skip-link:focus { top: 1rem; }
-.top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; padding: 0.7rem 1.5rem; background: var(--head); color: var(--head-fg); }
-.brand { display: flex; align-items: center; gap: 0.7rem; min-height: 2.75rem; color: var(--head-fg); font-size: 1.35rem; text-decoration: none; }
-.brand svg { width: 2.75rem; height: 2.75rem; }
-.top :focus-visible { outline-color: var(--head-fg); }
-.banner { margin: 0; font-size: 0.95rem; }
-.layout { display: grid; grid-template-columns: 17rem minmax(0, 1fr); min-height: 80vh; }
-.side { padding: 1.5rem 1rem 3rem 1.5rem; background: var(--side); }
-.nav-group + .nav-group { margin-top: 1.6rem; }
-.nav-title { margin: 0 0 0.3rem; padding-left: 0.7rem; color: var(--muted); font-size: 0.95rem; font-weight: 700; }
-.side ul { list-style: none; margin: 0; padding: 0; }
-.side a { display: block; padding: 0.3rem 0.7rem; color: var(--fg); line-height: 1.4; text-decoration: none; border-radius: 0.6rem; }
-.side a:hover { text-decoration: underline; text-decoration-color: var(--mark); text-decoration-thickness: 3px; }
-.side a[aria-current="page"] { background: var(--here); color: var(--here-fg); font-weight: 700; }
-main { min-width: 0; max-width: 52rem; padding: 1.75rem 3rem 5rem; }
-main > * { max-width: 44rem; }
-main > .table-wrap, main > pre { max-width: none; }
-.mascot { float: right; width: 11.5rem; margin: 0.5rem -1rem 1rem 2rem; }
-.mascot svg { display: block; width: 100%; height: auto; }
-h1 { margin: 0 0 1rem; font-size: 2.3rem; line-height: 1.15; }
-h2 { margin: 2.6rem 0 0.6rem; font-size: 1.5rem; line-height: 1.25; }
-h3 { margin: 1.8rem 0 0.4rem; font-size: 1.15rem; }
-p, li { overflow-wrap: anywhere; }
-li { margin: 0.25rem 0; }
-li::marker { color: var(--mark); }
-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
-:not(pre) > code { padding: 0.1em 0.3em; background: var(--code-bg); border-radius: 0.3rem; }
-pre { overflow-x: auto; margin: 1.2rem 0; padding: 1rem 1.2rem; background: var(--code-bg); border: 1px solid var(--border); border-radius: 0.8rem; line-height: 1.55; }
-pre code { font-size: 0.87rem; }
-.table-wrap { overflow-x: auto; margin: 1.2rem 0; }
-table { border-collapse: collapse; }
-th, td { padding: 0.5rem 0.9rem 0.5rem 0; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
-th { border-bottom: 3px solid var(--mark); }
-blockquote { margin: 1.2rem 0; padding: 0.2rem 1.2rem; background: var(--side); border-radius: 0.8rem; }
-img { max-width: 100%; height: auto; }
-hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
-@media (max-width: 56rem) {
-  .layout { grid-template-columns: minmax(0, 1fr); }
-  .side { padding: 1rem; }
-  .side nav { columns: 15rem; }
-  .nav-group, .nav-group + .nav-group { break-inside: avoid; margin: 0 0 1rem; }
-  main { max-width: 100%; padding: 1.5rem 1rem 3rem; }
-  .mascot { width: 7rem; margin: 0 0 0.5rem 1rem; }
-  h1 { font-size: 1.9rem; }
-}
+html { color-scheme: dark; scroll-behavior: smooth; scroll-padding-top: 1rem; }
+body { margin: 0; background: #07211e; color: #eef5f0; font-family: Inter, system-ui, sans-serif; font-size: 18px; line-height: 1.6; }
+h1, h2 { font-family: Sora, system-ui, sans-serif; font-weight: 700; color: #fff4dc; text-wrap: balance; }
+a { color: #f9c367; }
+a:hover { color: #fff4dc; }
+:focus-visible { outline: 3px solid #f7ae33; outline-offset: 3px; border-radius: 6px; }
+img { display: block; width: 100%; height: auto; }
+.skip { position: absolute; left: 16px; top: -80px; z-index: 5; padding: 10px 18px; background: #fff4dc; color: #1b2233; border-radius: 10px; }
+.skip:focus { top: 12px; }
+.wrap { max-width: 1160px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+.top { background: #0b2f2a; }
+.top .wrap { padding-top: 14px; padding-bottom: 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 32px; }
+.brand { display: flex; align-items: center; gap: 12px; min-height: 44px; color: #fff4dc; text-decoration: none; font-family: Sora, system-ui, sans-serif; font-weight: 700; font-size: 24px; }
+.brand svg { width: 44px; height: 44px; }
+.menu { display: flex; flex-wrap: wrap; align-items: center; gap: 4px clamp(10px, 2vw, 24px); font-weight: 500; font-size: 17px; }
+.menu a { color: #eef5f0; text-decoration: none; padding: 9px 0; }
+.menu a:hover { text-decoration: underline; }
+.menu a.pill, .pill { background: #f7ae33; color: #1b2233; text-decoration: none; font-weight: 600; border-radius: 24px; padding: 9px 24px; }
+.menu a.pill { color: #1b2233; }
+.hero { padding: 84px 24px 0; text-align: center; }
+.hero h1 { margin: 0 auto; max-width: 900px; font-size: clamp(38px, 6vw, 80px); line-height: 1.06; letter-spacing: -0.035em; }
+.hero .intro { margin: 24px auto 0; max-width: 640px; font-size: 21px; line-height: 1.55; color: #c6d8d1; }
+.buttons { margin-top: 34px; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+.big { display: inline-block; font-weight: 600; font-size: 19px; border-radius: 30px; text-decoration: none; padding: 14px 32px; }
+.big.fill { background: #f7ae33; color: #1b2233; }
+.big.line { border: 2px solid #5f8f85; color: #fff4dc; padding: 12px 30px; }
+.note { margin: 18px 0 0; font-size: 16px; color: #a9c1b9; }
+.hero-art { position: relative; max-width: 1160px; margin: 64px auto 0; padding: 0 9% 5% 0; }
+.hero-art .over { position: absolute; right: 0; bottom: 0; width: 23%; border: clamp(3px, 0.6vw, 8px) solid #2a3140; border-radius: clamp(14px, 3.2vw, 42px); overflow: hidden; background: #10131b; }
+.tablet { border: 10px solid #2a3140; border-radius: 30px; overflow: hidden; background: #10131b; }
+.phone { width: 300px; max-width: 100%; border: 7px solid #2a3140; border-radius: 42px; overflow: hidden; background: #10131b; flex: 0 0 auto; }
+.phone.w296 { width: 296px; }
+.phone.w310 { width: 310px; }
+.phone.w320 { width: 320px; }
+.phone.pull { margin-top: -190px; }
+.phone.drop { margin-top: 56px; }
+.band { margin-top: 150px; padding: 110px 0 100px; background: #0b2f2a; }
+.chapter { padding-top: 150px; }
+h2 { margin: 0; font-size: clamp(34px, 5vw, 64px); line-height: 1.08; letter-spacing: -0.03em; }
+.lead { margin: 22px 0 0; max-width: 680px; font-size: 21px; line-height: 1.55; color: #a9c1b9; }
+.lead strong, .caption strong, .trio strong { font-weight: 600; color: #fff4dc; }
+.gallery { list-style: none; margin: 52px 0 0; padding: 4px max(24px, calc((100% - 1112px) / 2)) 14px; scroll-padding-left: max(24px, calc((100% - 1112px) / 2)); display: flex; gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: #5f8f85 transparent; }
+.slide { scroll-snap-align: start; }
+.slide.hl { flex: 0 0 min(1112px, 88vw); height: 640px; border-radius: 32px; overflow: hidden; background: #07211e; padding: clamp(28px, 4vw, 48px) clamp(24px, 4vw, 48px) 0; }
+.slide.hl p { margin: 0; max-width: 560px; font-family: Sora, system-ui, sans-serif; font-weight: 600; font-size: clamp(22px, 2.4vw, 30px); line-height: 1.25; color: #fff4dc; }
+.devices { margin-top: 40px; display: flex; justify-content: safe center; align-items: flex-start; gap: 28px; }
+.devices .tablet { width: 880px; flex: 0 0 auto; }
+.slide.card { display: flex; flex-direction: column; gap: 18px; flex: 0 0 min(360px, 84vw); }
+.slide.card.wide { flex-basis: min(640px, 84vw); }
+.stage { height: 520px; border-radius: 28px; overflow: hidden; background: #123f38; padding: 44px 32px 0; display: flex; justify-content: center; align-items: flex-start; }
+.stage.lighter { background: #17544a; }
+.stage .tablet { width: 900px; flex: 0 0 auto; align-self: flex-start; margin-right: -330px; }
+.caption { margin: 0; padding: 0 6px; font-size: 18px; line-height: 1.5; color: #a9c1b9; }
+.gal-buttons { display: none; justify-content: flex-end; gap: 12px; margin-top: 22px; }
+.js .gal-buttons { display: flex; }
+.gal-buttons button { width: 48px; height: 48px; border: 0; border-radius: 50%; background: #1d4f47; color: #fff4dc; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.gal-buttons button:hover { background: #2a6a5f; }
+.gal-buttons svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.chapters { width: 100%; font-size: 17px; line-height: 1.35; color: #fff4dc; display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+.chapters span { background: #0b2f2a; border-radius: 10px; padding: 13px 14px; }
+.chapters .head { background: none; padding: 0; color: #a9c1b9; }
+.chapters .fixed { background: #f7ae33; color: #1b2233; }
+.switch-section { padding: 150px 24px 0; text-align: center; }
+.switch-section h2 { margin: 0 auto; max-width: 800px; }
+.switch-stage { margin: 52px auto 0; max-width: 1112px; background: #123f38; border-radius: 34px; padding: clamp(14px, 4vw, 56px) clamp(14px, 4vw, 56px) 0; overflow: hidden; }
+.switch-stage .tablet { border-bottom: 0; border-radius: 30px 30px 0 0; }
+.pane + .pane { margin-top: 28px; }
+.pane-label { margin: 0 0 12px; font-weight: 600; color: #fff4dc; text-align: left; }
+.js .pane-label { display: none; }
+.js .pane[hidden] { display: none; }
+.switch { display: none; margin: 28px auto 0; background: #1c2333; border-radius: 30px; padding: 5px; }
+.js .switch { display: inline-flex; }
+.switch button { border: 0; border-radius: 26px; min-height: 48px; padding: 0 30px; font: inherit; font-weight: 600; cursor: pointer; background: transparent; color: #eef5f0; }
+.switch button[aria-pressed="true"] { background: #f7ae33; color: #1b2233; }
+.find-stage { margin-top: 56px; background: #123f38; border-radius: 34px; padding: 64px 32px 0; height: 700px; overflow: hidden; display: flex; flex-wrap: wrap; justify-content: center; gap: 32px; }
+.trio { margin-top: 32px; display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 24px 40px; color: #a9c1b9; }
+.trio p { margin: 0; }
+.build { padding-top: 150px; }
+.panel { background: #f7ae33; color: #1b2233; border-radius: 34px; padding: clamp(36px, 5vw, 68px) clamp(24px, 5vw, 60px); display: flex; flex-wrap: wrap; gap: 44px 64px; }
+.panel .text { flex: 1 1 430px; min-width: 0; }
+.panel h2 { color: #1b2233; }
+.panel p { margin: 20px 0 0; font-size: 20px; }
+.panel pre { margin: 22px 0 0; background: #0b2f2a; color: #fff4dc; border-radius: 14px; padding: 18px 20px; overflow-x: auto; font-size: 15px; line-height: 1.7; }
+.panel code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.panel :focus-visible { outline-color: #1b2233; }
+.dark-button { display: inline-block; margin-top: 28px; background: #0b2f2a; color: #fff4dc; text-decoration: none; font-weight: 600; font-size: 20px; border-radius: 30px; padding: 15px 36px; }
+.panel nav { flex: 1 1 300px; display: flex; flex-direction: column; }
+.panel nav a { color: #1b2233; font-weight: 600; font-size: 21px; padding: 17px 0; border-bottom: 2px solid #8a5200; }
+.panel nav a:last-child { border-bottom: 0; }
+.faq { padding-top: 140px; }
+.faq .list { margin-top: 36px; }
+details { border-top: 1px solid #5f8f85; }
+summary { cursor: pointer; padding: 22px 0; font-family: Sora, system-ui, sans-serif; font-weight: 600; font-size: 21px; color: #fff4dc; }
+details p { margin: 0 0 26px; max-width: 700px; color: #c6d8d1; }
+.foot { padding-top: 100px; padding-bottom: 56px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px 40px; color: #a9c1b9; font-size: 16px; }
+.foot span:last-child { display: flex; gap: 28px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }
+@media (max-width: 480px) { .stage { padding: 32px 16px 0; } .find-stage { padding: 40px 12px 0; } .panel nav a { font-size: 19px; } }
 </style>
+<script>
+document.documentElement.classList.add("js");
+document.addEventListener("DOMContentLoaded", function () {
+  var calm = matchMedia("(prefers-reduced-motion: reduce)");
+  document.querySelectorAll("[data-slide]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var row = document.getElementById(button.getAttribute("data-slide"));
+      row.scrollBy({ left: Number(button.getAttribute("data-dir")) * row.clientWidth * 0.7, behavior: calm.matches ? "auto" : "smooth" });
+    });
+  });
+  document.getElementById("pane-cover").hidden = true;
+  var buttons = document.querySelectorAll("[data-pane]");
+  buttons.forEach(function (button) {
+    button.addEventListener("click", function () {
+      buttons.forEach(function (other) {
+        var on = other === button;
+        other.setAttribute("aria-pressed", String(on));
+        document.getElementById(other.getAttribute("data-pane")).hidden = !on;
+      });
+    });
+  });
+});
+</script>
 </head>
 <body>
-<a class="skip-link" href="#content">Skip to content</a>
-<header class="top">
-<a class="brand" href="index.html"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#F7AE33"/><rect x="136" y="112" width="250" height="304" rx="34" fill="#0E6B5E"/><path d="M166 372 H386 V398 a18 18 0 0 1 -18 18 H166 a22 22 0 0 1 0 -44 Z" fill="#FFF4DC"/><path d="M318 372 V446 L340 428 L362 446 V372 Z" fill="#F0785A"/><path d="M112 258 C112 140 176 76 261 76 C346 76 410 140 410 258" fill="none" stroke="#1B2233" stroke-width="26" stroke-linecap="round"/><rect x="80" y="206" width="62" height="112" rx="31" fill="#F0785A"/><rect x="380" y="206" width="62" height="112" rx="31" fill="#F0785A"/><g fill="#FFF4DC"><circle cx="216" cy="234" r="17"/><circle cx="306" cy="234" r="17"/></g><path d="M231 272 q30 30 60 0" fill="none" stroke="#FFF4DC" stroke-width="14" stroke-linecap="round"/><g fill="#F0785A" opacity=".8"><ellipse cx="186" cy="274" rx="18" ry="12"/><ellipse cx="336" cy="274" rx="18" ry="12"/></g></svg>Golpo plugin docs</a>
-<p class="banner">For host API <strong>1.3</strong></p>
-</header>
-<div class="layout">
-<div class="side">
-<nav aria-label="Documentation pages">
-  <div class="nav-group">
-    <p class="nav-title">Start here</p>
-    <ul>
-      <li><a href="README.html" aria-current="page">Plugin author docs</a></li>
-      <li><a href="guides/getting-started.html">Getting started</a></li>
-      <li><a href="guides/troubleshooting.html">Troubleshooting</a></li>
-      <li><a href="guides/glossary.html">Glossary</a></li>
-    </ul>
-  </div>
-  <div class="nav-group">
-    <p class="nav-title">What a plugin can do</p>
-    <ul>
-      <li><a href="guides/search.html">Search guide</a></li>
-      <li><a href="guides/source.html">Source guide</a></li>
-      <li><a href="guides/account.html">Account guide</a></li>
-      <li><a href="guides/metadata.html">Metadata guide</a></li>
-      <li><a href="guides/texts.html">Texts guide</a></li>
-      <li><a href="guides/progress-sync.html">Progress-sync guide</a></li>
-      <li><a href="guides/combined.html">Combined capabilities guide</a></li>
-    </ul>
-  </div>
-  <div class="nav-group">
-    <p class="nav-title">Before you publish</p>
-    <ul>
-      <li><a href="guides/security.html">Security, privacy and sandbox</a></li>
-      <li><a href="guides/publishing.html">Publishing a plugin</a></li>
-    </ul>
-  </div>
-  <div class="nav-group">
-    <p class="nav-title">Reference</p>
-    <ul>
-      <li><a href="reference/manifest.html">Manifest reference</a></li>
-      <li><a href="reference/host-api.html">Host API reference</a></li>
-      <li><a href="reference/entry-points.html">Entry points reference</a></li>
-      <li><a href="reference/errors.html">Error code reference</a></li>
-      <li><a href="reference/limits.html">Limits, permissions and trust levels</a></li>
-    </ul>
-  </div>
-  <div class="nav-group">
-    <p class="nav-title">About these docs</p>
-    <ul>
-      <li><a href="STYLE.html">Writing style</a></li>
-      <li><a href="LICENSE.html">Licence</a></li>
-    </ul>
-  </div>
-</nav>
-</div>
-<main id="content">
-<div class="mascot"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#F7AE33"/><rect x="136" y="112" width="250" height="304" rx="34" fill="#0E6B5E"/><path d="M166 372 H386 V398 a18 18 0 0 1 -18 18 H166 a22 22 0 0 1 0 -44 Z" fill="#FFF4DC"/><path d="M318 372 V446 L340 428 L362 446 V372 Z" fill="#F0785A"/><path d="M112 258 C112 140 176 76 261 76 C346 76 410 140 410 258" fill="none" stroke="#1B2233" stroke-width="26" stroke-linecap="round"/><rect x="80" y="206" width="62" height="112" rx="31" fill="#F0785A"/><rect x="380" y="206" width="62" height="112" rx="31" fill="#F0785A"/><g fill="#FFF4DC"><circle cx="216" cy="234" r="17"/><circle cx="306" cy="234" r="17"/></g><path d="M231 272 q30 30 60 0" fill="none" stroke="#FFF4DC" stroke-width="14" stroke-linecap="round"/><g fill="#F0785A" opacity=".8"><ellipse cx="186" cy="274" rx="18" ry="12"/><ellipse cx="336" cy="274" rx="18" ry="12"/></g></svg></div>
-<h1 id="golpo-plugin-docs">Golpo plugin docs</h1>
-<p>A plugin teaches the Golpo audiobook app a new trick: where to look for books, how to fetch them, or what to say about them. You write it in TypeScript or JavaScript. These pages take you from an empty folder to a signed package.</p>
-<p>New here? Read <a href="guides/getting-started.html">Getting started</a>. It builds a small search plugin step by step.</p>
-<p>The SDK is the npm package <a href="https://www.npmjs.com/package/@golpoaudio/plugin-sdk"><code>@golpoaudio/plugin-sdk</code></a>.</p>
-<h2 id="what-a-plugin-can-do">What a plugin can do</h2>
-<ul>
-<li><a href="guides/search.html">Search</a>: find titles and show them in the app</li>
-<li><a href="guides/source.html">Source</a>: hand the app the files of a title to download</li>
-<li><a href="guides/account.html">Account</a>: let the user sign in to a service</li>
-<li><a href="guides/metadata.html">Metadata</a>: fill in covers, authors and descriptions</li>
-<li><a href="guides/texts.html">Texts</a>: offer the text of a book to read along</li>
-<li><a href="guides/progress-sync.html">Progress sync</a>: planned, the app does not use it yet</li>
-<li><a href="guides/combined.html">Combined capabilities</a>: one store-style plugin that does several of these</li>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="#top"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#F7AE33"/><rect x="136" y="112" width="250" height="304" rx="34" fill="#0E6B5E"/><path d="M166 372 H386 V398 a18 18 0 0 1 -18 18 H166 a22 22 0 0 1 0 -44 Z" fill="#FFF4DC"/><path d="M318 372 V446 L340 428 L362 446 V372 Z" fill="#F0785A"/><path d="M112 258 C112 140 176 76 261 76 C346 76 410 140 410 258" fill="none" stroke="#1B2233" stroke-width="26" stroke-linecap="round"/><rect x="80" y="206" width="62" height="112" rx="31" fill="#F0785A"/><rect x="380" y="206" width="62" height="112" rx="31" fill="#F0785A"/><g fill="#FFF4DC"><circle cx="216" cy="234" r="17"/><circle cx="306" cy="234" r="17"/></g><path d="M231 272 q30 30 60 0" fill="none" stroke="#FFF4DC" stroke-width="14" stroke-linecap="round"/><g fill="#F0785A" opacity=".8"><ellipse cx="186" cy="274" rx="18" ry="12"/><ellipse cx="336" cy="274" rx="18" ry="12"/></g></svg>Golpo</a>
+<nav class="menu" aria-label="Main"><a href="#read">Read</a><a href="#listen">Listen</a><a href="#find">Find</a><a href="https://github.com/gamesbrainiac/golpo">GitHub</a><a class="pill" href="README.html">Docs</a></nav>
+</div></header>
+<main id="main">
+<section class="hero" id="top">
+<h1>Hear the story. Read the page it’s on.</h1>
+<p class="intro">Golpo is an open source audiobook player for Android and iPhone. It plays the books you already have and keeps the text beside them.</p>
+<div class="buttons"><a class="big fill" href="README.html">Read the docs</a><a class="big line" href="https://github.com/gamesbrainiac/golpo">Build it from GitHub</a></div>
+<p class="note">Golpo is still being built. There’s no download yet.</p>
+<div class="hero-art"><div class="tablet"><img src="landing/pictures/text-found-tablet.png" width="2560" height="1600" alt="Golpo on a tablet: the text of Dracula with one sentence highlighted, and the player beside it"></div><div class="over"><img src="landing/pictures/player-phone.png" width="975" height="2110" alt="The player on a phone, with Dracula and its cover"></div></div>
+</section>
+<section class="band" aria-labelledby="know-title">
+<div class="wrap"><h2 id="know-title">Get to know Golpo</h2></div>
+<ul class="gallery" id="hl" tabindex="0" aria-label="Highlights">
+<li class="slide hl"><p>All your audiobooks in one library, with your place in each.</p><div class="devices"><div class="tablet"><img src="landing/pictures/library-tablet.png" width="2560" height="1600" alt="The library on a tablet, with covers and progress" loading="lazy" decoding="async"></div></div></li>
+<li class="slide hl"><p>The narrator’s sentence, found in the text.</p><div class="devices"><div class="phone w320"><img src="landing/pictures/text-found-phone.png" width="975" height="2110" alt="The text page with a sentence highlighted" loading="lazy" decoding="async"></div><div class="phone w320"><img src="landing/pictures/appearance.png" width="900" height="1900" alt="Text size, typeface, line spacing and margins" loading="lazy" decoding="async"></div></div></li>
+<li class="slide hl"><p>Falls asleep when you do.</p><div class="devices"><div class="phone w320"><img src="landing/pictures/sleep.png" width="975" height="2110" alt="The sleep timer" loading="lazy" decoding="async"></div><div class="phone w320"><img src="landing/pictures/bookmarks.png" width="975" height="2110" alt="Bookmarks with notes" loading="lazy" decoding="async"></div></div></li>
+<li class="slide hl"><p>New books come in while you listen.</p><div class="devices"><div class="phone w320"><img src="landing/pictures/search.png" width="975" height="2110" alt="Search results for Dracula, from the library and LibriVox" loading="lazy" decoding="async"></div><div class="phone w320"><img src="landing/pictures/downloads.png" width="975" height="2110" alt="Books downloading and waiting for Wi-Fi" loading="lazy" decoding="async"></div></div></li>
 </ul>
-<h2 id="before-you-publish">Before you publish</h2>
-<ul>
-<li><a href="guides/security.html">Security, privacy and sandbox</a>: what your code can reach and what it cannot</li>
-<li><a href="guides/publishing.html">Publishing a plugin</a>: signing, packaging and updates</li>
-<li><a href="guides/publishing.html#api-version-compatibility">API version compatibility</a>: which versions of the app run your plugin, and where users can install it</li>
-<li><a href="guides/troubleshooting.html">Troubleshooting</a>: what an error means and how to fix it</li>
+<div class="wrap gal-buttons"><button type="button" data-slide="hl" data-dir="-1" aria-controls="hl" aria-label="Previous pictures"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 5 L8 12 L15 19"></path></svg></button><button type="button" data-slide="hl" data-dir="1" aria-controls="hl" aria-label="More pictures"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5 L16 12 L9 19"></path></svg></button></div>
+</section>
+<section class="chapter" id="read" aria-labelledby="read-title">
+<div class="wrap"><h2 id="read-title">Lose your place. Golpo finds it.</h2><p class="lead">On iPhone, tap the ear and Golpo listens to a few seconds of the book, finds those words in the text and highlights them. <strong>The audio never leaves your phone</strong>, and the microphone isn’t used. It’s off until you switch it on in Settings, and for now it is iPhone only.</p></div>
+<ul class="gallery" id="rd" tabindex="0" aria-label="Reading along">
+<li class="slide card"><div class="stage"><div class="phone w296"><img src="landing/pictures/text-found-phone.png" width="975" height="2110" alt="A highlighted sentence in Dracula" loading="lazy" decoding="async"></div></div><p class="caption"><strong>The right sentence.</strong> Highlighted for three seconds, so your eyes land on it.</p></li>
+<li class="slide card wide"><div class="stage lighter"><div class="tablet"><img src="landing/pictures/text-found-tablet.png" width="2560" height="1600" alt="Text and player side by side on a tablet" loading="lazy" decoding="async"></div></div><p class="caption"><strong>Page and player together.</strong> On a tablet, the text sits beside the controls.</p></li>
+<li class="slide card"><div class="stage"><div class="phone w296"><img src="landing/pictures/appearance.png" width="900" height="1900" alt="The reading settings" loading="lazy" decoding="async"></div></div><p class="caption"><strong>Easy on the eyes.</strong> Choose the size, typeface, line spacing and margins.</p></li>
+<li class="slide card"><div class="stage"><div class="chapters" role="table" aria-label="Audio chapters beside text chapters"><span class="head" role="columnheader">Audio</span><span class="head" role="columnheader">Text</span><span role="cell">Chapter 4</span><span role="cell">Chapter 4</span><span role="cell">Chapter 5</span><span role="cell">Chapter 5</span><span role="cell">Chapter 6</span><span role="cell" class="fixed">Chapter 5.5</span><span role="cell">Chapter 7</span><span role="cell">Chapter 6</span><span role="cell">Chapter 8</span><span role="cell">Chapter 7</span></div></div><p class="caption"><strong>Chapters that line up.</strong> Add an EPUB, MOBI or text file. If an interlude throws the count off, correct one chapter and the later ones follow.</p></li>
 </ul>
-<h2 id="look-something-up">Look something up</h2>
-<ul>
-<li><a href="reference/manifest.html">Manifest</a>, <a href="reference/host-api.html">host API</a> and <a href="reference/entry-points.html">entry points</a></li>
-<li><a href="reference/errors.html">Error codes</a> and <a href="reference/limits.html">limits, permissions and trust levels</a></li>
-<li><a href="guides/glossary.html">Glossary</a></li>
+<div class="wrap gal-buttons"><button type="button" data-slide="rd" data-dir="-1" aria-controls="rd" aria-label="Previous pictures"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 5 L8 12 L15 19"></path></svg></button><button type="button" data-slide="rd" data-dir="1" aria-controls="rd" aria-label="More pictures"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5 L16 12 L9 19"></path></svg></button></div>
+</section>
+<section class="switch-section" aria-labelledby="switch-title">
+<h2 id="switch-title">One tap from cover to page</h2>
+<div class="switch-stage"><div class="pane" id="pane-text"><p class="pane-label">Text</p><div class="tablet"><img src="landing/pictures/text-found-tablet.png" width="2560" height="1600" alt="The Text page on a tablet" loading="lazy" decoding="async"></div></div><div class="pane" id="pane-cover"><p class="pane-label">Cover</p><div class="tablet"><img src="landing/pictures/player-tablet.png" width="2560" height="1600" alt="The Cover page on a tablet" loading="lazy" decoding="async"></div></div></div>
+<div class="switch" role="group" aria-label="Choose the page"><button type="button" data-pane="pane-cover" aria-pressed="false">Cover</button><button type="button" data-pane="pane-text" aria-pressed="true">Text</button></div>
+</section>
+<section class="chapter" id="listen" aria-labelledby="listen-title">
+<div class="wrap"><h2 id="listen-title">Made for thirty-hour books.</h2><p class="lead">Bring single files or whole folders and sort them your way. <strong>Golpo remembers where you stopped in every one</strong>, and a backup keeps it safe.</p></div>
+<ul class="gallery" id="ls" tabindex="0" aria-label="Listening">
+<li class="slide card wide"><div class="stage lighter"><div class="tablet"><img src="landing/pictures/library-tablet.png" width="2560" height="1600" alt="The library on a tablet" loading="lazy" decoding="async"></div></div><p class="caption"><strong>A library that fits.</strong> Folders, progress and finished books at a glance.</p></li>
+<li class="slide card"><div class="stage"><div class="phone w296"><img src="landing/pictures/player-phone.png" width="975" height="2110" alt="The player with Dracula" loading="lazy" decoding="async"></div></div><p class="caption"><strong>Big, plain controls.</strong> Skip, change speed or jump to a chapter. You can pause from the lock screen too.</p></li>
+<li class="slide card"><div class="stage"><div class="phone w296 pull"><img src="landing/pictures/sleep.png" width="975" height="2110" alt="The sleep timer" loading="lazy" decoding="async"></div></div><p class="caption"><strong>Sleep timer.</strong> Stop after some minutes or at the end of the chapter.</p></li>
+<li class="slide card"><div class="stage"><div class="phone w296 pull"><img src="landing/pictures/bookmarks.png" width="975" height="2110" alt="Bookmarks" loading="lazy" decoding="async"></div></div><p class="caption"><strong>Bookmarks with notes.</strong> Mark a line you want to hear again.</p></li>
 </ul>
-<h2 id="more-ways-to-read-this">More ways to read this</h2>
-<p>These pages are at <code>https://nafiulis.me/golpo/</code>, and the SDK package holds a copy: <code>golpo-plugin docs</code> prints where it is. If an AI agent writes your plugin, <code>golpo-plugin init</code> adds the <code>golpo-plugin</code> skill to your project, a short path through these pages. Every page targets host API 1.3.</p>
-<p>The guides show complete example plugins. Their projects, with tests and fixtures, are in <code>docs/plugins/examples/</code> in the repository.</p>
-<h2 id="licence">Licence</h2>
-<p>The pages and the SDK are MIT licensed: see <a href="LICENSE.html">Licence</a>.</p>
-<h2 id="changing-these-pages">Changing these pages</h2>
-<p>You need this section only to change the documentation itself, in the repository. Read <a href="STYLE.html">Writing style</a> first. It sets the writing rules and how code samples are marked.</p>
-<p>Every <code>ts</code> or <code>js</code> code block in these pages has a mark: <code>run</code>, <code>typecheck</code> or <code>illustrative</code>. Run <code>npm run test:docs</code> in <code>packages/plugin_sdk/</code> to compile the samples against the SDK types and run the <code>run</code> samples on the harness. A block with no mark fails. STYLE.md lists the marks and their attributes.</p>
+<div class="wrap gal-buttons"><button type="button" data-slide="ls" data-dir="-1" aria-controls="ls" aria-label="Previous pictures"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 5 L8 12 L15 19"></path></svg></button><button type="button" data-slide="ls" data-dir="1" aria-controls="ls" aria-label="More pictures"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5 L16 12 L9 19"></path></svg></button></div>
+</section>
+<section class="chapter" id="find" aria-labelledby="find-title">
+<div class="wrap"><h2 id="find-title">Plugins go looking.</h2><p class="lead">One search asks your library and every plugin. LibriVox brings free audiobooks, and Open Library adds covers and details. <strong>Every plugin runs in a sandbox, and you see what it can access first.</strong></p></div>
+<div class="wrap"><div class="find-stage"><div class="phone w310"><img src="landing/pictures/search.png" width="975" height="2110" alt="Search results from the library and from LibriVox" loading="lazy" decoding="async"></div><div class="phone w310 drop"><img src="landing/pictures/consent.png" width="975" height="2110" alt="The prompt before Open Library is installed: what it can access and the websites it connects to" loading="lazy" decoding="async"></div><div class="phone w310"><img src="landing/pictures/downloads.png" width="975" height="2110" alt="Downloads: running, paused and waiting for Wi-Fi" loading="lazy" decoding="async"></div></div>
+<div class="trio"><p><strong>Search once.</strong> Your own books show up while you’re still typing.</p><p><strong>Check first.</strong> Golpo names the maker, the permissions and the websites a plugin connects to.</p><p><strong>Download.</strong> Pause, resume or wait for Wi-Fi. On Android it carries on in the background.</p></div></div>
+</section>
+<section class="wrap build"><div class="panel">
+<div class="text"><h2>Write your own plugin</h2>
+<p>The docs take you from an empty folder to a tested plugin. The SDK is on npm. This creates your project:</p>
+<pre tabindex="0"><code>npx --yes --package @golpoaudio/plugin-sdk \
+  golpo-plugin init books \
+  --id org.example.books --name "Example Books"</code></pre>
+<a class="dark-button" href="README.html">Open the docs</a></div>
+<nav aria-label="Documentation"><a href="guides/getting-started.html">Getting started</a><a href="guides/search.html">Search guide</a><a href="guides/security.html">Security, privacy and sandbox</a><a href="reference/manifest.html">Manifest reference</a><a href="reference/host-api.html">Host API reference</a></nav>
+</div></section>
+<section class="wrap faq" aria-labelledby="faq-title"><h2 id="faq-title">Questions</h2><div class="list">
+<details><summary>Can I install Golpo today?</summary><p>Not from a store or a download page yet. You can build it for Android yourself; the steps are in the <a href="https://github.com/gamesbrainiac/golpo">README on GitHub</a>.</p></details>
+<details><summary>What do I need?</summary><p>Android 8 or later, or iOS 16.1 or later. Phones and tablets both work.</p></details>
+<details><summary>Where do the books come from?</summary><p>From you. Golpo plays files you already have, and plugins can add catalogues such as LibriVox, which has free public domain audiobooks.</p></details>
+<details><summary>Does Golpo send my audio anywhere to find my place?</summary><p>No. Finding your place by listening is for iPhone only for now. Your iPhone’s own speech recognition does it on the phone, and the microphone isn’t used. The feature is off until you switch it on.</p></details>
+<details><summary>Is it free?</summary><p>Yes. Golpo is open source under the MIT licence.</p></details>
+</div></section>
 </main>
-</div>
+<footer class="wrap foot"><span>Golpo means “story” in Bengali. MIT licence.</span><span><a href="README.html">Docs</a><a href="https://github.com/gamesbrainiac/golpo">GitHub</a></span></footer>
 </body>
 </html>
