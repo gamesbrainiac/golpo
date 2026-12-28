@@ -197,14 +197,14 @@ import '../bdd/features/library-persistence/schema-migrations-ui_test.dart'
     as j101;
 // The open edition's update scenarios (in-app-update-check, updates-are-never-silent...) are not run here: they
 // check the open build's updater, which the store build does not have (its absence is update_checker_store_build_test).
+// The refresh note of the open iOS About (refresh-constraint-is-stated-and-supported-app) is open-only too; the store
+// About's lack of it is checked in test/features/about/ios_open_about_test.dart.
 import '../bdd/features/open-distribution-android/cast-unavailable_test.dart'
     as j102;
 import '../bdd/features/open-distribution-ios/entitlements-that-sideloading-cannot-grant-degrade-gracefully-app_test.dart'
     as j105;
 import '../bdd/features/open-distribution-ios/live-activity-extension-may-be-removed-app_test.dart'
     as j106;
-import '../bdd/features/open-distribution-ios/refresh-constraint-is-stated-and-supported-app_test.dart'
-    as j107;
 import '../bdd/features/playback-background/output-route-display_test.dart'
     as j108;
 import '../bdd/features/playback-background/restore-on-open_test.dart' as j109;
@@ -567,7 +567,6 @@ void main() {
         j102.main();
         j105.main();
         j106.main();
-        j107.main();
         j108.main();
         j109.main();
         j110.main();

@@ -32,6 +32,15 @@ const downloadProgressNotificationsSubtitle =
 /// The spoken label of the "Download progress" switch.
 const downloadProgressNotificationsLabel = 'Download progress notifications';
 
+/// Shown in place of the "Download progress" switch when this install has no
+/// Live Activity part (the platform answered `unsupported`), so the missing
+/// row is explained and not just gone (open-distribution-ios, "Entitlements
+/// that sideloading cannot grant degrade gracefully").
+const downloadProgressAbsentLine =
+    'Progress on the lock screen is not available in this install. '
+    'Download progress shows in the app, and Download finished and Needs '
+    'attention still work.';
+
 /// The title of the "Download finished" switch.
 const downloadFinishedNotificationsTitle = 'Download finished';
 
