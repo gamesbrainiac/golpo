@@ -645,14 +645,21 @@ recogniser that cannot read a file opens the microphone instead. No app can ask 
 the recogniser on the device (`createOnDeviceSpeechRecognizer`) and watches it:
 
 - The audio goes through a small pipe that is first filled with more silence than it can hold. If that has
-  not been read within half a second, the recognition is stopped and listening is switched off on this device.
+  not been read within 3 seconds, the recognition is stopped. Usually that is a slow start: the recogniser
+  first loads its language model (0.5 seconds on a Samsung tablet). So once changes nothing: after "Find my
+  place" the listener reads that it did not work and can try again, and an attempt of Golpo's own says nothing.
+  Three times in a row, also with the app closed between, switches listening off on this device. A
+  recognition in which the silence was read ends the count; one that was cancelled before that does not.
+- Words that arrive although nobody has read the pipe switch listening off at once.
 - If any recording starts while the recogniser runs, the recognition is stopped at once. Android does not say
   whose recording it is, so Golpo looks for one second longer. A recording that ends with the recogniser was
   its own, and listening is switched off on this device. One that goes on is another app's, for example the
   keyboard's dictation: the listener reads that, and can try again. Twice in a row counts as the device's.
   A recording that was there before does not count.
 
-The switch then stays off and says why, until the app is installed anew. Golpo itself records and stores nothing.
+So a microphone that Android does not report could be open for up to 3 seconds. The switch text says so.
+
+A switch that was turned off like this stays off and says why, until the app is installed anew. Golpo itself records and stores nothing.
 
 The audio is fed at three times normal speed in steps of 100 ms: faster than that Android loses words. Fifteen
 seconds take about 5.3. An empty answer is tried once more at normal speed. The recognition stops when the app

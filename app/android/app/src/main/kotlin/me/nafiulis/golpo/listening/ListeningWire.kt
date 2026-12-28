@@ -20,6 +20,9 @@ enum class WindowFailure(val wire: String) {
     AUDIO_UNREADABLE("audioUnreadable"),
     CLOCK_UNCERTAIN("clockUncertain"),
     OTHER_RECORDING("otherRecording"),
+
+    /** The recogniser had not begun to read in time: another try may go better. */
+    NOT_STARTED("notStarted"),
     FAILED("failed"),
 }
 

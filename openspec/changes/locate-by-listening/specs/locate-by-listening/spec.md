@@ -70,7 +70,7 @@ A permission SHALL be asked for only after the listener has turned the switch on
 - **THEN** the switch is off, says which permission is missing and offers the system settings
 
 ### Requirement: Android asks for the microphone after an explanation
-Android 13 and later demand the microphone permission for speech recognition also when it hears a file. There the system SHALL ask for it only from the switch, and only after an explanation of Golpo that the listener has answered with yes; the text of the switch SHALL say that on some devices the microphone could open for up to half a second and that Golpo records and stores nothing. No other part of the app SHALL ask for that permission. Before Android 13 there SHALL be no switch.
+Android 13 and later demand the microphone permission for speech recognition also when it hears a file. There the system SHALL ask for it only from the switch, and only after an explanation of Golpo that the listener has answered with yes; the text of the switch SHALL say that on some devices the microphone could open for up to 3 seconds and that Golpo records and stores nothing. No other part of the app SHALL ask for that permission. Before Android 13 there SHALL be no switch.
 
 #### Scenario: Golpo explains before Android asks
 - **GIVEN** an Android device that needs the microphone permission for its speech recognition
@@ -83,11 +83,21 @@ Android 13 and later demand the microphone permission for speech recognition als
 - **THEN** the switch is off without a message, and Android has asked nothing
 
 ### Requirement: The microphone stays closed on Android
-On Android a recognition SHALL stop at once when the recogniser has not begun to read the book's audio within half a second, or when a recording starts while it runs. If nothing was read, if the recording ended with the recogniser or if one started twice in a row, listening SHALL be switched off on this device for good, and the listener SHALL be told why, also when nobody had asked. A single recording that goes on SHALL count as another app's and SHALL leave the switch on.
+On Android a recognition SHALL stop when the recogniser has not begun to read the book's audio within 3 seconds, and at once when a recording starts while it runs. One recognition in which nothing was read SHALL leave the switch on: a listener who asked SHALL read that it did not work and can be tried again, and nothing SHALL be said when nobody had asked. If nothing was read three times in a row, also with the app closed between, if words came although nothing was read, if the recording ended with the recogniser or if one started twice in a row, listening SHALL be switched off on this device for good, and the listener SHALL be told why, also when nobody had asked. Only a recognition in which the audio was read SHALL end the count of three; one that was cancelled before SHALL change nothing. A single recording that goes on SHALL count as another app's and SHALL leave the switch on.
 
 #### Scenario: The device does not keep to the book's audio
 - **GIVEN** listening is on, on an Android device whose recogniser does not read the book's audio
 - **WHEN** a recognition is stopped for it
+- **THEN** the listener reads that listening was switched off on this device, and the switch cannot be turned on again
+
+#### Scenario: The recogniser starts too slowly once
+- **GIVEN** listening is on, on an Android device whose recogniser once does not begin to read in time
+- **WHEN** a recognition is stopped for it
+- **THEN** the listener reads that it did not work and can be tried again, the switch stays on, and the next try works
+
+#### Scenario: The recogniser does not start three times in a row
+- **GIVEN** listening is on, on an Android device whose recogniser never begins to read
+- **WHEN** three recognitions in a row are stopped for it
 - **THEN** the listener reads that listening was switched off on this device, and the switch cannot be turned on again
 
 #### Scenario: Another app begins to record

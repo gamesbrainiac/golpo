@@ -5,8 +5,11 @@ package me.nafiulis.golpo.listening
  * design D6). Android says that a recogniser that does not know `EXTRA_AUDIO_SOURCE` "will open the mic",
  * and there is no way to ask beforehand.
  *
- * 1. **The pipe.** If nobody has read from it [READ_LIMIT_MS] after the start, the recognition is stopped and
- *    the device is marked: it does not listen again. The same when words come that nobody can have read.
+ * 1. **The pipe.** If nobody has read from it [READ_LIMIT_MS] after the start, the recognition is stopped. That
+ *    can be a slow start (the recogniser loads its model), so one such miss marks nothing; [MISSES] in a row
+ *    mark the device: it does not listen again. An answer without words that came although nobody had read is
+ *    a miss too. Only a recognition in which the pipe was read ends the count; a cancel or an error before
+ *    that changes nothing. Words that nobody can have read mark the device at once.
  * 2. **The recordings.** Android tells every app when a recording starts or ends, but not whose it is. Any
  *    recording that was not there before the start stops the recognition at once. Then the rule for whose it was:
  *    - It ends within [JUDGE_MS] of our stop: it was the recogniser's. The device is marked.
@@ -102,7 +105,7 @@ class WindowRun(
                     override fun failed(error: Int) {
                         if (!mine) return
                         when {
-                            error in NOTHING_HEARD && feeding.isRead -> answered(tag, waitMs)
+                            error in NOTHING_HEARD -> answered(tag, waitMs)
                             error in NOT_READY -> finish(failure(WindowFailure.NOT_READY, error))
                             else -> finish(failure(WindowFailure.FAILED, error))
                         }
@@ -119,7 +122,7 @@ class WindowRun(
             if (phase != Phase.LISTENING || feed !== feeding) return@after
             // Android's message about a recording may still be on its way.
             look(recordings.active())
-            if (phase == Phase.LISTENING && !feeding.isRead) mark("pipe-not-read")
+            if (phase == Phase.LISTENING && !feeding.isRead) missed()
         }
         watchReading(feeding, startedAt)
     }
@@ -135,6 +138,7 @@ class WindowRun(
     private fun answered(tag: String, waitMs: Long) {
         look(recordings.active())
         if (phase != Phase.LISTENING) return
+        if (feed?.isRead != true) return missed()
         if (words.isNotEmpty() || waitMs == SoundFeed.SLOW_WAIT_MS) {
             finish(WindowOutcome.Words(words.toList()))
         } else {
@@ -168,6 +172,14 @@ class WindowRun(
         finish(WindowOutcome.Failure(WindowFailure.OTHER_RECORDING, "recording-of-another-app"))
     }
 
+    /** Nobody has read the pipe: a slow start, or a recogniser that listens to something else. */
+    private fun missed() {
+        val misses = marks.unread + 1
+        marks.unread = misses
+        if (misses >= MISSES) return mark(NOT_READ)
+        finish(WindowOutcome.Failure(WindowFailure.NOT_STARTED, NOT_READ))
+    }
+
     /** Switches listening off on this device. */
     private fun mark(cause: String) {
         marks.risk = cause
@@ -179,6 +191,7 @@ class WindowRun(
     /** The recogniser first: it is what could use the microphone. */
     private fun stopSound() {
         engine?.end()
+        if (feed?.isRead == true && marks.unread != 0) marks.unread = 0
         feed?.stop()
         pipe?.close()
         engine = null
@@ -199,8 +212,15 @@ class WindowRun(
     }
 
     companion object {
-        /** The microphone can be open no longer than this without our noticing. */
-        const val READ_LIMIT_MS = 500L
+        /**
+         * How long the recogniser may take to begin to read (the owner's choice of 2026-12-28; loading the model
+         * took 0.50 s on the owner's tablet). A microphone that Android does not report can be open this long.
+         */
+        const val READ_LIMIT_MS = 3_000L
+
+        /** So many recognitions in a row without reading mark the device. */
+        const val MISSES = 3
+        private const val NOT_READ = "pipe-not-read"
 
         /** How long a recording may outlive our stop and still count as the recogniser's. */
         const val JUDGE_MS = 1_000L

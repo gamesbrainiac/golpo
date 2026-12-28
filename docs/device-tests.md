@@ -197,8 +197,9 @@ make e2e-android ONLY=listening SPEECH_DATA=1
 When the screen has stood still at the end for a moment, open the system settings on the device: Apps, "Golpo test",
 Permissions, Microphone, "Allow only while using the app". Then go back to "Golpo test". The journey waits 4 minutes for
 both. `SPEECH_DATA=1` also lets it download Android's language data for English, which stays on the device. The line
-`speech systems after it:` has `read`, the milliseconds until the recogniser had read the silence at the start (at most 500),
-and `risk` when a safeguard has marked the device. "Golpo test" has a mark of its own, which goes with it.
+`speech systems after it:` has `read`, the time until the recogniser had read the silence at the start (`read=520ms`, at most
+3000, or `read=no`), `misses`, how many recognitions in a row did not read in time, and `risk` when a safeguard has marked the
+device. It comes before a failure too. One miss fails the journey (`notStarted, pipe-not-read`); it is not tried again. "Golpo test" has a mark of its own, which goes with it.
 
 `build/e2e-ios/listening.log` has one line starting with `LISTENING` for each step that was reached: `book`, `switch`,
 `reading`, `cancelled`, `found`, `back`, `asked`, `own mark`. The first one missing is the step that failed; a line `gave up

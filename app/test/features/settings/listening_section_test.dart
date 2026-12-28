@@ -356,7 +356,7 @@ void main() {
       expect(find.text(listeningSentence), findsNothing);
       for (final part in [
         'microphone permission',
-        'up to half a second',
+        'up to 3 seconds',
         'records and stores nothing',
       ]) {
         expect(listeningSentenceAndroid, contains(part));

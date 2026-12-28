@@ -274,6 +274,32 @@ void main() {
       );
     });
 
+    test('Android: the time until it read and the misses come before a success '
+        'and before a failure, and a miss is not tried again', () async {
+      const facts = 'SpeechRecognizer limit=3000ms read=no misses=1';
+      final lines = <String>[];
+      Future<String> run() => tryRealRecognition(
+        recogniser,
+        story: story,
+        audio: audio,
+        note: lines.add,
+        facts: (_) async => facts,
+        permissionByHand: true,
+      );
+      expect(await run(), startsWith(realRecognitionRan));
+      expect(lines, ['$realRecognitionFacts after it: $facts']);
+      lines.clear();
+      recogniser.requests.clear();
+      recogniser.answer = (_) => const SpeechWindowFailed(
+        SpeechWindowFailure.notStarted,
+        cause: 'pipe-not-read',
+      );
+      await expectLater(run(), throwsA(isA<TestFailure>()));
+      expect(lines.first, '$realRecognitionFacts after it: $facts');
+      expect(lines.last, contains('(notStarted, pipe-not-read)'));
+      expect(recogniser.requests, hasLength(1));
+    });
+
     test('ready, but it fails, hears nothing or is wrong: a failure', () async {
       final later = story.first.inside(6);
       for (final (answer, why) in [

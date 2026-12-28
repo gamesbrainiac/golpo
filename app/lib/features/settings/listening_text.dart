@@ -21,16 +21,18 @@ const listeningSentenceAndroid =
     'recognition read a few seconds of the audiobook; the audio stays on '
     'this device. Android asks for the microphone permission for this. Golpo '
     'does not use the microphone, and records and stores nothing. On some '
-    'devices the microphone could open for up to half a second; Golpo then '
-    'stops and switches this off.';
+    'devices the microphone could open for up to 3 seconds. Golpo stops at '
+    'once when Android reports a recording, and switches this off when the '
+    'speech recognition does not keep to the audiobook.';
 
 /// Golpo's explanation, before Android asks whether Golpo may record audio.
 const listeningExplanation =
     'Android will now ask whether Golpo may record audio. Its speech '
     'recognition needs that permission, although Golpo gives it only the '
     'sound of your audiobook. Golpo records and stores nothing. On some '
-    'devices the microphone could open for up to half a second; Golpo then '
-    'stops at once and switches this off.';
+    'devices the microphone could open for up to 3 seconds. Golpo stops at '
+    'once when Android reports a recording, and switches this off when the '
+    'speech recognition does not keep to the audiobook.';
 
 /// Goes on to Android's question.
 const listeningExplanationYes = 'Continue';
@@ -39,8 +41,8 @@ const listeningExplanationYes = 'Continue';
 const listeningMicrophoneRisk =
     'Golpo has switched this off, and it cannot be used on this device: the '
     'speech recognition of this device did not keep to the sound of the '
-    'audiobook and may have opened the microphone. Golpo stopped it at once, '
-    'and recorded and stored nothing.';
+    'audiobook and may have opened the microphone. Golpo stopped it, and '
+    'recorded and stored nothing.';
 
 /// The spoken label of the switch (its state is added by the platform).
 const listeningLabel = 'Find the place by listening';
