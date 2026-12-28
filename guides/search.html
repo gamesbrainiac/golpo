@@ -128,7 +128,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <p>The tables below cover the fields you must get right. For every field and limit, see <a href="../reference/entry-points.html">Entry points reference</a>, <a href="../reference/errors.html">Error code reference</a> and <a href="../reference/host-api.html">Host API reference</a>.</p>
 <h2 id="when-to-use-search">When to use search</h2>
 <p>Use <code>search</code> when your plugin lets the user find titles in a catalogue. The catalogue can be a store, a library or a public feed.</p>
-<p>The host calls <code>search</code> when the user types a query. It shows the items you return as a list. The host calls <code>getDetails</code> when the user opens one item, to show the description, the chapters and more.</p>
+<p>The host calls <code>search</code> 2 seconds after the user stops typing, if the query has 3 letters or more. It calls <code>search</code> at once when the user presses Search, also for a shorter query. It shows the items you return as a list. It keeps a finished answer in memory for 10 minutes and shows it again for the same query without a new call. A refresh by the user, an update of the plugin, or a change of its account or settings ends this. The host calls <code>getDetails</code> when the user opens one item, to show the description, the chapters and more.</p>
 <p><code>search</code> only lists titles. It gives no file. To let the host download a title, the plugin also needs the <code>source</code> capability, which has its own entry point.</p>
 <p>A plugin that declares <code>search</code> must export both entry points. The types and the conformance suite refuse a plugin that leaves one out.</p>
 <h2 id="entry-point-contract">Entry-point contract</h2>

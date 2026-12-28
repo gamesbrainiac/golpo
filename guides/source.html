@@ -214,6 +214,15 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 </div>
 <p>Put a header that the store needs, such as a signed token, in <code>headers</code>. The host refuses the names it owns and every name that starts with <code>proxy-</code>. It logs the issue <code>forbidden-header</code> and rejects the descriptor.</p>
 <p>A missing <code>sizeBytes</code> is the most common surprise. The host needs the size of every file to plan a transfer. A size that is missing, zero or not an integer rejects the descriptor. Never invent a size.</p>
+<h3 id="one-copy-of-the-book">One copy of the book</h3>
+<p>A descriptor describes one copy of one audiobook. The app plays its files one after the other, in the order you give. It does not choose between formats.</p>
+<p>Many sources keep an item in several formats, such as one M4B and a folder of MP3 files. Return the files of one format only. Do the same for two qualities of one recording. If you send both, the user gets a book of twice the length, and the download takes twice the space.</p>
+<ul>
+<li>Prefer one M4B file with chapters. Otherwise return the complete set of MP3 files.</li>
+<li>Leave out previews, samples and other titles that share the folder.</li>
+<li>Let the user choose a format or a quality with a setting, when the difference matters.</li>
+</ul>
+<p>The app looks for this mistake after the download. When it is certain that a book holds complete copies, it asks the user which copy to keep. It says nothing when it is not certain, so do not rely on it.</p>
 <h3 id="urls-and-hosts">URLs and hosts</h3>
 <p>Every file URL must use HTTPS and name a host of your manifest's <code>permissions.network</code> list. An entry is an exact host name or a wildcard such as <code>*.example.org</code>. A wildcard covers exactly one more label. <code>*.example.org</code> covers <code>cdn.example.org</code> but not <code>a.cdn.example.org</code>, and it does not cover <code>example.org</code> itself. List a host with and without the wildcard when you need both.</p>
 <p>A URL on another host rejects the descriptor with the issue <code>url-not-allowed</code>. The host also follows redirects, at most 5. It checks each hop against the same list, so a redirect must stay on declared hosts. A file link that redirects to a mirror needs the mirror in the manifest. The LibriVox manifest lists <code>archive.org</code>, <code>*.archive.org</code>, <code>*.us.archive.org</code> and <code>*.ca.archive.org</code> for this reason. The <code>headers</code> of a file go only to the first host, never to the host that a redirect names.</p>
@@ -670,6 +679,7 @@ npm test</code></pre>
 <li><strong>Setting a forbidden header.</strong> The names the host owns and every <code>proxy-*</code> name are refused. Put a signed token in the URL or in a header with another name.</li>
 <li><strong>Throwing <code>plugin-fault</code> or an <code>Error</code>.</strong> The host reports it as a fault with the reason <code>exception</code>, and it counts toward suspension. Use <code>network</code> or <code>not-entitled</code> with the detail in the message.</li>
 <li><strong>Sending a partial descriptor.</strong> One missing file means the book is incomplete. Fail the whole call. Do not return the files you have.</li>
+<li><strong>Sending every format an item has.</strong> The app joins all files of a descriptor into one book. An M4B and an MP3 set of the same recording become a book of twice the length. Return one copy, see <a href="#one-copy-of-the-book">One copy of the book</a>.</li>
 <li><strong>Treating a 4xx or 5xx as success.</strong> <code>host.fetch</code> resolves for every HTTP answer. Check <code>response.status</code> before you read the body.</li>
 <li><strong>Waiting for a retry.</strong> The sandbox has no timers. Throw <code>rate-limited</code> with <code>retryAfterSeconds</code> and return.</li>
 <li><strong>Putting a key in a log, a message or <code>host.storage</code>.</strong> Read it with <code>host.settings.secret</code> when you need it, and do not copy it anywhere.</li>

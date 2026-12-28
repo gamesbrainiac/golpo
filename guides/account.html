@@ -315,6 +315,7 @@ export async function makeSignInValues(): Promise&lt;{ state: number; verifier: 
 </div>
 <p>With no session, return <code>{ signedIn: false }</code> without a request and without an error. A session that the store no longer accepts is the <code>auth-required</code> error of the token manager.</p>
 <p><code>creditBalance</code> is the number of credits the user can still spend. <code>ownedCount</code> is how many titles the account already holds. The host shows both. The first one matters most, as the next section explains.</p>
+<p>Return the same <code>displayName</code> in every signed-in answer for the same account. The host knows an account only by this name. When the name differs from the last read, the host takes it for another account, and every confirmation the user gave before is void. Nothing is spent, and the user has to confirm again. A name that changes on every read makes every spend fail. Do not put a balance, a date or a greeting in it. Do not send the name in one answer and leave it out in the next. If the store gives no stable name, leave the field out every time.</p>
 <p>Report <code>creditBalance</code> in every signed-in answer, from the store's live data, as a whole number of credits. Always use the same unit and the same source. Do not report a cached or rounded value.</p>
 <h3 id="acquireid-method-options"><code>acquire(id, method, options)</code></h3>
 <p>The host calls <code>acquire</code> only after the user has confirmed the title and its cost. It sends three arguments:</p>
@@ -763,6 +764,7 @@ npm test</code></pre>
 <li><strong>Removing the tokens after a transport failure.</strong> An offline refresh says nothing about the session. Keep the tokens and let the <code>network</code> error pass.</li>
 <li><strong>Sending the purchase request twice.</strong> A resend after an unknown outcome can charge twice. Send one request per call and key it with the token.</li>
 <li><strong>Charging without a token.</strong> Do not trust that the host always sends one. Refuse the call with <code>not-entitled</code> and send nothing.</li>
+<li><strong>A <code>displayName</code> that changes.</strong> The host takes another name for another account and voids the user's confirmation. Return the same name on every read, or never return one.</li>
 <li><strong>Reporting a rounded or cached balance.</strong> A balance that differs from the store's live one can look like a hidden spend. Report the live whole number.</li>
 <li><strong>Charging outside <code>acquire</code>.</strong> The host cannot see such a request. It will find the drop later and suspend the plugin.</li>
 <li><strong>Throwing <code>plugin-fault</code>.</strong> Use <code>not-entitled</code> for &quot;not enough credits&quot;, with the detail in the message.</li>

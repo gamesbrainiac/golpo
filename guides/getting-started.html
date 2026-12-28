@@ -158,7 +158,7 @@ npm install --save-dev @golpoaudio/plugin-sdk</code></pre>
 <pre tabindex="0"><code class="language-text">added {{count}} packages in {{time}}</code></pre>
 <p>Now <code>golpo-plugin</code> is in the project:</p>
 <pre tabindex="0"><code class="language-sh">npx golpo-plugin --version</code></pre>
-<pre tabindex="0"><code class="language-text">0.2.1</code></pre>
+<pre tabindex="0"><code class="language-text">0.2.2</code></pre>
 <h2 id="3-implement-search">3. Implement search</h2>
 <p>The project already has a working <code>search</code> entry point in <code>src/index.ts</code>. It asks the store for the query. It turns a store answer that is not HTTP 200 into a <code>network</code> error, and maps each result to a book item.</p>
 <pre tabindex="0"><code class="language-sh">sed -n &#39;/async search/,/^    },/p&#39; src/index.ts</code></pre>

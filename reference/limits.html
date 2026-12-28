@@ -128,7 +128,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 </blockquote>
 <p>This page lists what the host limits, what a manifest can ask for, and how Golpo trusts a plugin. The limits come from <code>policy/limits.json</code>. The permission rules come from the SDK types and the shared test vectors. The trust levels come from the package vectors and a short hand-written section on what the user sees.</p>
 <h2 id="limits">Limits</h2>
-<p>The host enforces 230 limits on plugins and on what it exchanges with them. Each is named as in <code>policy/limits.json</code>, the file that the app and this SDK share. Sizes and times are shown in a readable unit, with the exact value in brackets. A count has no unit. The sections below follow the groups of the file.</p>
+<p>The host enforces 231 limits on plugins and on what it exchanges with them. Each is named as in <code>policy/limits.json</code>, the file that the app and this SDK share. Sizes and times are shown in a readable unit, with the exact value in brackets. A count has no unit. The sections below follow the groups of the file.</p>
 <p>A limit name is also an anchor: every limit has a heading with that name in lower case. A name that two groups share, such as <code>idMaxLength</code>, carries its group in the heading.</p>
 <div class="table-wrap" tabindex="0"><table>
 <thead>
@@ -146,7 +146,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 </tr>
 <tr>
 <td><a href="#time-queueing-and-faults">Time, queueing and faults</a></td>
-<td>16</td>
+<td>17</td>
 <td>How long a plugin may compute and wait, how many of its calls may queue, and when repeated faults suspend it.</td>
 </tr>
 <tr>
@@ -293,6 +293,8 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <p>Value: 5 minutes (300000 ms). How long a loaded runtime may stay idle before it is unloaded. The next call reloads it: storage persists, in-memory globals do not.</p>
 <h4 id="pluginmaxloadedruntimes"><code>pluginMaxLoadedRuntimes</code></h4>
 <p>Value: 6. Most plugin runtimes loaded at once. A plugin that needs a slot evicts the least recently used idle runtime, or waits in its queue.</p>
+<h4 id="pluginplacepatiencems"><code>pluginPlacePatienceMs</code></h4>
+<p>Value: 3 seconds (3000 ms). How long a plugin may wait for one of the <a href="#pluginmaxloadedruntimes"><code>pluginMaxLoadedRuntimes</code></a> places when all of them are busy. Then the call that has run longest, and at least this long, is stopped to make room. It ends with <code>rate-limited</code> reason <code>slot-needed</code>, the plugin's log says so, and it is not a fault. A spend, a sign-in, a sign-out and a call that opened the sign-in sheet are never stopped.</p>
 <h3 id="network-requests">Network requests</h3>
 <p>What one <code>host.fetch</code> may send, receive and wait for. The host applies these to every redirect hop too.</p>
 <h4 id="fetchmaxresponsebytes"><code>fetchMaxResponseBytes</code></h4>
