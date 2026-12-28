@@ -21514,7 +21514,7 @@ agent: ref-740
 lease: 2026-12-28T22:39:37Z
 group: add-reference-plugins
 priority: high
-updated: 2026-12-28T21:54:37Z
+updated: 2026-12-28T22:01:27Z
 
 Log:
 - 2026-12-28T19:50:02Z lead: added by lead
@@ -21534,6 +21534,7 @@ Log:
 - 2026-12-28T21:43:10Z ref-740: heartbeat
 - 2026-12-28T21:46:00Z ref-740: heartbeat
 - 2026-12-28T21:54:37Z ref-740: heartbeat
+- 2026-12-28T22:01:27Z ref-740: landing page built, 11 golden pictures; gate green except build-check classify (fixed, passes alone); commits 8006e201, merge c468c869, 85027db8; lead to close
 
 ### LOC-404 Android listening: a slow start of the recogniser must not switch it off
 status: doing
