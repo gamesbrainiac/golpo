@@ -20965,13 +20965,14 @@ agent: loc-402
 depends: LOC-402,LOC-601,LOC-802
 group: locate-by-listening
 priority: high
-updated: 2026-12-28T20:30:47Z
+updated: 2026-12-28T20:38:27Z
 
 Log:
 - 2026-12-27T14:17:00Z lead: added by lead
 - 2026-12-28T20:30:46Z loc-402: claimed
 - 2026-12-28T20:30:47Z loc-402: Built on the same branch and gate: switch on Android 13+, explanation before the permission, journey extended. make e2e-android ONLY=listening SPEECH_DATA=1 on the tablet is still to be run by the lead.
 - 2026-12-28T20:30:47Z loc-402: done
+- 2026-12-28T20:38:27Z lead: code merged (4cf14f35); open: the lead's make e2e-android ONLY=listening SPEECH_DATA=1 on the tablet
 
 ### SRD-406 Bind a credit confirmation to the plugin version and the signed-in account
 status: done
