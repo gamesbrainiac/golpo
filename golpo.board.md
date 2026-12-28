@@ -21123,12 +21123,11 @@ Log:
 - 2026-12-28T07:54:29Z loc-607: done
 
 ### SRD-422 Ask plugins less often while searching: 2 s after typing, 3 letters, library at once, recent results kept
-status: doing
+status: done
 agent: srd-422
-lease: 2026-12-28T08:34:41Z
 group: add-search-and-downloads
 priority: high
-updated: 2026-12-28T07:49:41Z
+updated: 2026-12-28T08:34:24Z
 
 Log:
 - 2026-12-28T07:19:08Z lead: added by lead
@@ -21138,4 +21137,11 @@ Log:
 - 2026-12-28T07:34:44Z srd-422: heartbeat
 - 2026-12-28T07:43:03Z srd-422: heartbeat
 - 2026-12-28T07:49:41Z srd-422: heartbeat
+- 2026-12-28T08:00:21Z srd-422: heartbeat
+- 2026-12-28T08:01:52Z srd-422: heartbeat
+- 2026-12-28T08:09:38Z srd-422: heartbeat
+- 2026-12-28T08:29:40Z srd-422: heartbeat
+- 2026-12-28T08:33:23Z srd-422: heartbeat
+- 2026-12-28T08:34:24Z srd-422: 00618aa2: plugins 2 s after typing, from 3 letters; library at once; 10 min memory; refresh. Gate: 5 PASS, bdd 1763 passed
+- 2026-12-28T08:34:24Z srd-422: done
 
