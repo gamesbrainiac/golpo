@@ -826,6 +826,7 @@ agents:
   ply-724: { model: opus, role: builder }
   srd-403: { model: opus, role: builder }
   srd-408: { model: opus, role: builder }
+  loc-402: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -10673,20 +10674,19 @@ Log:
 - 2026-12-27T03:35:52Z srd-402: done
 
 ### SRD-403 Add fault-injection integration tests: process kill mid-download, link expiry, Wi-Fi loss, disk full and sign-in expiry each recover without duplicate library books
-status: doing
+status: done
 agent: srd-403
-lease: 2026-12-28T18:56:56Z
 depends: SRD-402
 group: add-search-and-downloads
 priority: low
 tags: model:opus, integration
-updated: 2026-12-28T18:11:56Z
+updated: 2026-12-28T18:19:29Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 4.3. Model tier: opus.
 
 Acceptance:
-- [ ] `cd app && flutter test integration_test/download_faults_test.dart` passes
-- [ ] `make check` passes
+- [x] `cd app && flutter test integration_test/download_faults_test.dart` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-28T16:13:13Z srd-403: claimed
@@ -10694,6 +10694,10 @@ Log:
 - 2026-12-28T16:29:28Z srd-403: heartbeat
 - 2026-12-28T18:09:22Z srd-403: heartbeat
 - 2026-12-28T18:11:56Z srd-403: heartbeat
+- 2026-12-28T18:19:28Z srd-403: checked acceptance item 1
+- 2026-12-28T18:19:28Z srd-403: checked acceptance item 2
+- 2026-12-28T18:19:29Z srd-403: download-faults journey: kill, link expiry, Wi-Fi loss, full disk, sign-in expiry; fixed the sign-in fix after a restart; commit b3d4e275; proven on the host only, tablet run open
+- 2026-12-28T18:19:29Z srd-403: done
 
 ### SRD-404 Add a security regression test that no spend path calls `acquire` without a confirmation record and that hostile plugin fixtures cannot affect other sources or downloads
 status: done
@@ -20860,14 +20864,17 @@ Log:
 - 2026-12-28T17:56:53Z lead: moved to done
 
 ### LOC-402 Recognise a window on Android 13 and later in ListeningChannel.kt
-status: backlog
+status: doing
+agent: loc-402
+lease: 2026-12-28T19:03:56Z
 depends: LOC-301,LOC-401
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:17:00Z
+updated: 2026-12-28T18:18:56Z
 
 Log:
 - 2026-12-27T14:17:00Z lead: added by lead
+- 2026-12-28T18:18:56Z loc-402: claimed
 
 ### LOC-403 Show the switch on Android 13 and later with a text that names the microphone question, and extend the journey
 status: backlog
