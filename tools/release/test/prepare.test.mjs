@@ -19,7 +19,7 @@ after(async () => {
 const repo = (opts) => { const r = createPrepareRepo(opts); repos.push(r); return r; };
 const api = async (opts) => { const a = await startFakeApi(opts); apis.push(a); return a; };
 
-async function prepare(r, { tag = 'v1.4.0', dryRun = false, fake, codeRepo = 'owner/code', steps } = {}) {
+async function prepare(r, { tag = 'v1.4.0', dryRun = false, fake, codeRepo = 'owner/code', steps = STEPS.slice(0, 1) } = {}) {
   let text = '';
   const result = await runPrepare({ root: r.root, tag, dryRun, defaultBranch: 'main', codeRepo, api: fake?.url, io: { write: (t) => { text += t; } }, steps });
   return { ...result, text };
@@ -144,7 +144,7 @@ describe('release-prepare verify', () => {
   });
 
   it('runs the steps in order and a later step is added by appending to STEPS', async () => {
-    assert.deepEqual(STEPS.map((s) => s.id), ['verify']);
+    assert.deepEqual(STEPS.map((s) => s.id), ['verify', 'build']);
     const r = repo();
     const order = [];
     const steps = [

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { after, describe, it } from 'node:test';
 import { FINGERPRINT_FILE, NOTE_NAME, PLACEHOLDER_PREFIX } from '../android-open-check.mjs';
 import {
-  AssetError, GUIDE_URL, apkNames, assetName, checkChecksums, generateChecksums, main, releaseNotes, stageAssets,
+  AssetError, GUIDE_URL, apkNames, assetName, checkChecksums, generateChecksums, ipaName, main, releaseNotes, stageAssets,
 } from '../assets.mjs';
 
 const script = join(dirname(fileURLToPath(import.meta.url)), '..', 'assets.mjs');
@@ -25,7 +25,7 @@ const V = '1.4.0';
 const fakeCheck = (publishable = true) => () => ({ publishable, problems: publishable ? [] : ['the certificate is not the published one'], notes: [], files: [] });
 const folder = (version = V) => {
   const dir = temp();
-  for (const n of apkNames(version)) writeFileSync(join(dir, n), `made-up bytes of ${n}`);
+  for (const n of [...apkNames(version), ipaName(version)]) writeFileSync(join(dir, n), `made-up bytes of ${n}`);
   return dir;
 };
 const sums = (dir, version = V) => generateChecksums({ dir, version, root: dir, check: fakeCheck() });
@@ -77,12 +77,12 @@ describe('naming', () => {
 });
 
 describe('SHA256SUMS', () => {
-  it('lists the four APKs sorted, in the two-space format', () => {
+  it('lists the four APKs and the IPA sorted, in the two-space format', () => {
     const dir = folder();
     const { text } = sums(dir);
     const lines = text.trimEnd().split('\n');
-    assert.equal(lines.length, 4);
-    assert.deepEqual(lines.map((l) => l.slice(66)), [...apkNames(V)].sort());
+    assert.equal(lines.length, 5);
+    assert.deepEqual(lines.map((l) => l.slice(66)), [...apkNames(V), ipaName(V)].sort());
     assert.ok(lines.every((l) => /^[0-9a-f]{64} {2}golpo-open-/.test(l)));
     assert.equal(readFileSync(join(dir, 'SHA256SUMS'), 'utf8'), text);
   });
@@ -109,6 +109,11 @@ describe('SHA256SUMS', () => {
     const dir = folder();
     rmSync(join(dir, assetName(V, 'x86_64')));
     refusedWith(() => sums(dir), 'golpo-open-1.4.0-x86_64.apk: missing');
+  });
+  it('refuses to make one when the IPA is missing (it is a required asset since task 4.6)', () => {
+    const dir = folder();
+    rmSync(join(dir, ipaName(V)));
+    refusedWith(() => sums(dir), 'golpo-open-1.4.0.ipa: missing');
   });
   it('refuses to make one for a placeholder build', () => {
     const dir = folder();
@@ -142,14 +147,14 @@ describe('SHA256SUMS', () => {
   it('the check refuses an asset that SHA256SUMS does not list', () => {
     const dir = folder();
     sums(dir);
-    writeFileSync(join(dir, 'golpo-open-1.4.0.ipa'), 'ipa');
-    assert.ok(checkChecksums({ dir, version: V }).some((p) => p.includes('golpo-open-1.4.0.ipa: in') && p.includes('not listed')));
+    writeFileSync(join(dir, 'provenance.json'), '{}');
+    assert.ok(checkChecksums({ dir, version: V }).some((p) => p.includes('provenance.json: in') && p.includes('not listed')));
   });
   it('the check refuses an entry with no file (an extra line)', () => {
     const dir = folder();
     sums(dir);
-    writeFileSync(join(dir, 'SHA256SUMS'), `${readFileSync(join(dir, 'SHA256SUMS'), 'utf8')}${MADE_UP}  golpo-open-1.4.0.ipa\n`);
-    assert.ok(checkChecksums({ dir, version: V }).some((p) => p.includes('golpo-open-1.4.0.ipa: listed in SHA256SUMS but missing')));
+    writeFileSync(join(dir, 'SHA256SUMS'), `${readFileSync(join(dir, 'SHA256SUMS'), 'utf8')}${MADE_UP}  provenance.json\n`);
+    assert.ok(checkChecksums({ dir, version: V }).some((p) => p.includes('provenance.json: listed in SHA256SUMS but missing')));
   });
   it('the check refuses a renamed file and says it looks renamed', () => {
     const dir = folder();
@@ -172,6 +177,8 @@ describe('SHA256SUMS', () => {
     writeFileSync(join(dir, 'SHA256SUMS'), kept);
     const problems = checkChecksums({ dir, version: V });
     assert.ok(problems.some((p) => p.includes('armeabi-v7a.apk: not listed')));
+    writeFileSync(join(dir, 'SHA256SUMS'), readFileSync(join(dir, 'SHA256SUMS'), 'utf8').split('\n').filter((l) => !l.includes('.ipa')).join('\n'));
+    assert.ok(checkChecksums({ dir, version: V }).some((p) => p.includes('golpo-open-1.4.0.ipa: not listed') && p.includes('the IPA')));
     writeFileSync(join(dir, 'SHA256SUMS'), 'not a checksum line\n');
     assert.ok(checkChecksums({ dir, version: V }).some((p) => p.includes('line 1')));
     writeFileSync(join(dir, `${PLACEHOLDER_PREFIX}x.apk`), 'x');

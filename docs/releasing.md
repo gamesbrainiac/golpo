@@ -660,7 +660,7 @@ owner approved them, when the version is not `<major>.<minor>.<patch>` or `-rc.<
 changelog has a heading for the version already. Read the diff, commit it, then tag.
 
 `make release-prepare TAG=v1.4.0` runs its steps in order and stops at the first that fails, with one sentence that
-names it and ends in "Nothing was built." Today there is one step, `verify`, which checks in this order: the tag shape;
+names it and ends in "Nothing was built." (after the build step: "No build result of this run is left."). The first step is `verify`, which checks in this order: the tag shape;
 that the tag exists, is the checked-out commit and is on the default branch (`origin/main`); that `app/pubspec.yaml` and
 `CHANGELOG.md` agree with the tag; that the app holds the owner's plugin key and not the TEST ONLY one
 ([how to put it in](first-party-key.md)); that every plugin of the release bundle (`app/release_plugins`) is signed with that key and is what its sources give now
@@ -670,7 +670,45 @@ GitHub API; `CODE_REPO=<owner/name>` names the repository when `origin` does not
 `make audit`. The test steps run on the developer machine whatever the owner chooses. With no network the APK check says
 it could not check and the run stops. `DRY_RUN=1` runs the same steps on a branch with no tag: no tag is needed, the
 default branch is not asked, and the TEST ONLY plugin key (with it no plugin can be signed yet) and a "could not check" of the APK check are reported and
-passed; an APK that is seen still stops it. The build, plan and publish steps are added after `verify`.
+passed; an APK that is seen still stops it. The `build` step follows `verify` (below); the plan and publish steps are added after it.
+
+### The build step of `make release-prepare` (task 4.6)
+
+After `verify` the command builds, on this Mac with the pinned toolchain, the four groups of a release into
+`build/release/<version>/` (git-ignored; a run replaces the result of an older one, and a failed run leaves none):
+
+| folder | content |
+|---|---|
+| `android-store/` | `golpo-store-<version>.aab`, placeholder (debug) signature: Play Console signs it |
+| `android-open/` | the four `PLACEHOLDER-DEBUG-SIGNED-golpo-open-<version>-<abi>.apk`, the note and `BUILD-RECORD.json` |
+| `ios-store/` | `golpo-store-<version>.xcarchive`, UNSIGNED (`flutter build ipa --flavor store --no-codesign`) |
+| `ios-open/` | `golpo-open-<version>.ipa`, UNSIGNED, and `BUILD-RECORD.json` |
+| `BUILD-IDENTITY.json` | the builder identity: tag, commit, run id, the versions the tools reported, the hashes of the pin files |
+
+It creates no key and no signature, writes neither `signing-fingerprint.txt` nor `golpo-release.pub`, creates no tag
+and publishes and uploads nothing. The IPA is a required asset of a release from this step on (`assets.mjs` refuses a
+folder without it).
+
+**The neutral folder.** Everything is built from a clean copy of the tagged commit (`git fetch` of the tag, committed
+content only; a dry run without a tag copies `HEAD`) in `/Users/Shared/golpo-build`, so that the path of the checkout
+and the home folder cannot get into a build. The command creates that folder, writes the marker `.golpo-build-run` (the
+id of the run) first, **refuses to run when the folder exists** (it never reuses, empties or deletes a folder that this
+run did not create: look at it, delete it by hand, start again) and deletes it afterwards, also after a failed stage or
+an interrupt, and only while the marker still holds the run's id. The build needs about 40 GB of free disk.
+
+**The pins.** Before anything is built the tools are read as they report themselves (`toolchain.mjs`): Flutter and Dart
+(`fvm flutter --version --machine`), Node, the JDK (the pin is the major version), the Android build-tools folder that
+the pin names, and Xcode (no pin; recorded only). A tool that differs stops the run with its name, its version and the
+pin. Then the stages run in the copy, one after the other, the first failure ends the run (a broken iOS build stops it
+too, and nothing of the earlier stages is kept): `flutter pub get --enforce-lockfile`, `tools/release/build-store.sh aab`,
+`build-android-open.sh`, `build-store.sh archive`, `make-ipa.sh`. After them: both build records must say that the source
+stayed clean at the tagged commit.
+
+**The proof of no path.** `path-scan.mjs` searches the INSIDE of every artefact: the unzipped APKs, the AAB and the IPA,
+archives within archives, the compiled libraries, the dex files and plists, and the file names. It looks for the user
+name of this account exactly as the system spells it, as a word (so `me.nafiulis.golpo` is no hit for the user
+`nafiul`, and neither is "Nafiul Islam" in a licence text), the home folder and the checkout. One hit, or an archive it cannot open, stops the run and removes the result.
+`node tools/release/path-scan.mjs --root . build/release/<version>/*` runs the same search by hand.
 
 ## The unsigned IPA for iPhone (task 3.2)
 
@@ -765,7 +803,7 @@ node tools/release/provenance.mjs verify --dir <release folder> --tag v1.4.0    
 the files that pin them) and the SHA-256 of every asset except itself, `SHA256SUMS` and the signatures. The same input
 gives the same bytes, and every value is a version number, a hash, a tag, a run id or a name of a fixed list, so no user
 name, host name or path fits in. The builder comes from `BUILD-IDENTITY.json`, which the build step writes to
-`build/release/<version>/` (**planned, not built**, task 4.6); its format is at the top of `tools/release/provenance.mjs`.
+`build/release/<version>/` ([The build step](#the-build-step-of-make-release-prepare-task-46)); its format is at the top of `tools/release/provenance.mjs`.
 `write` refuses it unless the tag is on that commit, the pin files have those hashes there, and the tools are the pinned ones.
 
 **The key.** An ed25519 key in an encrypted PKCS#8 file, outside every repository, `chmod 600`. It does not exist yet; only

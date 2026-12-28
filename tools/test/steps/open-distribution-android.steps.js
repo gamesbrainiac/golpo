@@ -4,9 +4,9 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { After, Given, Then, When } from '@cucumber/cucumber';
 import { FINGERPRINT_FILE, SHIPPED_ABIS, checkAndroidOpen, readApkFacts } from '../../release/android-open-check.mjs';
-import { ABIS, AssetError, apkNames, assetName, checkChecksums, generateChecksums, stageAssets } from '../../release/assets.mjs';
+import { ABIS, AssetError, apkNames, assetName, checkChecksums, generateChecksums, ipaName, stageAssets } from '../../release/assets.mjs';
 import { createCommandFixture, runCommand, tempDir, writeFour, writeManifestDump, writeRoot, writeSdk } from '../../release/test/android-open-fixture.mjs';
-import { runPrepare } from '../../release/prepare.mjs';
+import { STEPS, runPrepare } from '../../release/prepare.mjs';
 import { createPrepareRepo, startFakeApi } from '../../release/test/prepare-fixture.mjs';
 import { createSignFixture, keyNeedles, leaksIn, runSign, signArgs } from '../../release/test/sign-apk-fixture.mjs';
 import { getJson, plannedRelease, publishedAssets, startFakeReleasesApi } from '../../release/test/updater-compat-model.mjs';
@@ -248,6 +248,7 @@ When(/^an APK is signed with a different key$/, function () {
   this.checked = this.release.check('release');
   // What the publish run does first: name the files and make SHA256SUMS, which runs this same check.
   this.sumsDir = this.release.out;
+  writeFileSync(join(this.sumsDir, ipaName('0.0.1-rc.1')), 'a stand-in IPA'); // required since task 4.6
   this.refusal = (() => {
     try {
       generateChecksums({ dir: this.sumsDir, version: '0.0.1-rc.1', root: this.release.root, env: this.release.env });
@@ -262,7 +263,7 @@ When(/^an APK is signed with a different key$/, function () {
 // --- Stable versioned asset names and checksums (OPN-206)
 const sumsFolder = (world, version = '1.4.0') => {
   const dir = temp('golpo-open-214-sums-');
-  for (const name of apkNames(version)) writeFileSync(join(dir, name), `made-up bytes of ${name}`);
+  for (const name of [...apkNames(version), ipaName(version)]) writeFileSync(join(dir, name), `made-up bytes of ${name}`);
   generateChecksums({ dir, version, root: dir, check: () => ({ publishable: true, problems: [], notes: [], files: [] }) });
   world.sums = { dir, version };
   return dir;
@@ -308,7 +309,7 @@ When(/^an asset is attached that `SHA256SUMS` does not list$/, function () {
   const dir = sumsFolder(this);
   assert.equal(checksumTool(dir).status, 0);
   assert.deepEqual(checkChecksums({ dir, version: '1.4.0' }), [], 'the folder is fine before');
-  writeFileSync(join(dir, 'golpo-open-1.4.0.ipa'), 'an asset made up for this test');
+  writeFileSync(join(dir, 'provenance.json'), 'an asset made up for this test');
   this.problems = checkChecksums({ dir, version: '1.4.0' });
 });
 
@@ -324,7 +325,7 @@ Then(/^the release check fails and nothing is published$/, function () {
   } else {
     // Asset not listed: the folder check names it.
     assert.ok(this.problems.length > 0, 'the folder check found a problem');
-    assert.ok(this.problems.some((p) => p.includes('golpo-open-1.4.0.ipa') && p.includes('not listed')), this.problems.join('\n'));
+    assert.ok(this.problems.some((p) => p.includes('provenance.json') && p.includes('not listed')), this.problems.join('\n'));
   }
 });
 
@@ -403,14 +404,14 @@ Given(/^the minimum SDK is 26$/, function () {
   assert.match(r.out, /minimum SDK is 24; it should be 26/);
 });
 
-// Real steps (OPN-416): the release run is the `verify` step of release-prepare on a fixture repository (slow commands
+// Real steps (OPN-416): the release run is the `verify` step only (the build step has its own tests) of release-prepare on a fixture repository (slow commands
 // replaced by stubs) against a fake releases API; one code repository without an APK, and one that carries an APK.
 async function verifyRun(releases) {
   const repo = createPrepareRepo();
   const api = await startFakeApi({ releases });
   cleanups.push(async () => { repo.cleanup(); await api.close(); });
   let text = '';
-  const result = await runPrepare({ root: repo.root, tag: 'v1.4.0', defaultBranch: 'main', codeRepo: 'owner/code', api: api.url, io: { write: (t) => { text += t; } } });
+  const result = await runPrepare({ root: repo.root, tag: 'v1.4.0', defaultBranch: 'main', codeRepo: 'owner/code', api: api.url, io: { write: (t) => { text += t; } }, steps: STEPS.slice(0, 1) });
   return { result, text, api, repo };
 }
 

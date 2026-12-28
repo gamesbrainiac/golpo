@@ -104,13 +104,13 @@ describe('writing the provenance', TIMEOUT, () => {
     withFile(join(f.release, 'notes.txt'), (p) => writeFileSync(p, 'x'), () => refused(/notes\.txt: not a release asset/));
     withFile(join(f.release, 'SHA256SUMS'), (p) => writeFileSync(p, 'x'), () => refused(/the provenance comes before SHA256SUMS/));
     withFile(join(f.release, apkNames(VERSION)[0]), (p) => rmSync(p), () => refused(/universal\.apk: missing/));
+    withFile(join(f.release, `golpo-open-${VERSION}.ipa`), (p) => rmSync(p), () => refused(/\.ipa: missing/));
     refused(/not a release tag/, '0.0.1');
   });
   it('refuses without a published key', () => {
     withFile(join(f.root, PUBLIC_KEY_FILE), (p) => rmSync(p), () => refused(/golpo-release\.pub does not exist: publish the public half/));
   });
   it('names commit, tag, run, builder and every asset, the same bytes every time, and nothing about this machine', () => {
-    writeFileSync(join(f.release, `golpo-open-${VERSION}.ipa`), 'a stand-in');
     assert.equal(f.write().code, 0);
     const text = read(f, 'provenance.json');
     const p = JSON.parse(text);
@@ -156,7 +156,7 @@ describe('sign and verify', TIMEOUT, () => {
     assert.equal(r.code, 0, r.out);
     assert.deepEqual(signaturesIn(f), SIGNATURES);
     assert.match(r.out, new RegExp(`${TAG}, commit ${git(f, 'rev-parse', 'HEAD')}, run ${RUN}`));
-    assert.equal(r.out.match(/^ {2}[0-9a-f]{64} {2}\S+$/gm).length, 5);
+    assert.equal(r.out.match(/^ {2}[0-9a-f]{64} {2}\S+$/gm).length, 6);
     assert.ok(r.out.includes(`PASS: signed with ${keyFingerprint(f.key.raw)}, the published key`));
   });
   it('verifies against the published key', () => {

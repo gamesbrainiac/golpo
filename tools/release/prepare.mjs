@@ -1,10 +1,10 @@
 // `make release-prepare TAG=<tag>` (add-open-distribution task 4.5; owner decision of 2026-12-26: a release is built on
 // the owner's Mac, nothing is built or published by GitHub).
 //
-// The command is a list of STEPS that run in order and stop at the first failure. Today there is one step, `verify`;
-// the build step (4.6), the plan step (4.7), signing and publishing (4.9) are added to STEPS, each as
-// { id, title, run(context) } returning null on success or ONE plain sentence on failure. Nothing here builds anything:
-// when `verify` fails, no later step runs. Step `plan` (4.7) calls approvedNotes() of release-notes.mjs itself.
+// The command is a list of STEPS that run in order and stop at the first failure: `verify`, then `build` (4.6,
+// build-step.mjs: the four artefact groups in build/release/<version>/, built in a clean copy in /Users/Shared/golpo-build);
+// the plan step (4.7), signing and publishing (4.9) are added to STEPS, each as { id, title, run(context) } returning
+// null on success or ONE plain sentence on failure. Nothing is built before `verify` passed: when it fails, no later step runs. Step `plan` (4.7) calls approvedNotes() of release-notes.mjs itself.
 //
 // `verify` checks, cheapest first, and stops at the first that fails:
 //   tag shape, tag on the default branch and version match (check-version.mjs), the owner's plugin key in the app and not
@@ -28,6 +28,7 @@ import { checkVersion } from './check-version.mjs';
 import { APP_KEYS_FILE, PackagesError, RELEASE_DIR, appHoldsTestKey } from './first-party-packages.mjs';
 import { VersionError, computeVersion } from './version.mjs';
 import { apiBase, checkNoBinaries, codeRepoSlug, plain } from './no-binaries.mjs';
+import { BUILD_STEP } from './build-step.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const TAG_SHAPE = /^v\d{1,4}\.\d{1,2}\.\d{1,2}(?:-rc\.\d{1,2})?$/;
@@ -183,8 +184,8 @@ async function verify(ctx) {
   return null;
 }
 
-/** The steps in order. 4.6 adds `build`, 4.7 `plan`, 4.9 signing and publishing, each after the one before. */
-export const STEPS = [{ id: 'verify', title: 'check that this commit may be released', run: verify }];
+/** The steps in order. 4.6 added `build` (build-step.mjs); 4.7 adds `plan`, 4.9 signing and publishing, each after the one before. */
+export const STEPS = [{ id: 'verify', title: 'check that this commit may be released', run: verify }, BUILD_STEP];
 
 // ------------------------------------------------------------------------------------------------ the command
 
@@ -197,7 +198,7 @@ export async function runPrepare({ root, tag, dryRun = false, codeRepo, api, def
     out.write(`step ${i + 1}/${steps.length} ${step.id}: ${step.title}\n`);
     const sentence = await step.run(ctx);
     if (sentence) {
-      out.write(`release-prepare stopped at step ${step.id}: ${sentence}. Nothing was built.\n`);
+      out.write(`release-prepare stopped at step ${step.id}: ${sentence}. ${step.stopped ?? 'Nothing was built.'}\n`);
       return { ok: false, step: step.id, sentence };
     }
   }

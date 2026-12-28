@@ -60,6 +60,7 @@ export function createReleaseFixture() {
   mkdirSync(f.release, { recursive: true });
   const signer = { signer: RELEASE_SIGNER };
   writeFour(f.release, { prefix: '', overrides: { universal: signer, 'arm64-v8a': signer, 'armeabi-v7a': signer, x86_64: signer } });
+  writeFileSync(join(f.release, `golpo-open-${VERSION}.ipa`), 'a stand-in IPA');
   f.identityFile = join(build, IDENTITY_NAME);
   const pins = Object.fromEntries([...readFileSync(join(f.root, 'tools/versions.env'), 'utf8').matchAll(/^(\w+)=(.*)$/gm)].map((m) => [m[1], m[2]]));
   f.identity = () => ({

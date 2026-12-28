@@ -109,7 +109,7 @@ export function parseIdentity(text) {
 /** Every public file the provenance names: all but itself, SHA256SUMS (which lists it) and the signatures. */
 const assetNames = (tag) => {
   const { name } = computeVersion(tag);
-  return { required: [...apkNames(name), PUBLIC_KEY_NAME], allowed: [...apkNames(name), ipaName(name), PUBLIC_KEY_NAME] };
+  return { required: [...apkNames(name), ipaName(name), PUBLIC_KEY_NAME], allowed: [...apkNames(name), ipaName(name), PUBLIC_KEY_NAME] };
 };
 
 /** The one text of a provenance: `origin` is an identity or a parsed provenance's facts, `assets` maps a name to its SHA-256. */
