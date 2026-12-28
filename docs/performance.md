@@ -111,6 +111,9 @@ reference device is the same Samsung Galaxy Tab S8 as above.
 - **Two chapters.** Jumps over the book and a scroll over three chapter boundaries never show
   more than two resident chapters in the reader's own accounting
   (`ReaderController.residentChapters`). Whole-process memory is not asserted.
+- **Marker.** While the audio plays, the bar in the margin takes a step for about one pixel, at most 25 a
+  second. Each step has a median budget of a quarter of a frame, and no paragraph may be painted for it
+  (`PERF marker`; 0.2 ms on the Mac it was written on). Nothing is drawn for it while the audio stands still.
 
 Budgets are strict when the file runs alone; under the gate (`GOLPO_GATE=1`) they are five
 times looser, and on CI they get the one 50 percent allowance of `budget()`.

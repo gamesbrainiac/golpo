@@ -17,13 +17,15 @@ enum ReaderPlacement {
   unavailable,
 }
 
-/// The estimated place the margin marker is drawn at: [fraction] of the way
-/// down block [block] of text chapter [chapter].
+/// The estimated place the margin marker ends at: [fraction] of the way down
+/// block [block] of text chapter [chapter], and how it goes on from there.
 final class ReaderMarker {
   const ReaderMarker({
     required this.chapter,
     required this.block,
     required this.fraction,
+    this.perSecond = 0,
+    this.atOnce = false,
   });
 
   final int chapter;
@@ -32,18 +34,30 @@ final class ReaderMarker {
   /// In `[0, 1]`.
   final double fraction;
 
+  /// How much [fraction] grows in a second from now on: the narrator's pace at
+  /// the present playback speed, 0 while the audio stands still.
+  final double perSecond;
+
+  /// Whether the place is new because the audio was moved (a seek), so that it
+  /// is shown at once and not as a correction.
+  final bool atOnce;
+
   @override
   bool operator ==(Object other) =>
       other is ReaderMarker &&
       other.chapter == chapter &&
       other.block == block &&
-      other.fraction == fraction;
+      other.fraction == fraction &&
+      other.perSecond == perSecond &&
+      other.atOnce == atOnce;
 
   @override
-  int get hashCode => Object.hash(chapter, block, fraction);
+  int get hashCode => Object.hash(chapter, block, fraction, perSecond, atOnce);
 
   @override
-  String toString() => 'ReaderMarker($chapter, $block, $fraction)';
+  String toString() =>
+      'ReaderMarker($chapter, $block, $fraction, $perSecond a second'
+      '${atOnce ? ', at once' : ''})';
 }
 
 /// What the auto-scroll controller needs of the reader (the reader's
@@ -52,7 +66,8 @@ abstract interface class ReaderPlacer {
   /// Whether the text is laid out and a place can be put on screen.
   bool get isReady;
 
-  /// Where the estimated place sits in the viewport, see [ViewportFacts].
+  /// Where the estimated place, the end of the margin marker, sits in the
+  /// viewport, see [ViewportFacts].
   ViewportFacts viewportFacts(int chapter, int block, double fraction);
 
   /// Puts the place [fraction] down block [block] of text chapter [chapter]

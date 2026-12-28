@@ -12,6 +12,18 @@ const int readerMaxBackStack = 20;
 /// painted mark, not text.
 const double readerGutterWidth = 14;
 
+/// The marker's width across the gutter. In the middle of the gutter it keeps
+/// 5 pixels from the letters and from the line of a block quote, which starts
+/// where the letters start.
+const double readerMarkerWidth = 4;
+
+/// The marker's smallest length: at the start of a paragraph.
+const double readerMarkerMinLength = 12;
+
+/// Space above the first and below the last block of the text.
+const double readerTopPadding = 16;
+const double readerBottomPadding = 48;
+
 /// One step of a block's indent or margin, in logical pixels at 100 percent
 /// text size (the model's `indentSteps` and margin steps).
 const double readerInsetStep = 16;

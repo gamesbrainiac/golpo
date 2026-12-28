@@ -8,6 +8,11 @@ Feature: The ear takes the place of the position button
     When the listener chooses "Find my place" and the place is found
     Then the position button was not shown at any time
 
+  Scenario: Opening the text follows the audio
+    Given the switch is on and the text was left at a place the listener had scrolled to
+    When the listener opens the Text tab again
+    Then the text is at the estimated place and follows the audio
+
   Scenario: Back to the audio before the answer
     Given the listener has scrolled away and the text no longer follows
     When the listener chooses "Find my place" and there is no answer yet

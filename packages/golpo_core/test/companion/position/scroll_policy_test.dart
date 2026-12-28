@@ -73,6 +73,16 @@ void main() {
     expect(c.duration, const Duration(milliseconds: 400));
   });
 
+  test('a backward move inside a block taller than the page scrolls when the '
+      'place is out of view, and only then', () {
+    settle(at(5, f: 0.8));
+    expect(sample(at(5, f: 0.8), inZone), isNull);
+    expect(sample(at(5, f: 0.75), zone(0.05)), isNull);
+    final c = sample(at(5, f: 0.1), zone(-1.2))!;
+    expect(c.reason, AutoScrollReason.backwardOutOfView);
+    expect((c.block, c.blockFraction), (5, 0.1));
+  });
+
   test('inside the zone nothing scrolls, edges included', () {
     settle();
     for (final m in [0.15, 0.3, 0.65]) {

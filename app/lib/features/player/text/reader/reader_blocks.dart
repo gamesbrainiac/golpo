@@ -102,6 +102,26 @@ AlignmentGeometry _boxAlign(BlockAlignment? a) => switch (a) {
   BlockAlignment.center => Alignment.center,
 };
 
+/// The space above [block] after [previous] in the same list, part of the
+/// block's own height: its content starts below it. [extra] is added.
+double readerGapAbove(
+  TextBlock block,
+  TextBlock? previous, {
+  required ReaderTextStyles styles,
+  required double spacingUnit,
+  double extra = 0,
+}) =>
+    gapAbove(
+      layout: block.layout,
+      previous: previous?.layout,
+      defaultGap: styles.paragraphSpacing,
+      spacingUnit: spacingUnit,
+    ) +
+    extra +
+    (previous != null && block is HeadingBlock
+        ? styles.paragraphSpacing * 0.8
+        : 0);
+
 /// One block, with its margins, alignment, gap above and tap handling.
 ///
 /// [previous] is the block before it in the same list (null for the first),
@@ -190,17 +210,13 @@ class _ReaderBlockViewState extends State<ReaderBlockView> {
       unit: env.insetUnit,
       columnWidth: env.columnWidth,
     );
-    final gap =
-        gapAbove(
-          layout: layout,
-          previous: widget.previous?.layout,
-          defaultGap: env.styles.paragraphSpacing,
-          spacingUnit: env.spacingUnit,
-        ) +
-        widget.extraGapAbove +
-        (widget.previous != null && block is HeadingBlock
-            ? env.styles.paragraphSpacing * 0.8
-            : 0);
+    final gap = readerGapAbove(
+      block,
+      widget.previous,
+      styles: env.styles,
+      spacingUnit: env.spacingUnit,
+      extra: widget.extraGapAbove,
+    );
     Widget content = _content(context, env, block);
     if (_linksAsText) {
       content = Semantics(hint: readerLinksAsTextHint, child: content);

@@ -436,6 +436,9 @@ final class ListeningTabRig {
 
 ListeningTabRig? _scenario;
 
+/// Where the text was left, for a scenario that opens it later.
+TextLocation? textLeftAt;
+
 /// The Text tab of the running test.
 ListeningTabRig get listeningTab => _scenario!;
 
@@ -444,7 +447,8 @@ ListeningTabRig? get listeningTabOrNull => _scenario;
 
 /// Opens the reader of a playing book. Without [at] the audio is first at the
 /// start of the chapter, where opening the tab does not listen, and then goes
-/// to [listeningPositionMs].
+/// to [listeningPositionMs]. [leftAt] is where the listener had scrolled to
+/// when the text was closed. Without [hears] the opening finds no place.
 Future<ListeningTabRig> openListeningTab(
   WidgetTester tester, {
   bool on = true,
@@ -457,6 +461,8 @@ Future<ListeningTabRig> openListeningTab(
   String language = 'en',
   SpeechSupport support = SpeechSupport.ready,
   bool searchable = true,
+  TextLocation? leftAt,
+  bool hears = true,
 }) async {
   final db = await linkedLibrary(tester);
   final rig = ListeningTabRig._(
@@ -471,6 +477,14 @@ Future<ListeningTabRig> openListeningTab(
     language: language,
   );
   rig.recogniser.supportNow = support;
+  if (!hears) {
+    rig.recogniser.answer = (_) => const SpeechWindowWords([]);
+  }
+  if (leftAt != null) {
+    rig.follow.rig.positions
+      ..restoredAt = leftAt
+      ..freeMark = true;
+  }
   if (!searchable) {
     rig.follow.rig.openWith = (_) async => ReaderOpened(rig.follow.source);
   }
