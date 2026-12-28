@@ -61,7 +61,7 @@ abstract final class DownloadStartStrings {
   static const added = 'Added to downloads';
 
   /// The acquisition worked, the download step did not.
-  static const willRetry = 'You own this title. Download will retry.';
+  static const willRetry = 'This book is available. Download will retry.';
 
   /// The action beside [willRetry].
   static const downloadNow = 'Download now';

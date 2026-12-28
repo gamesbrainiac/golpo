@@ -14,9 +14,8 @@ abstract final class PluginBookText {
   static const checking = 'Checking';
   static const detailsLoaded = 'Details loaded';
   static const addedToDownloads = 'Added to downloads';
-  static const spendCompleted =
-      'Credit used. This title is yours. You can download it.';
-  static const entitledMessage = 'This title is yours. You can download it.';
+  static const spendCompleted = 'Credit used. This book is available.';
+  static const entitledMessage = 'This book is available.';
 
   /// Chapters shown before "Show all chapters".
   static const chaptersShown = 10;

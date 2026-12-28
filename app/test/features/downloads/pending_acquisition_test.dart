@@ -529,7 +529,7 @@ void main() {
       ),
       PendingStatus.adding: ('Confirmed. Adding to downloads.', <String>[]),
       PendingStatus.downloadWillRetry: (
-        'You own this title. The download will retry.',
+        'This book is available. The download will retry.',
         ['Download now'],
       ),
       PendingStatus.rejected: (

@@ -106,7 +106,7 @@ The store may answer "pending". The app checks `getDownload` at 2, 6, 14, 30, 60
 When the title is the user's, the app asks the plugin for the download descriptor through `getDownload`. It checks the descriptor before anything is stored. A descriptor that fails the checks stores nothing: no download entry and no key. Otherwise the download is queued in the download manager, and the pending watch is forgotten. The result is one of:
 
 - "Added to downloads".
-- "You own this title. Download will retry." with "Download now". The acquisition succeeded but queuing failed. "Download now" repeats only the download step. It never spends again.
+- "This book is available. Download will retry." with "Download now". The acquisition succeeded but queuing failed. "Download now" repeats only the download step. It never spends again.
 - "This download is not valid and was not added."
 
 Cancelling a download while the finished book is being handed to the library does not undo the hand-off. The book stays, and the app says it had already finished.

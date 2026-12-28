@@ -332,7 +332,7 @@ void main() {
       final handle = tester.ensureSemantics();
       expect(
         tester.getSemantics(shownSearchRow).label,
-        'Dracula, Bram Stoker, Mock Store, Free, Narrated by Alan Smith, '
+        'Dracula, Bram Stoker, Mock Store, Narrated by Alan Smith, '
         '11 hours 30 minutes',
       );
       handle.dispose();

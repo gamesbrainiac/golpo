@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/search/search_result_row.dart';
 import 'package:golpo/features/search/search_results.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -195,11 +196,14 @@ void main() {
     ) async {
       await showSearchItem(tester, title: 'Dracula');
       expect(inRow('Dracula', find.textContaining('Narrated')), findsNothing);
-      // initials, title, "author · source", the badge: nothing else.
-      expect(inRow('Dracula', find.byType(Text)), findsNWidgets(4));
+      // initials, title, "author · source": nothing else (a free book has no
+      // badge).
+      expect(inRow('Dracula', find.byType(Text)), findsNWidgets(3));
     });
 
-    testWidgets('owned and free badges carry text', (tester) async {
+    testWidgets('an owned badge carries text and a free book has none', (
+      tester,
+    ) async {
       await showSearchItems(tester, const [
         PluginBookItem(
           id: 'a',
@@ -215,7 +219,8 @@ void main() {
         ),
       ]);
       expect(inRow('One', find.text('Owned')), findsOneWidget);
-      expect(inRow('Two', find.text('Free')), findsOneWidget);
+      expect(inRow('Two', find.text('Free')), findsNothing);
+      expect(find.byKey(searchResultBadgeKey('mock-store', 'b')), findsNothing);
     });
 
     testWidgets('a library row shows Play', (tester) async {
@@ -270,7 +275,7 @@ void main() {
         inRow('Dracula', find.text('Possibly in your library')),
         findsOneWidget,
       );
-      expect(inRow('Dracula', find.text('Free')), findsOneWidget);
+      expect(inRow('Dracula', find.text('Free')), findsNothing);
     });
 
     testWidgets('no match, no hint', (tester) async {

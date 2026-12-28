@@ -6,7 +6,7 @@
 /// settings: `auth-required` offers "Plugin settings"; `not-entitled` and
 /// `network` offer "Try again" and "Plugin settings". A `network` failure
 /// names the plugin ("LibriVox could not be reached. Try again.", task
-/// 6.2), never the store text "You own this title. Download will retry.".
+/// 6.2), never the store text "This book is available. Download will retry.".
 /// Plugins WITH the `account` capability keep their own texts and fixes
 /// (sign in, retry). All text here is host text, never the plugin's. There
 /// is no silent fallback to a direct download and no one-tap direct
@@ -44,7 +44,7 @@ abstract final class PluginSettingsFixStrings {
       'why.';
 
   /// `network` (add-librivox-debrid task 6.2): a plugin without an account
-  /// owns nothing for the listener, so the store text "You own this title.
+  /// owns nothing for the listener, so the store text "This book is available.
   /// Download will retry." would be wrong; this names the plugin instead.
   static String unreachable(String pluginName) =>
       '$pluginName could not be reached. Try again.';

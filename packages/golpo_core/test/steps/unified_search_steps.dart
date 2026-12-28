@@ -796,7 +796,7 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
       }
     })
     ..define(
-      'plugin results with the availabilities {string}, {string}, {string} and {string}',
+      'plugin results with the availabilities {string}, {string} and {string}',
       (ctx, args) => _offerItems(ctx, 'Mock Store', [
         for (final a in args) _Offer('Dracula', 'Bram Stoker', a! as String),
       ]),
@@ -834,12 +834,16 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
       expect(rows.singleWhere((r) => r.title == args[0]).badge?.label, args[2]);
     })
     ..define(
-      'the badges read {string}, {string}, {string} and {string}',
+      'the badges read {string}, {string} and {string}',
       (ctx, args) => expect(
         [for (final r in _rows(ctx)) r.badge?.label],
         [for (final a in args) a! as String],
       ),
     )
+    ..define('the item {string} has no badge', (ctx, args) {
+      final row = _rows(ctx).singleWhere((r) => r.title == args[0]);
+      expect(row.badge, isNull);
+    })
     ..define('the enabled search plugin {string}', (ctx, args) {
       _world(ctx).addPlugin(args[0]! as String);
     })

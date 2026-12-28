@@ -21,7 +21,8 @@ final class SearchBadge {
   /// An `owned` availability.
   static const owned = SearchBadge._(SearchBadgeKind.owned);
 
-  /// A `free` availability.
+  /// A `free` availability. It is never shown or read: a free audiobook has no
+  /// tag. It only lets the cost check compare what a search result said.
   static const free = SearchBadge._(SearchBadgeKind.free);
 
   /// A text result.
@@ -41,7 +42,7 @@ final class SearchBadge {
     SearchBadgeKind.play => SearchStrings.play,
     SearchBadgeKind.inLibrary => SearchStrings.libraryName,
     SearchBadgeKind.owned => SearchStrings.owned,
-    SearchBadgeKind.free => SearchStrings.free,
+    SearchBadgeKind.free => '',
     SearchBadgeKind.credits => SearchStrings.credits(credits!),
     SearchBadgeKind.freeText => SearchStrings.freeText,
   };
@@ -64,12 +65,12 @@ final class SearchBadge {
   String toString() => 'SearchBadge($label)';
 }
 
-/// The badge of a plugin availability. Null (an availability the host does
-/// not know, for example a price) maps to no badge.
+/// The badge of a plugin availability. A free audiobook and an availability
+/// the host does not know (for example a price) have no badge.
 SearchBadge? badgeForAvailability(PluginAvailability? availability) =>
     switch (availability) {
       OwnedAvailability() => SearchBadge.owned,
-      FreeAvailability() => SearchBadge.free,
+      FreeAvailability() => null,
       CreditAvailability(:final credits) => SearchBadge.credit(credits),
       null => null,
     };

@@ -1,7 +1,7 @@
 // The host texts of a `getDownload` failure of a plugin without an account
 // (add-librivox-debrid task 6.2; downloads spec "Fixes for a plugin without
-// an account"): a network failure names the plugin and never says "You own
-// this title", which is store wording for a plugin with an account.
+// an account"): a network failure names the plugin and never says "This book
+// is available", which is store wording for a plugin with an account.
 @Timeout(Duration(seconds: 30))
 library;
 
@@ -17,7 +17,7 @@ void main() {
         f.message('LibriVox'),
         'LibriVox could not be reached. Try again.',
       );
-      expect(f.message('LibriVox'), isNot(contains('You own')));
+      expect(f.message('LibriVox'), isNot(contains('This book is available')));
       expect(f.fixes, [
         PluginSettingsFix.tryAgain,
         PluginSettingsFix.pluginSettings,
@@ -50,7 +50,7 @@ void main() {
     }
     expect(
       DownloadStartStrings.willRetry,
-      'You own this title. Download will retry.',
+      'This book is available. Download will retry.',
     );
   });
 }

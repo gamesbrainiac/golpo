@@ -522,7 +522,7 @@ void _controllerTests() {
       w.descriptors.handler = (_) async =>
           const StartDescriptorFailed('network');
       final s = await w.spend();
-      expect(s.message, 'You own this title. Download will retry.');
+      expect(s.message, 'This book is available. Download will retry.');
       expect(s.actionLabel, 'Download now');
       expect(await w.controller.tapPrimaryAction(), ActionGate.unavailable);
       w.descriptors.handler = (_) async => StartDescriptorFetched(_valid());
@@ -564,7 +564,7 @@ void _controllerTests() {
       expect(w.pending.find(_title), isNotNull, reason: 'kept for the retry');
       expect(
         w.controller.state.message,
-        'You own this title. Download will retry.',
+        'This book is available. Download will retry.',
       );
       w.descriptors.handler = (_) async => StartDescriptorFetched(_valid());
       await w.controller.startDownload();
