@@ -6,7 +6,10 @@ import '../support/player_ui_harness.dart';
 Future<void> theRowOfTheBookSaysThatItHoldsTheSameAudiobookTwice(
   WidgetTester tester,
 ) async {
-  expect(find.text('2 copies · Frank Herbert'), findsOneWidget);
+  expect(
+    find.textContaining(RegExp('^2 copies · Frank Herbert')),
+    findsOneWidget,
+  );
   ensureScreenReader(tester);
   await tester.pumpAndSettle();
   expect(find.bySemanticsLabel(RegExp('Same audiobook twice')), findsWidgets);

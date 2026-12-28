@@ -3,8 +3,6 @@
 /// by audio chapter INDEX, so it has to be written again when chapters go.
 library;
 
-import 'dart:math';
-
 import 'package:drift/drift.dart';
 
 import '../../../library/db/library_database.dart';
@@ -84,7 +82,7 @@ Future<void> mergeCopyMatches(
         TextCorrectionPoint(
           bookId: bookId,
           audioChapterId: audioChapterIdOf(i),
-          audioMs: min(p.audioMs, keptLengthsMs[i]),
+          audioMs: p.audioMs < keptLengthsMs[i] ? p.audioMs : keptLengthsMs[i],
           textBlock: p.textBlock,
           wordOffset: p.wordOffset,
           createdAt: p.createdAt,
