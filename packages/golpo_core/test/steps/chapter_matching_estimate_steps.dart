@@ -567,26 +567,23 @@ void _definePiecewiseSteps(StepRegistry registry) {
         points: await w.store.pointsFor(_CorrectionWorld.book, 6),
       );
     })
-    ..define(
-      'the marker moves to paragraph 35 and later positions interpolate from '
-      'there to the chapter end',
-      (ctx, args) {
-        final world = ctx.state['piecewise.world']! as _PointWorld;
-        expect(world.after.kind, EstimateKind.corrected);
-        expect(world.after.at(world.estimatedMs)!.block, 34);
-        // Later positions run linearly from the point to the chapter end:
-        // halfway between them is halfway between word 341 and word 1000.
-        final mid = (world.estimatedMs + _chapterMs) ~/ 2;
-        expect(world.after.at(mid)!.word, ((341 + 1000) / 2).ceil());
-        expect(world.after.at(_chapterMs)!.word, 1000);
-        var last = 0;
-        for (var ms = world.estimatedMs; ms <= _chapterMs; ms += 10000) {
-          final word = world.after.at(ms)!.word;
-          expect(word, greaterThanOrEqualTo(last));
-          last = word;
-        }
-      },
-    )
+    ..define('the estimated place moves to paragraph 35 and later positions interpolate from '
+        'there to the chapter end', (ctx, args) {
+      final world = ctx.state['piecewise.world']! as _PointWorld;
+      expect(world.after.kind, EstimateKind.corrected);
+      expect(world.after.at(world.estimatedMs)!.block, 34);
+      // Later positions run linearly from the point to the chapter end:
+      // halfway between them is halfway between word 341 and word 1000.
+      final mid = (world.estimatedMs + _chapterMs) ~/ 2;
+      expect(world.after.at(mid)!.word, ((341 + 1000) / 2).ceil());
+      expect(world.after.at(_chapterMs)!.word, 1000);
+      var last = 0;
+      for (var ms = world.estimatedMs; ms <= _chapterMs; ms += 10000) {
+        final word = world.after.at(ms)!.word;
+        expect(word, greaterThanOrEqualTo(last));
+        last = word;
+      }
+    })
     ..define('a matched chapter of 20 seconds', (ctx, args) {
       final w = _mapWorld(ctx, 3);
       expect(w.chapterAudio.durationMs, 20000);
@@ -618,7 +615,7 @@ void _definePiecewiseSteps(StepRegistry registry) {
           (p) => p == null,
         ),
         isTrue,
-        reason: 'no position, so no marker and no scroll',
+        reason: 'no position, so no estimated place and no scroll',
       );
     });
 }

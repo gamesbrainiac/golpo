@@ -24,13 +24,13 @@ focusDoesNotMoveAndTheToggleActionMovesFocusToTheEstimatedParagraph(
   expect(labelledBlock(tester), f.estimatedBlock, reason: 'label moved');
   // The user reads elsewhere; the toggle's action takes them back.
   await f.userDrag(tester, dy: 3000);
-  expect(f.markerRect(tester), isNull, reason: 'estimate off screen');
+  expect(f.markerBlock(tester), isNull, reason: 'estimate off screen');
   final toggle = toggleNode(tester);
   expect(toggle.getSemanticsData().label, startsWith(param1));
   performCustomAction(toggle, followGoToEstimateLabel);
   await f.settle(tester);
   await f.tick(tester, 3);
-  expect(f.markerRect(tester), isNotNull, reason: 'estimate on screen');
+  expect(f.markerBlock(tester), isNotNull, reason: 'estimate on screen');
   expect(labelledBlock(tester), f.estimatedBlock);
   expect(
     markerNodes(tester).single.getSemanticsData().label,

@@ -132,7 +132,7 @@ the journey does not show that Project Gutenberg's own file is converted and mat
 `build/e2e-android/companion-text.log` has one line starting with `JOURNEY` for each step that was reached: `search`,
 `choose`, `linked`, `matched`, `reading`, `followed`, `browsing`, `listening`, `followed again`. The first one missing is
 the step that failed. From `reading` on a line says which audio chapter plays, which chapter the heading of the Text tab
-names and which paragraph has the marker "Audio is about here"; `gave up waiting:` says the same for the moment the
+names and which paragraph is labelled "Audio is about here"; `gave up waiting:` says the same for the moment the
 journey stopped, and `companion-text-stuck.png` shows it.
 
 ### Reading `search-download-play`
@@ -182,7 +182,7 @@ nobody has to understand them.
 `build/e2e-ios/listening.log` has one line starting with `LISTENING` for each step that was reached: `book`, `switch`,
 `reading`, `cancelled`, `found`, `undone`, `asked`, `own mark`. The first one missing is the step that failed; a line `gave up
 waiting:` names what did not come, and what stood behind the screen: where the audio is, whether the text follows, and the
-place of the estimate. `marker at null` with an estimate means that the text did not go to it.
+place of the estimate. `marker at null` (no paragraph labelled "Audio is about here") with an estimate means that the text did not go to it.
 
 **PASS does not mean that speech was recognised.** The line under the result says that, and nothing else does:
 

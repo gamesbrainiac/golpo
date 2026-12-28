@@ -1,7 +1,7 @@
 import 'package:golpo_core/golpo_core.dart';
 
 // What the auto-scroll controller (add-companion-texts task 3.21) asks of the
-// reader and what the reader answers: the place the margin marker is drawn at
+// reader and what the reader answers: the estimated place it is told of
 // and how an automatic scroll ended. Addresses are blocks and a fraction of a
 // block, never pixels.
 
@@ -17,15 +17,14 @@ enum ReaderPlacement {
   unavailable,
 }
 
-/// The estimated place the margin marker ends at: [fraction] of the way down
-/// block [block] of text chapter [chapter], and how it goes on from there.
+/// The estimated place: [fraction] of the way down block [block] of text
+/// chapter [chapter]. Nothing is drawn for it; the paragraph it is in is given
+/// the label [readerMarkerLabel] for screen readers.
 final class ReaderMarker {
   const ReaderMarker({
     required this.chapter,
     required this.block,
     required this.fraction,
-    this.perSecond = 0,
-    this.atOnce = false,
   });
 
   final int chapter;
@@ -34,30 +33,18 @@ final class ReaderMarker {
   /// In `[0, 1]`.
   final double fraction;
 
-  /// How much [fraction] grows in a second from now on: the narrator's pace at
-  /// the present playback speed, 0 while the audio stands still.
-  final double perSecond;
-
-  /// Whether the place is new because the audio was moved (a seek), so that it
-  /// is shown at once and not as a correction.
-  final bool atOnce;
-
   @override
   bool operator ==(Object other) =>
       other is ReaderMarker &&
       other.chapter == chapter &&
       other.block == block &&
-      other.fraction == fraction &&
-      other.perSecond == perSecond &&
-      other.atOnce == atOnce;
+      other.fraction == fraction;
 
   @override
-  int get hashCode => Object.hash(chapter, block, fraction, perSecond, atOnce);
+  int get hashCode => Object.hash(chapter, block, fraction);
 
   @override
-  String toString() =>
-      'ReaderMarker($chapter, $block, $fraction, $perSecond a second'
-      '${atOnce ? ', at once' : ''})';
+  String toString() => 'ReaderMarker($chapter, $block, $fraction)';
 }
 
 /// What the auto-scroll controller needs of the reader (the reader's
@@ -66,7 +53,7 @@ abstract interface class ReaderPlacer {
   /// Whether the text is laid out and a place can be put on screen.
   bool get isReady;
 
-  /// Where the estimated place, the end of the margin marker, sits in the
+  /// Where the estimated place sits in the
   /// viewport, see [ViewportFacts].
   ViewportFacts viewportFacts(int chapter, int block, double fraction);
 
@@ -84,6 +71,6 @@ abstract interface class ReaderPlacer {
     Duration duration = Duration.zero,
   });
 
-  /// Draws the margin marker at [marker], or nowhere when null.
+  /// Tells the reader the estimated place, or none when null.
   void setMarker(ReaderMarker? marker);
 }

@@ -7,14 +7,15 @@ import 'package:golpo/features/player/text/auto_scroll/auto_scroll_providers.dar
 import 'package:golpo/features/player/text/reader/reader_placement.dart';
 import 'package:golpo_core/golpo_core.dart';
 
-// The Text tab's auto-scroll and margin marker (add-companion-texts task 3.21,
-// design "Scroll policy", D9 and D16).
+// The Text tab's auto-scroll and estimated place (add-companion-texts task
+// 3.21, design "Scroll policy", D9 and D16; locate-by-listening task 6.8:
+// nothing is drawn beside the text).
 //
 // One [TextAutoScroll] per open reader. It owns the 1 Hz sampling of the
 // playback position; asks the pure [AutoScrollPolicy] (core, task 3.20)
 // whether to scroll; carries the one command out through the reader's block
-// addressed API ([ReaderPlacer.placeAt]); keeps the margin marker on the
-// estimated place (whether following or free, while it is in view); and makes
+// addressed API ([ReaderPlacer.placeAt]); keeps the reader told of the
+// estimated place (the paragraph a screen reader labels) (whether following or free, while it is in view); and makes
 // the callbacks the policy documents (`scrollFinished`, `scrollInterrupted`,
 // `followJumpLanded`, `refollowed`).
 //
@@ -25,12 +26,6 @@ import 'package:golpo_core/golpo_core.dart';
 // position stops the timer; the next position change starts it again, and so
 // does a new estimate the policy could not act on at once. There
 // is no timer at all while the cover shows or the app is in the background.
-//
-// The marker grows between two samples: each one says the place and the pace
-// (words of the paragraph a second at the present playback speed), and the
-// marker layer goes on from there by itself (reader_marker.dart). So it hears
-// at once when the audio pauses, changes speed or is moved by a seek, and when
-// nobody looks any more; the scroll policy still hears once a second.
 //
 // Which chapter. The estimate is built for the audio chapter the FOLLOW
 // controller has (its debounced `audioChapterChanged`), and sampled only
@@ -81,17 +76,10 @@ class TextAutoScroll {
   bool _disposed = false;
   AutoScrollPlayback? _playback;
   int? _previousTickMs;
-  ReaderMarker? _marker;
 
   /// When [_playback] came.
   Duration _playbackAt = Duration.zero;
 
-  /// The audio was moved, or nobody saw the marker: its next place is shown at
-  /// once.
-  bool _markerMoved = true;
-
-  /// The audio should advance and did not since the last tick.
-  bool _stalled = false;
   WordIndex? _index;
   ChapterEstimate? _estimate;
   Object? _estimateKey;
@@ -134,8 +122,6 @@ class TextAutoScroll {
     _playbackAt = now;
     if (next == null) return;
     final seek = before == null || _isSeek(before, next, since);
-    if (seek) _markerMoved = true;
-    if (before?.positionMs != next.positionMs) _stalled = false;
     final moved =
         before == null ||
         before.positionMs != next.positionMs ||
@@ -148,11 +134,7 @@ class TextAutoScroll {
       _refreshEstimate();
     }
     if (moved) _ensureTimer();
-    if (seek ||
-        before.advancing != next.advancing ||
-        before.speed != next.speed) {
-      _syncMarker();
-    }
+    if (seek) _syncMarker();
     if (_sentTo != null && (_sendEnded || _arrived)) {
       _sentTo = null;
       _sample();
@@ -216,23 +198,10 @@ class TextAutoScroll {
   void _shownOrResumed(bool value) {
     if (value) {
       _previousTickMs = null;
-      _stalled = false;
-      _markerMoved = true;
       _ensureTimer();
       _sample();
     } else {
       _stopTimer();
-      // Nobody looks: it stands still.
-      final marker = _marker;
-      if (marker != null) {
-        _setMarker(
-          ReaderMarker(
-            chapter: marker.chapter,
-            block: marker.block,
-            fraction: marker.fraction,
-          ),
-        );
-      }
     }
   }
 
@@ -471,7 +440,6 @@ class TextAutoScroll {
   void _tick() {
     _correctionDue = false;
     final playback = _playback;
-    _stalled = playback != null && playback.positionMs == _previousTickMs;
     _sample();
     final still =
         playback == null ||
@@ -483,11 +451,10 @@ class TextAutoScroll {
   }
 
   void _setMarker(ReaderMarker? marker) {
-    _marker = marker;
     _reader.setMarker(marker);
   }
 
-  /// Puts the marker where the audio is now, without asking the policy.
+  /// Tells the reader where the audio is now, without asking the policy.
   void _syncMarker() {
     if (!_active || _sentTo != null || _correctionDue) return;
     final playback = _playback;
@@ -500,14 +467,12 @@ class TextAutoScroll {
     _mark(estimate, playback);
   }
 
-  /// Draws the marker of [estimate] for [playback] and returns its place.
+  /// Tells the reader the place of [estimate] for [playback] and returns it.
   EstimatedPosition? _mark(
     ChapterEstimate estimate,
     AutoScrollPlayback playback,
   ) {
     final position = estimate.at(playback.positionMs);
-    final atOnce = _markerMoved;
-    _markerMoved = false;
     final start = estimate.matchedChapter;
     if (position != null) {
       _setMarker(
@@ -515,10 +480,6 @@ class TextAutoScroll {
           chapter: position.chapter,
           block: position.block,
           fraction: position.blockFraction,
-          perSecond: playback.advancing && !_stalled
-              ? estimate.blockPaceAt(playback.positionMs) * playback.speed
-              : 0,
-          atOnce: atOnce,
         ),
       );
     } else if (estimate.kind == EstimateKind.startOnly && start != null) {

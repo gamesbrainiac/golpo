@@ -7,18 +7,14 @@ const int readerResidentChapters = 2;
 /// Internal links the Back control remembers; the oldest is dropped.
 const int readerMaxBackStack = 20;
 
-/// Width of the strip at the start edge kept free for the "Audio is about
-/// here" marker, in logical pixels. Not scaled with the text: the marker is a
-/// painted mark, not text.
+/// Width of the empty strip at the start edge of the text, in logical
+/// pixels. It once held the margin bar; it stays so that the text does not
+/// re-wrap (locate-by-listening task 6.8). Not scaled with the text.
 const double readerGutterWidth = 14;
 
-/// The marker's width across the gutter. In the middle of the gutter it keeps
-/// 5 pixels from the letters and from the line of a block quote, which starts
-/// where the letters start.
-const double readerMarkerWidth = 4;
-
-/// The marker's smallest length: at the start of a paragraph.
-const double readerMarkerMinLength = 12;
+/// The least length from the top of a paragraph's content that the estimated
+/// place is taken to be at, in logical pixels: the start of a paragraph.
+const double readerPlaceMinLength = 12;
 
 /// Space above the first and below the last block of the text.
 const double readerTopPadding = 16;

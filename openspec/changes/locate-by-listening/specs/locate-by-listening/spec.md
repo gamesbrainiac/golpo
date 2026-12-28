@@ -170,7 +170,7 @@ A result SHALL count as sure only when enough of the recognised words agree with
 #### Scenario: Estimate is corrected on pause
 - **GIVEN** the estimate is 40 paragraphs behind the narrator
 - **WHEN** the listener pauses and the words are found once in the matched chapter
-- **THEN** the marker moves to the paragraph being read and later positions follow from there
+- **THEN** the estimated place moves to the paragraph being read and later positions follow from there
 
 #### Scenario: Last words of a chapter
 - **GIVEN** the narrator says the last words of a chapter 26 seconds before its audio ends, notes that are not read follow in the text, and a place was found 7 seconds earlier

@@ -6,9 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import '../support/auto_scroll_harness.dart';
 import '../support/clear_corrections_harness.dart';
 
-/// Usage: the card shows the no-chapters message with the whole-book estimate switch off, and the reader shows no marker and does not auto-scroll
+/// Usage: the card shows the no-chapters message with the whole-book estimate switch off, and the reader has no estimated place and does not auto-scroll
 Future<void>
-theCardShowsTheNochaptersMessageWithTheWholebookEstimateSwitchOffAndTheReaderShowsNoMarkerAndDoesNotAutoscroll(
+theCardShowsTheNochaptersMessageWithTheWholebookEstimateSwitchOffAndTheReaderHasNoEstimatedPlaceAndDoesNotAutoscroll(
   WidgetTester tester,
 ) async {
   expect(find.text(CompanionCardText.noChapters), findsOneWidget);

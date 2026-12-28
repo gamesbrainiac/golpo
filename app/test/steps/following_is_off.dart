@@ -11,5 +11,5 @@ Future<void> followingIsOff(WidgetTester tester) async {
   await f.userDrag(tester, dy: -900);
   await f.tick(tester, 3);
   expect(f.indicatorText(tester), 'Estimated position, off');
-  expect(f.markerRect(tester), isNull, reason: 'the estimate is far away');
+  expect(f.markerBlock(tester), isNull, reason: 'the estimate is far away');
 }

@@ -6,4 +6,4 @@ Feature: Audiobooks without chapter metadata
   Scenario: Single file, no chapters
     Given a one-file audiobook without chapters and a 27-chapter text
     When the text is linked
-    Then the card shows the no-chapters message with the whole-book estimate switch off, and the reader shows no marker and does not auto-scroll
+    Then the card shows the no-chapters message with the whole-book estimate switch off, and the reader has no estimated place and does not auto-scroll

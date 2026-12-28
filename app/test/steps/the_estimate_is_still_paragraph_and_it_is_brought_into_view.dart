@@ -11,6 +11,6 @@ Future<void> theEstimateIsStillParagraphAndItIsBroughtIntoView(
   expect(tester.takeException(), isNull);
   expect(s.rig.estimatedBlock, param1);
   expect(labelledBlock(tester), param1);
-  expect(s.rig.markerRect(tester), isNotNull, reason: 'in view');
+  expect(s.rig.markerBlock(tester), isNotNull, reason: 'in view');
   releaseEstimateA11y();
 }

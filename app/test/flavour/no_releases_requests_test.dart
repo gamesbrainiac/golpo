@@ -91,6 +91,8 @@ import '../bdd/features/chapter-matching/correction-points-im-hearing-this-scree
     as j37;
 import '../bdd/features/chapter-matching/estimate-boundaries-and-fallbacks-screen_test.dart'
     as j38;
+import '../bdd/features/chapter-matching/estimated-place-and-follow-indicator-screen_test.dart'
+    as j44;
 import '../bdd/features/chapter-matching/leaving-follow-mode-screen_test.dart'
     as j39;
 import '../bdd/features/chapter-matching/listen-from-about-here-screen_test.dart'
@@ -101,8 +103,6 @@ import '../bdd/features/chapter-matching/manual-correction-screen_test.dart'
     as j42;
 import '../bdd/features/chapter-matching/manual-scroll-turns-following-off-screen_test.dart'
     as j43;
-import '../bdd/features/chapter-matching/margin-marker-and-follow-indicator-screen_test.dart'
-    as j44;
 import '../bdd/features/chapter-matching/match-summary-and-confidence-screen_test.dart'
     as j45;
 import '../bdd/features/chapter-matching/text-tab-follows-the-audio-chapter-screen_test.dart'
@@ -258,10 +258,10 @@ import '../bdd/features/text-reader/ebook-content-is-never-executed-or-fetched-s
     as j144;
 import '../bdd/features/text-reader/epub-navigation-and-internal-links-screen_test.dart'
     as j145;
+import '../bdd/features/text-reader/gutter-and-paragraph-actions-in-the-text-tab_test.dart'
+    as j147;
 import '../bdd/features/text-reader/landscape-and-tablet-layout_test.dart'
     as j146;
-import '../bdd/features/text-reader/margin-marker-and-paragraph-actions-in-the-text-tab_test.dart'
-    as j147;
 import '../bdd/features/text-reader/reader-chrome-and-gestures_test.dart'
     as j148;
 import '../bdd/features/text-reader/reader-states-and-failures_test.dart'

@@ -13,5 +13,5 @@ Future<void> theReaderScrollsToTheEstimatedParagraphAndAutoscrollResumes(
   final scrolls = f.scrollsSoFar;
   await f.advance(tester, const Duration(minutes: 4));
   expect(f.scrollsSoFar, greaterThan(scrolls), reason: 'auto-scroll resumed');
-  expect(f.markerRect(tester), isNotNull);
+  expect(f.markerBlock(tester), isNotNull);
 }

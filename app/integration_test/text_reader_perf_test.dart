@@ -25,9 +25,6 @@
 //    chapters. Whole-process memory is NOT asserted (an earlier RSS test was
 //    flaky).
 //
-// 4. MARKER. The bar in the margin grows a step at a time while the audio
-//    plays. Each step is timed, and no paragraph may be painted for it.
-//
 // What a host test cannot show: it runs on the Dart JIT in debug mode with no
 // GPU raster, so the numbers say a regression (an unbounded build, a layout
 // of the whole chapter, a re-parse on open) would be caught, not that a
@@ -62,7 +59,6 @@ import 'package:drift/native.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/player/text/reader/reader_limits.dart';
-import 'package:golpo/features/player/text/reader/reader_placement.dart';
 import 'package:golpo/features/player/text/reader/reader_source.dart';
 import 'package:golpo/features/player/text/reader/reader_view.dart';
 import 'package:golpo/theme/golpo_theme.dart';
@@ -491,68 +487,6 @@ void main() {
       expect(_percentile(timed, .5), lessThan(_frameBudget), reason: line);
       expect(_percentile(timed, .9), lessThan(_tailBudget), reason: line);
       expect(timed.last, lessThan(_stallBudget), reason: line);
-      await tester.pumpWidget(const SizedBox());
-    });
-  });
-
-  group('the growing marker', () {
-    testWidgets('costs a small part of a frame and paints no text', (
-      tester,
-    ) async {
-      final random = Random(9);
-      final source = FakeReaderSource([
-        TextChapter(
-          id: 'c0',
-          title: 'The long chapter',
-          blocks: [
-            for (var p = 0; p < 2000; p++)
-              ParagraphBlock([
-                TextRun(_paragraphText(random, 0, p, _paragraphWords)),
-              ]),
-          ],
-        ),
-      ]);
-      final controller = await _show(tester, source);
-      for (var i = 0; i < 6; i++) {
-        await tester.pump(const Duration(milliseconds: 50));
-      }
-      final frames = <Duration>[];
-      var painted = 0;
-      debugOnProfilePaint = (object) {
-        if (object is RenderParagraph) painted++;
-      };
-      try {
-        // Twenty seconds of a paragraph read in twenty: a place each second,
-        // a frame for each step in between.
-        for (var second = 0; second < 20; second++) {
-          controller.setMarker(
-            ReaderMarker(
-              chapter: 0,
-              block: 1,
-              fraction: second / 20,
-              perSecond: 1 / 20,
-            ),
-          );
-          for (var i = 0; i < 25; i++) {
-            final watch = Stopwatch()..start();
-            await tester.pump(const Duration(milliseconds: 40));
-            frames.add(watch.elapsed);
-            // A new bar is put into its row once.
-            if (frames.length == 1) painted = 0;
-          }
-        }
-      } finally {
-        debugOnProfilePaint = null;
-      }
-      final timed = frames.skip(30).toList()..sort();
-      final line =
-          'frames ${timed.length}, p50 ${_ms(_percentile(timed, .5))} ms, '
-          'p90 ${_ms(_percentile(timed, .9))} ms, max ${_ms(timed.last)} ms; '
-          'paragraphs painted $painted';
-      // ignore: avoid_print
-      print('PERF marker: $line');
-      expect(painted, 0, reason: line);
-      expect(_percentile(timed, .5), lessThan(_frameBudget ~/ 4), reason: line);
       await tester.pumpWidget(const SizedBox());
     });
   });
