@@ -21183,13 +21183,12 @@ Log:
 - 2026-12-28T11:30:32Z loc-609: done
 
 ### LOC-610 Highlight the text a sync goes to for 3 seconds, no Undo after a found place
-status: doing
+status: done
 agent: loc-610
-lease: 2026-12-28T13:55:28Z
 depends: LOC-608,LOC-609
 group: locate-by-listening
 priority: high
-updated: 2026-12-28T13:10:28Z
+updated: 2026-12-28T13:44:24Z
 
 Log:
 - 2026-12-28T12:47:24Z lead: added by lead
@@ -21198,4 +21197,7 @@ Log:
 - 2026-12-28T12:58:06Z loc-610: heartbeat
 - 2026-12-28T13:08:09Z loc-610: heartbeat
 - 2026-12-28T13:10:28Z loc-610: heartbeat
+- 2026-12-28T13:43:23Z loc-610: heartbeat
+- 2026-12-28T13:44:24Z loc-610: 6b3454bf: highlight for 3 s after a tap, no Undo for a found place; make check 5/5, Android build ok; device journey not run
+- 2026-12-28T13:44:24Z loc-610: done
 
