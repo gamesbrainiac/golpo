@@ -21051,13 +21051,12 @@ Log:
 - 2026-12-27T22:32:21Z lead: added by lead
 
 ### LOC-606 Take the position button out of the top row while listening is switched on and usable; the ear brings the text back
-status: doing
+status: done
 agent: loc-606
-lease: 2026-12-28T07:34:42Z
 depends: LOC-605
 group: locate-by-listening
 priority: high
-updated: 2026-12-28T06:49:42Z
+updated: 2026-12-28T07:10:39Z
 
 Log:
 - 2026-12-28T05:53:49Z lead: added by lead
@@ -21073,6 +21072,10 @@ Log:
 - 2026-12-28T06:21:52Z loc-606: heartbeat
 - 2026-12-28T06:29:42Z loc-606: heartbeat
 - 2026-12-28T06:49:42Z loc-606: heartbeat
+- 2026-12-28T07:03:28Z loc-606: heartbeat
+- 2026-12-28T07:04:40Z loc-606: built on worktree-agent-a6ed2969c1874e625 (af18e741); gate: all suites pass except the tasks.md parser, which fails on main too (b6dd7d32, SRD-421 has 'depends: -'); left open for the lead to merge and close
+- 2026-12-28T07:10:38Z loc-606: Merged; the one gate failure was the plan line 4.10, fixed on main; 560 Text tab tests and make e2e-ios ONLY=listening pass on main
+- 2026-12-28T07:10:39Z loc-606: done
 
 ### SRD-421 Notice the same audiobook twice in one book and ask which copy to keep
 status: doing
@@ -21097,13 +21100,14 @@ Log:
 ### LOC-607 A vertical bar that grows with the reading replaces the triangle in the margin
 status: doing
 agent: loc-607
-lease: 2026-12-28T07:34:43Z
+lease: 2026-12-28T07:50:04Z
 group: locate-by-listening
 priority: high
-updated: 2026-12-28T06:49:43Z
+updated: 2026-12-28T07:05:04Z
 
 Log:
 - 2026-12-28T06:49:26Z lead: added by lead
 - 2026-12-28T06:49:26Z loc-607: claimed
 - 2026-12-28T06:49:43Z loc-607: heartbeat
+- 2026-12-28T07:05:04Z loc-607: heartbeat
 
