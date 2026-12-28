@@ -818,6 +818,7 @@ agents:
   plg-214: { model: opus, role: builder }
   loc-608: { model: sonnet, role: builder }
   loc-609: { model: opus, role: builder }
+  plg-222: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -21044,14 +21045,17 @@ Log:
 - 2026-12-28T05:53:31Z loc-605: done
 
 ### PLG-222 A plugin that hashes without pause stays clearly inside the 5-point rule on dropped frames
-status: backlog
+status: doing
+agent: plg-222
+lease: 2026-12-28T13:23:48Z
 depends: PLG-220
 group: add-plugin-runtime
 priority: medium
-updated: 2026-12-27T22:32:21Z
+updated: 2026-12-28T12:38:48Z
 
 Log:
 - 2026-12-27T22:32:21Z lead: added by lead
+- 2026-12-28T12:38:48Z plg-222: claimed
 
 ### LOC-606 Take the position button out of the top row while listening is switched on and usable; the ear brings the text back
 status: done
