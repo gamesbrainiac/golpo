@@ -16,6 +16,7 @@ import 'package:golpo/features/player/bookmark_sheet.dart';
 import 'package:golpo/features/player/chapter_list_sheet.dart';
 import 'package:golpo/features/player/download_handover_providers.dart';
 import 'package:golpo/features/player/download_wait_notice.dart';
+import 'package:golpo/features/player/frosted_panel.dart';
 import 'package:golpo/features/player/playback_error_text.dart';
 import 'package:golpo/features/player/playback_settings_controller.dart';
 import 'package:golpo/features/player/player_announcer.dart';
@@ -60,6 +61,9 @@ const playerErrorMessageKey = ValueKey('player-error-message');
 const playerRetryKey = ValueKey('player-retry');
 const playerSkipFileKey = ValueKey('player-skip-file');
 
+/// The panel with the controls over the text (Text on, in portrait).
+const playerTextPanelKey = ValueKey('player-text-panel');
+
 /// The cover image of the book at the absolute [location], or null.
 final playerCoverBytesProvider = FutureProvider.autoDispose
     .family<Uint8List?, String>((ref, location) {
@@ -101,6 +105,13 @@ const double _largeTextScale = 1.3;
 /// that does not follow the system size beyond this.
 const double _skipNumberMaxScale = 1.3;
 
+/// Play and pause on the panel over the text.
+const double _panelPlaySize = 52;
+
+/// The most of the window's height the panel over the text takes before its
+/// content scrolls: the text always keeps the rest.
+const double _panelMaxShare = 0.5;
+
 /// The full-screen player: close control, cover, title, author, chapter
 /// button, the scrubber, transport controls and the row of four controls.
 ///
@@ -111,6 +122,10 @@ const double _skipNumberMaxScale = 1.3;
 /// arrangement follows the window size ([ShellLayout.isLandscape]). Every
 /// section keeps a global key, so turning the device moves the same widgets and
 /// their state (an unfinished scrubber drag, for example) with them.
+///
+/// With Text on in portrait there is a third arrangement: the text reaches to
+/// the lower edge of the screen and the same controls, in a compact form, lie
+/// over it on a [FrostedPanel].
 ///
 /// The four controls open sheets that later tasks build (speed picker
 /// PLY-305, sleep timer, bookmarks, output picker PLY-703). Until then each
@@ -218,11 +233,11 @@ class FullScreenPlayer extends ConsumerWidget {
     }
     return _SwipeDownToClose(
       enabled: !showText,
-      child: Scaffold(
-        backgroundColor: palette.ground,
-        body: SafeArea(
-          child: (state == null || engine == null || state.bookId == null)
-              ? Column(
+      child: (state == null || engine == null || state.bookId == null)
+          ? Scaffold(
+              backgroundColor: palette.ground,
+              body: SafeArea(
+                child: Column(
                   children: [
                     Align(
                       alignment: AlignmentDirectional.centerStart,
@@ -230,21 +245,21 @@ class FullScreenPlayer extends ConsumerWidget {
                     ),
                     const Expanded(child: SizedBox.shrink()),
                   ],
-                )
-              : _PlayerBody(
-                  state: state,
-                  engine: engine,
-                  landscape: landscape,
-                  close: header,
-                  showText: showText,
-                  onOpenChapters: onOpenChapters,
-                  onOpenSpeed: onOpenSpeed,
-                  onOpenSleepTimer: onOpenSleepTimer,
-                  onOpenBookmarks: onOpenBookmarks,
-                  onOpenOutput: onOpenOutput,
                 ),
-        ),
-      ),
+              ),
+            )
+          : _PlayerBody(
+              state: state,
+              engine: engine,
+              landscape: landscape,
+              close: header,
+              showText: showText,
+              onOpenChapters: onOpenChapters,
+              onOpenSpeed: onOpenSpeed,
+              onOpenSleepTimer: onOpenSleepTimer,
+              onOpenBookmarks: onOpenBookmarks,
+              onOpenOutput: onOpenOutput,
+            ),
     );
   }
 }
@@ -307,7 +322,6 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
     final coverBytes = location == null
         ? null
         : ref.watch(playerCoverBytesProvider(location)).value;
-    final hasChapters = state.chapterCount > 1;
     final width = MediaQuery.sizeOf(context).width;
     final compactWidth = width < _compactWidth;
     final largeText =
@@ -317,6 +331,9 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
         : width >= _tabletCoverWidth
         ? _portraitTabletCoverMax
         : _phoneCoverMax;
+    // Text on in portrait: the controls lie over the text on a panel.
+    final overText = widget.showText && !landscape;
+    final gutter = compactWidth ? GolpoSpacing.xxl : GolpoSpacing.screenPadding;
 
     final cover = KeyedSubtree(
       key: _coverKey,
@@ -334,64 +351,41 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
       cover: Center(child: cover),
       hiddenReaderWidth: landscape
           ? null
-          : math.min(
-              _portraitMaxContentWidth,
-              width -
-                  2 *
-                      (compactWidth
-                          ? GolpoSpacing.xxl
-                          : GolpoSpacing.screenPadding),
-            ),
+          : math.min(_portraitMaxContentWidth, width - 2 * gutter),
     );
-    // Portrait with Text on: the reader takes the title and author's area and
-    // they are neither painted, hit nor read (task 2.29). Landscape keeps them.
-    final hideTitles = widget.showText && !landscape;
-    final fade = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : playerTabFade;
     final titleAuthor = KeyedSubtree(
       key: _titleAuthorKey,
-      child: ExcludeSemantics(
-        excluding: hideTitles,
-        child: IgnorePointer(
-          ignoring: hideTitles,
-          child: AnimatedOpacity(
-            opacity: hideTitles ? 0 : 1,
-            duration: fade,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text(
-                    title,
-                    key: playerTitleKey,
-                    textAlign: TextAlign.center,
-                    maxLines: largeText ? 4 : 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.headlineSmall,
-                  ),
-                ),
-                if (author != null && author.isNotEmpty) ...[
-                  const SizedBox(height: GolpoSpacing.xs),
-                  Text(
-                    author,
-                    key: playerAuthorKey,
-                    textAlign: TextAlign.center,
-                    maxLines: largeText ? 3 : 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: palette.textSecondary,
-                    ),
-                  ),
-                ],
-              ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              title,
+              key: playerTitleKey,
+              textAlign: TextAlign.center,
+              maxLines: largeText ? 4 : 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.headlineSmall,
             ),
           ),
-        ),
+          if (author != null && author.isNotEmpty) ...[
+            const SizedBox(height: GolpoSpacing.xs),
+            Text(
+              author,
+              key: playerAuthorKey,
+              textAlign: TextAlign.center,
+              maxLines: largeText ? 3 : 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: palette.textSecondary,
+              ),
+            ),
+          ],
+        ],
       ),
     );
-    // The chapter button stays where it is in Text too: it is the only way to
+    // The chapter button is there in Text too: it is the only way to
     // the audio chapter list (the reader's Contents lists the text's chapters).
     final chapter = chapterTitle == null
         ? null
@@ -401,6 +395,7 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
               title: chapterTitle,
               position: (state.chapterIndex ?? 0) + 1,
               count: state.chapterCount,
+              compact: overText,
               onPressed:
                   widget.onOpenChapters ??
                   () => unawaited(showChapterListSheet(context)),
@@ -418,33 +413,24 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
     );
     final scrubber = KeyedSubtree(
       key: _scrubberKey,
-      child: PlayerScrubber(state: state, engine: engine),
-    );
-    final transport = KeyedSubtree(
-      key: _transportKey,
-      child: _Transport(
-        state: state,
-        engine: engine,
-        hasChapters: hasChapters,
-        chapterIndex: state.chapterIndex,
+      // The bar moves with every position: it repaints alone.
+      child: RepaintBoundary(
+        child: PlayerScrubber(state: state, engine: engine, compact: overText),
       ),
     );
-    final controls = KeyedSubtree(
-      key: _controlsKey,
-      child: _ControlRow(
-        speedLabel: PlaybackSpeed.of(state.speed).label,
-        speedNote: ref.watch(speedNoteProvider),
-        onOpenSpeed:
-            widget.onOpenSpeed ?? () => unawaited(showSpeedSheet(context)),
-        onOpenSleepTimer:
-            widget.onOpenSleepTimer ??
-            () => unawaited(showSleepTimerSheet(context)),
-        onOpenBookmarks:
-            widget.onOpenBookmarks ??
-            () => unawaited(showBookmarkSheet(context)),
-        onOpenOutput:
-            widget.onOpenOutput ?? () => unawaited(showPlayOnPicker(context)),
-      ),
+    final speedNote = ref.watch(speedNoteProvider);
+    final tools = _Tools(
+      speedLabel: PlaybackSpeed.of(state.speed).label,
+      speedNote: speedNote,
+      onOpenSpeed:
+          widget.onOpenSpeed ?? () => unawaited(showSpeedSheet(context)),
+      onOpenSleepTimer:
+          widget.onOpenSleepTimer ??
+          () => unawaited(showSleepTimerSheet(context)),
+      onOpenBookmarks:
+          widget.onOpenBookmarks ?? () => unawaited(showBookmarkSheet(context)),
+      onOpenOutput:
+          widget.onOpenOutput ?? () => unawaited(showPlayOnPicker(context)),
     );
     final switchFailure = ref.watch(downloadSwitchFailureProvider).value;
     final castNotice = ref.watch(castNoticeProvider);
@@ -467,87 +453,136 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
             ],
           );
 
-    if (landscape) {
-      return _LandscapeArrangement(
-        close: widget.close,
-        slot: slot(),
-        titles: titles,
-        scrubber: scrubber,
-        error: error,
-        transport: transport,
-        controls: controls,
-      );
-    }
-    return Column(
-      children: [
-        Align(alignment: AlignmentDirectional.centerStart, child: widget.close),
-        Expanded(
-          child: LayoutBuilder(
-            builder: (context, box) {
-              final gap = box.maxHeight < _compactHeight
-                  ? GolpoSpacing.lg
-                  : GolpoSpacing.huge;
-              return SingleChildScrollView(
-                padding: EdgeInsets.symmetric(
-                  horizontal: compactWidth
-                      ? GolpoSpacing.xxl
-                      : GolpoSpacing.screenPadding,
-                ),
-                // Content shorter than the window (a tablet) sits in the
-                // middle; content taller than it scrolls.
-                child: Center(
-                  heightFactor: 1,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: box.maxHeight,
-                      maxWidth: _portraitMaxContentWidth,
-                    ),
-                    // The cover takes what the other parts leave, never
-                    // less than [_minCover] (then the body scrolls).
-                    child: _CoverAndRest(
-                      cover: slot(),
-                      titles: Padding(
-                        padding: EdgeInsets.only(top: gap),
-                        child: titleAuthor,
+    if (overText) {
+      return Scaffold(
+        backgroundColor: palette.ground,
+        // The body goes on under the panel and is told the panel's height as
+        // its bottom padding, in the same layout; snack bars show above it.
+        extendBody: true,
+        bottomNavigationBar: _TextPanel(
+          key: playerTextPanelKey,
+          state: state,
+          engine: engine,
+          chapter: chapter,
+          scrubber: scrubber,
+          error: error,
+          tools: tools,
+          sidePadding: compactWidth ? GolpoSpacing.xs : GolpoSpacing.lg,
+        ),
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: widget.close,
+              ),
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: gutter),
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: _portraitMaxContentWidth,
                       ),
-                      slotTakesTitles: hideTitles,
-                      maxCover: coverMax,
-                      minCover: _minCover,
-                      topGap: GolpoSpacing.md,
-                      rest: Column(
-                        children: [
-                          if (chapter != null) ...[
-                            const SizedBox(height: GolpoSpacing.lg),
-                            chapter,
-                          ],
-                          SizedBox(height: gap),
-                          scrubber,
-                          if (error != null) ...[SizedBox(height: gap), error],
-                          SizedBox(height: gap),
-                          transport,
-                          SizedBox(height: gap),
-                          controls,
-                          SizedBox(height: gap),
-                        ],
-                      ),
+                      child: slot(),
                     ),
                   ),
                 ),
-              );
-            },
+              ),
+            ],
           ),
         ),
-      ],
+      );
+    }
+    final transport = KeyedSubtree(
+      key: _transportKey,
+      child: _Transport(state: state, engine: engine),
+    );
+    final controls = KeyedSubtree(
+      key: _controlsKey,
+      child: _ControlRow(tools: tools),
+    );
+    return Scaffold(
+      backgroundColor: palette.ground,
+      body: SafeArea(
+        child: landscape
+            ? _LandscapeArrangement(
+                close: widget.close,
+                slot: slot(),
+                titles: titles,
+                scrubber: scrubber,
+                error: error,
+                transport: transport,
+                controls: controls,
+              )
+            : Column(
+                children: [
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: widget.close,
+                  ),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, box) {
+                        final gap = box.maxHeight < _compactHeight
+                            ? GolpoSpacing.lg
+                            : GolpoSpacing.huge;
+                        return SingleChildScrollView(
+                          padding: EdgeInsets.symmetric(horizontal: gutter),
+                          // Content shorter than the window (a tablet) sits in the
+                          // middle; content taller than it scrolls.
+                          child: Center(
+                            heightFactor: 1,
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                minHeight: box.maxHeight,
+                                maxWidth: _portraitMaxContentWidth,
+                              ),
+                              // The cover takes what the other parts leave, never
+                              // less than [_minCover] (then the body scrolls).
+                              child: _CoverAndRest(
+                                cover: slot(),
+                                maxCover: coverMax,
+                                minCover: _minCover,
+                                topGap: GolpoSpacing.md,
+                                rest: Column(
+                                  children: [
+                                    SizedBox(height: gap),
+                                    titleAuthor,
+                                    if (chapter != null) ...[
+                                      const SizedBox(height: GolpoSpacing.lg),
+                                      chapter,
+                                    ],
+                                    SizedBox(height: gap),
+                                    scrubber,
+                                    if (error != null) ...[
+                                      SizedBox(height: gap),
+                                      error,
+                                    ],
+                                    SizedBox(height: gap),
+                                    transport,
+                                    SizedBox(height: gap),
+                                    controls,
+                                    SizedBox(height: gap),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+      ),
     );
   }
 }
 
-/// The portrait body: [cover] on top, then [titles] (title and author), then
-/// [rest]. With [slotTakesTitles] (Text on) the first child is as wide as the
-/// body and as tall as the cover square plus the titles' height, and paints
-/// over them; nothing else
-/// moves. The cover square's side is computed as if the titles were shown.
-///  The cover is a
+/// The portrait body under Cover: [cover] on top, then [rest]. The cover is a
 /// square as big as the room that [rest] leaves in the window (the minimum
 /// height the parent asks for), between [minCover] and [maxCover] and no wider
 /// than the body; when even [minCover] does not fit, the whole is taller than
@@ -556,15 +591,11 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
 class _CoverAndRest extends MultiChildRenderObjectWidget {
   _CoverAndRest({
     required Widget cover,
-    required Widget titles,
     required Widget rest,
-    required this.slotTakesTitles,
     required this.maxCover,
     required this.minCover,
     required this.topGap,
-  }) : super(children: [cover, titles, rest]);
-
-  final bool slotTakesTitles;
+  }) : super(children: [cover, rest]);
 
   final double maxCover;
   final double minCover;
@@ -572,7 +603,7 @@ class _CoverAndRest extends MultiChildRenderObjectWidget {
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderCoverAndRest(maxCover, minCover, topGap, slotTakesTitles);
+      _RenderCoverAndRest(maxCover, minCover, topGap);
 
   @override
   void updateRenderObject(
@@ -582,8 +613,7 @@ class _CoverAndRest extends MultiChildRenderObjectWidget {
     renderObject
       ..maxCover = maxCover
       ..minCover = minCover
-      ..topGap = topGap
-      ..slotTakesTitles = slotTakesTitles;
+      ..topGap = topGap;
   }
 }
 
@@ -599,20 +629,7 @@ class _RenderCoverAndRest extends RenderBox
           RenderBox,
           ContainerBoxParentData<RenderBox>
         > {
-  _RenderCoverAndRest(
-    this._maxCover,
-    this._minCover,
-    this._topGap,
-    this._slotTakesTitles,
-  );
-
-  bool _slotTakesTitles;
-
-  set slotTakesTitles(bool value) {
-    if (value == _slotTakesTitles) return;
-    _slotTakesTitles = value;
-    markNeedsLayout();
-  }
+  _RenderCoverAndRest(this._maxCover, this._minCover, this._topGap);
 
   double _maxCover;
   double _minCover;
@@ -644,11 +661,9 @@ class _RenderCoverAndRest extends RenderBox
   }
 
   RenderBox get _cover => firstChild!;
-  RenderBox get _titles => childAfter(firstChild!)!;
-  RenderBox get _rest => childAfter(_titles)!;
+  RenderBox get _rest => childAfter(firstChild!)!;
 
-  /// The cover side and the whole height, given the heights of the titles and
-  /// the rest (both shown in the plan, whatever the slot covers).
+  /// The cover side and the whole height, given the height of the rest.
   (double, double) _plan(BoxConstraints constraints, double belowHeight) {
     final width = constraints.maxWidth;
     final upper = math.max(0.0, math.min(_maxCover, width));
@@ -662,9 +677,7 @@ class _RenderCoverAndRest extends RenderBox
   @override
   Size computeDryLayout(BoxConstraints constraints) {
     final tight = BoxConstraints.tightFor(width: constraints.maxWidth);
-    final below =
-        _titles.getDryLayout(tight).height + _rest.getDryLayout(tight).height;
-    final (_, height) = _plan(constraints, below);
+    final (_, height) = _plan(constraints, _rest.getDryLayout(tight).height);
     return constraints.constrain(Size(constraints.maxWidth, height));
   }
 
@@ -672,40 +685,23 @@ class _RenderCoverAndRest extends RenderBox
   void performLayout() {
     final width = constraints.maxWidth;
     final tight = BoxConstraints.tightFor(width: width);
-    _titles.layout(tight, parentUsesSize: true);
     _rest.layout(tight, parentUsesSize: true);
-    final titlesHeight = _titles.size.height;
-    final below = titlesHeight + _rest.size.height;
+    final below = _rest.size.height;
     final (side, height) = _plan(constraints, below);
-    final slotHeight = _slotTakesTitles ? side + titlesHeight : side;
-    // Text: the reader takes the whole content width (and the cover's top
-    // down to the titles' bottom); Cover: the square, as before.
-    final slotWidth = _slotTakesTitles ? width : side;
-    _cover.layout(BoxConstraints.tight(Size(slotWidth, slotHeight)));
+    _cover.layout(BoxConstraints.tight(Size.square(side)));
     size = constraints.constrain(Size(width, height));
     final extra = height - (_topGap + side + below);
     final top = (extra / 2).roundToDouble() + _topGap;
     (_cover.parentData! as _CoverParentData).offset = Offset(
-      (width - slotWidth) / 2,
+      (width - side) / 2,
       top,
     );
-    (_titles.parentData! as _CoverParentData).offset = Offset(0, top + side);
-    (_rest.parentData! as _CoverParentData).offset = Offset(
-      0,
-      top + side + titlesHeight,
-    );
+    (_rest.parentData! as _CoverParentData).offset = Offset(0, top + side);
   }
 
-  // The titles paint first so the reader covers them while it fades in.
   @override
-  void paint(PaintingContext context, Offset offset) {
-    for (final child in [_titles, _cover, _rest]) {
-      context.paintChild(
-        child,
-        (child.parentData! as _CoverParentData).offset + offset,
-      );
-    }
-  }
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
 
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
@@ -845,7 +841,11 @@ class _ChapterButton extends StatelessWidget {
     required this.position,
     required this.count,
     required this.onPressed,
+    this.compact = false,
   });
+
+  /// The plain, lower form for the panel over the text.
+  final bool compact;
 
   final String title;
   final int position;
@@ -854,8 +854,11 @@ class _ChapterButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette =
-        Theme.of(context).extension<GolpoPalette>() ?? GolpoPalette.dark;
+    final theme = Theme.of(context);
+    final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
+    final minSize = compact ? GolpoSizes.minTapTarget : 48.0;
+    final largeText =
+        MediaQuery.textScalerOf(context).scale(10) / 10 > _largeTextScale;
     return Semantics(
       button: true,
       label: 'Chapter $position of $count, $title',
@@ -863,7 +866,8 @@ class _ChapterButton extends StatelessWidget {
       onTap: onPressed,
       excludeSemantics: true,
       child: Material(
-        color: palette.raised,
+        type: compact ? MaterialType.transparency : MaterialType.canvas,
+        color: compact ? null : palette.raised,
         shape: const StadiumBorder(),
         child: InkWell(
           key: playerChapterButtonKey,
@@ -871,9 +875,11 @@ class _ChapterButton extends StatelessWidget {
           onTap: onPressed ?? () {},
           child: ConstrainedBox(
             // 48 points, the Android guideline, not just the 44 of the spec.
-            constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+            constraints: BoxConstraints(minHeight: minSize, minWidth: minSize),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: GolpoSpacing.xxl),
+              padding: EdgeInsets.symmetric(
+                horizontal: compact ? GolpoSpacing.md : GolpoSpacing.xxl,
+              ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -884,14 +890,18 @@ class _ChapterButton extends StatelessWidget {
                       ),
                       child: Text(
                         title,
-                        maxLines: 2,
+                        maxLines: compact && !largeText ? 1 : 2,
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.labelLarge,
+                        style: compact
+                            ? theme.textTheme.labelLarge?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              )
+                            : theme.textTheme.labelLarge,
                       ),
                     ),
                   ),
-                  const SizedBox(width: GolpoSpacing.md),
+                  SizedBox(width: compact ? GolpoSpacing.xs : GolpoSpacing.md),
                   Icon(Icons.expand_more, size: 20, color: palette.muted),
                 ],
               ),
@@ -904,17 +914,10 @@ class _ChapterButton extends StatelessWidget {
 }
 
 class _Transport extends ConsumerWidget {
-  const _Transport({
-    required this.state,
-    required this.engine,
-    required this.hasChapters,
-    required this.chapterIndex,
-  });
+  const _Transport({required this.state, required this.engine});
 
   final PlaybackState state;
   final PlaybackEngine engine;
-  final bool hasChapters;
-  final int? chapterIndex;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -926,12 +929,6 @@ class _Transport extends ConsumerWidget {
   }
 
   Widget _row(BuildContext context, double width) {
-    final palette =
-        Theme.of(context).extension<GolpoPalette>() ?? GolpoPalette.dark;
-    final back = engine.skipBackInterval.inSeconds;
-    final forward = engine.skipForwardInterval.inSeconds;
-    final playing = state.isPlaying;
-    final hasNext = hasChapters && (chapterIndex ?? 0) < state.chapterCount - 1;
     // Five controls in a column that may be under 300 points (a 320 point
     // phone, or the right half of a short landscape window). Three tiers: 300 points for the normal sizes, 248 for the compact ones
     // and 232 for the smallest, which keep every target at 44 points.
@@ -948,73 +945,108 @@ class _Transport extends ConsumerWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        _IconTap(
-          buttonKey: playerPreviousChapterKey,
-          compact: tier > 0,
-          icon: Icons.skip_previous,
-          label: 'Previous chapter',
-          onPressed: hasChapters
-              ? () => unawaited(
-                  jumpAndAnnounce(context, engine, engine.previousChapter),
-                )
-              : null,
-        ),
-        _SkipButton(
-          buttonKey: playerSkipBackKey,
-          size: secondary,
-          seconds: back,
+        _ChapterStep(
+          state: state,
+          engine: engine,
           forward: false,
-          label: 'Skip back $back seconds',
-          onPressed: () => unawaited(engine.skipBack()),
+          compact: tier > 0,
         ),
-        Tooltip(
-          message: playing ? 'Pause' : 'Play',
-          excludeFromSemantics: true,
-          child: Semantics(
-            button: true,
-            label: playing ? 'Pause' : 'Play',
+        _SkipButton(engine: engine, forward: false, size: secondary),
+        _PlayButton(state: state, engine: engine, size: primary),
+        _SkipButton(engine: engine, forward: true, size: secondary),
+        _ChapterStep(
+          state: state,
+          engine: engine,
+          forward: true,
+          compact: tier > 0,
+        ),
+      ],
+    );
+  }
+}
+
+/// Previous chapter, or next chapter when [forward]; disabled where there is
+/// none.
+class _ChapterStep extends StatelessWidget {
+  const _ChapterStep({
+    required this.state,
+    required this.engine,
+    required this.forward,
+    required this.compact,
+  });
+
+  final PlaybackState state;
+  final PlaybackEngine engine;
+  final bool forward;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasChapters = state.chapterCount > 1;
+    final enabled =
+        hasChapters &&
+        (!forward || (state.chapterIndex ?? 0) < state.chapterCount - 1);
+    return _IconTap(
+      buttonKey: forward ? playerNextChapterKey : playerPreviousChapterKey,
+      compact: compact,
+      icon: forward ? Icons.skip_next : Icons.skip_previous,
+      label: forward ? 'Next chapter' : 'Previous chapter',
+      onPressed: enabled
+          ? () => unawaited(
+              jumpAndAnnounce(
+                context,
+                engine,
+                forward ? engine.nextChapter : engine.previousChapter,
+              ),
+            )
+          : null,
+    );
+  }
+}
+
+/// Play, or pause while it plays.
+class _PlayButton extends StatelessWidget {
+  const _PlayButton({
+    required this.state,
+    required this.engine,
+    required this.size,
+  });
+
+  final PlaybackState state;
+  final PlaybackEngine engine;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette =
+        Theme.of(context).extension<GolpoPalette>() ?? GolpoPalette.dark;
+    final playing = state.isPlaying;
+    return Tooltip(
+      message: playing ? 'Pause' : 'Play',
+      excludeFromSemantics: true,
+      child: Semantics(
+        button: true,
+        label: playing ? 'Pause' : 'Play',
+        onTap: () => unawaited(playing ? engine.pause() : engine.play()),
+        excludeSemantics: true,
+        child: Material(
+          color: palette.accent,
+          shape: const CircleBorder(),
+          child: InkWell(
+            key: playerPlayPauseKey,
+            customBorder: const CircleBorder(),
             onTap: () => unawaited(playing ? engine.pause() : engine.play()),
-            excludeSemantics: true,
-            child: Material(
-              color: palette.accent,
-              shape: const CircleBorder(),
-              child: InkWell(
-                key: playerPlayPauseKey,
-                customBorder: const CircleBorder(),
-                onTap: () =>
-                    unawaited(playing ? engine.pause() : engine.play()),
-                child: SizedBox.square(
-                  dimension: primary,
-                  child: Icon(
-                    playing ? Icons.pause : Icons.play_arrow,
-                    size: 40,
-                    color: palette.onAccent,
-                  ),
-                ),
+            child: SizedBox.square(
+              dimension: size,
+              child: Icon(
+                playing ? Icons.pause : Icons.play_arrow,
+                size: math.min(40, size - 20),
+                color: palette.onAccent,
               ),
             ),
           ),
         ),
-        _SkipButton(
-          buttonKey: playerSkipForwardKey,
-          size: secondary,
-          seconds: forward,
-          forward: true,
-          label: 'Skip forward $forward seconds',
-          onPressed: () => unawaited(engine.skipForward()),
-        ),
-        _IconTap(
-          buttonKey: playerNextChapterKey,
-          compact: tier > 0,
-          icon: Icons.skip_next,
-          label: 'Next chapter',
-          onPressed: hasNext
-              ? () => unawaited(
-                  jumpAndAnnounce(context, engine, engine.nextChapter),
-                )
-              : null,
-        ),
-      ],
+      ),
     );
   }
 }
@@ -1022,32 +1054,32 @@ class _Transport extends ConsumerWidget {
 /// A skip button: a circular arrow with the interval in seconds in it.
 class _SkipButton extends StatelessWidget {
   const _SkipButton({
-    required this.buttonKey,
-    required this.size,
-    required this.seconds,
+    required this.engine,
     required this.forward,
-    required this.label,
-    required this.onPressed,
+    required this.size,
   });
 
-  /// The key of the button's semantics, so a finder by key lands on the node
-  /// that is read.
-  final Key buttonKey;
-  final double size;
-  final int seconds;
+  final PlaybackEngine engine;
   final bool forward;
-  final String label;
-  final VoidCallback onPressed;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
+    final seconds =
+        (forward ? engine.skipForwardInterval : engine.skipBackInterval)
+            .inSeconds;
+    final label = 'Skip ${forward ? 'forward' : 'back'} $seconds seconds';
+    void onPressed() =>
+        unawaited(forward ? engine.skipForward() : engine.skipBack());
     final theme = Theme.of(context);
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
     return Tooltip(
       message: label,
       excludeFromSemantics: true,
       child: Semantics(
-        key: buttonKey,
+        // On the semantics, so a finder by key lands on the node that is
+        // read.
+        key: forward ? playerSkipForwardKey : playerSkipBackKey,
         button: true,
         label: label,
         onTap: onPressed,
@@ -1094,9 +1126,10 @@ class _SkipButton extends StatelessWidget {
   }
 }
 
-/// The four-control row: speed, sleep timer, bookmarks and output.
-class _ControlRow extends ConsumerWidget {
-  const _ControlRow({
+/// What the four controls beside the transport (speed, sleep timer, bookmarks
+/// and output) show and open.
+class _Tools {
+  const _Tools({
     required this.speedLabel,
     required this.speedNote,
     required this.onOpenSpeed,
@@ -1109,71 +1142,272 @@ class _ControlRow extends ConsumerWidget {
 
   /// Why the speed is not the chosen one, or null.
   final String? speedNote;
-  final VoidCallback? onOpenSpeed;
-  final VoidCallback? onOpenSleepTimer;
-  final VoidCallback? onOpenBookmarks;
-  final VoidCallback? onOpenOutput;
+  final VoidCallback onOpenSpeed;
+  final VoidCallback onOpenSleepTimer;
+  final VoidCallback onOpenBookmarks;
+  final VoidCallback onOpenOutput;
+
+  /// The four controls in their order; in the [compact] form without words
+  /// (the speed is its value, a running sleep timer its time left).
+  List<Widget> controls(OutputRoute route, {bool compact = false}) => [
+    _LabelledControl(
+      buttonKey: playerSpeedKey,
+      icon: compact ? null : Icons.speed,
+      text: speedLabel,
+      note: compact ? null : speedNote,
+      label: [
+        'Speed, ${speedLabel.replaceAll('×', '')} times',
+        ?speedNote,
+      ].join(', '),
+      compact: compact,
+      onPressed: onOpenSpeed,
+    ),
+    _SleepControl(onPressed: onOpenSleepTimer, compact: compact),
+    _LabelledControl(
+      buttonKey: playerBookmarksKey,
+      icon: Icons.bookmark_border,
+      text: compact ? null : 'Bookmarks',
+      label: 'Bookmarks',
+      compact: compact,
+      onPressed: onOpenBookmarks,
+    ),
+    _LabelledControl(
+      buttonKey: playerOutputKey,
+      icon: outputIcon(route),
+      text: compact ? null : outputText(route),
+      label: outputLabel(route),
+      hint: outputControlHint,
+      compact: compact,
+      onPressed: onOpenOutput,
+    ),
+  ];
+}
+
+/// The width of [text] on one line at the system's text size.
+double _textWidth(BuildContext context, String text, TextStyle? style) =>
+    TextPainter.computeWidth(
+      text: TextSpan(text: text, style: style),
+      textScaler: MediaQuery.textScalerOf(context),
+      textDirection: Directionality.of(context),
+      maxLines: 1,
+    );
+
+/// The style of the speed on the panel over the text.
+TextStyle? _panelSpeedStyle(ThemeData theme) =>
+    theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600);
+
+/// The controls over the text (add-companion-texts task 2.33): the chapter
+/// with the steps beside it, the scrubber, then everything else in one row,
+/// or in two where large text leaves no room for one. An [error] stands on
+/// top. Taller than its share of the window it scrolls, resting at the
+/// controls.
+class _TextPanel extends StatelessWidget {
+  const _TextPanel({
+    required this.state,
+    required this.engine,
+    required this.chapter,
+    required this.scrubber,
+    required this.error,
+    required this.tools,
+    required this.sidePadding,
+    super.key,
+  });
+
+  final PlaybackState state;
+  final PlaybackEngine engine;
+  final Widget? chapter;
+  final Widget scrubber;
+  final Widget? error;
+  final _Tools tools;
+  final double sidePadding;
+
+  @override
+  Widget build(BuildContext context) {
+    final error = this.error;
+    return FrostedPanel(
+      child: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.only(bottom: GolpoSpacing.sm),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * _panelMaxShare,
+          ),
+          child: SingleChildScrollView(
+            reverse: true,
+            padding: EdgeInsets.fromLTRB(
+              sidePadding,
+              GolpoSpacing.xs,
+              sidePadding,
+              0,
+            ),
+            child: Center(
+              heightFactor: 1,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: _portraitMaxContentWidth,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (error != null)
+                      Padding(
+                        padding: const EdgeInsets.all(GolpoSpacing.md),
+                        child: error,
+                      ),
+                    Row(
+                      children: [
+                        _ChapterStep(
+                          state: state,
+                          engine: engine,
+                          forward: false,
+                          compact: true,
+                        ),
+                        Expanded(child: Center(child: chapter)),
+                        _ChapterStep(
+                          state: state,
+                          engine: engine,
+                          forward: true,
+                          compact: true,
+                        ),
+                      ],
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: GolpoSpacing.sm,
+                      ),
+                      child: scrubber,
+                    ),
+                    _PanelControls(state: state, engine: engine, tools: tools),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Speed, sleep timer, skip back, play or pause, skip forward, bookmarks and
+/// output in one row. Where they do not fit side by side the transport gets a
+/// row of its own above the others.
+class _PanelControls extends ConsumerWidget {
+  const _PanelControls({
+    required this.state,
+    required this.engine,
+    required this.tools,
+  });
+
+  final PlaybackState state;
+  final PlaybackEngine engine;
+  final _Tools tools;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Rebuilds when an interval is changed in the playback settings.
+    ref.watch(playbackSettingsChangesProvider);
+    final theme = Theme.of(context);
+    final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
+    final controls = tools.controls(
+      outputRouteOrDefault(ref.watch(outputRouteProvider)),
+      compact: true,
+    );
+    // The countdown's hours come and go; its seconds do not change its width.
+    final sleepClock = ref.watch(
+      sleepTimerStateProvider.select((v) {
+        final state = v.value;
+        return state == null || !state.isRunning
+            ? ''
+            : sleepControlText(state).replaceAll(RegExp(r'\d'), '0');
+      }),
+    );
+    const target = GolpoSizes.minTapTarget;
+    final speedWidth = math.max(
+      target,
+      _textWidth(context, tools.speedLabel, _panelSpeedStyle(theme)),
+    );
+    final sleepWidth = math.max(
+      target,
+      _textWidth(context, sleepClock, theme.textTheme.labelSmall),
+    );
+    // Skip back and forward, bookmarks and output.
+    final others = speedWidth + sleepWidth + 4 * target;
+    final note = tools.speedNote;
+    return LayoutBuilder(
+      builder: (context, box) {
+        // A 320 point phone has room for a play button of 48.
+        final play = (box.maxWidth - others).clamp(48.0, _panelPlaySize);
+        final transport = [
+          _SkipButton(engine: engine, forward: false, size: target),
+          _PlayButton(state: state, engine: engine, size: play),
+          _SkipButton(engine: engine, forward: true, size: target),
+        ];
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (others + play <= box.maxWidth)
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  ...controls.take(2),
+                  ...transport,
+                  ...controls.skip(2),
+                ],
+              )
+            else ...[
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: transport,
+              ),
+              Row(children: [for (final c in controls) Expanded(child: c)]),
+            ],
+            if (note != null)
+              // The speed control's label says it.
+              ExcludeSemantics(
+                child: Text(
+                  note,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: palette.textSecondary,
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// The four-control row: speed, sleep timer, bookmarks and output.
+class _ControlRow extends ConsumerWidget {
+  const _ControlRow({required this.tools});
+
+  final _Tools tools;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final route = outputRouteOrDefault(ref.watch(outputRouteProvider));
-    final outputName = outputText(route);
-    final controls = [
-      _LabelledControl(
-        buttonKey: playerSpeedKey,
-        icon: Icons.speed,
-        text: speedLabel,
-        note: speedNote,
-        label: [
-          'Speed, ${speedLabel.replaceAll('×', '')} times',
-          ?speedNote,
-        ].join(', '),
-        onPressed: onOpenSpeed,
-      ),
-      _SleepControl(onPressed: onOpenSleepTimer),
-      _LabelledControl(
-        buttonKey: playerBookmarksKey,
-        icon: Icons.bookmark_border,
-        text: 'Bookmarks',
-        label: 'Bookmarks',
-        onPressed: onOpenBookmarks,
-      ),
-      _LabelledControl(
-        buttonKey: playerOutputKey,
-        icon: outputIcon(route),
-        text: outputName,
-        label: outputLabel(route),
-        hint: outputControlHint,
-        onPressed: onOpenOutput,
-      ),
-    ];
+    final controls = tools.controls(route);
     final sleepRunning = ref.watch(
       sleepTimerStateProvider.select((v) => v.value?.isRunning ?? false),
     );
     // The countdown is the widest the sleep text gets (h:mm:ss).
     final texts = [
-      speedLabel,
+      tools.speedLabel,
       sleepRunning ? '0:00:00' : sleepControlIdleText,
       'Bookmarks',
-      outputName,
+      outputText(route),
     ];
     final style = Theme.of(context).textTheme.labelSmall;
-    final scaler = MediaQuery.textScalerOf(context);
-    final direction = Directionality.of(context);
     return LayoutBuilder(
       builder: (context, box) {
         // Four across when every label fits its quarter on one line;
         // otherwise two by two, where the labels may wrap to two lines.
         var widest = 0.0;
         for (final text in texts) {
-          final painter = TextPainter(
-            text: TextSpan(text: text, style: style),
-            textScaler: scaler,
-            textDirection: direction,
-            maxLines: 1,
-          )..layout();
-          widest = math.max(widest, painter.width);
-          painter.dispose();
+          widest = math.max(widest, _textWidth(context, text, style));
         }
         final fits = widest + 2 * GolpoSpacing.xs <= box.maxWidth / 4;
         if (fits) {
@@ -1198,7 +1432,10 @@ class _ControlRow extends ConsumerWidget {
 /// Only this widget follows the timer's per-second state, so the rest of the
 /// screen does not rebuild each second.
 class _SleepControl extends ConsumerWidget {
-  const _SleepControl({required this.onPressed});
+  const _SleepControl({required this.onPressed, required this.compact});
+
+  /// Without the word while no timer runs.
+  final bool compact;
 
   final VoidCallback? onPressed;
 
@@ -1208,8 +1445,13 @@ class _SleepControl extends ConsumerWidget {
     return _LabelledControl(
       buttonKey: playerSleepTimerKey,
       icon: Icons.bedtime_outlined,
-      text: state == null ? sleepControlIdleText : sleepControlText(state),
+      text: state != null && state.isRunning
+          ? sleepControlText(state)
+          : compact
+          ? null
+          : sleepControlIdleText,
       label: state == null ? sleepControlIdleLabel : sleepControlLabel(state),
+      compact: compact,
       onPressed: onPressed,
     );
   }
@@ -1224,7 +1466,11 @@ class _LabelledControl extends StatelessWidget {
     required this.onPressed,
     this.hint,
     this.note,
+    this.compact = false,
   });
+
+  /// The form for the panel over the text: no space around it.
+  final bool compact;
 
   /// A second text under [text]; [label] must say it too.
   final String? note;
@@ -1235,8 +1481,10 @@ class _LabelledControl extends StatelessWidget {
   /// The key of the button's semantics, so a finder by key lands on the node
   /// that is read.
   final Key buttonKey;
-  final IconData icon;
-  final String text;
+  final IconData? icon;
+
+  /// The text under [icon] (or alone); null for none.
+  final String? text;
   final String label;
   final VoidCallback? onPressed;
 
@@ -1263,21 +1511,27 @@ class _LabelledControl extends StatelessWidget {
               minWidth: GolpoSizes.minTapTarget,
             ),
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: GolpoSpacing.md),
+              padding: EdgeInsets.symmetric(
+                vertical: compact ? 0 : GolpoSpacing.md,
+              ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(icon, color: palette.text),
-                  const SizedBox(height: GolpoSpacing.xs),
-                  Text(
-                    text,
-                    maxLines: 2,
-                    textAlign: TextAlign.center,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: palette.textSecondary,
+                  if (icon != null) Icon(icon, color: palette.text),
+                  if (!compact) const SizedBox(height: GolpoSpacing.xs),
+                  if (text != null)
+                    Text(
+                      text!,
+                      maxLines: compact ? 1 : 2,
+                      textAlign: TextAlign.center,
+                      overflow: TextOverflow.ellipsis,
+                      style: icon == null
+                          ? _panelSpeedStyle(theme)
+                          : theme.textTheme.labelSmall?.copyWith(
+                              color: palette.textSecondary,
+                            ),
                     ),
-                  ),
                   if (note != null)
                     Text(
                       note!,

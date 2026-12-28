@@ -33,6 +33,7 @@ import '../../../support/player_harness.dart';
 import '../../../support/player_text_harness.dart';
 import '../../../support/player_text_layout_harness.dart';
 import '../../../support/player_ui_harness.dart';
+import '../../../support/text_panel_checks.dart';
 import '../../../theme/font_loader.dart';
 import 'reader_fixtures.dart';
 
@@ -72,7 +73,7 @@ List<String> _semanticsLabels(WidgetTester tester) {
   return labels;
 }
 
-/// The rectangles of everything in the player that Text must leave alone.
+/// The rectangles of everything in the player under Cover.
 Future<Map<Key, Rect>> _partRects(WidgetTester tester) async {
   final keys = <Key>[
     playerCloseKey,
@@ -117,19 +118,32 @@ void main() {
           }
           // The reader and its chrome fill the slot; nothing sticks out.
           expect(tester.getRect(find.byType(ReaderScreenBody)), slot);
+          // In portrait the panel lies over the lower part of it.
+          final open = ShellLayout.isLandscape(size)
+              ? slot
+              : Rect.fromLTRB(
+                  slot.left,
+                  slot.top,
+                  slot.right,
+                  panelRect(tester).top,
+                );
           for (final key in [
             readerContentsButtonKey,
             readerAppearanceButtonKey,
           ]) {
             final r = tester.getRect(find.byKey(key));
-            expect(slot.contains(r.center), isTrue, reason: '$key');
+            expect(open.contains(r.center), isTrue, reason: '$key');
             expect(r.width, greaterThanOrEqualTo(44));
             expect(r.height, greaterThanOrEqualTo(44));
             expect(find.byKey(key).hitTestable(), findsOneWidget);
           }
           // The switch and every control stay reachable.
           expect(find.byKey(playerTabTextKey).hitTestable(), findsOneWidget);
-          await expectPlayerUsable(tester, '$name $scale');
+          if (ShellLayout.isLandscape(size)) {
+            await expectPlayerUsable(tester, '$name $scale');
+          } else {
+            await expectControlsOnPanel(tester);
+          }
           expect(
             tester.getRect(find.byKey(playerPlayPauseKey)).bottom,
             greaterThan(0),
@@ -143,7 +157,13 @@ void main() {
     ) async {
       await openTextTabAt(tester, const Size(320, 568), scale: 2);
       final before = readerTop(tester);
-      await tester.fling(find.byType(ReaderView), const Offset(0, -300), 1500);
+      final reader = tester.getRect(find.byType(ReaderView));
+      final middle = (reader.top + panelRect(tester).top) / 2;
+      await tester.flingFrom(
+        Offset(reader.center.dx, middle),
+        const Offset(0, -300),
+        1500,
+      );
       await settleText(tester);
       expect(
         readerTop(tester),
@@ -181,47 +201,35 @@ void main() {
     });
   });
 
-  group('the Text tab sits where the cover sits', () {
+  group('the text and the cover', () {
     for (final (name, size) in _portraitSizes) {
       for (final scale in _scales) {
         testWidgets(
-          'portrait $name at ${(scale * 100).round()} percent: the reader '
-          'takes the cover square and the title and author area',
+          'portrait $name at ${(scale * 100).round()} percent: the text goes '
+          'from the header to the lower edge, and Cover stays as it was',
           (tester) async {
-            await openTextTabAt(tester, size, scale: scale);
-            final text = await _partRects(tester);
-            final slot = tester.getRect(find.byKey(playerTextSlotKey));
-            await tapTab(tester, playerTabCoverKey);
+            // Cover before Text was ever chosen.
+            setWindow(tester, size, scale: scale);
+            await openPlayerOnLongText(tester);
             final cover = await _partRects(tester);
-            final square = tester.getRect(find.byKey(playerCoverKey));
-            final title = tester.getRect(find.byKey(playerTitleKey));
-            final author = tester.getRect(find.byKey(playerAuthorKey));
 
-            // Header, scrubber, transport, control row and the chapter button
-            // do not move or change size between Cover and Text.
-            expect(text.keys, cover.keys);
-            for (final key in cover.keys) {
-              expect(text[key], cover[key], reason: 'same rect for $key');
-            }
-            // The reader starts where the cover starts, is as wide as the
-            // slot the cover had and reaches down over the title and author.
-            final cell = tester.getRect(find.byKey(playerTextSlotKey));
-            expect(slot.top, closeTo(cell.top, 1));
+            await tapTab(tester, playerTabTextKey);
+            final slot = tester.getRect(find.byKey(playerTextSlotKey));
+            final header = tester.getRect(find.byKey(playerTabSwitchKey));
+            expect(slot.top, greaterThanOrEqualTo(header.bottom));
+            expect(slot.bottom, size.height, reason: 'to the lower edge');
             expect(
               slot.width,
               closeTo(cover[const ValueKey('scrubber')]!.width, 1),
-              reason: 'the whole content width, like the scrubber',
+              reason: 'the whole content width',
             );
-            expect(slot.center.dx, closeTo(cell.center.dx, 0.5));
-            expect(slot.top, closeTo(square.top, 1));
-            expect(slot.bottom, greaterThanOrEqualTo(author.bottom - 0.5));
-            expect(slot.bottom, greaterThan(title.top));
-            expect(
-              slot.bottom,
-              lessThanOrEqualTo(cover[playerChapterButtonKey]!.top),
-              reason: 'the chapter button stays below the reader',
-            );
-            expect(slot.height, greaterThan(cell.width), reason: 'taller');
+            expect(slot.center.dx, closeTo(size.width / 2, 0.5));
+            for (final key in [playerCloseKey, playerTabSwitchKey]) {
+              expect(tester.getRect(find.byKey(key)), cover[key]);
+            }
+
+            await tapTab(tester, playerTabCoverKey);
+            expect(await _partRects(tester), cover);
             expect(tester.takeException(), isNull);
           },
         );
@@ -234,7 +242,7 @@ void main() {
       await openTextTabAt(tester, const Size(800, 1280));
       final slot = tester.getRect(find.byKey(playerTextSlotKey));
       expect(slot.width, 560);
-      expect(slot.height, greaterThan(400), reason: 'cover square plus titles');
+      expect(slot.height, greaterThan(400), reason: 'down to the lower edge');
       final paragraph = paragraphRect(tester, 'C1P12S1');
       expect((paragraph.center.dx - slot.center.dx).abs(), lessThan(30));
       expect(paragraph.right, lessThanOrEqualTo(slot.right));

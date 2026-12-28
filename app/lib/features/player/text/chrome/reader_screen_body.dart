@@ -53,6 +53,10 @@ import 'package:material_ui/material_ui.dart';
 // the player's vertical drag-to-dismiss or any other vertical or horizontal
 // drag recogniser: dismissal binds to the header only, and the text must own
 // every vertical drag inside the slot.
+//
+// What lies over the lower part of the slot (the controls in portrait, task
+// 2.33) is told by the bottom padding of the MediaQuery: the text goes on
+// under it, everything else here stands above it.
 
 /// Key of the state shown when no text is linked.
 const readerNoTextKey = ValueKey('reader-no-text');
@@ -89,10 +93,10 @@ class ReaderScreenBody extends ConsumerWidget {
   Widget _content(WidgetRef ref) {
     final link = ref.watch(readerLinkProvider(bookId));
     return link.when(
-      loading: () => const _Opening(),
-      error: (_, _) => const _NoText(),
+      loading: () => const SafeArea(child: _Opening()),
+      error: (_, _) => const SafeArea(child: _NoText()),
       data: (link) => link == null
-          ? const _NoText()
+          ? const SafeArea(child: _NoText())
           : _LinkedReader(
               key: ValueKey('reader-${link.textId}'),
               bookId: bookId,
@@ -1216,120 +1220,138 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
           ? _goToEstimate
           : null,
       builder: (context, ear, under, {required earWorks}) => LayoutBuilder(
-        builder: (context, box) => Column(
-          children: [
-            // At large text sizes in a small slot the chrome may take at most
-            // this share of the height and scrolls inside it, so the text is
-            // never squeezed to nothing and nothing overflows.
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: box.hasBoundedHeight
-                    ? box.maxHeight *
-                          (under == null
-                              ? _chromeShare
-                              : _chromeShareWithQuestion)
-                    : double.infinity,
-              ),
-              child: SingleChildScrollView(
-                child: Column(
-                  children: [
-                    // The chrome sits over the reading column, not at the far
-                    // edges of a wide pane (task 2.17).
-                    ReaderColumnFrame(
-                      appearance: appearance,
-                      child: ReaderTopRow(
-                        title: _shownTitle,
-                        onFullTitle: () => _message.show(context, _shownTitle),
-                        ear: ear,
-                        position: _position(
-                          known: matchesKnown,
-                          earWorks: earWorks,
-                        ),
-                        onContents: _source == null ? null : _openContents,
-                        onAppearance: () =>
-                            unawaited(showReaderAppearanceSheet(context)),
-                      ),
-                    ),
-                    switch (offer) {
-                      ListenFromAction(:final audioChapter) =>
-                        ReaderColumnFrame(
-                          appearance: appearance,
-                          child: Padding(
-                            padding: const EdgeInsetsDirectional.only(
-                              start: GolpoSpacing.screenPadding,
-                              end: GolpoSpacing.sm,
-                            ),
-                            child: ListenFromChapterButton(
-                              key: listenFromChapterKey,
-                              chapterLabel: _chapterLabel(_chapter),
-                              onTap: () => unawaited(_listenFrom(audioChapter)),
-                            ),
-                          ),
-                        ),
-                      ListenFromUnmatched() when bothUnmatched =>
-                        const SizedBox.shrink(),
-                      ListenFromUnmatched() => const FollowNote(
-                        text: noMatchingAudioNote,
-                        noteKey: noAudioNoteKey,
-                      ),
-                      ListenFromNothing() => const SizedBox.shrink(),
-                    },
-                  ],
-                ),
-              ),
-            ),
-            Expanded(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  ReaderHost(
-                    key: ValueKey('host-${widget.link.textId}-$_attempt'),
-                    open: _open,
-                    appearance: appearance,
-                    launcher: ref.watch(externalLinkLauncherProvider),
-                    controller: _controller,
-                    initialLocation: _restore,
-                    onLocationChanged: _onLocation,
-                    onChapterChanged: _onChapter,
-                    onUserScroll: _onUserScroll,
-                    onUserNavigated: _onUserNavigated,
-                    paragraphOffer: _offerFor,
-                    onHearingThis: (place) => unawaited(_hearingThis(place)),
-                    onListenFromHere: (place) =>
-                        unawaited(_listenFromHere(place)),
-                    onClearCorrections: (choice, place) =>
-                        unawaited(_clearCorrections(choice, place)),
-                    missingFileAction: fixLabel,
-                    onFixMissingFile: () => unawaited(_fixMissing()),
-                    onUnlink: () => unawaited(
-                      unlinkFromReader(context, ref, widget.bookId),
-                    ),
-                    external: _externalFor(card),
-                  ),
-                  // Over the text, so that it never moves a line.
-                  ReaderColumnFrame(
-                    appearance: appearance,
-                    child: PassingMessageView(message: _message),
-                  ),
-                ],
-              ),
-            ),
-            if (under != null)
+        builder: (context, box) {
+          final media = MediaQuery.of(context);
+          final open = box.maxHeight - media.padding.bottom;
+          return Column(
+            children: [
+              // At large text sizes in a small slot the chrome may take at most
+              // this share of the height and scrolls inside it, so the text is
+              // never squeezed to nothing and nothing overflows.
               ConstrainedBox(
                 constraints: BoxConstraints(
                   maxHeight: box.hasBoundedHeight
-                      ? box.maxHeight * _questionShare
+                      ? open *
+                            (under == null
+                                ? _chromeShare
+                                : _chromeShareWithQuestion)
                       : double.infinity,
                 ),
                 child: SingleChildScrollView(
-                  child: ReaderColumnFrame(
-                    appearance: appearance,
-                    child: under,
+                  child: Column(
+                    children: [
+                      // The chrome sits over the reading column, not at the far
+                      // edges of a wide pane (task 2.17).
+                      ReaderColumnFrame(
+                        appearance: appearance,
+                        child: ReaderTopRow(
+                          title: _shownTitle,
+                          onFullTitle: () =>
+                              _message.show(context, _shownTitle),
+                          ear: ear,
+                          position: _position(
+                            known: matchesKnown,
+                            earWorks: earWorks,
+                          ),
+                          onContents: _source == null ? null : _openContents,
+                          onAppearance: () =>
+                              unawaited(showReaderAppearanceSheet(context)),
+                        ),
+                      ),
+                      switch (offer) {
+                        ListenFromAction(:final audioChapter) =>
+                          ReaderColumnFrame(
+                            appearance: appearance,
+                            child: Padding(
+                              padding: const EdgeInsetsDirectional.only(
+                                start: GolpoSpacing.screenPadding,
+                                end: GolpoSpacing.sm,
+                              ),
+                              child: ListenFromChapterButton(
+                                key: listenFromChapterKey,
+                                chapterLabel: _chapterLabel(_chapter),
+                                onTap: () =>
+                                    unawaited(_listenFrom(audioChapter)),
+                              ),
+                            ),
+                          ),
+                        ListenFromUnmatched() when bothUnmatched =>
+                          const SizedBox.shrink(),
+                        ListenFromUnmatched() => const FollowNote(
+                          text: noMatchingAudioNote,
+                          noteKey: noAudioNoteKey,
+                        ),
+                        ListenFromNothing() => const SizedBox.shrink(),
+                      },
+                    ],
                   ),
                 ),
               ),
-          ],
-        ),
+              Expanded(
+                // With a question under the text it is that which ends above
+                // what is covered, and the text ends above the question.
+                child: MediaQuery(
+                  data: under == null
+                      ? media
+                      : media.removePadding(removeBottom: true),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      ReaderHost(
+                        key: ValueKey('host-${widget.link.textId}-$_attempt'),
+                        open: _open,
+                        appearance: appearance,
+                        launcher: ref.watch(externalLinkLauncherProvider),
+                        controller: _controller,
+                        initialLocation: _restore,
+                        onLocationChanged: _onLocation,
+                        onChapterChanged: _onChapter,
+                        onUserScroll: _onUserScroll,
+                        onUserNavigated: _onUserNavigated,
+                        paragraphOffer: _offerFor,
+                        onHearingThis: (place) =>
+                            unawaited(_hearingThis(place)),
+                        onListenFromHere: (place) =>
+                            unawaited(_listenFromHere(place)),
+                        onClearCorrections: (choice, place) =>
+                            unawaited(_clearCorrections(choice, place)),
+                        missingFileAction: fixLabel,
+                        onFixMissingFile: () => unawaited(_fixMissing()),
+                        onUnlink: () => unawaited(
+                          unlinkFromReader(context, ref, widget.bookId),
+                        ),
+                        external: _externalFor(card),
+                      ),
+                      // Over the text, so that it never moves a line.
+                      ReaderColumnFrame(
+                        appearance: appearance,
+                        child: SafeArea(
+                          child: PassingMessageView(message: _message),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (under != null)
+                SafeArea(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: box.hasBoundedHeight
+                          ? open * _questionShare
+                          : double.infinity,
+                    ),
+                    child: SingleChildScrollView(
+                      child: ReaderColumnFrame(
+                        appearance: appearance,
+                        child: under,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }

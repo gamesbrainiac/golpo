@@ -212,11 +212,14 @@ class _ReaderHostState extends State<ReaderHost> {
         paragraphOffer: widget.paragraphOffer,
       );
     }
-    return ReaderStateView(
-      state: state,
-      onFix: widget.onFixMissingFile,
-      onRetry: () => unawaited(_run()),
-      onUnlink: widget.onUnlink,
+    // Clear of what lies over the lower part of the text.
+    return SafeArea(
+      child: ReaderStateView(
+        state: state,
+        onFix: widget.onFixMissingFile,
+        onRetry: () => unawaited(_run()),
+        onUnlink: widget.onUnlink,
+      ),
     );
   }
 }

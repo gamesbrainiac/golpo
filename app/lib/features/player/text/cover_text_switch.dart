@@ -16,7 +16,7 @@ const playerTabTextKey = ValueKey('player-tab-text');
 /// Key of the slot that holds the cover and the reader.
 const playerTextSlotKey = ValueKey('player-text-slot');
 
-/// How long the reader fades in (and the titles out) when the tab changes.
+/// How long the reader fades in when Text is chosen.
 const Duration playerTabFade = Duration(milliseconds: 150);
 
 /// The size the hidden reader is laid out at under Cover.

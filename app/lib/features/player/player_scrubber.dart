@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:golpo/theme/golpo_palette.dart';
@@ -12,6 +13,13 @@ const playerBookRemainingKey = ValueKey('player-book-remaining');
 
 /// Height of the touch target of the scrubber (at least 44 pt).
 const double scrubberTouchHeight = 48;
+
+/// The same in the compact form.
+const double _compactTouchHeight = GolpoSizes.minTapTarget;
+
+/// The shortest bar that stands between its two times in the compact form;
+/// with less room the times go below it.
+const double _minBarBeside = 120;
 
 /// While audio plays the spoken position only changes every this many
 /// seconds, so a screen reader that has the scrubber focused is not read a new
@@ -91,11 +99,22 @@ Duration atSpeed(Duration audio, double speed) {
 /// (the system takes the touch away) puts everything back and does not seek.
 /// Engine position updates are ignored for display while a drag is on, and
 /// the drag keeps the chapter it started in.
+///
+/// The [compact] form is one line, the times at the ends of the bar; the
+/// book's remaining time is then part of the bar's spoken label.
 class PlayerScrubber extends StatefulWidget {
-  const PlayerScrubber({required this.state, required this.engine, super.key});
+  const PlayerScrubber({
+    required this.state,
+    required this.engine,
+    this.compact = false,
+    super.key,
+  });
 
   final PlaybackState state;
   final PlaybackEngine engine;
+
+  /// The form for the panel over the text (add-companion-texts task 2.33).
+  final bool compact;
 
   @override
   State<PlayerScrubber> createState() => _PlayerScrubberState();
@@ -119,6 +138,10 @@ class _PlayerScrubberState extends State<PlayerScrubber> {
 
   final _focus = FocusNode(debugLabel: 'player scrubber');
   bool _focused = false;
+
+  // The bar keeps its element (and a drag that is on) when the times move
+  // from below it to beside it.
+  final _barKey = GlobalKey(debugLabel: 'player scrubber bar');
 
   PlaybackState get _state => widget.state;
 
@@ -251,111 +274,143 @@ class _PlayerScrubberState extends State<PlayerScrubber> {
         ? (elapsed.inMicroseconds / length.inMicroseconds).clamp(0.0, 1.0)
         : 0.0;
 
-    final timeStyle = theme.textTheme.bodyMedium?.copyWith(
-      color: palette.textSecondary,
-      fontFeatures: const [FontFeature.tabularFigures()],
-    );
+    final compact = widget.compact;
+    final timeStyle =
+        (compact ? theme.textTheme.bodySmall : theme.textTheme.bodyMedium)
+            ?.copyWith(
+              color: palette.textSecondary,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            );
+    // Spoken to the whole minute, so it does not change every second.
+    final spokenBookLeft =
+        '${spokenDuration(_ceilToMinute(bookLeft))} left in book';
 
-    return Column(
-      children: [
-        LayoutBuilder(
-          builder: (context, box) {
-            final width = box.maxWidth;
-            // Keyboard and switch access: arrow keys step by the skip
-            // interval; the ring shows where the focus is (keyboard only).
-            final ring =
-                _focused &&
-                FocusManager.instance.highlightMode ==
-                    FocusHighlightMode.traditional;
-            // Held (dragging or settling) and paused values are exact; while
-            // playing they move in coarse steps (see
-            // [spokenValueBucketSeconds]).
-            final coarse = state.isPlaying && !held;
-            final spoken = coarse
-                ? _floorTo(elapsed, spokenValueBucketSeconds)
-                : elapsed;
-            return Focus(
-              focusNode: _focus,
-              canRequestFocus: _enabled,
-              onKeyEvent: _key,
-              onFocusChange: (focused) => setState(() => _focused = focused),
-              child: Semantics(
-                slider: true,
-                enabled: _enabled,
-                label: 'Position',
-                value: spokenPosition(spoken, length),
-                increasedValue: spokenPosition(
-                  _stepped(elapsed, length, forward: true),
-                  length,
-                ),
-                decreasedValue: spokenPosition(
-                  _stepped(elapsed, length, forward: false),
-                  length,
-                ),
-                onIncrease: _enabled ? () => _nudge(forward: true) : null,
-                onDecrease: _enabled ? () => _nudge(forward: false) : null,
-                excludeSemantics: true,
-                child: Listener(
-                  onPointerCancel: (_) => _pointerCancelled = true,
-                  child: GestureDetector(
-                    key: playerScrubberKey,
-                    behavior: HitTestBehavior.opaque,
-                    onHorizontalDragStart: (d) => _start(d, width),
-                    onHorizontalDragUpdate: (d) => _update(d, width),
-                    onHorizontalDragEnd: (_) => _end(),
-                    onHorizontalDragCancel: _cancel,
-                    onTapUp: (d) => _tap(d, width),
-                    child: SizedBox(
-                      height: scrubberTouchHeight,
-                      width: width,
-                      child: CustomPaint(
-                        painter: ScrubberBarPainter(
-                          fraction: fraction,
-                          active: palette.accent,
-                          track: progressTrackColor(palette, palette.ground),
-                          enlarged: _dragging,
-                          ring: ring,
-                          ringColor: palette.text,
-                        ),
+    final bar = KeyedSubtree(
+      key: _barKey,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final width = box.maxWidth;
+          // Keyboard and switch access: arrow keys step by the skip
+          // interval; the ring shows where the focus is (keyboard only).
+          final ring =
+              _focused &&
+              FocusManager.instance.highlightMode ==
+                  FocusHighlightMode.traditional;
+          // Held (dragging or settling) and paused values are exact; while
+          // playing they move in coarse steps (see
+          // [spokenValueBucketSeconds]).
+          final coarse = state.isPlaying && !held;
+          final spoken = coarse
+              ? _floorTo(elapsed, spokenValueBucketSeconds)
+              : elapsed;
+          return Focus(
+            focusNode: _focus,
+            canRequestFocus: _enabled,
+            onKeyEvent: _key,
+            onFocusChange: (focused) => setState(() => _focused = focused),
+            child: Semantics(
+              slider: true,
+              enabled: _enabled,
+              label: compact ? 'Position, $spokenBookLeft' : 'Position',
+              value: spokenPosition(spoken, length),
+              increasedValue: spokenPosition(
+                _stepped(elapsed, length, forward: true),
+                length,
+              ),
+              decreasedValue: spokenPosition(
+                _stepped(elapsed, length, forward: false),
+                length,
+              ),
+              onIncrease: _enabled ? () => _nudge(forward: true) : null,
+              onDecrease: _enabled ? () => _nudge(forward: false) : null,
+              excludeSemantics: true,
+              child: Listener(
+                onPointerCancel: (_) => _pointerCancelled = true,
+                child: GestureDetector(
+                  key: playerScrubberKey,
+                  behavior: HitTestBehavior.opaque,
+                  onHorizontalDragStart: (d) => _start(d, width),
+                  onHorizontalDragUpdate: (d) => _update(d, width),
+                  onHorizontalDragEnd: (_) => _end(),
+                  onHorizontalDragCancel: _cancel,
+                  onTapUp: (d) => _tap(d, width),
+                  child: SizedBox(
+                    height: compact ? _compactTouchHeight : scrubberTouchHeight,
+                    width: width,
+                    child: CustomPaint(
+                      painter: ScrubberBarPainter(
+                        fraction: fraction,
+                        active: palette.accent,
+                        // On the panel over the text anything may shine
+                        // through: the plain muted tone keeps 3:1 there.
+                        track: compact
+                            ? palette.muted
+                            : progressTrackColor(palette, palette.ground),
+                        enlarged: _dragging,
+                        ring: ring,
+                        ringColor: palette.text,
                       ),
                     ),
                   ),
                 ),
               ),
+            ),
+          );
+        },
+      ),
+    );
+    // The scrubber's spoken value already says where the listener is in the
+    // chapter, so the two clocks are not read again.
+    final elapsedText = formatClock(elapsed);
+    final leftText = '-${formatRemaining(chapterLeft)}';
+    final elapsedClock = ExcludeSemantics(
+      child: Text(elapsedText, key: playerElapsedKey, style: timeStyle),
+    );
+    final leftClock = ExcludeSemantics(
+      child: Text(leftText, key: playerChapterRemainingKey, style: timeStyle),
+    );
+    // The two times sit at the ends of the bar; when large text leaves no
+    // room for both on one line, the second wraps below the first.
+    final clocksBelow = SizedBox(
+      width: double.infinity,
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        spacing: GolpoSpacing.xxl,
+        children: [elapsedClock, leftClock],
+      ),
+    );
+    if (compact) {
+      return LayoutBuilder(
+        builder: (context, box) {
+          final clocks =
+              _clockWidth(context, elapsedText, timeStyle) +
+              _clockWidth(context, leftText, timeStyle);
+          final beside = box.maxWidth - clocks - 2 * GolpoSpacing.md;
+          if (beside < math.min(_minBarBeside, box.maxWidth)) {
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [bar, clocksBelow],
             );
-          },
-        ),
-        // The two times sit at the ends of the bar; when large text leaves no
-        // room for both on one line, the second wraps below the first.
-        SizedBox(
-          width: double.infinity,
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            spacing: GolpoSpacing.xxl,
+          }
+          return Row(
             children: [
-              // The scrubber's spoken value already says where the listener is
-              // in the chapter, so the two clocks are not read again.
-              ExcludeSemantics(
-                child: Text(
-                  formatClock(elapsed),
-                  key: playerElapsedKey,
-                  style: timeStyle,
-                ),
-              ),
-              ExcludeSemantics(
-                child: Text(
-                  '-${formatRemaining(chapterLeft)}',
-                  key: playerChapterRemainingKey,
-                  style: timeStyle,
-                ),
-              ),
+              elapsedClock,
+              const SizedBox(width: GolpoSpacing.md),
+              Expanded(child: bar),
+              const SizedBox(width: GolpoSpacing.md),
+              leftClock,
             ],
-          ),
-        ),
+          );
+        },
+      );
+    }
+    return Column(
+      children: [
+        bar,
+        clocksBelow,
         const SizedBox(height: GolpoSpacing.xs),
-        // Spoken to the whole minute, so it does not change every second.
         Semantics(
-          label: '${spokenDuration(_ceilToMinute(bookLeft))} left in book',
+          label: spokenBookLeft,
           excludeSemantics: true,
           child: Text(
             '${formatRemaining(bookLeft)} left in book',
@@ -367,6 +422,18 @@ class _PlayerScrubberState extends State<PlayerScrubber> {
       ],
     );
   }
+
+  /// The width [clock] takes at most: figures are all as wide as a zero, so
+  /// the layout does not change from one second to the next.
+  static double _clockWidth(
+    BuildContext context,
+    String clock,
+    TextStyle? style,
+  ) => TextPainter.computeWidth(
+    text: TextSpan(text: clock.replaceAll(RegExp(r'\d'), '0'), style: style),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+  );
 }
 
 /// The unfilled part of a progress bar drawn on [base]: the muted tone mixed

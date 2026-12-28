@@ -102,13 +102,15 @@ class _BoundaryState extends State<ReaderErrorBoundary> {
   @override
   Widget build(BuildContext context) {
     if (_failed) {
-      return ReaderStateView(
-        state: const ReaderFailed(),
-        onRetry: () => setState(() {
-          _failed = false;
-          _generation++;
-        }),
-        onUnlink: widget.onUnlink,
+      return SafeArea(
+        child: ReaderStateView(
+          state: const ReaderFailed(),
+          onRetry: () => setState(() {
+            _failed = false;
+            _generation++;
+          }),
+          onUnlink: widget.onUnlink,
+        ),
       );
     }
     return KeyedSubtree(key: ValueKey(_generation), child: widget.child);
