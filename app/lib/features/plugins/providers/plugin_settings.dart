@@ -231,6 +231,22 @@ final pluginSecretSetProvider = FutureProvider.autoDispose
           .isSecretSet(id.pluginId, id.key),
     );
 
+/// How often a secret setting of each plugin was changed or removed since the
+/// app started, by plugin id. Never a value, nor which setting.
+class PluginSecretChangesNotifier extends Notifier<Map<String, int>> {
+  @override
+  Map<String, int> build() => const {};
+
+  void changed(String pluginId) =>
+      state = {...state, pluginId: (state[pluginId] ?? 0) + 1};
+}
+
+/// Tells who depends on a plugin's secret settings that one changed.
+final pluginSecretChangesProvider =
+    NotifierProvider<PluginSecretChangesNotifier, Map<String, int>>(
+      PluginSecretChangesNotifier.new,
+    );
+
 /// What happened to a secret edit.
 sealed class SecretSaveOutcome {
   const SecretSaveOutcome();
@@ -267,8 +283,10 @@ class PluginSecretActions {
 
   PluginSettingsPort get _port => _ref.read(pluginSettingsPortProvider);
 
-  void _changed(String pluginId, String key) =>
-      _ref.invalidate(pluginSecretSetProvider((pluginId: pluginId, key: key)));
+  void _changed(String pluginId, String key) {
+    _ref.invalidate(pluginSecretSetProvider((pluginId: pluginId, key: key)));
+    _ref.read(pluginSecretChangesProvider.notifier).changed(pluginId);
+  }
 
   /// Stores [value] as the secret [field]. A blank value is refused here,
   /// before anything is sent.

@@ -24,6 +24,10 @@ String normalizeQuery(String raw) {
   return _truncate(collapsed, maxQueryLength);
 }
 
+/// The fewest letters a query needs before plugins are asked by themselves
+/// (without the user pressing Search).
+const int minPluginQueryLetters = 3;
+
 /// The number of characters in [text] (clusters as described on
 /// [normalizeQuery]).
 int queryLength(String text) => _clusters(text).length;
@@ -31,6 +35,51 @@ int queryLength(String text) => _clusters(text).length;
 /// Whether [normalized] is long enough to be queried.
 bool isQueryable(String normalized) =>
     queryLength(normalized) >= minQueryLength;
+
+/// The letters of [text] as a person counts them: spaces do not count, and a
+/// letter with its marks is one (the vowel signs of Bengali or Arabic, a
+/// composed Hangul syllable, a flag of two code points). It is kept apart
+/// from [queryLength], whose clusters also decide where a long query is cut
+/// and so must stay within the plugin host's own limit.
+int queryLetters(String text) {
+  var count = 0;
+  var joined = false;
+  var openFlag = false;
+  for (final rune in text.runes) {
+    final character = String.fromCharCode(rune);
+    if (_whitespace.hasMatch(character)) {
+      joined = openFlag = false;
+      continue;
+    }
+    if (_extends(rune) ||
+        _mark.hasMatch(character) ||
+        (rune >= 0x1160 && rune <= 0x11FF)) {
+      if (count == 0) count = 1;
+      joined = rune == 0x200D;
+      continue;
+    }
+    if (joined) {
+      joined = false;
+      continue;
+    }
+    if (rune >= 0x1F1E6 && rune <= 0x1F1FF) {
+      openFlag = !openFlag;
+      if (openFlag) count++;
+      continue;
+    }
+    openFlag = false;
+    count++;
+  }
+  return count;
+}
+
+/// Whether plugins are asked for [normalized] when the typing stops; a
+/// shorter query asks them only when the user presses Search.
+bool asksPluginsByItself(String normalized) =>
+    isQueryable(normalized) &&
+    queryLetters(normalized) >= minPluginQueryLetters;
+
+final RegExp _mark = RegExp(r'\p{M}', unicode: true);
 
 final RegExp _whitespace = RegExp(r'[\s ​﻿]+');
 

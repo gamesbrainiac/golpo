@@ -71,23 +71,108 @@ The host SHALL trim whitespace and collapse internal runs of whitespace before q
 - **THEN** sources receive only the first 200 characters
 
 ### Requirement: Debounce and stale query cancellation
-The host SHALL wait 300 ms after the last keystroke before querying, and submitting with the keyboard action SHALL query immediately. When the query changes, all in-flight calls for the previous query SHALL be cancelled and any late result for it SHALL be discarded and never displayed.
+The host SHALL query the library 300 ms and plugins, which call web services, 2 seconds after the last keystroke, and every source immediately on the keyboard search action, with no second query when a wait would have ended. When the query changes, the host SHALL cancel in-flight source calls and SHALL NOT render results that belong to a previous query.
 
 #### Scenario: Typing is debounced
 - **WHEN** the user types five characters with 100 ms between keystrokes
-- **THEN** each source is queried once, for the full text, 300 ms after the last keystroke
+- **THEN** the library is queried once, for the full text, 300 ms after the last keystroke, and each plugin once, for the full text, 2 seconds after it
+
+#### Scenario: A pause shorter than the wait asks no plugin
+- **WHEN** the user pauses for 1.9 seconds and then types on
+- **THEN** no plugin is asked for the first text
 
 #### Scenario: Stale response never shows
 - **WHEN** a plugin answers query "drac" after the user has changed the text to "dracula"
 - **THEN** the "drac" results are dropped and the screen shows only "dracula" results
 
 #### Scenario: Submit skips the debounce
-- **WHEN** the user presses the keyboard search action before 300 ms have passed
+- **WHEN** the user presses the keyboard search action before 2 seconds have passed
 - **THEN** sources are queried immediately and no second query is issued when the timer would have fired
 
 #### Scenario: Cancellation reaches the plugin
 - **WHEN** the query changes while a plugin call is pending
 - **THEN** the host cancels that call so the plugin's pending host operations are aborted
+
+### Requirement: Short queries ask plugins only on Search
+The host SHALL ask plugins by itself only when the query holds at least 3 letters, counted as a person sees them. With fewer, the keyboard search action SHALL still ask them. The search of the Link a text screen SHALL follow the same waits, memory and refresh.
+
+#### Scenario: A short title waits for Search
+- **WHEN** the user types "It" and stops typing
+- **THEN** no plugin is asked until the user presses the keyboard search action, which asks them immediately
+
+### Requirement: Library results while typing
+The library SHALL answer while plugins wait, and its results SHALL stay in place when the plugins are asked and when their sections arrive. The screen SHALL NOT show an empty page or a loading state for a plugin that was not asked, and SHALL NOT announce again what it announced for the query.
+
+#### Scenario: Library answers while plugins wait
+- **WHEN** the user types "dracula" and has stopped for 1 second
+- **THEN** the library's results show, with the line "Plugins are searched when you stop typing" and "Search now" after them, and no plugin has been asked
+
+#### Scenario: Library results stay in place when plugins answer
+- **WHEN** the plugins are asked and answer after the library's results were shown
+- **THEN** every library result is where it was
+
+### Requirement: Line about waiting plugins
+While plugins wait the screen SHALL say so in one line after the library's results, with a "Search now" control of at least 44 pt that does the same as the keyboard search action. The line SHALL NOT be shown when no plugin can search, and SHALL NOT be announced.
+
+#### Scenario: The line of a short query says what to do
+- **WHEN** the user types "It" and activates "Search now"
+- **THEN** the line said that plugins are searched by themselves from 3 letters on, and the plugins are asked immediately
+
+#### Scenario: No line without a plugin that can search
+- **WHEN** no plugin is enabled for search and the user types "dracula"
+- **THEN** no line about waiting plugins is shown
+
+### Requirement: Remembered plugin results
+The host SHALL remember the finished answers of plugins in memory for 10 minutes, per normalised query, source and plugin version and with every loaded page, and SHALL show them again without calling the plugin. It SHALL NOT remember an error, a time-out, a rate limit or a cancelled answer. It SHALL keep a bounded number, and SHALL NOT write them to disk or to a log. The library hints SHALL be worked out again when they are shown.
+
+#### Scenario: The same search is shown again without asking
+- **WHEN** the user searches "dracula", then "emma", then "dracula" within 10 minutes
+- **THEN** the results of "dracula" are shown and each plugin was asked once for it
+
+#### Scenario: Old answers are asked for again
+- **WHEN** the user repeats a search after 10 minutes
+- **THEN** the plugins are asked again
+
+#### Scenario: Failed answers are not remembered
+- **WHEN** a plugin failed and the user submits the same query again
+- **THEN** that plugin is asked again and the plugins that answered are not
+
+### Requirement: Forgetting remembered results
+The host SHALL forget the answers of a plugin, also one still on its way, when the plugin is updated, removed, turned off or paused, or when its settings or its account change, and all answers under memory pressure.
+
+#### Scenario: A changed plugin is asked again
+- **WHEN** a plugin is updated, or its account changes, and the user repeats a search
+- **THEN** that plugin is asked again
+
+### Requirement: Remembered pages and sources
+A remembered section SHALL load further pages as before, and SHALL start at the first page after a refused page token. Including or excluding a source SHALL NOT make the host ask the others again.
+
+#### Scenario: Loaded pages come back
+- **WHEN** the user loaded a second page, searched something else and returns to the first query
+- **THEN** both pages are shown without a call and "Show more" asks for the third
+
+#### Scenario: A page token that is too old starts over
+- **WHEN** the plugin refuses the page token of a remembered section and the user activates "Try again"
+- **THEN** the plugin is asked for the first page and its answer replaces the rows
+
+#### Scenario: Changing the sources asks nobody again
+- **WHEN** the user switches one plugin off and on in the sources sheet and submits the same query
+- **THEN** no plugin that already answered is asked again
+
+### Requirement: Refreshing results
+The user SHALL be able to ask every source again by pulling the results down and by a "Refresh results" button of at least 44 pt that a hardware keyboard and a screen reader reach, and with Ctrl+R, Command+R or F5. A refresh SHALL drop the remembered answers of the query and call each plugin once, except one whose call is still running. The library's results SHALL stay in place meanwhile, and the new results SHALL be announced once. "Try again" of a section SHALL always ask its source.
+
+#### Scenario: Refresh asks the plugins again
+- **WHEN** the user refreshes the results of "dracula" within 10 minutes
+- **THEN** each plugin is asked once more
+
+#### Scenario: Pulling the results down refreshes
+- **WHEN** the user pulls the results down
+- **THEN** each plugin is asked once more
+
+#### Scenario: Refresh without a gesture
+- **WHEN** a screen reader user activates "Refresh results", or a keyboard user presses F5
+- **THEN** each plugin is asked once more
 
 ### Requirement: Results grouped by source
 Results SHALL be grouped into one section per source, with "In your library" first and then one section per plugin in the user's plugin order. Each section SHALL show a header with the source name and a note stating the source kind and state, such as "On this device" or "Mock Store, 20 results".

@@ -62,6 +62,9 @@ class PlaceholderScreen extends StatelessWidget {
               ?leading,
               Expanded(
                 child: Semantics(
+                  // Its own node: a control after the title must not make
+                  // the heading one with the field below.
+                  container: true,
                   header: true,
                   child: Text(
                     title,

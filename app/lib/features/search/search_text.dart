@@ -62,6 +62,27 @@ abstract final class SearchScreenText {
   /// A section of a source that has not answered yet.
   static const searching = 'Searching';
 
+  /// Plugins wait until the typing stops; the library answers already.
+  static const pluginsWait = 'Plugins are searched when you stop typing';
+
+  /// The query is so short that plugins wait for the user.
+  static const pluginsWaitShort =
+      'Plugins are searched by themselves from $minPluginQueryLetters letters '
+      'on';
+
+  /// The line that says why plugins have not been asked for [query] yet.
+  static String waitingLine(String query) =>
+      asksPluginsByItself(query) ? pluginsWait : pluginsWaitShort;
+
+  /// The control under [waitingLine]: the same as Search on the keyboard.
+  static const searchNow = 'Search now';
+
+  /// What a screen reader says for [searchNow].
+  static const searchNowLabel = 'Search now in your plugins';
+
+  /// Tooltip and label of the control that asks every source again.
+  static const refresh = 'Refresh results';
+
   /// A section whose source answered with nothing.
   static const noMatches = 'No matches';
 

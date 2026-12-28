@@ -414,6 +414,8 @@ void main() {
       await ms(100);
       controller.onChanged('dracula');
       await ms(300);
+      expect(slow.callsFor('dracula'), isEmpty);
+      await ms(1700);
       expect(slow.callsFor('drac').single.cancel.isCancelled, isTrue);
       expect(slow.callsFor('dracula'), hasLength(1));
       await ms(3000);

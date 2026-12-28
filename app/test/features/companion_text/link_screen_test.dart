@@ -102,7 +102,7 @@ void main() {
       await _open(tester);
       await tester.enterText(_field, 'Carmilla');
       await tester.pump();
-      searchScenario.clock.advance(queryDebounce);
+      searchScenario.clock.advance(pluginQueryDelay);
       await tester.pumpAndSettle();
       expect(searchScenario.textPort.calls.last.query, 'Carmilla');
     });

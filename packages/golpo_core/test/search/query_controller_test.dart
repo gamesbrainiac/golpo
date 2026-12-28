@@ -1,3 +1,6 @@
+@Timeout(Duration(seconds: 30))
+library;
+
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing/fake_clock.dart';
 import 'package:test/test.dart';
@@ -53,22 +56,85 @@ void main() {
     });
   });
 
-  group('debounce', () {
-    test('several keystrokes make one emission after 300 ms', () {
+  group('queryLetters', () {
+    test('counts what a person sees, without spaces', () {
+      expect(queryLetters('It'), 2);
+      expect(queryLetters('a b'), 2);
+      expect(queryLetters('1984'), 4);
+      expect(queryLetters('e\u0301te\u0301'), 3);
+      expect(queryLetters('\u{1F468}\u200D\u{1F469}\u200D\u{1F467}'), 1);
+      // The flag of Bangladesh: two code points.
+      expect(queryLetters('\u{1F1E7}\u{1F1E9}'), 1);
+      // Bengali "ki" and "golpo": vowel signs and the virama are no letters.
+      expect(queryLetters('\u0995\u09BF'), 1);
+      expect(queryLetters('\u0997\u09B2\u09CD\u09AA'), 3);
+      expect(queryLetters(''), 0);
+    });
+
+    test('plugins are asked by themselves from 3 letters on', () {
+      expect(asksPluginsByItself('It'), isFalse);
+      expect(asksPluginsByItself('a b'), isFalse);
+      expect(asksPluginsByItself('Ita'), isTrue);
+    });
+  });
+
+  group('typing', () {
+    List<PluginsAsked> asked() => events.whereType<PluginsAsked>().toList();
+
+    test('the library is due 300 ms after the last keystroke, plugins 2 s', () {
       for (final t in ['dr', 'dra', 'drac', 'dracu']) {
         controller.onChanged(t);
         ms(100);
       }
-      expect(events, isEmpty);
       ms(199);
       expect(events, isEmpty);
       ms(1);
-      expect(issued().map((e) => e.text), ['dracu']);
+      expect(issued().single.text, 'dracu');
+      expect(issued().single.asksPlugins, isFalse);
+      ms(1699);
+      expect(asked(), isEmpty);
+      ms(1);
+      expect(asked().single.generation, issued().single.generation);
+      expect(asked().single.reason, PluginAskReason.pause);
+      ms(60000);
+      expect(events, hasLength(2));
+      expect(clock.pendingTimers, 0);
+    });
+
+    test('every keystroke starts the wait for plugins again', () {
+      controller.onChanged('dracul');
+      ms(1900);
+      controller.onChanged('dracula');
+      ms(1900);
+      expect(issued().map((e) => e.text), ['dracul', 'dracula']);
+      expect(asked(), isEmpty);
+      ms(100);
+      expect(asked().single.generation, 2);
+    });
+
+    test('a space at the end starts the wait again, not the query', () {
+      controller.onChanged('dracula');
+      ms(1900);
+      controller.onChanged('dracula ');
+      ms(1900);
+      expect(asked(), isEmpty);
+      ms(100);
+      expect(asked(), hasLength(1));
+      expect(issued(), hasLength(1));
+    });
+
+    test('2 letters never ask plugins by themselves', () {
+      controller.onChanged('It');
+      ms(60000);
+      expect(issued().single.asksPlugins, isFalse);
+      expect(asked(), isEmpty);
+      controller.submit('It');
+      expect(asked().single.reason, PluginAskReason.submit);
     });
 
     test('a first query below the floor emits nothing', () {
       controller.onChanged('d');
-      ms(1000);
+      ms(3000);
       expect(events, isEmpty);
     });
 
@@ -82,46 +148,44 @@ void main() {
       expect((events.last as QueryCleared).generation, 2);
       expect(controller.isCurrent(first.generation), isFalse);
       controller.onChanged('');
+      ms(3000);
       expect(events, hasLength(2), reason: 'already cleared');
     });
 
-    test('an unchanged normalised query does not re-emit', () {
+    test('an unchanged query is neither issued nor asked again', () {
       controller.onChanged('dracula');
-      ms(300);
-      controller.onChanged('  dracula ');
-      ms(300);
-      expect(issued(), hasLength(1));
-    });
-
-    test('typing back to the last query after a detour does not re-emit', () {
-      controller.onChanged('drac');
-      ms(300);
+      ms(2000);
       controller.onChanged('dracu');
       ms(100);
-      controller.onChanged('drac');
-      ms(300);
+      controller.onChanged('  dracula ');
+      ms(5000);
       expect(issued(), hasLength(1));
+      expect(asked(), hasLength(1));
     });
   });
 
   group('submit', () {
-    test('emits at once and the debounce never fires a second query', () {
+    test('asks everything at once and no wait asks a second time', () {
       controller.onChanged('dracula');
       ms(100);
       controller.submit('dracula');
-      expect(issued().map((e) => e.text), ['dracula']);
-      ms(1000);
-      expect(issued(), hasLength(1));
+      expect(issued().single.text, 'dracula');
+      expect(issued().single.asksPlugins, isTrue);
+      ms(5000);
+      expect(events, hasLength(1));
       expect(clock.pendingTimers, 0);
     });
 
-    test('re-emits an unchanged query and cancels the old token', () {
+    test('of the query the library already answered keeps its generation', () {
+      controller.onChanged('dracula');
+      ms(1000);
       controller.submit('dracula');
-      controller.submit('dracula');
-      final all = issued();
-      expect(all, hasLength(2));
-      expect(all[0].cancel.isCancelled, isTrue);
-      expect(all[1].cancel.isCancelled, isFalse);
+      ms(5000);
+      expect(issued(), hasLength(1));
+      expect(issued().single.cancel.isCancelled, isFalse);
+      final asked = events.last as PluginsAsked;
+      expect((asked.generation, asked.reason), (1, PluginAskReason.submit));
+      expect(events, hasLength(2));
     });
 
     test('below the floor clears', () {
@@ -133,6 +197,24 @@ void main() {
     test('normalises the text', () {
       controller.submit('  bram   stoker ');
       expect(issued().single.text, 'bram stoker');
+    });
+  });
+
+  group('refresh', () {
+    test('asks for the shown query and drops the pending wait', () {
+      controller.onChanged('dracula');
+      ms(1000);
+      controller.refresh('dracula');
+      ms(5000);
+      expect((events.last as PluginsAsked).reason, PluginAskReason.refresh);
+      expect(events, hasLength(2));
+    });
+
+    test('of a text not issued yet submits it', () {
+      controller.submit('drac');
+      controller.refresh('dracula');
+      expect(issued().last.text, 'dracula');
+      expect(issued().last.asksPlugins, isTrue);
     });
   });
 
@@ -181,8 +263,10 @@ void main() {
     test('emits nothing afterwards', () {
       controller.dispose();
       controller.onChanged('dracula');
-      controller.submit('dracula');
-      ms(1000);
+      controller
+        ..submit('dracula')
+        ..refresh('dracula');
+      ms(5000);
       expect(events, isEmpty);
     });
   });

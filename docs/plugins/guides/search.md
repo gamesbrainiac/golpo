@@ -15,7 +15,7 @@ The tables below cover the fields you must get right. For every field and limit,
 
 Use `search` when your plugin lets the user find titles in a catalogue. The catalogue can be a store, a library or a public feed.
 
-The host calls `search` when the user types a query. It shows the items you return as a list. The host calls `getDetails` when the user opens one item, to show the description, the chapters and more.
+The host calls `search` 2 seconds after the user stops typing, if the query has 3 letters or more. It calls `search` at once when the user presses Search, also for a shorter query. It shows the items you return as a list. It keeps a finished answer in memory for 10 minutes and shows it again for the same query without a new call. A refresh by the user, an update of the plugin, or a change of its account or settings ends this. The host calls `getDetails` when the user opens one item, to show the description, the chapters and more.
 
 `search` only lists titles. It gives no file. To let the host download a title, the plugin also needs the `source` capability, which has its own entry point.
 

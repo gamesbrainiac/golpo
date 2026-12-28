@@ -21,17 +21,19 @@ void main() {
     await openSearchTab(tester);
   }
 
-  testWidgets('the field is debounced and every source gets the full text', (
+  testWidgets('plugins are asked 2 s after the last key, with the full text', (
     tester,
   ) async {
     await openWithStore(tester);
     await tester.enterText(find.byKey(searchFieldKey), 'dra');
+    searchScenario.clock.advance(const Duration(milliseconds: 1900));
+    await settleSearch(tester);
     await tester.enterText(find.byKey(searchFieldKey), 'dracula');
     await tester.pump();
-    searchScenario.clock.advance(const Duration(milliseconds: 299));
-    await tester.pump();
+    searchScenario.clock.advance(const Duration(milliseconds: 1900));
+    await settleSearch(tester);
     expect(searchScenario.port.calls, isEmpty);
-    searchScenario.clock.advance(const Duration(milliseconds: 1));
+    searchScenario.clock.advance(const Duration(milliseconds: 100));
     await settleSearch(tester);
     expect(searchScenario.port.calls.map((c) => c.query), ['dracula']);
   });
@@ -78,8 +80,10 @@ void main() {
         : pageOf(3, 'mock-store');
     await openSearchTab(tester);
     await typeQuery(tester, 'dracula');
-    expect(find.text('Mock Store could not be searched'), findsOneWidget);
     expect(find.text('Fast Store, 5 results'), findsOneWidget);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -200));
+    await tester.pump();
+    expect(find.text('Mock Store could not be searched'), findsOneWidget);
     // The rows above the retry control are taller now (cover and badge).
     await tester.ensureVisible(find.byKey(searchRetryKey('mock-store')));
     await tester.pump();
@@ -286,7 +290,9 @@ void main() {
       tester.getTopLeft(find.byKey(recentSearchKey('carmilla'))).dy,
       lessThan(tester.getTopLeft(find.byKey(recentSearchKey('dracula'))).dy),
     );
+    // A recent search does not wait (its answers here are forgotten).
     searchScenario.port.calls.clear();
+    searchScenario.clock.advance(searchMemoryAge);
     await tester.tap(find.byKey(recentSearchKey('dracula')));
     await settleSearch(tester);
     expect(searchFieldText(tester), 'dracula');

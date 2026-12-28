@@ -145,6 +145,29 @@ void main() {
         await _audit(tester, 'results_end', dark);
       });
 
+      testWidgets('plugins wait', tags: ['golden'], (tester) async {
+        await testLibrary.addBook('Dracula', author: 'Bram Stoker');
+        pluginScenario.plugin('Mock Store');
+        pluginScenario.plugin('Fast Store');
+        await _open(tester, dark: dark, height: 800);
+        await tester.enterText(find.byKey(searchFieldKey), 'dracula');
+        await tester.pump();
+        searchScenario.clock.advance(const Duration(seconds: 1));
+        await _audit(tester, 'plugins_wait', dark);
+        // Two letters: the line says why nothing happens by itself.
+        await tester.enterText(find.byKey(searchFieldKey), 'dr');
+        await tester.pump();
+        searchScenario.clock.advance(libraryQueryDelay);
+        await settleSearch(tester);
+        searchScenario.clock.advance(const Duration(minutes: 1));
+        await _audit(tester, 'plugins_wait_short', dark);
+        // The filter shows the line under the name of the plugin.
+        await tapChip(tester, 'Mock Store');
+        await _audit(tester, 'plugins_wait_filter', dark, golden: false);
+        expect(find.byKey(searchNowKey), findsOneWidget);
+        expect(searchScenario.port.calls, isEmpty);
+      });
+
       testWidgets('problem states', tags: ['golden'], (tester) async {
         for (final n in ['Mock Store', 'Fast Store', 'Pay Store']) {
           pluginScenario.plugin(n);

@@ -4,6 +4,7 @@ import '../support/search_harness.dart';
 
 /// Usage: the user activates {'Clear search'}
 Future<void> theUserActivates(WidgetTester tester, String param1) async {
-  await tester.tap(find.byTooltip(param1));
+  final tooltip = find.byTooltip(param1);
+  await tester.tap(tooltip.evaluate().isEmpty ? find.text(param1) : tooltip);
   await settleSearch(tester);
 }

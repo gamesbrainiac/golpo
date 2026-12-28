@@ -22,7 +22,7 @@ final linkTextDeviceProvider = StreamProvider.autoDispose
       (ref, bookId) => ref.watch(linkTextPortProvider).watchDevice(bookId),
     );
 
-/// The query controller of the screen (debounce, cancellation).
+/// The query controller of the screen (waits, cancellation).
 final linkTextQueryControllerProvider = Provider.autoDispose<QueryController>((
   ref,
 ) {

@@ -355,7 +355,14 @@ class ScenarioHost implements PluginHostPort, OfferedPluginPort {
     for (final p in scenario.plugins) p.status,
   ];
   @override
-  Stream<PluginAccountChange> get accountChanges => const Stream.empty();
+  Stream<PluginAccountChange> get accountChanges => _accountEvents.stream;
+
+  final _accountEvents = StreamController<PluginAccountChange>.broadcast();
+
+  /// Reports a sign-in, a sign-out or a new balance, as the account service
+  /// does.
+  void announceAccount(PluginAccountChange change) =>
+      _accountEvents.add(change);
   @override
   Future<PluginAccountSnapshot> account(String pluginId) async =>
       scenario.plugins
