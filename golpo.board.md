@@ -719,6 +719,7 @@ agents:
   txt-329: { model: sonnet, role: builder }
   loc-606: { model: opus, role: builder }
   srd-421: { model: opus, role: builder }
+  loc-607: { model: opus, role: builder }
   nrl-101: { model: opus, role: builder }
   nrl-201: { model: opus, role: builder }
   nrl-301: { model: sonnet, role: builder }
@@ -20838,11 +20839,11 @@ Log:
 ### SRD-407 Keep one plugin from being locked out by six hanging ones
 status: doing
 agent: srd-407
-lease: 2026-12-28T06:54:42Z
+lease: 2026-12-28T07:14:41Z
 depends: SRD-404
 group: add-search-and-downloads
 priority: low
-updated: 2026-12-28T06:09:42Z
+updated: 2026-12-28T06:29:41Z
 
 Log:
 - 2026-12-27T14:27:52Z lead: added by lead
@@ -20851,6 +20852,7 @@ Log:
 - 2026-12-28T05:49:42Z srd-407: heartbeat
 - 2026-12-28T05:53:39Z srd-407: heartbeat
 - 2026-12-28T06:09:42Z srd-407: heartbeat
+- 2026-12-28T06:29:41Z srd-407: heartbeat
 
 ### PLY-608 On iPhone the player's clock equals the audio after a seek, also in variable rate MP3 files
 status: ready
@@ -21049,11 +21051,11 @@ Log:
 ### LOC-606 Take the position button out of the top row while listening is switched on and usable; the ear brings the text back
 status: doing
 agent: loc-606
-lease: 2026-12-28T07:06:52Z
+lease: 2026-12-28T07:14:42Z
 depends: LOC-605
 group: locate-by-listening
 priority: high
-updated: 2026-12-28T06:21:52Z
+updated: 2026-12-28T06:29:42Z
 
 Log:
 - 2026-12-28T05:53:49Z lead: added by lead
@@ -21067,14 +21069,15 @@ Log:
 - 2026-12-28T06:18:48Z loc-606: heartbeat
 - 2026-12-28T06:18:51Z loc-606: heartbeat
 - 2026-12-28T06:21:52Z loc-606: heartbeat
+- 2026-12-28T06:29:42Z loc-606: heartbeat
 
 ### SRD-421 Notice the same audiobook twice in one book and ask which copy to keep
 status: doing
 agent: srd-421
-lease: 2026-12-28T07:07:52Z
+lease: 2026-12-28T07:26:23Z
 group: add-search-and-downloads
 priority: high
-updated: 2026-12-28T06:22:52Z
+updated: 2026-12-28T06:41:23Z
 
 Log:
 - 2026-12-28T06:03:05Z lead: added by lead
@@ -21083,4 +21086,19 @@ Log:
 - 2026-12-28T06:16:00Z srd-421: heartbeat
 - 2026-12-28T06:18:46Z srd-421: heartbeat
 - 2026-12-28T06:22:52Z srd-421: heartbeat
+- 2026-12-28T06:29:43Z srd-421: heartbeat
+- 2026-12-28T06:38:42Z srd-421: heartbeat
+- 2026-12-28T06:41:23Z srd-421: heartbeat
+
+### LOC-607 A vertical bar that grows with the reading replaces the triangle in the margin
+status: doing
+agent: loc-607
+lease: 2026-12-28T07:34:26Z
+group: locate-by-listening
+priority: high
+updated: 2026-12-28T06:49:26Z
+
+Log:
+- 2026-12-28T06:49:26Z lead: added by lead
+- 2026-12-28T06:49:26Z loc-607: claimed
 
