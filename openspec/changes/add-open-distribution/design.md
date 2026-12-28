@@ -58,7 +58,19 @@ AltStore Classic comes first (D3, D4). AltStore PAL is a later step, started onl
 - PAL installs like a normal app, without a computer and without the 7-day refresh, in the EU, Japan and Brazil. It needs the paid Apple developer account, registration with AltStore in App Store Connect, Apple's notarization of every version, and a public host for the package Apple returns.
 - It carries the STORE edition, signed by the owner, not the open edition's unsigned IPA: it goes through Apple, and the store edition is the one made for that. The first-party plugins in it are signed with the owner's real key.
 - Apple's guideline 2.5.2 (no downloaded code that changes the app) and 4.7 (plugins under conditions) carry Apple's mark for notarization; 5.2.2 and 5.2.3 (third-party services, downloading media) do not. So approval is not certain.
-- NOT confirmed: whether PAL can use the same App Store Connect record and bundle id as the TestFlight builds, and whether any Apple fee applies to a free app that sells nothing (Apple names 5 % of digital sales). Task 6.1 answers both before anything is built.
+
+Answers of task 6.1 (read 2026-12-28; the owner moved the task forward, it no longer waits for the Classic release):
+
+- Record and bundle id: the existing App Store Connect record is used. AltStore: "You will still submit apps through App Store Connect"; the marketplace token is added there and the apps are chosen, which "You can change ... at any time". Apple's licence, attachment 12, section 2.3(C), speaks of apps on a marketplace and in the App Store "even if the bundle ID is the same". No page says that TestFlight builds of the same record are affected.
+- Terms: no separate addendum. Japan and Brazil are attachment 12 and the EU is attachment 14 (in force since 2026-10-01) of the normal Apple Developer Program License Agreement, which the Account Holder accepts; members had to accept the versions with Japan by 2026-03-17 and with Brazil by 2026-07-06. We found no text on taking the acceptance back. We must offer a customer service process, and Apple may revoke access.
+- Fees: Apple's Core Technology Commission is 5 % of sales of paid apps and digital goods in all three regions; the EU fee per install, the initial acquisition fee and the store services fee are gone. A free app that sells nothing has nothing it applies to (our reading; no page says it in those words). AltStore takes 0 %. The paid developer membership stays necessary.
+- Countries: EU (iOS 17.4, iPadOS 18.0), Japan (iOS 26.2), Brazil (iOS 26.5). The developer need not live there.
+- Per version: submit in App Store Connect with review type "Notarization". Automated checks and human review against the Notarization Review Guidelines, which include 2.5.2 and 4.7.
+- After approval: Apple makes an alternative distribution package. AltStore processes it, the owner downloads it through AltStore's REST API and hosts it unchanged (every path and hash, `manifest.json` untouched); GitHub Releases is named as a possible host. The source JSON then points to it.
+- EU trader status: Apple's rule to show a trader's address, phone and e-mail is about the App Store; who distributes only through alternative distribution or TestFlight is "not acting as a trader on the App Store". Whether the owner is a trader under EU law is the owner's own judgement.
+- Still open, to ask Apple only if it matters: whether approval is likely for an app that runs plugins from others (2.5.2, 4.7). Only a submission shows it.
+
+Sources: https://faq.altstore.io/developers/distribute-with-altstore-pal, https://faq.altstore.io/developers/fees, https://developer.apple.com/support/terms/apple-developer-program-license-agreement/ (attachments 12 and 14), https://developer.apple.com/support/dma-and-apps-in-the-eu/, https://developer.apple.com/support/app-distribution-in-japan/, https://developer.apple.com/support/app-distribution-in-brazil/, App Store Connect Help "Manage European Union Digital Services Act trader requirements".
 
 Only the owner signs, submits, accepts terms and publishes. No tool submits anything to Apple or AltStore.
 
