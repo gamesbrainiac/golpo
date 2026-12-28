@@ -21495,3 +21495,31 @@ updated: 2026-12-28T20:53:10Z
 Log:
 - 2026-12-28T20:53:10Z lead: added by lead
 
+### SRD-423 No "Free" tag in search; "This book is available." on the details page
+status: ready
+group: add-search-and-downloads
+priority: medium
+updated: 2026-12-28T20:53:31Z
+
+Log:
+- 2026-12-28T20:53:31Z lead: added by lead
+
+### SRD-424 Plugins can add their own tags to search results, such as M4B or MP3
+status: backlog
+depends: SRD-423
+group: add-search-and-downloads
+priority: medium
+updated: 2026-12-28T20:53:31Z
+
+Log:
+- 2026-12-28T20:53:31Z lead: added by lead
+
+### TXT-233 Text mode: compact player controls on frosted glass over the text (mockup C)
+status: ready
+group: add-companion-texts
+priority: medium
+updated: 2026-12-28T20:53:32Z
+
+Log:
+- 2026-12-28T20:53:32Z lead: added by lead
+
