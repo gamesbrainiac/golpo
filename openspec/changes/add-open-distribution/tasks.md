@@ -55,7 +55,7 @@
 - [x] 3.9 Add the background audio, lock-screen controls and background download checklist for the open build to `docs/playback-device-checklist.md` (verify: `make docs-check` passes for the document; owner-run: the checklist executed on the owner's iPhone; model: haiku; depends: 3.2)
 - [x] 3.10 Show the refresh note in the open iOS About and the "updates arrive through AltStore" text without any network request (verify: cd app && flutter test test/features/about/ios_open_about_test.dart passes with goldens and semantics; model: haiku; depends: 3.1, 1.8)
 - [x] 3.11 Write `docs/installing-open.md` iOS section: adding the source, install, trust, refresh, app limits, removed extension, unavailable features, CarPlay, SideStore note (verify: `make docs-check` passes for the guide; model: haiku; depends: 3.8, 3.10)
-- [ ] 3.12 Remove the `@wip 3.12` tags from the @open-distribution-ios scenarios the earlier tasks made pass and finish the remaining step definitions (verify: `make bdd` shows no @open-distribution-ios scenario failing or deferred except `@owner-run`; model: sonnet; depends: 3.5, 3.6, 3.7, 3.9, 3.11)
+- [x] 3.12 Remove the `@wip 3.12` tags from the @open-distribution-ios scenarios the earlier tasks made pass and finish the remaining step definitions (verify: `make bdd` shows no @open-distribution-ios scenario failing or deferred except `@owner-run`; model: sonnet; depends: 3.5, 3.6, 3.7, 3.9, 3.11)
 - [x] 3.13 MERGED into 3.5 (owner decisions of 2026-12-26): no scheduled hosted job; the format notes matter only when a release is made, so the release check compares them (verify: 3.5; model: sonnet; depends: none)
 
 ## 4. Release pipeline

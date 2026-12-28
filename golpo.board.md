@@ -16669,7 +16669,7 @@ depends: OPN-305, OPN-306, OPN-307, OPN-309, OPN-311, OPN-313
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for ios
-updated: 2026-12-28T18:13:56Z
+updated: 2026-12-28T18:18:24Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.12. Model tier: sonnet.
 
@@ -16685,6 +16685,7 @@ Log:
 - 2026-12-28T18:13:55Z opn-312: checked acceptance item 2
 - 2026-12-28T18:13:55Z opn-312: open iOS scenarios real; 1 deferred OPN-502, 5 owner-run
 - 2026-12-28T18:13:56Z opn-312: done
+- 2026-12-28T18:18:24Z opn-312: done
 
 ### OPN-313 Add the weekly `schema-watch.yml` workflow that compares the pinned AltStore schema with AltStore's published format notes and opens an issue on a difference
 status: done
@@ -16842,12 +16843,12 @@ Log:
 ### OPN-406 Add the `build-android` job in podman (store AAB, open APKs with the placeholder signature, builder image digest recorded) and the `build-ios` job on the macOS runner (unsigned store archive via `flutter build ipa --flavor store --no-codesign`, open IPA)
 status: doing
 agent: opn-406
-lease: 2026-12-28T18:54:22Z
+lease: 2026-12-28T19:02:59Z
 depends: OPN-405, OPN-203, OPN-302, FND-703, FND-704
 group: add-open-distribution
 priority: low
 tags: model:sonnet, release pipeline
-updated: 2026-12-28T18:09:22Z
+updated: 2026-12-28T18:17:59Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.6. Model tier: sonnet.
 
@@ -16859,6 +16860,7 @@ Log:
 - 2026-12-28T16:12:46Z opn-406: claimed
 - 2026-12-28T16:35:02Z opn-406: heartbeat
 - 2026-12-28T18:09:22Z opn-406: heartbeat
+- 2026-12-28T18:17:59Z opn-406: heartbeat
 
 ### OPN-407 Add the `prepare` job: changelog, plan summary listing version, asset names, hashes of the unsigned build outputs and notes, and a source preview validated against the schema; the release run ends here
 status: backlog
@@ -20193,11 +20195,11 @@ Log:
 ### PLY-724 Connect casting in the app: output backend, session lifetime, volume keys, speed note, reconnecting, calls and headphones, session that outlived the app [opus; tasks.md 7.24]
 status: doing
 agent: ply-724
-lease: 2026-12-28T18:54:23Z
+lease: 2026-12-28T19:00:19Z
 depends: PLY-711,PLY-714,PLY-723
 group: add-playback
 priority: medium
-updated: 2026-12-28T18:09:23Z
+updated: 2026-12-28T18:15:19Z
 
 Log:
 - 2026-12-27T00:40:16Z lead: added by lead
@@ -20212,6 +20214,7 @@ Log:
 - 2026-12-28T17:45:12Z ply-724: heartbeat
 - 2026-12-28T18:00:16Z ply-724: heartbeat
 - 2026-12-28T18:09:23Z ply-724: heartbeat
+- 2026-12-28T18:15:19Z ply-724: heartbeat
 
 ### PLG-221 Reload a plugin after a manifest-only update; find the plugin journey's intermittent failure
 status: done
