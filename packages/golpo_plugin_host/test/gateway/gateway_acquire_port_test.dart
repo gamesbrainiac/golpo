@@ -494,6 +494,14 @@ void main() {
         e(GatewayErrorCode.pluginFault, 'timeout'),
       );
       expect((timeout as AcquireNoAnswer).reason, 'timeout');
+      // The scheduler never stops a spend to make room; if it did, the
+      // plugin had been called.
+      expect(
+        acquireAnswerForGatewayError(
+          e(GatewayErrorCode.rateLimited, 'slot-needed'),
+        ),
+        isA<AcquireNoAnswer>(),
+      );
     });
   });
 }

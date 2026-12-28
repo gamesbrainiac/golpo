@@ -34,6 +34,15 @@
 ///   waiting in its own plugin's queue (so [pluginQueueWaitLimit] still
 ///   bounds it, with `queue-wait`) until a slot frees. Plugins wait for a
 ///   slot in FIFO order of their arrival, so none is starved.
+/// - **Making room** (design D17 of add-search-and-downloads). When the first
+///   waiting plugin has waited [pluginPlacePatience], the running call that
+///   started longest ago, at least [pluginPlacePatience] ago, is put out: it
+///   is cancelled and fails with [PluginRateLimited] reason `slot-needed`,
+///   which is no fault. One at a time. A plugin with more calls queued gives
+///   its slot up between two of them while others wait. Neither happens to a
+///   plugin that has a call to keep, running or queued: one bound to a
+///   generation (a spend), one that changes the account, one made with
+///   `keepsPlace`, or one that asked the user something on a host sheet.
 /// - **Fault counting.** Every [PluginFaultEvent] is counted in a sliding
 ///   [pluginFaultWindow] on the injected clock; the
 ///   [pluginFaultSuspendThreshold]th suspends the plugin
@@ -460,6 +469,9 @@ final class PluginScheduler {
   /// fails with [PluginGenerationChanged] and the plugin never sees it.
   /// [changesAccount] marks a sign-in or sign-out: the generation rises when
   /// it is handed over and again when it ends, before any later call starts.
+  /// [keepsPlace] marks a call that must not be put out for a waiting plugin
+  /// (a balance read around a spend); one with [generation] or
+  /// [changesAccount] never is.
   Future<Object?> call(
     String pluginId,
     String entryPoint, {
@@ -467,6 +479,7 @@ final class PluginScheduler {
     CallCancellation? cancellation,
     int? generation,
     bool changesAccount = false,
+    bool keepsPlace = false,
   }) {
     if (_disposed) return Future.error(const PluginRuntimeDisposed());
     final slot = _slots[pluginId];
@@ -501,6 +514,7 @@ final class PluginScheduler {
       List.unmodifiable(args),
       generation: generation,
       changesAccount: changesAccount,
+      keepsPlace: keepsPlace || changesAccount || generation != null,
     );
     slot.queue.add(pending);
     pending.queueTimer = clock.timer(pluginQueueWaitLimit, () {
@@ -550,6 +564,18 @@ final class PluginScheduler {
       while (slot.queue.isNotEmpty &&
           !slot.removed &&
           slot.suspension == null) {
+        if (slot.runtime.state == PluginRuntimeState.ready &&
+            _loadWaiters.isNotEmpty &&
+            _loadedCount >= pluginMaxLoadedRuntimes &&
+            !_keepsPlace(slot)) {
+          // Others wait: this plugin goes behind them. The slot counts as
+          // taken until the worker is gone.
+          slot.reserved = true;
+          await slot.runtime.unload();
+          slot.reserved = false;
+          _notify();
+          continue;
+        }
         if (slot.runtime.state == PluginRuntimeState.unloaded) {
           // Needs a worker: wait (still queued, so the queue-wait bound
           // applies) for a loaded-runtime slot.
@@ -567,6 +593,7 @@ final class PluginScheduler {
         }
         final pending = slot.queue.removeFirst();
         pending.queueTimer?.cancel();
+        pending.startedAt = clock.now;
         slot.running = pending;
         try {
           await _execute(slot, pending);
@@ -616,6 +643,8 @@ final class PluginScheduler {
       final future = rt.call(pending.entryPoint, pending.args);
       pending.callId = rt.activeCallId;
       slot.lastUsed = clock.now;
+      // From now on it can be put out: a waiting plugin looks again.
+      if (_loadWaiters.isNotEmpty) _notify();
       try {
         final result = await future;
         if (pending.changesAccount) {
@@ -882,8 +911,8 @@ final class PluginScheduler {
 
   /// Waits, in arrival order, until [slot] may load a runtime (reserving
   /// the place), evicting the least recently used idle runtime when the cap
-  /// is reached. Returns false when the plugin no longer wants one (its
-  /// queue emptied, it was suspended or removed).
+  /// is reached, or making room ([_makeRoom]). Returns false when the plugin
+  /// no longer wants one (its queue emptied, it was suspended or removed).
   Future<bool> _acquireLoadSlot(_Slot slot) async {
     bool wanted() =>
         !_disposed &&
@@ -891,6 +920,8 @@ final class PluginScheduler {
         slot.suspension == null &&
         slot.queue.isNotEmpty;
     _loadWaiters.add(slot);
+    final since = clock.now;
+    Timer? patience;
     try {
       while (wanted()) {
         final wake = _wake.future;
@@ -905,14 +936,53 @@ final class PluginScheduler {
             await victim.runtime.unload();
             continue;
           }
+          final lookAgain = _makeRoom(since);
+          patience?.cancel();
+          patience = lookAgain == null ? null : clock.timer(lookAgain, _notify);
         }
         await wake;
       }
       return false;
     } finally {
+      patience?.cancel();
       _loadWaiters.remove(slot);
       _notify();
     }
+  }
+
+  /// Puts out the longest running call that may be, for a plugin waiting
+  /// since [since]; see "Making room" in the library documentation. Returns
+  /// after what time to look again, or null when [_notify] will tell.
+  Duration? _makeRoom(Duration since) {
+    _PendingCall? longest;
+    for (final slot in _slots.values) {
+      final call = slot.running;
+      if (call == null) continue;
+      if (call.putOut) return null;
+      if (call.callId == null || _keepsPlace(slot)) continue;
+      if (longest == null || call.startedAt < longest.startedAt) longest = call;
+    }
+    if (longest == null) return null;
+    final from = longest.startedAt > since ? longest.startedAt : since;
+    final left = pluginPlacePatience - (clock.now - from);
+    if (left > Duration.zero) return left;
+    longest.putOut = true;
+    longest.runtime!.cancel(
+      longest.callId!,
+      outcome: const PluginRateLimited(
+        RateLimitReason.slotNeeded,
+        retryAfterSeconds: pluginQueueRetryAfterSeconds,
+      ),
+    );
+    return null;
+  }
+
+  /// Whether [slot]'s plugin has a call that must not lose its place.
+  bool _keepsPlace(_Slot slot) {
+    final running = slot.running;
+    return slot.queue.any((p) => p.keepsPlace) ||
+        running != null &&
+            (running.keepsPlace || (running.runtime?.askedUser ?? false));
   }
 
   // -------------------------------------------------------------------------
@@ -992,11 +1062,19 @@ final class _PendingCall {
     this.args, {
     required this.generation,
     required this.changesAccount,
+    required this.keepsPlace,
   });
 
   /// See [PluginScheduler.call].
   final int? generation;
   final bool changesAccount;
+  final bool keepsPlace;
+
+  /// When it left the queue (its load counts as running).
+  Duration startedAt = Duration.zero;
+
+  /// Cancelled to make room.
+  bool putOut = false;
 
   final String entryPoint;
   final List<Object?> args;

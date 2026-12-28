@@ -140,7 +140,7 @@ A plugin runtime SHALL move only through the states `unloaded`, `loading`, `read
 - **THEN** loading fails with `plugin-fault` reason `cpu-limit` and the plugin is marked as failed to load
 
 ### Requirement: Concurrency per plugin
-The host SHALL serialise calls into a single plugin runtime with at most 4 queued calls per plugin; further calls MUST fail fast with `rate-limited`. Different plugins SHALL run concurrently and independently.
+The host SHALL serialise calls into a single plugin runtime with at most 4 queued calls per plugin; further calls MUST fail fast with `rate-limited`. Different plugins SHALL run concurrently and independently. When every loaded runtime is busy, a waiting plugin's call SHALL start within 5 seconds: the host stops the call that has run longest, never one that spends a credit, signs in or out, or has opened the sign-in sheet. The stopped call MUST fail with `rate-limited` and MUST NOT count as a fault.
 
 #### Scenario: Queue overflow fails fast
 - **WHEN** 6 calls are made to one plugin while its first call is still running
@@ -149,6 +149,10 @@ The host SHALL serialise calls into a single plugin runtime with at most 4 queue
 #### Scenario: Slow plugin does not delay another plugin
 - **WHEN** plugin A is mid-way through a 20 second call and plugin B receives a search call
 - **THEN** plugin B's call starts without waiting for plugin A
+
+#### Scenario: Six hanging plugins do not lock out a seventh
+- **WHEN** six plugins hang in a search call and another plugin receives a search call
+- **THEN** that call starts within 5 seconds, at most 6 runtimes are loaded, and one of the hanging calls fails with `rate-limited` without counting as a fault
 
 ### Requirement: Cancellation
 The host SHALL be able to cancel any in-flight call. Cancellation MUST stop further interpreter execution for that call, abort its pending host operations, and resolve the call as cancelled without delivering a result.

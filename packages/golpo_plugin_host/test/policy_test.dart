@@ -80,6 +80,7 @@ void main() {
         '(6 runtimes, 2 s grace)', () {
       expect(pluginIdleUnloadAfter, const Duration(minutes: 5));
       expect(pluginMaxLoadedRuntimes, 6);
+      expect(pluginPlacePatience, const Duration(seconds: 3));
       expect(pluginWorkerExitGrace, const Duration(seconds: 2));
       expect(pluginCancelGrace, const Duration(seconds: 2));
     });

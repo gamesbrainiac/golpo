@@ -11,14 +11,14 @@ This page lists what the host limits, what a manifest can ask for, and how Golpo
 
 ## Limits
 
-The host enforces 230 limits on plugins and on what it exchanges with them. Each is named as in `policy/limits.json`, the file that the app and this SDK share. Sizes and times are shown in a readable unit, with the exact value in brackets. A count has no unit. The sections below follow the groups of the file.
+The host enforces 231 limits on plugins and on what it exchanges with them. Each is named as in `policy/limits.json`, the file that the app and this SDK share. Sizes and times are shown in a readable unit, with the exact value in brackets. A count has no unit. The sections below follow the groups of the file.
 
 A limit name is also an anchor: every limit has a heading with that name in lower case. A name that two groups share, such as `idMaxLength`, carries its group in the heading.
 
 | Area | Limits | What it bounds |
 | --- | --- | --- |
 | [Sandbox and values](#sandbox-and-values) | 15 | The size of one plugin runtime and of what crosses the sandbox boundary, in either direction. |
-| [Time, queueing and faults](#time-queueing-and-faults) | 16 | How long a plugin may compute and wait, how many of its calls may queue, and when repeated faults suspend it. |
+| [Time, queueing and faults](#time-queueing-and-faults) | 17 | How long a plugin may compute and wait, how many of its calls may queue, and when repeated faults suspend it. |
 | [Network requests](#network-requests) | 16 | What one `host.fetch` may send, receive and wait for. |
 | [Cookies](#cookies) | 14 | The per-plugin cookie jar, which `host.fetch` and the sign-in sheet fill. |
 | [Storage](#storage) | 4 | The private key-value store `host.storage`. |
@@ -166,6 +166,10 @@ Value: 5 minutes (300000 ms). How long a loaded runtime may stay idle before it 
 #### `pluginMaxLoadedRuntimes`
 
 Value: 6. Most plugin runtimes loaded at once. A plugin that needs a slot evicts the least recently used idle runtime, or waits in its queue.
+
+#### `pluginPlacePatienceMs`
+
+Value: 3 seconds (3000 ms). How long a plugin may wait for one of the [`pluginMaxLoadedRuntimes`](#pluginmaxloadedruntimes) places when all of them are busy. Then the call that has run longest, and at least this long, is stopped to make room. It ends with `rate-limited` reason `slot-needed`, the plugin's log says so, and it is not a fault. A spend, a sign-in, a sign-out and a call that opened the sign-in sheet are never stopped.
 
 ### Network requests
 

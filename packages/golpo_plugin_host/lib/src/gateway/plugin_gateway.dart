@@ -204,8 +204,9 @@ final class PluginGateway {
 
   Future<GatewayResult<PluginAccountSummary>> _readAccount(
     String pluginId,
-    CallCancellation? cancellation,
-  ) async {
+    CallCancellation? cancellation, {
+    bool aroundSpend = false,
+  }) async {
     final under = scheduler.generationOf(pluginId).number;
     final result = await _run(
       pluginId,
@@ -214,6 +215,7 @@ final class PluginGateway {
       args: () => const [],
       cancellation: cancellation,
       validate: (raw, ctx) => validateAccountSummary(raw),
+      keepsPlace: aroundSpend,
     );
     _noteAccount(pluginId, under, result);
     return result;
@@ -498,7 +500,7 @@ final class PluginGateway {
     }
     final stale = _generationRefusal(pluginId, entryPoint, confirmation);
     if (stale != null) return stale;
-    final before = await _readAccount(pluginId, null);
+    final before = await _readAccount(pluginId, null, aroundSpend: true);
     final changed = _generationRefusal(pluginId, entryPoint, confirmation);
     if (changed != null) return changed;
     switch (before) {
@@ -554,7 +556,7 @@ final class PluginGateway {
       await ledger.withdrawSpend(pluginId, expected);
       return result;
     }
-    final after = await _readAccount(pluginId, null);
+    final after = await _readAccount(pluginId, null, aroundSpend: true);
     if (_generationRefusal(pluginId, entryPoint, confirmation) != null) {
       ledger.noteUnverified(pluginId, entryPoint, 'after', 'plugin-changed');
       return result;
@@ -924,9 +926,10 @@ final class PluginGateway {
 
   /// Starts or lifts the back-off of an entry point from the [result] of a
   /// call. Only an answer the plugin gave itself starts one: the host's own
-  /// refusals (`queue-full`, `queue-wait`, `sign-in-busy`, `back-off`) do
-  /// not. A success lifts it. Nothing else is spaced: a plugin that never
-  /// reports `rate-limited` is never delayed (owner decision, 2026-12-15).
+  /// refusals (`queue-full`, `queue-wait`, `slot-needed`, `sign-in-busy`,
+  /// `back-off`) do not. A success lifts it. Nothing else is spaced: a plugin
+  /// that never reports `rate-limited` is never delayed (owner decision,
+  /// 2026-12-15).
   void _noteBackoff<T>(
     String pluginId,
     String entryPoint,
@@ -952,6 +955,7 @@ final class PluginGateway {
   static const _hostRateLimitReasons = {
     'queue-full',
     'queue-wait',
+    'slot-needed',
     'sign-in-busy',
     'back-off',
   };
@@ -1019,6 +1023,7 @@ final class PluginGateway {
     String? logSubject,
     int? generation,
     bool changesAccount = false,
+    bool keepsPlace = false,
   }) async {
     final refusal = _gate<T>(pluginId, entryPoint, capability);
     if (refusal != null) return refusal;
@@ -1038,6 +1043,7 @@ final class PluginGateway {
       logSubject: logSubject,
       generation: generation,
       changesAccount: changesAccount,
+      keepsPlace: keepsPlace,
     );
     _noteBackoff<T>(pluginId, entryPoint, result);
     return result;
@@ -1056,6 +1062,7 @@ final class PluginGateway {
     String? logSubject,
     int? generation,
     bool changesAccount = false,
+    bool keepsPlace = false,
   }) async {
     final refusal = _gate<T>(pluginId, entryPoint, capability);
     if (refusal != null) return refusal;
@@ -1077,6 +1084,7 @@ final class PluginGateway {
         cancellation: cancellation,
         generation: generation,
         changesAccount: changesAccount,
+        keepsPlace: keepsPlace,
       );
     } on PluginRuntimeException catch (e) {
       // A plugin disabled while the call ran is unregistered from the
@@ -1099,6 +1107,9 @@ final class PluginGateway {
       );
       // Logged without the preparing detail: it never reaches a log.
       _logPrepareFailure(pluginId, entryPoint, logSubject, e, error);
+      if (e is PluginRateLimited && e.reason == RateLimitReason.slotNeeded) {
+        _logPutOut(pluginId, entryPoint);
+      }
       return GatewayFailure(_withPreparing(plugin, entryPoint, e, error));
     } on ArgumentError {
       // The loaded version no longer declares the entry point (the plugin
@@ -1209,7 +1220,7 @@ final class PluginGateway {
   /// | `PluginReportedRateLimit` | rate-limited | plugin's, retry-after |
   /// | `PluginNetworkError` | network | plugin's or host's (`offline`) |
   /// | `PluginFault` | plugin-fault | its reason (`timeout`, `exception`...) |
-  /// | `PluginRateLimited` (queue) | rate-limited | `queue-full`/`queue-wait` |
+  /// | `PluginRateLimited` (queue) | rate-limited | `queue-full`/`queue-wait`/`slot-needed` |
   /// | `PluginSuspended` | suspended | suspension reason |
   /// | `PluginNotInstalled` | not-installed | |
   /// | `PluginCallCancelled` | cancelled | |
@@ -1406,6 +1417,23 @@ final class PluginGateway {
       ),
     );
   }
+
+  /// Says in the plugin's own log why its call ended early. Names no other
+  /// plugin.
+  void _logPutOut(String pluginId, String entryPoint) => _log?.add(
+    PluginLogEntry(
+      pluginId: pluginId,
+      time: _now(),
+      level: PluginLogLevel.warn,
+      message:
+          '$entryPoint was stopped to make room: $pluginMaxLoadedRuntimes '
+          'plugins were running and another one had waited '
+          '${pluginPlacePatience.inSeconds}s. This does not count as an '
+          'error of the plugin.',
+      entryPoint: entryPoint,
+      fromHost: true,
+    ),
+  );
 
   /// One bounded warn entry per call: the totals, counts by reason code, and
   /// the first [gatewayLoggedIssuePaths] issues as `<kind> <path> <reason>`
