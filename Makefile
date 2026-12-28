@@ -410,7 +410,8 @@ container-%:
 release-prepare: export GOLPO_TAG = $(TAG)
 release-prepare: export GOLPO_DRY_RUN = $(DRY_RUN)
 release-prepare: export GOLPO_CODE_REPO = $(CODE_REPO)
-release-prepare: ## Verify that a tag may be released (tag, version, make check, flavour-parity, coverage, audit, guards), then build the four artefact groups in /Users/Shared/golpo-build into build/release/<version>/: TAG=v1.4.0 [DRY_RUN=1] [CODE_REPO=owner/name]
+release-prepare: export GOLPO_NOTES = $(NOTES)
+release-prepare: ## Check the owner-approved notes, verify that a tag may be released (tag, version, make check, flavour-parity, coverage, audit, guards), build the four artefact groups into build/release/<version>/, then print the plan summary and AltStore source preview and stop (publishes nothing): TAG=v1.4.0 [DRY_RUN=1] [NOTES=<approved notes file>] [CODE_REPO=owner/name]
 	@node tools/release/prepare.mjs
 
 release-bump: export GOLPO_BUMP_VERSION = $(VERSION)

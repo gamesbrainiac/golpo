@@ -32,8 +32,8 @@ async function build(r, { tag = 'v1.4.0', dryRun = false, stages, tools = TOOLS,
 const stagesRan = (r) => readLog(r.log).map((l) => l.split(' ')[0]);
 
 describe('the build step', () => {
-  it('is the second step of the command, after verify', () => {
-    assert.deepEqual(STEPS.map((s) => s.id), ['verify', 'build']);
+  it('is the third step of the command, after notes and verify', () => {
+    assert.deepEqual(STEPS.map((s) => s.id), ['notes', 'verify', 'build', 'plan']);
     assert.equal(BUILD_DIR, '/Users/Shared/golpo-build');
   });
 

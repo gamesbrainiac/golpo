@@ -1,10 +1,12 @@
 // `make release-prepare TAG=<tag>` (add-open-distribution task 4.5; owner decision of 2026-12-26: a release is built on
 // the owner's Mac, nothing is built or published by GitHub).
 //
-// The command is a list of STEPS that run in order and stop at the first failure: `verify`, then `build` (4.6,
-// build-step.mjs: the four artefact groups in build/release/<version>/, built in a clean copy in /Users/Shared/golpo-build);
-// the plan step (4.7), signing and publishing (4.9) are added to STEPS, each as { id, title, run(context) } returning
-// null on success or ONE plain sentence on failure. Nothing is built before `verify` passed: when it fails, no later step runs. Step `plan` (4.7) calls approvedNotes() of release-notes.mjs itself.
+// The command is a list of STEPS that run in order and stop at the first failure, each { id, title, run(context) }
+// returning null on success or ONE plain sentence on failure: `notes` (4.7, plan-step.mjs: the notes file must be approved and
+// unchanged; it runs first so that unapproved notes are found in a second and not after the build), `verify`, `build` (4.6,
+// build-step.mjs: the four artefact groups in build/release/<version>/, built in a clean copy in /Users/Shared/golpo-build)
+// and `plan` (4.7, plan-step.mjs: checks the notes again, prints the plan summary and the AltStore source preview; the run
+// ends there). Signing and publishing are `make release-publish` (4.9), not a step. Nothing is built before `verify` passed.
 //
 // `verify` checks, cheapest first, and stops at the first that fails:
 //   tag shape, tag on the default branch and version match (check-version.mjs), the owner's plugin key in the app and not
@@ -19,14 +21,15 @@
 // started with an argument list (no shell), and text printed from a command is stripped of control characters.
 //
 // CLI: node prepare.mjs [--tag <tag>] [--dry-run] [--root <repo>] [--code-repo <owner/name>] [--api <local fake url>]
-//        [--default-branch <ref>]; without --tag the environment variable GOLPO_TAG is read (the Makefile sets it, with
-//        GOLPO_DRY_RUN, so no shell ever sees the tag). Exit 0 when every step passed, 1 when one stopped, 2 on bad usage.
+//        [--default-branch <ref>] [--notes <approved notes file>]; without --tag the environment variable GOLPO_TAG is read (the Makefile sets it, with
+//        GOLPO_DRY_RUN and GOLPO_NOTES, so no shell ever sees the tag). Exit 0 when every step passed, 1 when one stopped, 2 on bad usage.
 import { spawn, spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkVersion } from './check-version.mjs';
 import { APP_KEYS_FILE, PackagesError, RELEASE_DIR, appHoldsTestKey } from './first-party-packages.mjs';
 import { VersionError, computeVersion } from './version.mjs';
+import { NOTES_STEP, PLAN_STEP } from './plan-step.mjs';
 import { apiBase, checkNoBinaries, codeRepoSlug, plain } from './no-binaries.mjs';
 import { BUILD_STEP } from './build-step.mjs';
 
@@ -184,15 +187,17 @@ async function verify(ctx) {
   return null;
 }
 
-/** The steps in order. 4.6 added `build` (build-step.mjs); 4.7 adds `plan`, 4.9 signing and publishing, each after the one before. */
-export const STEPS = [{ id: 'verify', title: 'check that this commit may be released', run: verify }, BUILD_STEP];
+/** The steps in order. `notes` is first so that unapproved notes cost a second, not a build (4.7); `plan` (4.7) is last and ends the run; 4.9 is a separate command. */
+/** The notes step checks the tag shape first (a bad tag is named as such, as verify would), then the notes. */
+const NOTES_FIRST = { ...NOTES_STEP, run: async (ctx) => (await VERIFY_CHECKS[0].run(ctx)) ?? NOTES_STEP.run(ctx) };
+export const STEPS = [NOTES_FIRST, { id: 'verify', title: 'check that this commit may be released', run: verify }, BUILD_STEP, PLAN_STEP];
 
 // ------------------------------------------------------------------------------------------------ the command
 
 /** Runs the steps; returns { ok, step, sentence } and never throws for a failed step. */
-export async function runPrepare({ root, tag, dryRun = false, codeRepo, api, defaultBranch = 'origin/main', io = {}, fetchImpl = fetch, steps = STEPS }) {
+export async function runPrepare({ root, tag, dryRun = false, codeRepo, api, defaultBranch = 'origin/main', notesFile, io = {}, fetchImpl = fetch, steps = STEPS }) {
   const out = { write: io.write ?? ((t) => process.stdout.write(t)) };
-  const ctx = { root: resolve(root), tag, dryRun, codeRepo, api, defaultBranch, io: out, fetch: fetchImpl };
+  const ctx = { root: resolve(root), tag, dryRun, codeRepo, api, defaultBranch, notesFile, io: out, fetch: fetchImpl };
   out.write(`release-prepare ${plain(tag ?? '', 40)}${dryRun ? ' (DRY RUN: nothing is built or published)' : ''}\n`);
   for (const [i, step] of steps.entries()) {
     out.write(`step ${i + 1}/${steps.length} ${step.id}: ${step.title}\n`);
@@ -210,7 +215,7 @@ export async function main(argv, env = process.env, io = {}) {
   const err = io.err ?? ((t) => process.stderr.write(t));
   const usage = (why) => { err(`release-prepare: ${why}; usage: make release-prepare TAG=v1.4.0 [DRY_RUN=1]\n`); return 2; };
   const opts = { root: join(here, '..', '..') };
-  const valued = { '--tag': 'tag', '--root': 'root', '--code-repo': 'codeRepo', '--api': 'api', '--default-branch': 'defaultBranch' };
+  const valued = { '--tag': 'tag', '--root': 'root', '--code-repo': 'codeRepo', '--api': 'api', '--default-branch': 'defaultBranch', '--notes': 'notesFile' };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a in valued) {
@@ -225,6 +230,7 @@ export async function main(argv, env = process.env, io = {}) {
   if (flag !== '' && flag !== '1') return usage('DRY_RUN must be 1 or empty');
   if (flag === '1') opts.dryRun = true;
   opts.codeRepo ??= env.GOLPO_CODE_REPO;
+  opts.notesFile ??= env.GOLPO_NOTES || undefined;
   const r = await runPrepare({ ...opts, io });
   return r.ok ? 0 : 1;
 }
