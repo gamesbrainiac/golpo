@@ -33,8 +33,8 @@ and its text section uses `SearchSource.textSourceIdOf(pluginId)`. Both follow t
 "Include in search" choice.
 
 The app wires these in `app/lib/features/search/search_providers.dart`. The coordinator
-reads the installed plugins and the preferences when a query is issued, so enabling,
-disabling or excluding a plugin applies to the next query.
+reads the installed plugins and the preferences when a query is issued and when its plugins
+are asked, so enabling, disabling or excluding a plugin applies to the next query.
 
 The plugin host validates every plugin answer before the search sees it (invalid items and
 repeated ids are dropped; `ContractLimits` in
@@ -50,14 +50,23 @@ images are never fetched by the UI; the host downloads them under the plugin's o
   collapsed, at most `maxQueryLength` (200) characters.
 - A query needs at least `minQueryLength` (2) characters. Below that, nothing runs, the
   previous query is cancelled and the screen shows recent searches.
-- Typing waits `queryDebounce` (300 ms) after the last change. Submitting with the keyboard
-  action runs the query at once.
+- Plugins call web services, so they are asked less often than the library. The library is
+  searched `libraryQueryDelay` (300 ms) after the last change. Plugins are asked
+  `pluginQueryDelay` (2 seconds) after it, and only when the query has at least
+  `minPluginQueryLetters` (3) letters. Letters are counted as a person sees them: no spaces,
+  and an accent does not count on its own.
+- Submitting with the keyboard action, "Search now", a recent search or a finished sign-in
+  asks at once, with any length the query may have. The wait then ends, so nothing is asked
+  twice.
+- Both moments belong to one query with one `generation`. The library's section stays as it
+  is when the plugins are asked.
 - Each issued query gets a higher `generation` and a `CancelToken`. A new query, or a clear,
   cancels the previous one.
 
 `SearchCoordinator` (`packages/golpo_core/lib/src/search/search_coordinator.dart`) runs the query:
 
-- It starts every eligible source at once. Sections are fixed in one order when the query is
+- `onQuery` starts the library and shows remembered answers; `askPlugins` starts the plugins.
+  Until then their sections are `idle`. Sections are fixed in one order when the query is
   issued: the library first, then plugin sources, then text sources, each in the user's plugin
   order. Answers only replace a section's state; they never reorder sections.
 - Each answer is shown as soon as it arrives (incremental arrival).
@@ -69,10 +78,37 @@ images are never fetched by the UI; the host downloads them under the plugin's o
   an empty page, a repeated token, a token over `pageTokenMaxLength` (512 characters) or
   `searchSectionItemLimit` (1000 rows in one section). These are judgement calls; the design
   sets no limit.
-- "Try again" repeats one source. It is ignored while that source is still running.
+- "Try again" repeats one source and always asks it. It is ignored while that source is still
+  running.
+- Submitting the query that is already shown asks only the sources without an answer to show:
+  those that failed, are new, or are no longer remembered.
 
 The results are one section per source, in that fixed order. Filter chips (`app/lib/features/search/search_filters.dart`)
 pick one section to show; every source is still queried.
+
+## Remembered answers and refresh
+
+`SearchMemory` (`packages/golpo_core/lib/src/search/search_memory.dart`) keeps the finished
+answers of plugins in memory. The same query to the same source and plugin version is shown
+again without a call, with every page that was loaded. The app has one memory for the Search
+tab and the Link a text screen (`app/lib/features/search/search_memory_provider.dart`).
+
+- An answer is kept for `searchMemoryAge` (10 minutes) from its first page. The least recently
+  used answers go first when there are more than 40 sections or 2,000 rows.
+- Errors, time-outs, rate limits and cancelled answers are not kept.
+- The answers of a plugin are dropped when it is updated, removed, turned off or paused, and
+  when its account, its balance or a setting changes. An answer that was on its way during the
+  change is shown but not kept. Memory pressure drops everything.
+- Nothing is written to disk or to a log.
+- The hints that compare with the library are worked out again each time. An availability badge
+  can be up to 10 minutes old. It decides nothing: the detail screen reads the details again.
+- Offline, plugin sections show "Offline" and not a remembered answer.
+- A page token can be too old for the store. The section then shows "Could not load more", and
+  "Try again" starts at the first page. The rows stay until the new answer arrives.
+
+A refresh asks every source again, and each plugin once: pull the results down, press "Refresh
+results" next to the title, or press Ctrl+R, Command+R or F5
+(`app/lib/features/search/search_refresh.dart`). The rows of the library stay in place.
 
 ## Offline and sign-in
 
@@ -139,7 +175,10 @@ A change applies to the next query. Both screens reload the shared preference, s
 
 - **Nothing typed**: the recent searches, or the initial explanation when there are none.
 - **Below the minimum length**: recent searches, as above.
-- **Debounce window**: nothing yet (an empty area).
+- **Before the library was searched**: still the recent searches or the explanation.
+- **Plugins wait**: the library's section, then one line, "Plugins are searched when you stop
+  typing" or, below 3 letters, "Plugins are searched by themselves from 3 letters on", with
+  "Search now". Without a plugin that can search there is no such line.
 - **Searching**: one section per source; a section shows "Searching" until its answer arrives.
 - **Results**: rows with cover or placeholder, title, authors, source name, optional narrators
   and duration, an availability badge and a duplicate hint ("Possibly in your library").
@@ -163,10 +202,12 @@ The words are in `packages/golpo_core/lib/src/search/search_strings.dart` (domai
   plain text is never parsed or linked, and long text is truncated with an ellipsis.
 - The field's clear control and the sources button have tooltips and a 44 by 44 minimum
   target. Recent-search entries have a spoken "Recent search <query>" label.
+- "Refresh results" does for a keyboard or a screen reader what pulling down does.
 - The filter chips scroll sideways, so nothing clips at large text sizes.
 - Four things are spoken, each once per change (`app/lib/features/search/search_announcements.dart`): a plugin
   section arrived with results; a plugin section failed; the query ran offline; a rate-limit
-  wait ended. The library section is never announced.
+  wait ended. The library section and the line about waiting plugins are never announced. A
+  refresh is a change, so its results are spoken once more.
 - The offline banner and the section messages are text, never colour alone.
 
 ## Limits
@@ -175,7 +216,10 @@ The words are in `packages/golpo_core/lib/src/search/search_strings.dart` (domai
 | --- | --- | --- |
 | Query length | 200 characters | `packages/golpo_core/lib/src/search/query_normalizer.dart` |
 | Minimum query | 2 characters | `packages/golpo_core/lib/src/search/query_normalizer.dart` |
-| Debounce | 300 ms | `packages/golpo_core/lib/src/search/query_controller.dart` |
+| Letters before plugins are asked by themselves | 3 | `packages/golpo_core/lib/src/search/query_normalizer.dart` |
+| Wait for the library | 300 ms | `packages/golpo_core/lib/src/search/query_controller.dart` |
+| Wait for plugins | 2 s | `packages/golpo_core/lib/src/search/query_controller.dart` |
+| Remembered answers | 10 minutes, 40 sections, 2,000 rows | `packages/golpo_core/lib/src/search/search_memory.dart` |
 | Source deadline | 15 s | `packages/golpo_core/lib/src/search/search_coordinator.dart` |
 | Rows per section | 1000 | `packages/golpo_core/lib/src/search/search_coordinator.dart` |
 | Library rows per query | 50 | `packages/golpo_core/lib/src/search/library_search_source.dart` |

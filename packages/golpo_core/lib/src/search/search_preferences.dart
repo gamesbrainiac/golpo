@@ -83,6 +83,7 @@ List<SearchCandidate> applyIncludePreferences(
         c.searcher,
         enabled: c.enabled,
         capabilities: c.capabilities,
+        revision: c.revision,
         includedInSearch:
             c.includedInSearch && prefs.isIncluded(c.searcher.source.pluginId),
       ),

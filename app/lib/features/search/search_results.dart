@@ -28,6 +28,12 @@ ValueKey<String> searchFooterActionKey(String sourceId) =>
 /// Key of the note that points to the plugin list.
 const searchAddPluginNoteKey = ValueKey('search-add-plugin-note');
 
+/// Key of the line that says plugins have not been asked yet.
+const searchWaitingLineKey = ValueKey('search-waiting-line');
+
+/// Key of the control that asks the plugins at once.
+const searchNowKey = ValueKey('search-now');
+
 /// Key of a result row; the value is source id and item id.
 ValueKey<String> searchResultKey(String sourceId, String itemId) =>
     ValueKey('search-result:$sourceId:$itemId');
@@ -43,6 +49,7 @@ class SearchResultsList extends StatelessWidget {
     required this.onLoadMore,
     required this.onOpen,
     required this.onAddPlugin,
+    required this.onSearchNow,
     this.onSignIn,
     this.onlySourceId,
     super.key,
@@ -54,6 +61,9 @@ class SearchResultsList extends StatelessWidget {
   final void Function(SearchResultVm result) onOpen;
   final VoidCallback onAddPlugin;
 
+  /// Asks the plugins at once, as Search on the keyboard does.
+  final VoidCallback onSearchNow;
+
   /// Starts the sign-in of a plugin whose section needs it.
   final void Function(String sourceId)? onSignIn;
 
@@ -63,13 +73,38 @@ class SearchResultsList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final entries = <Widget>[];
+    // While no plugin has anything to show, one line stands where their
+    // sections will come; it replaces nothing above it.
+    final oneLine = onlySourceId == null && _allPluginsWait(state);
+    var waiting = false;
     for (final section in state.sections) {
+      if (section.state.status == SourceStatus.idle && oneLine) {
+        if (!waiting) {
+          entries.add(
+            SearchWaitingNote(query: state.query, onSearchNow: onSearchNow),
+          );
+        }
+        waiting = true;
+        continue;
+      }
       if (onlySourceId != null && section.source.id != onlySourceId) continue;
       final source = section.source;
       final s = section.state;
       entries.add(SearchSectionHeader(source: source, state: s));
       switch (s.status) {
-        case SourceStatus.idle || SourceStatus.searching:
+        case SourceStatus.idle:
+          entries.add(
+            waiting
+                ? SearchSectionMessage(
+                    SearchScreenText.waitingLine(state.query),
+                  )
+                : SearchWaitingNote(
+                    query: state.query,
+                    onSearchNow: onSearchNow,
+                  ),
+          );
+          waiting = true;
+        case SourceStatus.searching:
           entries.add(const SearchSectionMessage(SearchScreenText.searching));
         case SourceStatus.empty:
           entries.add(const SearchSectionMessage(SearchScreenText.noMatches));
@@ -109,6 +144,46 @@ class SearchResultsList extends StatelessWidget {
       itemBuilder: (context, i) => entries[i],
     );
   }
+
+  static bool _allPluginsWait(SearchState state) => state.sections.every(
+    (s) =>
+        s.source.kind == SearchSourceKind.library ||
+        s.state.status == SourceStatus.idle,
+  );
+}
+
+/// Says that the plugins have not been asked for [query] yet and why, with a
+/// control that asks them now (the keyboard may be closed). It is not
+/// announced: it stands after the library's results, and it goes by itself.
+class SearchWaitingNote extends StatelessWidget {
+  const SearchWaitingNote({
+    required this.query,
+    required this.onSearchNow,
+    super.key,
+  });
+
+  final String query;
+  final VoidCallback onSearchNow;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(SearchScreenText.waitingLine(query), key: searchWaitingLineKey),
+        TextButton(
+          key: searchNowKey,
+          style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+          onPressed: onSearchNow,
+          child: const Text(
+            SearchScreenText.searchNow,
+            semanticsLabel: SearchScreenText.searchNowLabel,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// The footer of a section with results: its note and its "Show more" (or

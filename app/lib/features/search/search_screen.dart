@@ -13,6 +13,7 @@ import 'package:golpo/features/search/search_announcements.dart';
 import 'package:golpo/features/search/search_filters.dart';
 import 'package:golpo/features/search/search_providers.dart';
 import 'package:golpo/features/search/search_recents.dart';
+import 'package:golpo/features/search/search_refresh.dart';
 import 'package:golpo/features/search/search_results.dart';
 import 'package:golpo/features/search/search_sources_sheet.dart';
 import 'package:golpo/features/search/search_text.dart';
@@ -46,9 +47,9 @@ const searchNoResultsKey = ValueKey('search-no-results');
 /// The Search tab: one field over the library and every enabled plugin, with
 /// the results grouped by source (design D1, D2, D15; spec "unified-search").
 ///
-/// The field feeds the query controller (300 ms debounce, minimum length,
-/// cancellation of the previous query); the screen only renders the
-/// coordinator's state. Result rows are minimal here: covers, badges and
+/// The field feeds the query controller (the library answers while typing,
+/// plugins are asked once it stops, see [QueryController]); the screen only
+/// renders the coordinator's state. Result rows are minimal here: covers, badges and
 /// duplicate hints, the filter chips, the sources sheet and sign-in, and the
 /// accessibility pass belong to later tasks.
 class SearchScreen extends ConsumerStatefulWidget {
@@ -94,6 +95,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     }
     setState(() {});
   }
+
+  /// Asks every source again for the text of the field.
+  void _refresh() =>
+      ref.read(searchQueryControllerProvider).refresh(_text.text);
 
   void _rerun(String query) {
     _text.value = TextEditingValue(
@@ -157,8 +162,21 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       }
     });
     final theme = Theme.of(context);
+    final canRefresh = _queryable && canRefreshSearch(state);
+    return SearchRefreshShortcuts(
+      onRefresh: canRefresh ? _refresh : null,
+      child: _screen(theme, state, canRefresh: canRefresh),
+    );
+  }
+
+  Widget _screen(
+    ThemeData theme,
+    SearchState state, {
+    required bool canRefresh,
+  }) {
     return PlaceholderScreen(
       title: 'Search',
+      trailing: SearchRefreshButton(visible: canRefresh, onRefresh: _refresh),
       // With the keyboard up the field and the results need the room more
       // than the title does.
       showTitle: MediaQuery.viewInsetsOf(context).bottom == 0,
@@ -284,18 +302,20 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   );
 
   Widget _body(SearchState state) {
-    if (!_queryable) {
+    // Until the library has been asked (a moment after the first letters) the
+    // recent searches stay: never an empty page.
+    if (!_queryable || state.sections.isEmpty) {
       return RecentSearchesList(onRerun: _rerun, onAddPlugin: _openPlugins);
-    }
-    if (state.sections.isEmpty) {
-      // Inside the debounce window nothing has been issued yet.
-      return const SizedBox.shrink();
     }
     final allEmpty =
         state.isComplete &&
         state.sections.every((s) => s.state.status == SourceStatus.empty);
+    final onRefresh = canRefreshSearch(state) ? _refresh : null;
     if (allEmpty) {
-      return _noResults(state.query);
+      return SearchPullToRefresh(
+        onRefresh: onRefresh,
+        child: _noResults(state.query),
+      );
     }
     final filter = state.sections.any((s) => s.source.id == _filter)
         ? _filter
@@ -319,6 +339,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           .loadMore(id, generation: state.generation),
       onOpen: (result) => unawaited(_open(result, state.query)),
       onAddPlugin: _openPlugins,
+      onSearchNow: () => _submit(_text.text),
     );
     return Column(
       children: [
@@ -329,7 +350,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             selected: filter,
             onSelected: (id) => setState(() => _filter = id),
           ),
-        Expanded(child: list),
+        Expanded(
+          child: SearchPullToRefresh(onRefresh: onRefresh, child: list),
+        ),
       ],
     );
   }

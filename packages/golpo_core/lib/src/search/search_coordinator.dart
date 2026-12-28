@@ -9,6 +9,7 @@ import 'cancel_token.dart';
 import 'plugin_search_port.dart';
 import 'query_controller.dart';
 import 'search_connectivity.dart';
+import 'search_memory.dart';
 import 'search_result_vm.dart';
 import 'search_source.dart';
 import 'search_state.dart';
@@ -24,7 +25,7 @@ const Duration searchSourceDeadline = Duration(seconds: 15);
 /// section without bound (judgement call). Reaching it ends paging.
 const int searchSectionItemLimit = 1000;
 
-/// Fans a query out to every eligible source at once and exposes one
+/// Runs a query on the eligible sources and exposes one
 /// immutable [SearchState] per change.
 ///
 /// - Section order is fixed when the query is issued: the library, then
@@ -43,6 +44,13 @@ const int searchSectionItemLimit = 1000;
 /// token already used in this query or one over the contract's size ends it,
 /// as does [searchSectionItemLimit] rows.
 ///
+/// Asking plugins less often: a query may come for the library only
+/// ([QueryIssued.asksPlugins] false). The sections of the network sources are
+/// then [SourceStatus.idle] until [askPlugins], and the library's section
+/// stays as it is when they are asked. With a [SearchMemory], a source whose
+/// answer to this query is remembered shows it without a call; only finished
+/// answers go in. "Try again" and a refresh always ask.
+///
 /// Judgement calls: a candidate whose source id repeats an earlier one is
 /// skipped; retry is ignored while that source is still running; a failing
 /// candidate list yields a search with only the fallback library section
@@ -56,6 +64,7 @@ final class SearchCoordinator {
     this._fallbackLibrary,
     this._log,
     this._connectivity,
+    this._memory,
   }) {
     _connectivitySub = _connectivity?.changes.listen(_onConnectivity);
   }
@@ -75,6 +84,9 @@ final class SearchCoordinator {
   final SearchConnectivity? _connectivity;
   StreamSubscription<bool>? _connectivitySub;
 
+  /// The answers shown again without asking; null remembers nothing.
+  final SearchMemory? _memory;
+
   /// The per-source deadline.
   final Duration sourceDeadline;
 
@@ -82,10 +94,20 @@ final class SearchCoordinator {
       StreamController<SearchState>.broadcast();
   SearchState _state = SearchState.initial();
   final Map<String, SourceSearcher> _searchers = {};
+  final Map<String, String> _revisions = {};
   final Map<String, _Run> _running = {};
 
   /// Tokens already followed or held per source in the current query.
   final Map<String, Set<String>> _tokens = {};
+
+  /// The rows of each section as its source gave them, without annotations.
+  final Map<String, List<SearchResultVm>> _plainRows = {};
+
+  /// The sections shown from memory: their page token may be too old.
+  final Set<String> _recalled = {};
+
+  /// Whether plugins were asked for the current query.
+  bool _asked = false;
   bool _disposed = false;
 
   /// Every new state, in order. Closed by [dispose].
@@ -97,34 +119,33 @@ final class SearchCoordinator {
   /// Feeds a [QueryController] event (usable as its listener).
   void onQueryEvent(QueryEvent event) => switch (event) {
     QueryIssued() => search(event),
+    PluginsAsked() => askPlugins(event),
     QueryCleared() => clear(event),
   };
 
-  /// Starts [query] on every eligible source, superseding the current one.
-  /// An event whose generation is not newer than the current one is ignored.
+  /// Starts [query], superseding the current one: on every eligible source,
+  /// or only on the library when the query does not ask plugins yet. An event
+  /// whose generation is not newer than the current one is ignored.
   void search(QueryIssued query) {
     if (_disposed || query.generation <= _state.generation) return;
     _cancelAll();
-    _searchers.clear();
-    _tokens.clear();
-    for (final c in _ordered(_safeCandidates())) {
-      _searchers.putIfAbsent(c.searcher.source.id, () => c.searcher);
-    }
+    _forgetQuery();
+    _asked = query.asksPlugins;
+    _readCandidates();
     final generation = query.generation;
     final offline = !_isOnline;
+    final steps = {
+      for (final s in _searchers.values)
+        s: _firstStep(s, query.text, offline: offline),
+    };
     _emit(
       SearchState(
         query: query.text,
         generation: generation,
         offline: offline,
         sections: [
-          for (final s in _searchers.values)
-            SearchSection(
-              s.source,
-              offline && _needsNetwork(s)
-                  ? const SourceState.offline()
-                  : const SourceState.searching(),
-            ),
+          for (final MapEntry(key: s, value: step) in steps.entries)
+            SearchSection(s.source, _opening(step)),
         ],
       ),
     );
@@ -133,19 +154,185 @@ final class SearchCoordinator {
     query.cancel.onCancel(() {
       if (!_disposed && _state.generation == generation) _cancelAll();
     });
-    for (final searcher in _searchers.values.toList()) {
-      if (_disposed || _state.generation != generation) return;
-      if (offline && _needsNetwork(searcher)) continue;
-      _start(searcher, query.text, generation);
+    _run(steps, query.text, generation);
+  }
+
+  /// Asks the plugins for the query already shown. The library's section
+  /// stays in place, and so does every section that needs no call:
+  ///
+  /// - after a pause in typing, only sources not asked yet are asked;
+  /// - when the user submitted the same query again, also those that failed
+  ///   and those whose answer is no longer remembered;
+  /// - on a refresh all of them, except one whose call is still running.
+  ///
+  /// The candidates are read again, so a source that was switched on is
+  /// added and one that was switched off goes, without asking the others.
+  void askPlugins(PluginsAsked event) {
+    if (_disposed ||
+        event.generation != _state.generation ||
+        _state.query.isEmpty) {
+      return;
     }
+    final byUser = event.reason != PluginAskReason.pause;
+    final generation = _state.generation;
+    final query = _state.query;
+    final offline = !_isOnline;
+    final before = _state;
+    final oldRevisions = Map.of(_revisions);
+    _asked = true;
+    _searchers.clear();
+    _revisions.clear();
+    _readCandidates();
+    for (final id in _running.keys.toList()) {
+      if (_revisions[id] != oldRevisions[id]) _cancelRun(id);
+    }
+    final steps = <SourceSearcher, _Step>{};
+    final states = <String, SourceState>{};
+    for (final s in _searchers.values) {
+      final id = s.source.id;
+      final shown = before.stateOf(id);
+      if (event.reason == PluginAskReason.refresh &&
+          (shown?.loadingMore ?? false)) {
+        _cancelRun(id);
+      }
+      final running = _running.containsKey(id);
+      if (shown != null &&
+          (running ||
+              _keeps(s, shown, query, event.reason, offline: offline))) {
+        states[id] = shown;
+        // The library costs nothing: read it again behind its rows.
+        if (byUser && !running && !_needsNetwork(s)) steps[s] = _Step.behind;
+        continue;
+      }
+      if (event.reason == PluginAskReason.refresh && !offline) {
+        _memory?.forget(_keyOf(id, query));
+      }
+      final step = steps[s] = _firstStep(s, query, offline: offline);
+      states[id] = _opening(step);
+    }
+    final next = SearchState(
+      query: query,
+      generation: generation,
+      offline: offline,
+      sections: [
+        for (final s in _searchers.values)
+          SearchSection(s.source, states[s.source.id]!),
+      ],
+    );
+    if (next != _state) _emit(next);
+    _run(steps, query, generation);
+  }
+
+  /// Whether the section [shown] of [s], whose call is over, stays as it is
+  /// when plugins are asked.
+  bool _keeps(
+    SourceSearcher s,
+    SourceState shown,
+    String query,
+    PluginAskReason reason, {
+    required bool offline,
+  }) {
+    // A call that was given up (another version of the plugin) left it so.
+    if (shown.status == SourceStatus.searching || shown.loadingMore) {
+      return false;
+    }
+    if (!_needsNetwork(s)) return true;
+    if (offline || shown.status == SourceStatus.idle) return false;
+    final answered =
+        shown.status == SourceStatus.results ||
+        shown.status == SourceStatus.empty;
+    return switch (reason) {
+      PluginAskReason.pause => shown.status != SourceStatus.offline,
+      PluginAskReason.submit =>
+        answered && (_memory?.holds(_keyOf(s.source.id, query)) ?? false),
+      PluginAskReason.refresh => false,
+    };
+  }
+
+  /// How the section of [s] starts for [query].
+  _Step _firstStep(SourceSearcher s, String query, {required bool offline}) {
+    if (!_needsNetwork(s)) return _Step.ask;
+    if (offline) return _Step.offline;
+    if (_memory?.holds(_keyOf(s.source.id, query)) ?? false) {
+      return _Step.recall;
+    }
+    return _asked ? _Step.ask : _Step.wait;
+  }
+
+  static SourceState _opening(_Step step) => switch (step) {
+    _Step.wait => const SourceState.idle(),
+    _Step.offline => const SourceState.offline(),
+    _Step.ask || _Step.recall || _Step.behind => const SourceState.searching(),
+  };
+
+  void _run(Map<SourceSearcher, _Step> steps, String query, int generation) {
+    for (final MapEntry(key: s, value: step) in steps.entries) {
+      if (_disposed || _state.generation != generation) return;
+      switch (step) {
+        case _Step.ask:
+          _start(s, query, generation, _Call.first);
+        case _Step.behind:
+          _start(s, query, generation, _Call.behind);
+        case _Step.recall:
+          _recall(s, query, generation);
+        case _Step.wait || _Step.offline:
+          break;
+      }
+    }
+  }
+
+  /// Shows the remembered answer of [s]; the source is not called.
+  void _recall(SourceSearcher s, String query, int generation) {
+    final id = s.source.id;
+    final remembered = _memory?.recall(_keyOf(id, query));
+    if (remembered == null) {
+      _start(s, query, generation, _Call.first);
+      return;
+    }
+    final rows = remembered.rows;
+    _plainRows[id] = rows;
+    _tokens[id] = {...remembered.usedPages};
+    _recalled.add(id);
+    final run = _Run(generation, id, CancelToken());
+    _running[id] = run;
+    void show(List<SearchResultVm> shown) => _settle(
+      run,
+      (_) => SourceState.done(shown, nextPage: remembered.nextPage),
+    );
+    if (s is! AnnotatingSearcher) {
+      show(rows);
+      return;
+    }
+    unawaited(s.annotate(rows).then(show, onError: (Object _) => show(rows)));
+  }
+
+  SearchMemoryKey _keyOf(String sourceId, String query) =>
+      (query: query, sourceId: sourceId, revision: _revisions[sourceId] ?? '');
+
+  void _readCandidates() {
+    for (final c in _ordered(_safeCandidates())) {
+      final id = c.searcher.source.id;
+      if (_searchers.containsKey(id)) continue;
+      _searchers[id] = c.searcher;
+      _revisions[id] = c.revision;
+    }
+  }
+
+  /// Drops everything kept for the current query.
+  void _forgetQuery() {
+    _searchers.clear();
+    _revisions.clear();
+    _tokens.clear();
+    _plainRows.clear();
+    _recalled.clear();
+    _asked = false;
   }
 
   /// The query fell below the floor: cancel everything and show no sections.
   void clear(QueryCleared event) {
     if (_disposed || event.generation <= _state.generation) return;
     _cancelAll();
-    _searchers.clear();
-    _tokens.clear();
+    _forgetQuery();
     _emit(
       SearchState(query: '', generation: event.generation, sections: const []),
     );
@@ -163,13 +350,13 @@ final class SearchCoordinator {
       // An offline section re-checks connectivity before anything else.
       if (!_isOnline) return false;
       if (_state.offline) {
+        _asked = true;
         _resumeOnline();
         return true;
       }
     }
-    _tokens.remove(sourceId);
     _emit(_state.withSourceState(sourceId, const SourceState.searching()));
-    _start(searcher, _state.query, generation);
+    _start(searcher, _state.query, generation, _Call.first);
     return true;
   }
 
@@ -180,7 +367,9 @@ final class SearchCoordinator {
   /// already loading (a double tap sends one request).
   ///
   /// The token is read from the current section state, so it is always the
-  /// one this source gave for this query.
+  /// one this source gave for this query. When a section shown from memory
+  /// could not load its next page, its token may be too old: "Try again" then
+  /// asks for the first page again, and its answer replaces the rows.
   bool loadMore(String sourceId, {required int generation}) {
     if (_disposed || generation != _state.generation) return false;
     final searcher = _searchers[sourceId];
@@ -196,8 +385,17 @@ final class SearchCoordinator {
         current.loadingMore) {
       return false;
     }
+    final tooOld =
+        _recalled.contains(sourceId) &&
+        (current.pagingFailure == SourceStatus.failed ||
+            current.pagingFailure == SourceStatus.invalidResponse);
     _emit(_state.withSourceState(sourceId, current.withLoadingMore()));
-    _start(searcher, _state.query, generation, page: token);
+    if (tooOld) {
+      _memory?.forget(_keyOf(sourceId, _state.query));
+      _start(searcher, _state.query, generation, _Call.again);
+    } else {
+      _start(searcher, _state.query, generation, _Call.page, page: token);
+    }
     return true;
   }
 
@@ -208,8 +406,7 @@ final class SearchCoordinator {
     _disposed = true;
     unawaited(_connectivitySub?.cancel());
     _cancelAll();
-    _searchers.clear();
-    _tokens.clear();
+    _forgetQuery();
     unawaited(_states.close());
   }
 
@@ -225,26 +422,28 @@ final class SearchCoordinator {
   }
 
   /// Connectivity is back for an offline query: drop the banner and query
-  /// every section that was skipped, without user action.
+  /// every section that was skipped, without user action. When plugins were
+  /// not due yet, their sections go back to waiting.
   void _resumeOnline() {
     final generation = _state.generation;
     final query = _state.query;
-    final skipped = [
+    final steps = {
       for (final section in _state.sections)
         if (section.state.status == SourceStatus.offline &&
             _needsNetwork(_searchers[section.source.id]!) &&
             !_running.containsKey(section.source.id))
-          _searchers[section.source.id]!,
-    ];
+          _searchers[section.source.id]!: _firstStep(
+            _searchers[section.source.id]!,
+            query,
+            offline: false,
+          ),
+    };
     var next = _state.withOffline(value: false);
-    for (final s in skipped) {
-      next = next.withSourceState(s.source.id, const SourceState.searching());
+    for (final MapEntry(key: s, value: step) in steps.entries) {
+      next = next.withSourceState(s.source.id, _opening(step));
     }
     _emit(next);
-    for (final s in skipped) {
-      if (_disposed || _state.generation != generation) return;
-      _start(s, query, generation);
-    }
+    _run(steps, query, generation);
   }
 
   List<SearchCandidate> _safeCandidates() {
@@ -270,51 +469,80 @@ final class SearchCoordinator {
   void _start(
     SourceSearcher searcher,
     String query,
-    int generation, {
+    int generation,
+    _Call call, {
     String? page,
   }) {
     final id = searcher.source.id;
     final run = _Run(generation, id, CancelToken());
     _running[id] = run;
-    final paging = page != null && searcher is PagedSourceSearcher;
+    final pluginId = searcher.source.pluginId;
+    final stamp = _memory?.stampOf(pluginId);
+    void remember(SourceState state) {
+      if (stamp == null || !_needsNetwork(searcher)) return;
+      final section = RememberedSection(
+        _plainRows[id] ?? const [],
+        nextPage: state.nextPage,
+        usedPages: _tokens[id] ?? const {},
+      );
+      final key = _keyOf(id, query);
+      if (call == _Call.page) {
+        _memory?.extend(key, pluginId, section, stamp);
+      } else {
+        _memory?.remember(key, pluginId, section, stamp);
+      }
+    }
+
     run.deadline = _clock.schedule(sourceDeadline, () {
       final applied = _settle(
         run,
-        (current) => paging
-            ? current.withPagingFailure(SourceStatus.timedOut)
-            : const SourceState.timedOut(),
+        (current) => _failed(current, const SourceState.timedOut(), call),
       );
       if (applied) run.token.cancel();
     });
+    void fail(Object error) => _settle(
+      run,
+      (current) => _failed(
+        current,
+        error is SearchSourceFailure ? error.state : const SourceState.failed(),
+        call,
+      ),
+    );
     try {
-      final call = paging
+      final answer = page != null && searcher is PagedSourceSearcher
           ? searcher.searchPage(query, page, run.token)
           : searcher.search(query, run.token);
       unawaited(
-        call.then(
-          (r) => _settle(
-            run,
-            (current) => paging ? _appended(id, current, r) : _first(id, r),
-          ),
-          onError: (Object e) => _settle(run, (c) => _failed(c, e, paging)),
+        answer.then(
+          (r) => _settle(run, (current) {
+            final next = call == _Call.page
+                ? _appended(id, current, r)
+                : _first(id, r);
+            remember(next);
+            return next;
+          }),
+          onError: fail,
         ),
       );
     } on Object catch (e) {
-      _settle(run, (c) => _failed(c, e, paging));
+      fail(e);
     }
   }
 
-  static SourceState _failed(SourceState current, Object error, bool paging) {
-    final state = error is SearchSourceFailure
-        ? error.state
-        : const SourceState.failed();
-    return paging
-        ? current.withPagingFailure(
-            state.status,
-            retryAfterSeconds: state.retryAfterSeconds,
-          )
-        : state;
-  }
+  /// What the section shows when [call] ended in [failure]: a later page and
+  /// a fresh start behind rows keep the rows.
+  static SourceState _failed(
+    SourceState current,
+    SourceState failure,
+    _Call call,
+  ) => switch (call) {
+    _Call.first => failure,
+    _Call.behind => current,
+    _Call.page || _Call.again => current.withPagingFailure(
+      failure.status,
+      retryAfterSeconds: failure.retryAfterSeconds,
+    ),
+  };
 
   /// The token to keep for [source] after [token] arrived, or null when
   /// paging ends (none, unusable, size over the contract limit, or repeated
@@ -328,8 +556,12 @@ final class SearchCoordinator {
     return _tokens.putIfAbsent(sourceId, () => {}).add(token) ? token : null;
   }
 
-  SourceState _first(String sourceId, SourceResults r) =>
-      SourceState.done(r.items, nextPage: _usable(sourceId, r.nextPage));
+  SourceState _first(String sourceId, SourceResults r) {
+    _tokens.remove(sourceId);
+    _recalled.remove(sourceId);
+    _plainRows[sourceId] = r.plainItems;
+    return SourceState.done(r.items, nextPage: _usable(sourceId, r.nextPage));
+  }
 
   SourceState _appended(
     String sourceId,
@@ -338,9 +570,13 @@ final class SearchCoordinator {
   ) {
     final seen = {for (final r in current.results) r.itemId};
     final fresh = <SearchResultVm>[];
-    for (final row in page.items) {
-      if (seen.add(row.itemId)) fresh.add(row);
+    final plain = <SearchResultVm>[...?_plainRows[sourceId]];
+    for (final (i, row) in page.items.indexed) {
+      if (!seen.add(row.itemId)) continue;
+      fresh.add(row);
+      plain.add(page.plainItems[i]);
     }
+    _plainRows[sourceId] = plain;
     final duplicates = page.items.length - fresh.length;
     if (duplicates > 0) {
       _log?.add(
@@ -380,16 +616,15 @@ final class SearchCoordinator {
     return true;
   }
 
-  void _cancelAll() {
-    final runs = _running.values.toList();
-    _running.clear();
-    for (final run in runs) {
-      if (run.settled) continue;
-      run
-        ..settled = true
-        ..deadline?.cancel()
-        ..token.cancel();
-    }
+  void _cancelAll() => _running.keys.toList().forEach(_cancelRun);
+
+  void _cancelRun(String sourceId) {
+    final run = _running.remove(sourceId);
+    if (run == null || run.settled) return;
+    run
+      ..settled = true
+      ..deadline?.cancel()
+      ..token.cancel();
   }
 
   void _emit(SearchState next) {
@@ -398,7 +633,40 @@ final class SearchCoordinator {
   }
 }
 
-/// One source call.
+/// How a section starts, or goes on when plugins are asked.
+enum _Step {
+  /// Call the source.
+  ask,
+
+  /// Call it behind the rows it shows.
+  behind,
+
+  /// Show the remembered answer.
+  recall,
+
+  /// Not asked yet.
+  wait,
+
+  /// Not asked: there is no network.
+  offline,
+}
+
+/// What a source is called for.
+enum _Call {
+  /// The first page of a section that shows no rows.
+  first,
+
+  /// The first page again behind the rows of the library.
+  behind,
+
+  /// The next page.
+  page,
+
+  /// The first page again because the token of a remembered section failed.
+  again,
+}
+
+/// One source call (or one look into the memory).
 final class _Run {
   _Run(this.generation, this.sourceId, this.token);
 

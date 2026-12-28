@@ -39,12 +39,28 @@ abstract interface class PagedSourceSearcher implements SourceSearcher {
   );
 }
 
+/// A searcher that adds to its rows what only the host knows (the library
+/// hints). Rows shown again from memory pass through [annotate], so they say
+/// what is true now; it asks no plugin and never fails.
+abstract interface class AnnotatingSearcher implements SourceSearcher {
+  /// [rows] (as the plugin gave them), annotated; same rows, same order.
+  Future<List<SearchResultVm>> annotate(List<SearchResultVm> rows);
+}
+
 /// The rows one source answered (already validated and mapped).
 final class SourceResults {
   /// Creates the answer; an empty list shows as "No matches".
-  const SourceResults(this.items, {this.nextPage});
+  const SourceResults(
+    this.items, {
+    this.nextPage,
+    List<SearchResultVm>? plainItems,
+  }) : plainItems = plainItems ?? items;
 
   final List<SearchResultVm> items;
+
+  /// The same rows without the annotations of an [AnnotatingSearcher]: what
+  /// may be remembered.
+  final List<SearchResultVm> plainItems;
 
   /// The opaque token of the next page, or null on the last page (and for a
   /// searcher without paging). Only meaningful for the query that produced it.
@@ -98,7 +114,8 @@ final class SearchCandidate {
   const SearchCandidate.library(this.searcher)
     : enabled = true,
       capabilities = const {},
-      includedInSearch = true;
+      includedInSearch = true,
+      revision = '';
 
   /// A plugin (or texts plugin) with its management state.
   const SearchCandidate.plugin(
@@ -106,6 +123,7 @@ final class SearchCandidate {
     required this.enabled,
     required this.capabilities,
     this.includedInSearch = true,
+    this.revision = '',
   });
 
   final SourceSearcher searcher;
@@ -114,6 +132,9 @@ final class SearchCandidate {
 
   /// The user's "Include in search" choice (defaults to on).
   final bool includedInSearch;
+
+  /// The plugin's version: answers of another version are not shown again.
+  final String revision;
 
   /// Whether this candidate is queried.
   bool get isEligible =>

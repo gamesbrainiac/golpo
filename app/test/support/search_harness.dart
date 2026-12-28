@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/plugins/detail/plugin_account_card.dart';
 import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
+import 'package:golpo/features/plugins/providers/plugin_settings_port.dart';
 import 'package:golpo/features/search/search_covers.dart';
 import 'package:golpo/features/search/search_filters.dart';
 import 'package:golpo/features/search/search_providers.dart';
@@ -257,6 +258,7 @@ class SearchScenario {
       ...pluginHostOverrides()
     else
       pluginHostPortProvider.overrideWithValue(pluginScenario.host),
+    pluginSettingsPortProvider.overrideWithValue(pluginScenario.settingsPort),
     searchPluginPortProvider.overrideWithValue(port),
     searchTextPortProvider.overrideWithValue(textPort),
     searchClockProvider.overrideWithValue(clock),
@@ -293,11 +295,11 @@ Future<void> openSearchTab(WidgetTester tester) => pumpGolpoApp(
   overrides: searchScenario.overrides(),
 );
 
-/// Types [text] and lets the debounce pass, then settles.
+/// Types [text] and lets the wait for plugins pass, then settles.
 Future<void> typeQuery(WidgetTester tester, String text) async {
   await tester.enterText(find.byKey(searchFieldKey), text);
   await tester.pump();
-  searchScenario.clock.advance(queryDebounce);
+  searchScenario.clock.advance(pluginQueryDelay);
   await settleSearch(tester);
 }
 

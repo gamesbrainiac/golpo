@@ -3,7 +3,7 @@
 ///
 /// One [SearchCoordinator] per provider scope over the REAL sources: the
 /// library, and every installed plugin that is enabled, searchable and not
-/// excluded in the search preferences. The query controller (debounce,
+/// excluded in the search preferences. The query controller (waits,
 /// generations, cancellation) feeds it; [searchStateProvider] republishes its
 /// states. Tests override the plugin port, the connectivity and the clock.
 library;
@@ -15,25 +15,23 @@ import 'package:go_router/go_router.dart';
 import 'package:golpo/features/book_detail/plugin_book_route.dart';
 import 'package:golpo/features/companion_text/choose/choose_audiobook_sheet.dart';
 import 'package:golpo/features/library/library_providers.dart';
-import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/features/plugins/providers/plugin_models.dart';
 import 'package:golpo/features/plugins/providers/plugin_providers.dart';
+import 'package:golpo/features/search/search_memory_provider.dart';
 import 'package:golpo/platform/connectivity/connectivity_providers.dart';
 import 'package:golpo/shell/root_navigator.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:material_ui/material_ui.dart' show GlobalKey, NavigatorState;
 
+export 'package:golpo/features/search/search_memory_provider.dart'
+    show searchClockProvider, searchMemoryProvider;
+
 /// The connectivity the search reads: the app's one platform connectivity
 /// ([platformConnectivityProvider]). Tests override this or that.
 final searchConnectivityProvider = Provider<SearchConnectivity>(
   (ref) => ref.watch(platformConnectivityProvider),
-);
-
-/// The clock of the debounce, the deadlines and the rate-limit countdown.
-final searchClockProvider = Provider<Clock>(
-  (ref) => ref.watch(playbackClockProvider),
 );
 
 /// How plugin search calls reach the plugins: the host's gateway once the
@@ -169,6 +167,7 @@ final searchCoordinatorProvider = Provider<SearchCoordinator>((ref) {
   final coordinator = SearchCoordinator(
     clock: ref.read(searchClockProvider),
     connectivity: ref.read(searchConnectivityProvider),
+    memory: ref.read(searchMemoryProvider),
     fallbackLibrary: library,
     candidates: () {
       final plugins = ref.read(installedPluginsProvider).value ?? const [];
@@ -185,12 +184,14 @@ final searchCoordinatorProvider = Provider<SearchCoordinator>((ref) {
                 searchSectionOf(p),
                 enabled: p.state.isEnabled && p.suspension == null,
                 capabilities: p.capabilities,
+                revision: p.version ?? '',
               ),
             if (p.capabilities.contains(PluginCapability.texts))
               SearchCandidate.plugin(
                 textSectionOf(p),
                 enabled: p.state.isEnabled && p.suspension == null,
                 capabilities: p.capabilities,
+                revision: p.version ?? '',
               ),
           ],
         ], prefs),
@@ -234,6 +235,7 @@ final linkTextCoordinatorProvider = Provider.autoDispose<SearchCoordinator>((
   final coordinator = SearchCoordinator(
     clock: ref.read(searchClockProvider),
     connectivity: ref.read(searchConnectivityProvider),
+    memory: ref.read(searchMemoryProvider),
     candidates: () => [
       for (final p
           in ref.read(installedPluginsProvider).value ??
@@ -243,6 +245,7 @@ final linkTextCoordinatorProvider = Provider.autoDispose<SearchCoordinator>((
             textSectionFor(ref, p),
             enabled: p.state.isEnabled && p.suspension == null,
             capabilities: p.capabilities,
+            revision: p.version ?? '',
           ),
     ],
   );

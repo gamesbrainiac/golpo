@@ -148,7 +148,8 @@ final class LibraryIndexSnapshots {
 /// removed, reordered or given another action unless the match is exact. When
 /// the library snapshot is unavailable the plugin's rows pass through
 /// unchanged; a library failure is never an error of the plugin section.
-final class DuplicateHintingSearcher implements PagedSourceSearcher {
+final class DuplicateHintingSearcher
+    implements PagedSourceSearcher, AnnotatingSearcher {
   DuplicateHintingSearcher(this._inner, this._snapshots);
 
   final SourceSearcher _inner;
@@ -183,18 +184,32 @@ final class DuplicateHintingSearcher implements PagedSourceSearcher {
     final results = await answer;
     final index = await snapshot;
     if (index == null || cancel.isCancelled) return results;
-    final pluginId = source.id;
-    return SourceResults(nextPage: results.nextPage, [
-      for (final row in results.items)
-        switch (index.match(
-          pluginId: pluginId,
-          itemId: row.itemId,
-          title: row.title,
-          authors: row.authors,
-        )) {
-          final LibraryMatch m => row.withLibraryMatch(m),
-          null => row,
-        },
-    ]);
+    return SourceResults(
+      _matched(results.items, index),
+      nextPage: results.nextPage,
+      plainItems: results.items,
+    );
   }
+
+  @override
+  Future<List<SearchResultVm>> annotate(List<SearchResultVm> rows) async {
+    final index = await _snapshots.index();
+    return index == null ? rows : _matched(rows, index);
+  }
+
+  List<SearchResultVm> _matched(
+    List<SearchResultVm> rows,
+    LibraryDuplicateIndex index,
+  ) => [
+    for (final row in rows)
+      switch (index.match(
+        pluginId: source.id,
+        itemId: row.itemId,
+        title: row.title,
+        authors: row.authors,
+      )) {
+        final LibraryMatch m => row.withLibraryMatch(m),
+        null => row,
+      },
+  ];
 }

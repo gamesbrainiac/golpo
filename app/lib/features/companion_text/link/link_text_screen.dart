@@ -29,6 +29,7 @@ import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
 import 'package:golpo/features/plugins/providers/plugin_models.dart';
 import 'package:golpo/features/plugins/providers/plugin_providers.dart';
 import 'package:golpo/features/search/search_providers.dart';
+import 'package:golpo/features/search/search_refresh.dart';
 import 'package:golpo/features/search/search_results.dart';
 import 'package:golpo/features/search/search_text.dart';
 import 'package:golpo/platform/text_picker/text_file_picker.dart';
@@ -162,6 +163,10 @@ class _LinkTextScreenState extends ConsumerState<LinkTextScreen> {
     ref.read(linkTextQueryControllerProvider).submit(text);
     setState(() {});
   }
+
+  /// Asks every source again for the text of the field.
+  void _refresh() =>
+      ref.read(linkTextQueryControllerProvider).refresh(_text.text);
 
   void _back() => context.canPop()
       ? context.pop()
@@ -338,6 +343,8 @@ class _LinkTextScreenState extends ConsumerState<LinkTextScreen> {
         return;
       }
       if (next.offline) return;
+      // Sources asked again (a refresh, "Try again"): their answer is news.
+      if (!next.isComplete) _announcedGeneration = null;
       if (next.isComplete &&
           next.sections.isNotEmpty &&
           _announcedGeneration != next.generation) {
@@ -362,8 +369,21 @@ class _LinkTextScreenState extends ConsumerState<LinkTextScreen> {
       if (noPlugin) _noPlugin(),
       if (!noPlugin && loaded != null) ..._sections(state, view, loaded),
     ];
+    final canRefresh = !noPlugin && canRefreshSearch(state);
+    return SearchRefreshShortcuts(
+      onRefresh: canRefresh ? _refresh : null,
+      child: _screen(book, entries, canRefresh: canRefresh),
+    );
+  }
+
+  Widget _screen(
+    AsyncValue<LinkTextBook?> book,
+    List<Widget> entries, {
+    required bool canRefresh,
+  }) {
     return PlaceholderScreen(
       title: LinkTextStrings.title,
+      trailing: SearchRefreshButton(visible: canRefresh, onRefresh: _refresh),
       leading: IconButton(
         key: linkTextBackKey,
         tooltip: LinkTextStrings.back,
@@ -372,16 +392,19 @@ class _LinkTextScreenState extends ConsumerState<LinkTextScreen> {
         onPressed: _back,
       ),
       children: [
-        if (book.hasValue && loaded == null)
+        if (book.hasValue && book.value == null)
           const Padding(
             padding: EdgeInsets.all(16),
             child: Text(LinkTextStrings.noBook),
           )
         else
           Expanded(
-            child: ListView.builder(
-              itemCount: entries.length,
-              itemBuilder: (context, i) => entries[i],
+            child: SearchPullToRefresh(
+              onRefresh: canRefresh ? _refresh : null,
+              child: ListView.builder(
+                itemCount: entries.length,
+                itemBuilder: (context, i) => entries[i],
+              ),
             ),
           ),
       ],
@@ -616,9 +639,18 @@ class _LinkTextScreenState extends ConsumerState<LinkTextScreen> {
     LinkTextBook book,
   ) {
     final entries = <Widget>[];
+    // One line stands for all sections while no plugin was asked.
+    final oneLine = view.sections.every(
+      (s) => s.state.status == SourceStatus.idle,
+    );
+    var waiting = false;
+    void searchNow() => _submit(_text.text);
     for (final section in view.sections) {
       final source = section.source;
       final s = section.state;
+      if (oneLine) {
+        return [SearchWaitingNote(query: state.query, onSearchNow: searchNow)];
+      }
       entries.add(
         SearchSectionHeader(
           source: source,
@@ -627,7 +659,16 @@ class _LinkTextScreenState extends ConsumerState<LinkTextScreen> {
         ),
       );
       switch (s.status) {
-        case SourceStatus.idle || SourceStatus.searching:
+        case SourceStatus.idle:
+          entries.add(
+            waiting
+                ? SearchSectionMessage(
+                    SearchScreenText.waitingLine(state.query),
+                  )
+                : SearchWaitingNote(query: state.query, onSearchNow: searchNow),
+          );
+          waiting = true;
+        case SourceStatus.searching:
           entries.add(const SearchSectionMessage(SearchScreenText.searching));
         case SourceStatus.empty:
           entries.add(const SearchSectionMessage(SearchScreenText.noMatches));

@@ -46,6 +46,7 @@ final class _QueryWorld {
       candidates: () => preferences == null
           ? candidates
           : applyIncludePreferences(candidates, preferences!),
+      memory: memory,
     );
     coordinator.states.listen(states.add);
     controller = QueryController(
@@ -61,6 +62,9 @@ final class _QueryWorld {
       loadFakePluginFixtures();
 
   final FakeClock clock = FakeClock();
+
+  /// The answers the coordinator shows again.
+  late final SearchMemory memory = SearchMemory(clock: clock);
 
   /// The device's connectivity; online until a scenario says otherwise.
   late final _StepConnectivity connectivity;
@@ -425,6 +429,7 @@ final class _Offer {
   final String availability;
 }
 
+const _waitedKey = 'unified-search.waited';
 const _rowsKey = 'unified-search.rows';
 const _offeredKey = 'unified-search.offered';
 
@@ -471,6 +476,13 @@ void _offerItems(ScenarioContext ctx, String plugin, List<_Offer> offers) {
     for (final item in accepted.value.items)
       SearchResultVm.fromPluginItem(source, item),
   ];
+}
+
+/// How often a plugin (0) received a query (1).
+Future<void> _askedFor(ScenarioContext ctx, List<Object?> args) async {
+  final plugin = _world(ctx).source(args[0]! as String);
+  await settle();
+  expect(plugin.callsFor(args[1]! as String), hasLength(args[2]! as int));
 }
 
 /// Registers the steps of `features/unified-search` tagged `@domain`.
@@ -521,19 +533,161 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
       await settle();
     })
     ..define(
-      'each source is queried once for {string} {int} ms after the last keystroke',
+      'the library is queried once for {string} {int} ms after the last keystroke',
       (ctx, args) {
         final w = _world(ctx);
-        final text = args[0]! as String;
         final wait = args[1]! as int;
         w.advance(wait - 1);
-        expect(w.issued, isEmpty, reason: 'not before $wait ms');
+        expect(w.library.calls, isEmpty, reason: 'not before $wait ms');
         w.advance(1);
-        expect(w.issued.map((e) => e.text), [text]);
+        ctx[_waitedKey] = wait;
+        expect(w.library.calls.map((c) => c.query), [args[0]]);
       },
     )
+    ..define(
+      'each plugin is queried once for {string} {int} ms after the last keystroke',
+      (ctx, args) {
+        final w = _world(ctx);
+        final wait = args[1]! as int;
+        w.advance(wait - (ctx[_waitedKey]! as int) - 1);
+        for (final p in w.plugins.values) {
+          expect(p.calls, isEmpty, reason: 'not before $wait ms');
+        }
+        w.advance(1);
+        expect(w.library.calls, hasLength(1));
+        for (final p in w.plugins.values) {
+          expect(p.calls.map((c) => c.query), [args[0]]);
+        }
+      },
+    )
+    ..define('the plugin {string} was asked for {string} {int} time', _askedFor)
+    ..define(
+      'the plugin {string} was asked for {string} {int} times',
+      _askedFor,
+    )
+    ..define(
+      'the user types {string}, pauses for {int} ms and types {string}',
+      (ctx, args) async {
+        final w = _world(ctx);
+        w.controller.onChanged(args[0]! as String);
+        await w.pass(Duration(milliseconds: args[1]! as int));
+        w.controller.onChanged(args[2]! as String);
+      },
+    )
+    ..define('the user types {string} and stops for {int} seconds', (
+      ctx,
+      args,
+    ) async {
+      final w = _world(ctx);
+      w.controller.onChanged(args[0]! as String);
+      await w.pass(Duration(seconds: args[1]! as int));
+    })
+    ..define('the user searched {string} and the results arrived', (
+      ctx,
+      args,
+    ) async {
+      final w = _world(ctx);
+      w.controller.submit(args[0]! as String);
+      await w.allFinished();
+    })
+    ..define('{int} minutes pass and the user searches {string}', (
+      ctx,
+      args,
+    ) async {
+      final w = _world(ctx);
+      w.clock.advance(Duration(minutes: args[0]! as int));
+      w.controller.submit(args[1]! as String);
+      await w.allFinished();
+    })
+    ..define('{string} is updated and the user searches {string}', (
+      ctx,
+      args,
+    ) async {
+      final w = _world(ctx);
+      final id = w.source(args[0]! as String).source.id;
+      final at = w.candidates.indexWhere((c) => c.searcher.source.id == id);
+      final old = w.candidates[at];
+      w.candidates[at] = SearchCandidate.plugin(
+        old.searcher,
+        enabled: old.enabled,
+        capabilities: old.capabilities,
+        revision: '2.0.0',
+      );
+      w.controller.submit(args[1]! as String);
+      await w.allFinished();
+    })
+    ..define('the account of {string} changes and the user searches {string}', (
+      ctx,
+      args,
+    ) async {
+      final w = _world(ctx);
+      w.memory.forgetPlugin(w.source(args[0]! as String).source.pluginId);
+      w.controller.submit(args[1]! as String);
+      await w.allFinished();
+    })
+    ..define('the user switches {string} off and on and searches {string}', (
+      ctx,
+      args,
+    ) async {
+      final w = _world(ctx);
+      final id = w.source(args[0]! as String).source.pluginId;
+      final prefs = await w.prefs();
+      await prefs.setIncluded(id, false);
+      w.controller.submit(args[1]! as String);
+      await settle();
+      expect(w.state.stateOf(id), isNull);
+      await prefs.setIncluded(id, true);
+      w.controller.submit(args[1]! as String);
+      await w.allFinished();
+    })
+    ..define('the user refreshes the results of {string}', (ctx, args) async {
+      final w = _world(ctx);
+      w.controller.refresh(args[0]! as String);
+      await w.allFinished();
+    })
+    ..define('the user loaded the next page of {string}', (ctx, args) async {
+      final w = _world(ctx);
+      final name = args[0]! as String;
+      await w.finished(name);
+      expect(
+        w.coordinator.loadMore(
+          w.source(name).source.id,
+          generation: w.state.generation,
+        ),
+        isTrue,
+      );
+      await w.pageLoaded(name);
+    })
+    ..define(
+      'the page fails and the user taps {string} in the section of {string}',
+      (ctx, args) async {
+        final w = _world(ctx);
+        final name = args[1]! as String;
+        final failed = await w.pageLoaded(name);
+        expect(sectionFooterAction(failed), args[0]);
+        w.coordinator.loadMore(
+          w.source(name).source.id,
+          generation: w.state.generation,
+        );
+        await w.pageLoaded(name);
+      },
+    )
+    ..define('the last call of {string} asks for the first page of {string}', (
+      ctx,
+      args,
+    ) {
+      final w = _world(ctx);
+      final name = args[0]! as String;
+      final call = w.source(name).calls.last;
+      expect((call.query, call.page), (args[1], null));
+      expect(w.sectionOf(name).pagingFailure, isNull);
+    })
+    ..define('the section of {string} holds {int} results', (ctx, args) async {
+      final section = await _world(ctx).finished(args[0]! as String);
+      expect(section.results, hasLength(args[1]! as int));
+    })
     ..define('every source is queried immediately', (ctx, args) {
-      expect(_world(ctx).issued, hasLength(1));
+      expect(_world(ctx).issued.single.asksPlugins, isTrue);
     })
     ..define('every source receives the text {string}', (ctx, args) {
       expect(_world(ctx).issued.map((e) => e.text), [args[0]]);
@@ -1344,7 +1498,7 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
       final pending = w.source(args[1]! as String).calls.last;
       expect(pending.finished, isFalse, reason: 'still pending');
       w.controller.onChanged(args[0]! as String);
-      await w.pass(queryDebounce);
+      await w.pass(libraryQueryDelay);
       expect(pending.finished, isFalse, reason: 'changed before it answered');
     })
     ..define('the user clears all recent searches and confirms', (
