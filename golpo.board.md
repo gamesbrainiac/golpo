@@ -16970,12 +16970,12 @@ Log:
 ### OPN-407 Add the `prepare` job: changelog, plan summary listing version, asset names, hashes of the unsigned build outputs and notes, and a source preview validated against the schema; the release run ends here
 status: doing
 agent: opn-407
-lease: 2026-12-28T23:08:08Z
+lease: 2026-12-28T23:31:02Z
 depends: OPN-403, OPN-406, OPN-305
 group: add-open-distribution
 priority: low
 tags: model:sonnet, release pipeline
-updated: 2026-12-28T22:23:08Z
+updated: 2026-12-28T22:46:02Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.7. Model tier: sonnet.
 
@@ -16993,6 +16993,7 @@ Log:
 - 2026-12-28T21:43:11Z opn-407: heartbeat
 - 2026-12-28T22:19:45Z opn-407: heartbeat
 - 2026-12-28T22:23:08Z opn-407: heartbeat
+- 2026-12-28T22:46:02Z opn-407: heartbeat
 
 ### OPN-408 Create the secret inventory with scopes (key, keystore passwords, repository-scoped token as repository secrets) and the secrets-policy test: secrets referenced only in `publish.yml`, which is dispatch-only, owner-actor-only and tag-ref-only, never in build or fork-triggered workflows
 status: backlog
@@ -21015,11 +21016,12 @@ Log:
 - 2026-12-28T20:30:46Z loc-402: done
 
 ### LOC-403 Show the switch on Android 13 and later with a text that names the microphone question, and extend the journey
-status: backlog
+status: done
+agent: lead
 depends: LOC-402,LOC-601,LOC-802
 group: locate-by-listening
 priority: high
-updated: 2026-12-28T20:38:59Z
+updated: 2026-12-28T22:58:21Z
 
 Log:
 - 2026-12-27T14:17:00Z lead: added by lead
@@ -21029,6 +21031,8 @@ Log:
 - 2026-12-28T20:38:27Z lead: code merged (4cf14f35); open: the lead's make e2e-android ONLY=listening SPEECH_DATA=1 on the tablet
 - 2026-12-28T20:38:58Z loc-402: released
 - 2026-12-28T20:38:59Z lead: moved to backlog
+- 2026-12-28T22:58:20Z lead: claimed
+- 2026-12-28T22:58:21Z lead: done
 
 ### SRD-406 Bind a credit confirmation to the plugin version and the signed-in account
 status: done
@@ -21541,13 +21545,12 @@ Log:
 - 2026-12-28T22:16:01Z ref-740: done
 
 ### LOC-404 Android listening: a slow start of the recogniser must not switch it off
-status: doing
+status: done
 agent: loc-404
-lease: 2026-12-28T23:26:41Z
 depends: LOC-402
 group: locate-by-listening
 priority: high
-updated: 2026-12-28T22:41:44Z
+updated: 2026-12-28T22:58:20Z
 
 Log:
 - 2026-12-28T20:53:10Z lead: added by lead
@@ -21561,14 +21564,16 @@ Log:
 - 2026-12-28T22:23:09Z loc-404: heartbeat
 - 2026-12-28T22:41:41Z loc-404: heartbeat
 - 2026-12-28T22:41:44Z loc-404: built, gate green (five PASS) at fbd32599; waits for the lead's merge and tablet run (4.3) before done
+- 2026-12-28T22:46:05Z loc-404: heartbeat
+- 2026-12-28T22:58:20Z loc-404: done
 
 ### SRD-423 No "Free" tag in search; "This book is available." on the details page
 status: doing
 agent: srd-423
-lease: 2026-12-28T23:24:16Z
+lease: 2026-12-28T23:36:20Z
 group: add-search-and-downloads
 priority: medium
-updated: 2026-12-28T22:39:16Z
+updated: 2026-12-28T22:51:20Z
 
 Log:
 - 2026-12-28T20:53:31Z lead: added by lead
@@ -21581,6 +21586,8 @@ Log:
 - 2026-12-28T22:23:09Z srd-423: heartbeat
 - 2026-12-28T22:27:10Z srd-423: heartbeat
 - 2026-12-28T22:39:16Z srd-423: heartbeat
+- 2026-12-28T22:46:03Z srd-423: heartbeat
+- 2026-12-28T22:51:20Z srd-423: heartbeat
 
 ### SRD-424 Plugins can add their own tags to search results, such as M4B or MP3
 status: backlog
@@ -21595,10 +21602,10 @@ Log:
 ### TXT-233 Text mode: compact player controls on frosted glass over the text (mockup C)
 status: doing
 agent: txt-233
-lease: 2026-12-28T23:08:10Z
+lease: 2026-12-28T23:31:04Z
 group: add-companion-texts
 priority: medium
-updated: 2026-12-28T22:23:10Z
+updated: 2026-12-28T22:46:04Z
 
 Log:
 - 2026-12-28T20:53:32Z lead: added by lead
@@ -21609,4 +21616,5 @@ Log:
 - 2026-12-28T21:47:55Z txt-233: heartbeat
 - 2026-12-28T22:19:49Z txt-233: heartbeat
 - 2026-12-28T22:23:10Z txt-233: heartbeat
+- 2026-12-28T22:46:04Z txt-233: heartbeat
 
