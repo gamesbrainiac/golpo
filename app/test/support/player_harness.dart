@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/audio_output/cast_session_providers.dart';
 import 'package:golpo/features/audio_output/output_route_providers.dart';
 import 'package:golpo/features/audio_output/play_on_providers.dart';
 import 'package:golpo/features/player/player_providers.dart';
@@ -48,8 +49,24 @@ class TestPlayer {
     LocalOutput(id: 'phone', route: OutputRoute.phoneSpeaker, isCurrent: true),
   ]);
 
+  /// The speaker behind every Cast session: up to 2.0×, files of an hour.
+  late final SimulatedCastReceiver speaker = SimulatedCastReceiver(
+    clock,
+    defaultDuration: const Duration(hours: 1),
+  );
+
   /// The Cast speakers the picker lists.
-  late final FakeCastClient cast = FakeCastClient();
+  late final FakeCastClient cast = FakeCastClient(receiver: speaker);
+
+  /// Where the speaker gets the files (no server in widget tests).
+  final FakeRemoteMediaAddresses addresses = FakeRemoteMediaAddresses();
+
+  /// Whether the speaker gets the files from the app's real file server
+  /// instead (on loopback; not for widget tests).
+  bool realFileServer = false;
+
+  /// The phone's place on Wi-Fi, for the real file server.
+  final FakeLocalNetworkMonitor network = FakeLocalNetworkMonitor();
 
   /// The Cast client that drives discovery while the picker is open; none
   /// (the host's behaviour) unless a test sets one.
@@ -107,7 +124,10 @@ List<Override> playerOverrides() {
     outputRouteSourceProvider.overrideWithValue(player.routes),
     localOutputPortProvider.overrideWithValue(player.localOutputs),
     castClientProvider.overrideWithValue(player.castDiscovery),
-    remoteTransportProvider.overrideWithValue(FakeRemoteTransport(player.cast)),
+    remoteTransportProvider.overrideWithValue(player.cast),
+    if (!player.realFileServer)
+      remoteMediaAddressesProvider.overrideWithValue(player.addresses),
+    localNetworkMonitorProvider.overrideWithValue(player.network),
     systemVolumePortProvider.overrideWithValue(player.volume),
     nearbyDevicesPermissionPortProvider.overrideWithValue(player.nearby),
     outputPlatformProvider.overrideWithValue(player.platform),

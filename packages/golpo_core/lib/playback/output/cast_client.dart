@@ -45,6 +45,30 @@ abstract interface class CastClient implements RemoteTransport {
   /// Stops looking and empties [devices] (a receiver with a running session
   /// stays). Never throws.
   Future<void> stopDiscovery();
+
+  /// The IP address of the receiver [id] on the local network as text, or
+  /// null when it is not known. The local file server answers this address
+  /// and no other. Never throws. Do not log it.
+  Future<String?> receiverAddress(String id);
+
+  /// Stops a receiver that still plays for a session of an earlier run of the
+  /// app (the process was killed while it cast). It never starts a session
+  /// and touches nothing when there was none. Never throws. See
+  /// `LeftoverSessionGuard`.
+  Future<CastLeftover> endLeftover();
+}
+
+/// What became of a session that outlived the app ([CastClient.endLeftover]).
+enum CastLeftover {
+  /// There was none.
+  none,
+
+  /// The receiver confirmed that it stopped, or that nothing of Golpo runs
+  /// there any more.
+  ended,
+
+  /// The receiver could not be reached in time: it may still sound.
+  unconfirmed,
 }
 
 /// How [CastDiscoveryController.open] ended.

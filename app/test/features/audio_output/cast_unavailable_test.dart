@@ -27,7 +27,7 @@ void main() {
     otherOutputs();
     final calls = makeCastCannotBeInitialised();
     await openPlayOnPicker(tester);
-    expect(calls, ['startDiscovery']);
+    expect(calls, ['endLeftover', 'startDiscovery']);
     expectRow('This phone', OutputKind.phoneSpeaker, current: true);
     expectRow('AirPods', OutputKind.bluetooth, current: false);
     expectRow('Headphones', OutputKind.wiredHeadphones, current: false);
@@ -52,12 +52,15 @@ void main() {
     otherOutputs();
     final calls = makeCastCannotBeInitialised();
     await openPlayOnPicker(tester);
-    expect(calls, ['startDiscovery']);
+    expect(calls, ['endLeftover', 'startDiscovery']);
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
     expect(find.text('Play on'), findsNothing);
     await openPlayOnPicker(tester);
-    expect(calls, ['startDiscovery'], reason: 'unavailable is remembered');
+    expect(calls, [
+      'endLeftover',
+      'startDiscovery',
+    ], reason: 'unavailable is remembered');
     expectRow('This phone', OutputKind.phoneSpeaker, current: true);
   });
 

@@ -5,6 +5,8 @@ import 'dart:typed_data';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:golpo/features/audio_output/cast_notice.dart';
+import 'package:golpo/features/audio_output/cast_session_providers.dart';
 import 'package:golpo/features/audio_output/output_presentation.dart';
 import 'package:golpo/features/audio_output/output_route_providers.dart';
 import 'package:golpo/features/audio_output/play_on_picker.dart';
@@ -431,6 +433,7 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
       key: _controlsKey,
       child: _ControlRow(
         speedLabel: PlaybackSpeed.of(state.speed).label,
+        speedNote: ref.watch(speedNoteProvider),
         onOpenSpeed:
             widget.onOpenSpeed ?? () => unawaited(showSpeedSheet(context)),
         onOpenSleepTimer:
@@ -444,7 +447,8 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
       ),
     );
     final switchFailure = ref.watch(downloadSwitchFailureProvider).value;
-    final error = state.error != null
+    final castNotice = ref.watch(castNoticeProvider);
+    final trouble = state.error != null
         ? _ErrorPanel(error: state.error!, engine: engine, title: title)
         : hasDownloadNotice(state, switchFailure: switchFailure)
         ? DownloadWaitNotice(
@@ -453,6 +457,15 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
             switchFailure: switchFailure,
           )
         : null;
+    final error = castNotice == null
+        ? trouble
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CastNoticeLine(notice: castNotice),
+              ?trouble,
+            ],
+          );
 
     if (landscape) {
       return _LandscapeArrangement(
@@ -1085,6 +1098,7 @@ class _SkipButton extends StatelessWidget {
 class _ControlRow extends ConsumerWidget {
   const _ControlRow({
     required this.speedLabel,
+    required this.speedNote,
     required this.onOpenSpeed,
     required this.onOpenSleepTimer,
     required this.onOpenBookmarks,
@@ -1092,6 +1106,9 @@ class _ControlRow extends ConsumerWidget {
   });
 
   final String speedLabel;
+
+  /// Why the speed is not the chosen one, or null.
+  final String? speedNote;
   final VoidCallback? onOpenSpeed;
   final VoidCallback? onOpenSleepTimer;
   final VoidCallback? onOpenBookmarks;
@@ -1106,7 +1123,11 @@ class _ControlRow extends ConsumerWidget {
         buttonKey: playerSpeedKey,
         icon: Icons.speed,
         text: speedLabel,
-        label: 'Speed, ${speedLabel.replaceAll('×', '')} times',
+        note: speedNote,
+        label: [
+          'Speed, ${speedLabel.replaceAll('×', '')} times',
+          ?speedNote,
+        ].join(', '),
         onPressed: onOpenSpeed,
       ),
       _SleepControl(onPressed: onOpenSleepTimer),
@@ -1202,7 +1223,11 @@ class _LabelledControl extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.hint,
+    this.note,
   });
+
+  /// A second text under [text]; [label] must say it too.
+  final String? note;
 
   /// What the control does, read after the label and in the tooltip.
   final String? hint;
@@ -1253,6 +1278,14 @@ class _LabelledControl extends StatelessWidget {
                       color: palette.textSecondary,
                     ),
                   ),
+                  if (note != null)
+                    Text(
+                      note!,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: palette.textSecondary,
+                      ),
+                    ),
                 ],
               ),
             ),

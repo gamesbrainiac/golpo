@@ -328,6 +328,26 @@ final class FakeCastClient implements CastClient {
     _setConnection(RemoteConnection.disconnected);
   }
 
+  /// What [endLeftover] answers.
+  CastLeftover leftover = CastLeftover.none;
+
+  /// When set, [endLeftover] waits for it.
+  Future<void>? leftoverGate;
+
+  @override
+  Future<CastLeftover> endLeftover() async {
+    calls.add('endLeftover');
+    await leftoverGate;
+    if (leftover == CastLeftover.ended) receiver?.stop();
+    return leftover;
+  }
+
+  /// The address [receiverAddress] answers for every speaker.
+  String? address = '127.0.0.1';
+
+  @override
+  Future<String?> receiverAddress(String id) async => address;
+
   /// Closes the streams.
   Future<void> dispose() async {
     await _discoveryChanges.close();

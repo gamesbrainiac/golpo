@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/audio_output/cast_session_providers.dart';
 import 'package:golpo/platform/audio/audio_service_setup.dart';
 import 'package:golpo/platform/audio/output_switcher.dart';
 import 'package:golpo/platform/audio/route_observer.dart';
@@ -41,10 +42,18 @@ final localOutputPortProvider = Provider<LocalOutputPort?>((ref) {
   return port;
 });
 
+/// Where the sound goes: the phone's outputs, and the Cast receiver on top
+/// while a session plays (task 7.24).
+final currentRouteSourceProvider = Provider<OutputRouteSource?>((ref) {
+  final local = ref.watch(outputRouteSourceProvider);
+  final session = ref.watch(remotePlaybackSessionProvider);
+  return session == null ? local : SessionRouteSource(local, session);
+});
+
 /// The current output route: the phone speaker until the platform answers
 /// (and always without a platform source), then every change.
 final outputRouteProvider = StreamProvider<OutputRoute>((ref) async* {
-  final source = ref.watch(outputRouteSourceProvider);
+  final source = ref.watch(currentRouteSourceProvider);
   yield OutputRoute.phoneSpeaker;
   if (source == null) return;
   yield await source.current();
@@ -59,7 +68,7 @@ OutputRoute outputRouteOrDefault(AsyncValue<OutputRoute> route) =>
 /// disposed. It reads the route source itself, so no UI listener is needed
 /// to keep it running; without a platform source nothing is observed.
 void observeOutputRoute(Ref ref, void Function(OutputRoute route) apply) {
-  final source = ref.read(outputRouteSourceProvider);
+  final source = ref.read(currentRouteSourceProvider);
   if (source == null) return;
   var active = true;
   void publish(OutputRoute route) {

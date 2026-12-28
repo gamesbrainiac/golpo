@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:golpo/features/audio_output/remote_volume_keys.dart';
 import 'package:golpo/features/downloads/notification_routing.dart';
 import 'package:golpo/features/library/import/import_announcements.dart';
 import 'package:golpo/features/library/import/incoming_files_hook.dart';
@@ -64,7 +65,11 @@ class _GolpoAppState extends ConsumerState<GolpoApp> {
           child: PlaybackRestoreHook(
             child: IncomingFilesHook(
               child: WatchedFolderHook(
-                child: ImportAnnouncer(child: child ?? const SizedBox.shrink()),
+                child: RemoteVolumeKeys(
+                  child: ImportAnnouncer(
+                    child: child ?? const SizedBox.shrink(),
+                  ),
+                ),
               ),
             ),
           ),

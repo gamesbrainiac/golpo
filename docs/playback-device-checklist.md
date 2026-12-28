@@ -138,7 +138,15 @@ Cast or unknown, with the device name when the platform gives it). On Android
 the route is passed to the handler for the notification. The "Play on" picker
 and `OutputSwitcherChannel.kt` (MediaRouter2 and the system output switcher by
 API level) move audio; Cast goes through `OutputCoordinator` and a platform
-`CastClient`, created by the picker, not by the playback scope.
+`CastClient`.
+
+Cast session (Android only, `cast_session_providers.dart`): the engine's
+backend is an `OutputAudioBackend` around the phone's player, and
+`RemotePlaybackSession` lives as long as the engine. While a speaker plays,
+interruptions and unplugged headphones on the phone do not touch the book. A
+session that outlived a killed app is ended, not picked up: the first play on
+the phone waits for that, and is refused once with an explanation when the
+speaker cannot be reached.
 
 ### The sleep timer's place
 
@@ -1009,7 +1017,7 @@ holds for that part.
 - Capability: audio-output
 - Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab and Android 13+ with a Cast speaker (Cast needed).
-- Set up: Playing on a Cast speaker named "Kitchen" (Cast playback is not built yet, so run it first with Bluetooth earbuds).
+- Set up: Playing on a Cast speaker named "Kitchen".
 - Steps: Look at the media notification.
 - Expect: It shows the speaker icon, not text alone. Before that, check the same with Bluetooth earbuds (the Bluetooth icon).
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
@@ -1161,19 +1169,31 @@ holds for that part.
 - Device: Tab and iPhone with Bluetooth earbuds.
 - Set up: Playing through the earbuds.
 - Steps: Switch the earbuds off.
-- Expect: Playback pauses and nothing plays on the speaker. (Not built for Cast: `@wip PLY-709`.)
+- Expect: Playback pauses and nothing plays on the speaker.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
 ### B21. Cast on a real receiver
 
 Cast is an Android feature (none on iOS). It is otherwise verified against a
-simulated receiver only. Run these when a Cast speaker is at hand; otherwise record "simulated only" and the date. Most of
-them are tagged `@wip` (see the task named in the check): record "not built" for
+simulated receiver only. Run these when a Cast speaker is at hand; otherwise record "simulated only" and the date. Some
+are tagged `@wip` (see the task named in the check): record "not built" for
 those.
+
+These parts exist only in the native code and no test can prove them without a
+speaker, so look at them first:
+
+- Kill Golpo (`adb shell am kill` or a crash, not a swipe) while "Kitchen"
+  plays, open it and press play: "Kitchen" stops before the phone sounds. With
+  "Kitchen" out of reach the first press shows an explanation instead.
+- Play another app on "Kitchen", then choose it in Golpo: "in use by another
+  app" with Take over and Cancel, and the other app plays on until Take over.
+- Screen off for 30 minutes while a book from the phone plays on "Kitchen":
+  it goes on (the phone serves the file and must keep Wi-Fi and CPU awake).
+- The volume buttons change "Kitchen" while Golpo shows.
 
 #### Check 100. Scenario: Cast speaker lost
 - Capability: audio-output
-- Status: Not built yet (`@wip @PLY-709`): record "not built" and re-run when the task lands.
+- Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab with Cast.
 - Set up: Playing on the Cast speaker "Kitchen".
 - Steps: Unplug the speaker.
@@ -1182,7 +1202,7 @@ those.
 
 #### Check 101. Scenario: Start on a Cast speaker
 - Capability: audio-output
-- Status: Not built yet (`@wip @PLY-709`): record "not built" and re-run when the task lands.
+- Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab with Cast.
 - Set up: Playing on the phone at about 20:00.
 - Steps: Pick "Kitchen" in "Play on".
@@ -1200,7 +1220,7 @@ those.
 
 #### Check 103. Scenario: Controller stays on Android
 - Capability: audio-output
-- Status: Not built yet (`@wip @PLY-709`): record "not built" and re-run when the task lands.
+- Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab with Cast.
 - Set up: Playing on "Kitchen".
 - Steps: Send the app to the background and use the notification controls.
@@ -1218,7 +1238,7 @@ those.
 
 #### Check 105. Scenario: Seek on Cast
 - Capability: audio-output
-- Status: Not built yet (`@wip @PLY-709`): record "not built" and re-run when the task lands.
+- Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab with Cast.
 - Set up: Playing on "Kitchen".
 - Steps: Drag the scrubber to 30:00.
@@ -1227,7 +1247,7 @@ those.
 
 #### Check 106. Scenario: Position saved remotely
 - Capability: audio-output
-- Status: Not built yet (`@wip @PLY-709`): record "not built" and re-run when the task lands.
+- Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab with Cast.
 - Set up: Playing on "Kitchen" for 10 seconds at least.
 - Steps: End the Golpo process; reopen it.
@@ -1236,7 +1256,7 @@ those.
 
 #### Check 107. Scenario: Speed within receiver support
 - Capability: audio-output
-- Status: Not built yet (`@wip @PLY-709`): record "not built" and re-run when the task lands.
+- Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab with Cast.
 - Set up: Playing on "Kitchen".
 - Steps: Pick 1.5x.
@@ -1245,7 +1265,7 @@ those.
 
 #### Check 108. Scenario: Speed fallback
 - Capability: audio-output
-- Status: Not built yet (`@wip @PLY-709`): record "not built" and re-run when the task lands.
+- Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab with Cast.
 - Set up: Playing on "Kitchen".
 - Steps: Pick 3x.
@@ -1254,7 +1274,7 @@ those.
 
 #### Check 109. Scenario: Bookmark and lock screen
 - Capability: audio-output
-- Status: Not built yet (`@wip @PLY-709`): record "not built" and re-run when the task lands.
+- Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab with Cast.
 - Set up: Playing on "Kitchen".
 - Steps: Add a bookmark, then pause from the lock screen.
@@ -1263,7 +1283,7 @@ those.
 
 #### Check 110. Scenario: Volume buttons
 - Capability: audio-output
-- Status: Not built yet (`@wip @PLY-709`): record "not built" and re-run when the task lands.
+- Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab with Cast.
 - Set up: Playing on "Kitchen", app in the foreground.
 - Steps: Press the phone's volume up button.
@@ -1272,7 +1292,7 @@ those.
 
 #### Check 111. Scenario: Network drop
 - Capability: audio-output
-- Status: Not built yet (`@wip @PLY-709`): record "not built" and re-run when the task lands.
+- Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab with Cast.
 - Set up: Playing on "Kitchen".
 - Steps: Turn Wi-Fi off for 10 seconds, then on.
@@ -1281,7 +1301,7 @@ those.
 
 #### Check 112. Scenario: Reconnect fails
 - Capability: audio-output
-- Status: Not built yet (`@wip @PLY-709`): record "not built" and re-run when the task lands.
+- Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab with Cast.
 - Set up: Playing on "Kitchen".
 - Steps: Leave Wi-Fi off for more than 30 seconds.
@@ -1290,7 +1310,7 @@ those.
 
 #### Check 113. Scenario: Disconnect from Cast
 - Capability: audio-output
-- Status: Not built yet (`@wip @PLY-709`): record "not built" and re-run when the task lands.
+- Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab with Cast.
 - Set up: Playing on "Kitchen" at about 45:10.
 - Steps: Choose "This phone" in "Play on".
@@ -1299,7 +1319,7 @@ those.
 
 #### Check 114. Scenario: Receiver stopped elsewhere
 - Capability: audio-output
-- Status: Not built yet (`@wip @PLY-709`): record "not built" and re-run when the task lands.
+- Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab with Cast and another phone.
 - Set up: Playing on "Kitchen".
 - Steps: Cast something else to "Kitchen" from the other phone.
@@ -1308,7 +1328,7 @@ those.
 
 #### Check 115. Scenario: Phone leaves Wi-Fi
 - Capability: audio-output
-- Status: Not built yet (`@wip @PLY-711`): record "not built" and re-run when the task lands.
+- Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab with Cast.
 - Set up: A local (imported) book playing on "Kitchen".
 - Steps: Move the phone to mobile data only (turn Wi-Fi off), then back to the same Wi-Fi.
@@ -1317,7 +1337,7 @@ those.
 
 #### Check 116. Scenario: Unsupported format
 - Capability: audio-output
-- Status: Not built yet (`@wip @PLY-711`): record "not built" and re-run when the task lands.
+- Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab with Cast.
 - Set up: A book in a format the Default Media Receiver cannot play (for example WMA).
 - Steps: Pick "Kitchen".
@@ -1362,7 +1382,7 @@ those.
 
 #### Check 121. Scenario: No automatic cast
 - Capability: audio-output
-- Status: Not built yet (`@wip @PLY-709`): record "not built" and re-run when the task lands.
+- Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab with Cast.
 - Set up: The last session was on "Kitchen"; the speaker is still on.
 - Steps: Quit and launch Golpo; press play.

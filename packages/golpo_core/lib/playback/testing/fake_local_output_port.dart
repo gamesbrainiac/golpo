@@ -19,6 +19,9 @@ final class FakeLocalOutputPort implements LocalOutputPort {
   /// Whether the platform can route to a chosen device by itself.
   bool programmatic = true;
 
+  /// Whether the platform refuses every switch.
+  bool refuse = false;
+
   /// The ids passed to [switchTo], in order.
   final List<String> switches = [];
 
@@ -38,7 +41,9 @@ final class FakeLocalOutputPort implements LocalOutputPort {
   @override
   Future<OutputSwitchOutcome> switchTo(String id) async {
     switches.add(id);
-    if (!_outputs.any((o) => o.id == id)) return OutputSwitchOutcome.failed;
+    if (refuse || !_outputs.any((o) => o.id == id)) {
+      return OutputSwitchOutcome.failed;
+    }
     if (!programmatic) return OutputSwitchOutcome.systemSwitcherOpened;
     outputsNow = [
       for (final o in _outputs)
