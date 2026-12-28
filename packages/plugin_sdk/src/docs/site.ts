@@ -1,6 +1,7 @@
 import { escapeHtml } from "./escape.js";
 import {
   copyFileSync,
+  existsSync,
   mkdirSync,
   readFileSync,
   readdirSync,
@@ -20,12 +21,34 @@ import {
   toPosix,
 } from "./paths.js";
 import { type NavItem, renderDocument } from "./template.js";
+import {
+  LANDING_FONTS_DIR,
+  LANDING_FONT_FILES,
+  LANDING_PICTURES_DIR,
+  LANDING_PICTURE_NAMES,
+  type LandingSources,
+  renderLanding,
+} from "./landing.js";
 
 export interface BuildOptions {
   /** The docs source folder, normally `docs/plugins`. */
   readonly docsDir: string;
   /** The output folder. Created only when the build has no errors. */
   readonly outDir: string;
+  /**
+   * Where the landing page's pictures and fonts are. When given, the build writes the landing page as `index.html`
+   * and its files under `landing/` (the project site, `make docs-site`). When not, `index.html` is a copy of the docs
+   * start page (the docs bundled into the SDK package). The start page is `README.html` either way.
+   */
+  readonly landing?: LandingSources | undefined;
+}
+
+/** The landing page's sources in a repository: the golden pictures and the bundled fonts. */
+export function landingSourcesFor(repoRoot: string): LandingSources {
+  return {
+    picturesDir: join(repoRoot, "app", "test", "landing", "goldens"),
+    fontsDir: join(repoRoot, "app", "assets", "fonts"),
+  };
 }
 
 export interface BuildResult {
@@ -124,7 +147,8 @@ function navOrder(a: string, b: string): number {
 }
 
 /**
- * Builds every Markdown page of the docs folder to HTML, with `index.html` as the copy of README.md. Everything is
+ * Builds every Markdown page of the docs folder to HTML (the start page is `README.html`), and the landing page as
+ * `index.html` when `options.landing` is given. Everything is
  * converted in memory first: when any page has a problem, nothing is written and the output folder is not created.
  */
 export function buildDocs(options: BuildOptions): BuildResult {
@@ -202,9 +226,33 @@ export function buildDocs(options: BuildOptions): BuildResult {
         nav: nav(page),
         body: named(body.html),
         home: page === "README.md",
-        homeHref: hrefFrom(page, "index.html"),
+        homeHref: hrefFrom(page, "README.html"),
+        siteHref:
+          options.landing === undefined
+            ? undefined
+            : hrefFrom(page, "index.html"),
       }),
     );
+  }
+
+  let landingHtml: string | undefined;
+  if (options.landing !== undefined) {
+    const need = [
+      ...LANDING_PICTURE_NAMES.map((n) =>
+        join(options.landing?.picturesDir ?? "", `${n}.png`),
+      ),
+      ...LANDING_FONT_FILES.map((f) =>
+        join(options.landing?.fontsDir ?? "", f),
+      ),
+    ];
+    const missing = need.filter((path) => !existsSync(path));
+    for (const path of missing)
+      diag.add(
+        "index.html",
+        1,
+        `landing page file missing: ${toPosix(relative(layout.repoRoot, path))} (renew the pictures with make landing-shots)`,
+      );
+    if (missing.length === 0) landingHtml = renderLanding(options.landing);
   }
 
   if (diag.count > 0)
@@ -218,9 +266,24 @@ export function buildDocs(options: BuildOptions): BuildResult {
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, text);
   }
-  const index = html.get("README.html");
-  if (index !== undefined)
-    writeFileSync(join(options.outDir, "index.html"), index);
+  const start = html.get("README.html");
+  if (options.landing === undefined && start !== undefined)
+    writeFileSync(join(options.outDir, "index.html"), start);
+  if (landingHtml !== undefined && options.landing !== undefined) {
+    writeFileSync(join(options.outDir, "index.html"), landingHtml);
+    for (const [dir, files, from] of [
+      [
+        LANDING_PICTURES_DIR,
+        LANDING_PICTURE_NAMES.map((n) => `${n}.png`),
+        options.landing.picturesDir,
+      ],
+      [LANDING_FONTS_DIR, LANDING_FONT_FILES, options.landing.fontsDir],
+    ] as const) {
+      mkdirSync(join(options.outDir, dir), { recursive: true });
+      for (const file of files)
+        copyFileSync(join(from, file), join(options.outDir, dir, file));
+    }
+  }
   for (const asset of [...assets.values()].sort((a, b) =>
     a.to < b.to ? -1 : a.to > b.to ? 1 : 0,
   )) {
