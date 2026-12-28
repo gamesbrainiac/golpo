@@ -9,6 +9,17 @@ import 'package:golpo_core/golpo_core.dart';
 /// The name of the ear.
 const String findMyPlaceLabel = 'Find my place';
 
+/// The spoken hint of the ear while it stands in for the position button.
+const String findMyPlaceHint =
+    'Brings the text back to the audio and listens for the place';
+
+/// Said when the listener's scrolling ended following and only the ear is
+/// there to bring the text back.
+const String followingEnded = 'The text no longer follows the audio';
+
+/// Said after the ear's "Go to the estimated position".
+const String followingAgain = 'The text follows the audio again';
+
 /// While a recognition the listener asked for runs.
 const String listeningNowLabel = 'Listening...';
 

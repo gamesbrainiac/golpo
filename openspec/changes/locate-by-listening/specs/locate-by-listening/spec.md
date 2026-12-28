@@ -252,13 +252,14 @@ Another chapter SHALL be suggested only when the words agree clearly, stand nowh
 - **THEN** no other chapter is suggested
 
 ### Requirement: What the Text tab shows
-With the switch on, the Text tab SHALL offer "Find my place" as an ear button in its top row. Its icon SHALL be grey while no place was found by listening, in the accent colour when one was found, and in the error colour when "Find my place" did not find one. Each state SHALL also have its own icon shape and spoken name. A place that was found SHALL turn following on and offer Undo below the text.
+With the switch on, the Text tab SHALL offer "Find my place" as an ear button in its top row. Its icon SHALL be grey while no place was found by listening, in the accent colour when one was found, and in the error colour when "Find my place" did not find one. Each state SHALL also have its own icon shape and spoken name. A place found on request SHALL turn following on. A place that was found SHALL offer Undo below the text.
 
 #### Scenario: Listening and found
 - **WHEN** the listener chooses "Find my place" and the place is found
 - **THEN** the ear shows that it is listening and then the found state, the text goes to the place and Undo is offered below the text
 
 #### Scenario: Not sure
+- **GIVEN** the text is following the audio
 - **WHEN** the listener chooses "Find my place" and the result is not sure
 - **THEN** the ear shows the not found state and nothing has moved
 
@@ -270,6 +271,50 @@ With the switch on, the Text tab SHALL offer "Find my place" as an ear button in
 - **GIVEN** a place was found by listening
 - **WHEN** the listener chooses Undo
 - **THEN** the estimate is as it was before and the ear is grey
+
+### Requirement: The ear takes the place of the position button
+While the ear works, the top row SHALL NOT show the position button of `chapter-matching`. A tap on the ear SHALL turn following on and bring the text to the estimated place at once, before listening has an answer; a place that is found SHALL then correct it. When nothing is found, or listening fails or is cancelled, the text SHALL stay at the estimated place and follow. A scroll by hand after the tap SHALL win over the result.
+
+#### Scenario: One button while listening works
+- **GIVEN** the switch is on and the Text tab is showing
+- **WHEN** the listener chooses "Find my place" and the place is found
+- **THEN** the position button was not shown at any time
+
+#### Scenario: Back to the audio before the answer
+- **GIVEN** the listener has scrolled away and the text no longer follows
+- **WHEN** the listener chooses "Find my place" and there is no answer yet
+- **THEN** the text is at the estimated place and follows the audio
+
+#### Scenario: Back to the audio without a place
+- **GIVEN** the listener has scrolled away and the text no longer follows
+- **WHEN** the listener chooses "Find my place" and the result is not sure
+- **THEN** the text is at the estimated place and follows the audio
+
+#### Scenario: Scrolling after the tap
+- **GIVEN** the listener chose "Find my place" and there is no answer yet
+- **WHEN** the listener scrolls away and then the place is found
+- **THEN** the text stays where the listener scrolled to
+
+### Requirement: The ear says what it took over
+While the ear stands in for the position button, a screen reader SHALL hear from the ear that it also brings the text back to the audio, and SHALL find the action "Go to the estimated position" on it. The end of following by a scroll or a link SHALL be announced once.
+
+#### Scenario: Screen reader without the position button
+- **GIVEN** a screen reader is on
+- **WHEN** the listener scrolls away while listening works
+- **THEN** it is said once that the text no longer follows, and the ear offers "Go to the estimated position", which brings it back
+
+### Requirement: Where the position button stays
+The position button SHALL be shown as `chapter-matching` describes it while the switch is off, where the ear cannot work with this text or on this device, and, as the notice of it, while the audio chapter has no matching text. It SHALL NOT appear for a moment while it is still being found out whether the ear works, or while the ear listens.
+
+#### Scenario: The ear cannot work with this text
+- **GIVEN** the text is in a language the device cannot recognise
+- **WHEN** the listener opens the Text tab with the switch on
+- **THEN** the position button is beside the grey ear and brings the text back after a scroll
+
+#### Scenario: Audio chapter without a text while listening works
+- **GIVEN** the switch is on and the Text tab is showing
+- **WHEN** the audio enters a chapter without a matching text
+- **THEN** the red position button is beside the ear, and goes in the next chapter with a text
 
 ### Requirement: Messages of the Text tab do not stay
 A result of "Find my place" SHALL NOT leave a text on the screen. Why no place was found SHALL be shown for a few seconds and then go by itself, and SHALL be readable again by a long press on the ear. Only what needs an answer SHALL stay until it is answered: the language data, the permission and another chapter.

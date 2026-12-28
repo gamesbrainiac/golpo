@@ -32,7 +32,7 @@ Out of scope:
 
 ### Modified Capabilities
 
-None as a delta. The sentences in `add-companion-texts` (proposal, design D16, `chapter-matching`) that ruled out every kind of speech recognition are corrected in place with this change, because that change is not archived yet.
+None as a delta. The sentences in `add-companion-texts` (proposal, design D16, `chapter-matching`) that ruled out every kind of speech recognition are corrected in place with this change, because that change is not archived yet. In the same way its requirements "Turning follow back on", "Margin marker and follow indicator", "Leaving follow mode", "Text tab follows the audio chapter" and "Accessibility of the estimate" now name the exception: while the ear works, it stands in for the position button.
 
 ## Impact
 

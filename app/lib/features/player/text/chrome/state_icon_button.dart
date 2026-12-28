@@ -27,6 +27,7 @@ class StateIconButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.value,
+    this.hint,
     this.toggled,
     this.onExplain,
     this.actions = const {},
@@ -43,6 +44,9 @@ class StateIconButton extends StatelessWidget {
   /// The spoken name, and [value] what is spoken after it.
   final String label;
   final String? value;
+
+  /// What a tap does beyond the name, spoken after both.
+  final String? hint;
   final bool? toggled;
 
   /// Null while the button is disabled.
@@ -73,6 +77,7 @@ class StateIconButton extends StatelessWidget {
       toggled: toggled,
       label: label,
       value: value,
+      hint: hint,
       onTap: onPressed,
       customSemanticsActions: actions,
       excludeSemantics: true,
