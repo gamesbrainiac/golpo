@@ -21543,11 +21543,11 @@ Log:
 ### LOC-404 Android listening: a slow start of the recogniser must not switch it off
 status: doing
 agent: loc-404
-lease: 2026-12-28T23:08:09Z
+lease: 2026-12-28T23:26:41Z
 depends: LOC-402
 group: locate-by-listening
 priority: high
-updated: 2026-12-28T22:23:09Z
+updated: 2026-12-28T22:41:44Z
 
 Log:
 - 2026-12-28T20:53:10Z lead: added by lead
@@ -21559,14 +21559,16 @@ Log:
 - 2026-12-28T21:43:11Z loc-404: heartbeat
 - 2026-12-28T22:19:46Z loc-404: heartbeat
 - 2026-12-28T22:23:09Z loc-404: heartbeat
+- 2026-12-28T22:41:41Z loc-404: heartbeat
+- 2026-12-28T22:41:44Z loc-404: built, gate green (five PASS) at fbd32599; waits for the lead's merge and tablet run (4.3) before done
 
 ### SRD-423 No "Free" tag in search; "This book is available." on the details page
 status: doing
 agent: srd-423
-lease: 2026-12-28T23:08:09Z
+lease: 2026-12-28T23:24:16Z
 group: add-search-and-downloads
 priority: medium
-updated: 2026-12-28T22:23:09Z
+updated: 2026-12-28T22:39:16Z
 
 Log:
 - 2026-12-28T20:53:31Z lead: added by lead
@@ -21577,6 +21579,8 @@ Log:
 - 2026-12-28T22:15:05Z srd-423: heartbeat
 - 2026-12-28T22:19:48Z srd-423: heartbeat
 - 2026-12-28T22:23:09Z srd-423: heartbeat
+- 2026-12-28T22:27:10Z srd-423: heartbeat
+- 2026-12-28T22:39:16Z srd-423: heartbeat
 
 ### SRD-424 Plugins can add their own tags to search results, such as M4B or MP3
 status: backlog
