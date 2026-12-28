@@ -2,7 +2,7 @@
 
 All notable changes to `@golpoaudio/plugin-sdk`. The package version and the host API version are two different numbers: this file says which host API each release targets.
 
-## 0.2.1 (host API 1.3, unreleased)
+## 0.2.1 (host API 1.3)
 
 ### New: the requests of a failed test
 
