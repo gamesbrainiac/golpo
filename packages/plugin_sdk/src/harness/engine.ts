@@ -112,8 +112,11 @@ export interface HarnessEngineOptions {
   readonly hostValues?: Readonly<Record<string, string>>;
   /** `host.apiVersion` (default `1.0`). */
   readonly apiVersion?: string;
-  /** Answers an async host member; throw HostCallRejection to reject the plugin's promise. */
-  readonly onHostCall?: (member: string, args: readonly unknown[]) => unknown;
+  /**
+   * Answers an async host member; throw HostCallRejection to reject the plugin's promise. `entryPoint` is the entry
+   * point whose call made the request.
+   */
+  readonly onHostCall?: (member: string, args: readonly unknown[], entryPoint?: string) => unknown;
   /** Receives host.log.* entries and counts of dropped ones. */
   readonly onLog?: (entry: HarnessLogEntry) => void;
   readonly onLogsDropped?: (count: number, callId: number) => void;
@@ -152,6 +155,8 @@ interface Pending {
 class EngineWorker {
   private readonly worker: Worker;
   private pending: Pending | undefined;
+  /** The last call sent to the worker. */
+  private call: { readonly id: number; readonly entryPoint: string } | undefined;
   private dead: PluginFault | undefined;
   private readonly options: HarnessEngineOptions;
   identity: EngineIdentity | undefined;
@@ -211,7 +216,8 @@ class EngineWorker {
       return;
     }
     try {
-      send(true, await onHostCall(m.member, JSON.parse(m.argsJson) as unknown[]));
+      const entryPoint = this.call?.id === m.callId ? this.call.entryPoint : undefined;
+      send(true, await onHostCall(m.member, JSON.parse(m.argsJson) as unknown[], entryPoint));
     } catch (e) {
       if (e instanceof HostCallRejection) send(false, e.error);
       else send(false, { code: 'plugin-fault', message: `host.${m.member} failed in the harness: ${String(e)}` });
@@ -219,6 +225,7 @@ class EngineWorker {
   }
 
   private post(m: ToWorker): void {
+    if (m.t === 'call') this.call = { id: m.id, entryPoint: m.entryPoint };
     this.worker.postMessage(m);
   }
 

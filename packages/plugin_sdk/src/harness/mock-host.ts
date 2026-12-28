@@ -24,7 +24,9 @@
 // not granted is refused as the app's router refuses it (`plugin-fault`
 // reason `unknown-member`). `auth.openSignIn` has no sheet to show here: it
 // rejects with `auth-required` reason `sign-in-unavailable` (the app's answer
-// when no sheet can be shown) unless the test supplies `openSignIn`.
+// when no sheet can be shown) unless the test supplies `openSignIn`. During
+// `acquire` it always rejects with `auth-required` reason
+// `sign-in-during-acquire`, as the app does, and never asks the test.
 //
 // Time: everything time-dependent reads the host's clock (clock.ts; a
 // MockClock by default), including the plugin's own `Date` in the engine.
@@ -91,6 +93,9 @@ export interface GrantFacts {
   /** `permissions.secureStorage`. */
   readonly secureStorage: boolean;
 }
+
+/** The `auth-required` reason of a `host.auth.openSignIn` made during `acquire` (sign_in_service.dart). */
+export const SIGN_IN_DURING_ACQUIRE = 'sign-in-during-acquire';
 
 /** A manifest the host refuses to run: its API is not this host's (section 1 of the host API document). */
 export class IncompatibleApiError extends Error {
@@ -168,7 +173,7 @@ export interface MockHostOptions {
   readonly settings?: Readonly<Record<string, unknown>>;
   /** The flavour whose `host.auth.callbackUrl` the plugin sees (default `store`). */
   readonly flavour?: 'store' | 'open';
-  /** Answers `host.auth.openSignIn`; without it the call rejects as "no sheet". */
+  /** Answers `host.auth.openSignIn`; without it the call rejects as "no sheet". Never asked during `acquire`: the app refuses that. */
   readonly openSignIn?: (args: readonly unknown[]) => unknown;
   /**
    * Where `host.crypto.randomBytes` takes its bytes (default: Node's secure generator). Pass a seeded source to make
@@ -336,10 +341,13 @@ export class MockHost {
     this.fetch?.assertNoUnmatched();
   }
 
-  /** `HarnessEngineOptions.onHostCall`: answers a granted member or rejects as the app does. */
-  readonly onHostCall = async (member: string, args: readonly unknown[]): Promise<unknown> => {
+  /**
+   * `HarnessEngineOptions.onHostCall`: answers a granted member or rejects as the app does. `entryPoint` is the entry
+   * point that made the call.
+   */
+  readonly onHostCall = async (member: string, args: readonly unknown[], entryPoint?: string): Promise<unknown> => {
     try {
-      const value = await this.answer(member, args);
+      const value = await this.answer(member, args, entryPoint);
       this.calls.push({ member, args, ok: true, value, time: this.clock.now() });
       return value;
     } catch (e) {
@@ -349,7 +357,7 @@ export class MockHost {
     }
   };
 
-  private answer(member: string, args: readonly unknown[]): unknown {
+  private answer(member: string, args: readonly unknown[], entryPoint: string | undefined): unknown {
     if (!this.asyncMembers.includes(member)) {
       throw new HostCallRejection({ code: 'plugin-fault', reason: 'unknown-member', message: 'the host member is not available' });
     }
@@ -358,6 +366,13 @@ export class MockHost {
       return (this.fetch as MockFetch).fetch(args);
     }
     if (member === 'auth.openSignIn') {
+      if (entryPoint === 'acquire') {
+        throw new HostCallRejection({
+          code: 'auth-required',
+          reason: SIGN_IN_DURING_ACQUIRE,
+          message: 'sign-in is not possible while a credit is spent; let acquire fail with auth-required, and the app offers the sign-in',
+        });
+      }
       if (this.openSignIn !== undefined) return this.openSignIn(args);
       throw new HostCallRejection({ code: 'auth-required', reason: 'sign-in-unavailable', message: 'The sign-in sheet could not be shown' });
     }

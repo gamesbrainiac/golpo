@@ -52,6 +52,15 @@
 /// `sign-in-busy` with a retry hint of [pluginQueueRetryAfterSeconds].
 /// None of these is a plugin fault.
 ///
+/// **Not while a credit is spent** (owner decision of 2026-12-28). Every
+/// request made during `acquire` is `auth-required` reason
+/// [signInDuringAcquireReason], before anything else is looked at: the
+/// listener confirmed the spend for the account that was signed in, and a
+/// sheet could put another one in its place. The host calls `acquire` only
+/// for a confirmed spend, so the rule has no exception. A plugin that lets
+/// the error pass ends the purchase; the book page then offers the sign-in,
+/// which runs `signIn`, and asks for a new confirmation.
+///
 /// **Unverified plugins** (task 4.21; plugin-host-api spec, "Unverified
 /// account plugins warn at every sign-in"). Before every sheet of a plugin
 /// whose install record is not [TrustLevel.firstParty], the presenter shows
@@ -111,6 +120,9 @@ SignInTrustLookup installedTrustLookup(InstalledPluginStore store) =>
         return null;
       }
     };
+
+/// The `auth-required` reason of an `openSignIn` made during `acquire`.
+const signInDuringAcquireReason = 'sign-in-during-acquire';
 
 /// RFC 6265 cookie-name token (RFC 7230 `tchar`).
 final _token = RegExp(r"^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$");
@@ -211,6 +223,15 @@ final class SignInService {
   }
 
   Future<Object?> _openSignIn(HostRequest request) async {
+    // The entry point is the host's own record of the running call.
+    if (request.entryPoint == 'acquire') {
+      throw const HostCallError(
+        'auth-required',
+        'sign-in is not possible while a credit is spent; let acquire fail '
+            'with auth-required, and the app offers the sign-in',
+        reason: signInDuringAcquireReason,
+      );
+    }
     final (:url, :cookieNames) = _arguments(request.args);
     final manifest = manifests(request.pluginId);
     if (manifest == null ||

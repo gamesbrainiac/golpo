@@ -430,6 +430,16 @@ describe('limits and behaviour', () => {
     expect(report?.checks.filter((c) => c.id.startsWith('account.') && c.status === 'fail')).toEqual([]);
   });
 
+  it('acquire that opens a sign-in is warned about: the app opens no sheet then', async () => {
+    const bundle = accountWith("async function acquire() { await host.auth.openSignIn({ url: 'https://login.example.org/' }); return { status: 'owned' }; }");
+    const { report } = await variant(bundle, ['account'], { files: noSignIn });
+    const check = byId(report, 'account.sign-in');
+    expect(text(check)).toContain('acquire called host.auth.openSignIn');
+    expect(check.status).not.toBe('fail');
+    // The host's own error, passed on, is a proper answer.
+    expect(byId(report, 'account.error-taxonomy').status).toBe('pass');
+  });
+
   it('getAccount that still says signed in after signOut and the wipe fails sign-out', async () => {
     const bundle = [
       'async function getAccount() { return { signedIn: true, creditBalance: 1 }; }',

@@ -564,6 +564,36 @@ describe('the dispatcher', () => {
     expect(signInCallbackUrl('a.b', 'store')).toBe('golpo-plugin://callback/a.b');
   });
 
+  it('opens no sheet while acquire runs, whatever the test supplies', async () => {
+    let asked = 0;
+    const host = new MockHost({
+      manifest: { id: 'org.example.store', capabilities: ['account'] },
+      openSignIn: () => {
+        asked++;
+        return { callbackUrl: 'x', cookies: [] };
+      },
+    });
+    const engine = await host.load(
+      `async function open() { return host.auth.openSignIn({ url: 'https://login.example.org/' }); }
+       async function signIn() { await open(); }
+       async function acquire() {
+         try { await open(); } catch (e) { return [e instanceof host.PluginError, e.code, e.reason]; }
+         return 'opened';
+       }`,
+      { entryPoints: ['signIn', 'acquire'] },
+    );
+    try {
+      expect(await engine.call('acquire')).toEqual([true, 'auth-required', 'sign-in-during-acquire']);
+      expect(asked).toBe(0);
+      await engine.call('signIn');
+      expect(asked).toBe(1);
+      expect(await engine.call('acquire')).toEqual([true, 'auth-required', 'sign-in-during-acquire']);
+      expect(asked).toBe(1);
+    } finally {
+      await engine.dispose();
+    }
+  });
+
   it('two mock hosts never share state', async () => {
     const a = new MockHost({ manifest: { id: 'org.example.alpha' } });
     const b = new MockHost({ manifest: { id: 'org.example.alpha' } });

@@ -65,6 +65,10 @@ These rules come from the spec ("Host API surface and versioning"):
   that declares an earlier minor. API 1.3 adds no member either: it adds
   the network permission `"*"` (7.1), which is refused in a manifest that
   declares an earlier minor.
+- A security fix may refuse something that was possible before, for every
+  minor at once. So far there are two: `host.auth.openSignIn` during
+  `acquire` (section 3.6), and what a redirect to another host carries
+  (section 3.4).
 - Installation and launch refuse a plugin whose version is not
   compatible, before any member is granted.
 
@@ -269,6 +273,13 @@ async function getAccount() {
   happened; it waits for the result or for the deadline.
 - The host calls `acquire` only after the user confirms the title and
   cost. A plugin cannot charge a user through any other entry point.
+- No sign-in: `host.auth.openSignIn` is refused while `acquire` runs
+  (`auth-required` reason `sign-in-during-acquire`, section 3.6). When
+  the session has expired or the store asks for a new sign-in, reject
+  with `auth-required` before you charge, or let the host's error pass.
+  The purchase ends, the app offers the sign-in, `signIn` runs, and the
+  user confirms again. That confirmation has a new token. Throw
+  `auth-required` only when nothing was charged.
 
 **Cost and confirmation.** The cost the user confirms is the one the
 plugin reported itself: the item's `availability` of `{ credits: n }`
@@ -836,6 +847,12 @@ sign-in sheet and resolves with `{ callbackUrl, cookies }`.
     not your callback.
   - No sheet could be shown (no window, the platform session failed to
     start): `auth-required` reason `sign-in-unavailable`.
+  - The call was made during `acquire`: `auth-required` reason
+    `sign-in-during-acquire`. No warning and no sheet opens, whatever
+    the arguments are. The user confirmed the spend for the account that
+    is signed in, and a sheet could put another account in its place.
+    This holds for every `acquire` and every plugin, whatever
+    `apiVersion` it declares (section 2, `acquire`).
   - Another sign-in sheet or unverified-plugin warning is open. There is
     one at a time in the whole app, for all plugins. A second request is
     refused at once, not queued, so a plugin cannot stack sheets:
@@ -1627,6 +1644,7 @@ see them in `code` and `reason`, and can rethrow them.
 | --- | --- |
 | `cancelled` | The user closed the sign-in sheet, or the call ended while it was open |
 | `sign-in-unavailable` | No sign-in sheet could be shown |
+| `sign-in-during-acquire` | `host.auth.openSignIn` was called while `acquire` ran (no sheet opens) |
 
 **`not-entitled`**: the reason `not-found` can come from the plugin, as
 in the fixture.

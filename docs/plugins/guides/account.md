@@ -68,6 +68,8 @@ The `url` must use `https` on port 443, have no user name and have at most 4096 
 
 Without `captureCookies` the sheet is the platform's own sign-in session. Golpo never sees the page. With a list of cookie names the sheet is Golpo's isolated web view, and the answer carries those cookies from your sign-in hosts. Most OAuth stores need no cookie.
 
+Open the sheet from `signIn`, never from `acquire`. While `acquire` runs, no sheet opens. See [An expired session during a purchase](#an-expired-session-during-a-purchase).
+
 The call waits for the user. Its deadline is paused while the sheet is open, for at most 15 minutes. Only one sheet is open in the whole app. A second request is refused at once.
 
 #### The callback address
@@ -213,6 +215,17 @@ The confirmation token has these rules:
 
 Use the token as the store's idempotency key, for example in an `Idempotency-Key` header. Then a repeat of the same request, such as the one resend after a 401, can never charge twice. Do not charge a call that has no usable token.
 
+#### An expired session during a purchase
+
+The user confirms a spend for the account that is signed in at that moment. If a sign-in sheet opened during the purchase, the user could sign in to another account, and that account would pay. So the host refuses `host.auth.openSignIn` while `acquire` runs. It rejects with `auth-required` reason `sign-in-during-acquire`, and no sheet opens. This holds for every plugin, whatever `apiVersion` it declares.
+
+When the session has expired, or the store wants a new sign-in for a purchase, do this:
+
+1. Refresh the token if you can. A refresh keeps the same account and needs no sheet.
+2. If you cannot, throw `auth-required` before you charge anything.
+
+The purchase then ends, and nothing is spent. The app offers the sign-in and calls your `signIn`. After that the user confirms again, and `acquire` gets a new token. Throw `auth-required` from `acquire` only when you know that nothing was charged.
+
 #### What the host checks about the balance
 
 Around every `acquire` the host reads the account twice. It calls `getAccount`, calls `acquire`, and calls `getAccount` again, even when `acquire` failed. It compares each balance with the credits the user confirmed.
@@ -293,7 +306,7 @@ An account plugin may set only the reasons `cancelled` and `not-found`. It never
 | The store answers 429 | `rate-limited` with `retryAfterSeconds` from `Retry-After` | The host does not call the entry point again until that time has passed. |
 | A 5xx, a transport failure or an answer you cannot read | `network` | The call fails. After `acquire` the outcome is unknown, and the host reads the balance again. |
 
-Some errors are the host's, and your code cannot set them. `host.auth.openSignIn` rejects with `auth-required` reason `sign-in-unavailable` when no sheet can be shown. It rejects with `rate-limited` reason `sign-in-busy` when another sheet is open. A `url` off your `permissions.signIn` list rejects with `plugin-fault`, and that counts toward suspension. Let these errors pass through. `host.secureStorage` rejects with `rate-limited` reason `secure-storage-locked` while the keychain is locked.
+Some errors are the host's, and your code cannot set them. `host.auth.openSignIn` rejects with `auth-required` reason `sign-in-unavailable` when no sheet can be shown, and with reason `sign-in-during-acquire` when `acquire` made the call. It rejects with `rate-limited` reason `sign-in-busy` when another sheet is open. A `url` off your `permissions.signIn` list rejects with `plugin-fault`, and that counts toward suspension. Let these errors pass through. `host.secureStorage` rejects with `rate-limited` reason `secure-storage-locked` while the keychain is locked.
 
 A request that fails inside `host.fetch` rejects with a `network` error that the host made, with a reason such as `offline` or `timeout`. Let it pass through. Do not catch it and throw a new one.
 
@@ -334,7 +347,7 @@ Each `host.fetch` request needs a fixture in `fixtures/`, or the call fails. A f
 
 A `host.fetch` call with `responseType: 'json'` rejects with `network` reason `invalid-json` for an empty body. Give every fixture of such a request a JSON body, as a real store does.
 
-The conformance suite judges only the calls that `conformance.json` and the fixtures reach. The example has its own tests in `test/account.test.ts`. They use `bundlePlugin` and `MockHost` from the SDK. `MockHost` gives you a mock clock, a fake secure storage that you can seed and read, and an `openSignIn` option that plays the sheet. They check the sign-in values, the state check, the cancel, signed-out answers, refresh and rotation, the 401 retry, the wipe and the purchase mapping. Copy the pattern for your own plugin: add `vitest` to your project and run `npx vitest run`.
+The conformance suite judges only the calls that `conformance.json` and the fixtures reach. The example has its own tests in `test/account.test.ts`. They use `bundlePlugin` and `MockHost` from the SDK. `MockHost` gives you a mock clock, a fake secure storage that you can seed and read, and an `openSignIn` option that plays the sheet. During `acquire` it refuses the call as the app does. They check the sign-in values, the state check, the cancel, signed-out answers, refresh and rotation, the 401 retry, the wipe and the purchase mapping. Copy the pattern for your own plugin: add `vitest` to your project and run `npx vitest run`.
 
 A test cannot show the real sheet, the warning or the confirmation. Those belong to the host. Install the plugin in the app to see them. Sign in once in each edition, because each uses its own callback address.
 
@@ -342,6 +355,7 @@ A test cannot show the real sheet, the warning or the confirmation. Those belong
 
 - **Checking no `state`.** Another app can be offered the redirect on Android. Compare `state` before you use the code, and never retry on a mismatch.
 - **Making secrets with `Math.random`.** The sandbox seeds it from the clock. Use `host.crypto.randomBytes`.
+- **Opening the sign-in sheet from `acquire`.** The host refuses it. Throw `auth-required` before you charge, and the app offers the sign-in.
 - **Building the redirect address by hand.** The address differs by edition. Send `host.auth.callbackUrl` as given.
 - **Registering one callback address.** Sign-in then works in one edition only. Register both.
 - **Leaving a sign-in host out of `permissions.network`.** The manifest is refused. Every `permissions.signIn` host must be matched by a network entry.

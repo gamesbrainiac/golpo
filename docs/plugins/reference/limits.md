@@ -1173,7 +1173,7 @@ The host also checks the addresses a name resolves to. It refuses the request wh
 | A sign-in entry must be an exact host, never a wildcard. | refused: `manifest.invalid-permission` at `permissions.signIn[0]` |
 | 65 sign-in hosts; the error names the list. | refused: `manifest.invalid-permission` at `permissions.signIn` |
 
-`host.auth`: exists only when the manifest declares the `account` capability (and so `permissions.signIn`). The host shows its own warning first for a plugin that is not first-party. `openSignIn` rejects with `auth-required` reason `cancelled` (the user closed the sheet) or `sign-in-unavailable`, `rate-limited` reason `sign-in-busy` (another sheet is open), or `plugin-fault` reasons `invalid-argument` and `sign-in-domain-not-allowed`. Always send an OAuth `state` and a PKCE challenge and check `state` before using the code.
+`host.auth`: exists only when the manifest declares the `account` capability (and so `permissions.signIn`). The host shows its own warning first for a plugin that is not first-party. `openSignIn` rejects with `auth-required` reason `cancelled` (the user closed the sheet), `sign-in-unavailable` or `sign-in-during-acquire` (always, while `acquire` runs), `rate-limited` reason `sign-in-busy` (another sheet is open), or `plugin-fault` reasons `invalid-argument` and `sign-in-domain-not-allowed`. Always send an OAuth `state` and a PKCE challenge and check `state` before using the code.
 
 The sign-in start URL: at most 4096 characters, `https` on port 443 without user info, and its host must be exactly one of `permissions.signIn` (no subdomain). Otherwise the call rejects with `plugin-fault` reason `sign-in-domain-not-allowed` and no sheet opens.
 

@@ -72,6 +72,7 @@ The plugin runs in QuickJS with a fixed set of globals. There is no file system,
 - Keep tokens in `host.secureStorage` (needs `secureStorage: true`), not in `host.storage`, settings or module variables. `signOut` must remove every key that grants access.
 - Never put a token in a URL query unless the service leaves no other way.
 - Never ask the user for a password in your own words. Use `host.auth.openSignIn` with `host.auth.callbackUrl` as given, an OAuth `state` and PKCE from `host.crypto`.
+- Never open a sign-in from `acquire`: the host refuses it (`auth-required` reason `sign-in-during-acquire`). When the session cannot be refreshed, throw `auth-required` before charging; the app offers the sign-in and the user confirms again.
 - Spending credits happens only inside `acquire`, which the host calls after the user confirms the exact cost. Use `options.confirmationToken` as the store's idempotency key; charge exactly the confirmed cost once. Never buy, renew or top up from any other entry point. There is no money purchase or price in the API. Report a live whole-number `creditBalance` in `getAccount`.
 - Do not forward user data to hosts that have no part in the feature. No analytics.
 

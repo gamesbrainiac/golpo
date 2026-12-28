@@ -27,3 +27,9 @@ Feature: Host-mediated sign-in flow
     And the plugin has opened its sign-in sheet
     When the user closes the sign-in sheet
     Then the promise rejects with auth-required reason "cancelled"
+
+  Scenario: No sign-in while a credit is spent
+    Given an account plugin with the sign-in domain "accounts.example.org"
+    When the plugin opens a sign-in while it spends a credit
+    Then the promise rejects with auth-required reason "sign-in-during-acquire"
+    And no sheet opens

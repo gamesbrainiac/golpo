@@ -475,7 +475,8 @@ as the app builds it: `new MockHost({ manifest, fixturesDir?, clock?, settings?,
   `no-fixture` and names the nearest fixture and what differs. Secrets are redacted as in `host.log`.
   `MockHost.requestLog.entries` (typed `MockRequestEntry`) and `requestLog.lines()`, beside `MockHost.log`; `golpo-plugin test` prints them under every failed check.
 - `MockHost.calls`: every host call and its outcome. `auth.openSignIn` rejects with `auth-required` reason
-  `sign-in-unavailable` unless the test passes `openSignIn`.
+  `sign-in-unavailable` unless the test passes `openSignIn`. During `acquire` it always rejects with reason
+  `sign-in-during-acquire`, as the app does.
 - Clock (`MockClock`, default start 2026-01-01T00:00:00Z; `advance`, `set`): the plugin's own `Date`
   inside the engine, log time stamps and `lockUntil` read it and never real time. It does not move the
   engine's CPU budget, the load and call deadlines or record mode's network deadline, which stay real.

@@ -2,6 +2,17 @@
 
 All notable changes to `@golpoaudio/plugin-sdk`. The package version and the host API version are two different numbers: this file says which host API each release targets.
 
+## Unreleased
+
+### Changed for every plugin: no sign-in during a purchase
+
+This is a security fix. It applies to every plugin with the `account` capability, whatever `apiVersion` it declares. Older versions of the app still open the sheet.
+
+- `host.auth.openSignIn` is refused while `acquire` runs. It rejects with `auth-required` and the new reason `sign-in-during-acquire`, and no sheet opens. It is not a fault. Before, the user could confirm a purchase for one account, sign in to another account during it, and the other account paid.
+- If your `acquire` opens a sign-in, throw `auth-required` instead, before you charge anything. The app offers the sign-in, calls your `signIn` and asks the user to confirm again. A plugin that lets the error pass needs no change.
+- The mock host refuses the call in the same way and does not ask your `openSignIn` option. The conformance check `account.sign-in` warns when `acquire` makes the call.
+- `AuthRequiredReason` has the new value. `HarnessEngineOptions.onHostCall` gets the name of the entry point as an optional third argument.
+
 ## 0.2.2 (host API 1.3)
 
 The host API and the commands are unchanged. The guides and the limits say more about how the app calls a plugin:

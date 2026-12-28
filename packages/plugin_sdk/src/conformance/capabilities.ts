@@ -20,7 +20,7 @@ import {
 } from '../contracts/index.js';
 import { isoTimestamp } from '../contracts/text.js';
 import { HostCallRejection } from '../harness/engine.js';
-import { signInCallbackUrl } from '../harness/mock-host.js';
+import { SIGN_IN_DURING_ACQUIRE, signInCallbackUrl } from '../harness/mock-host.js';
 import type { Capability } from '../manifest/parse.js';
 import { getLimits } from '../policy/limits.js';
 import { type CallRecord, CAPABILITY_ENTRY_POINTS, type Context, describeFault, Findings, judgeErrors, judgeLimits, judgeResult, PLUGIN_REASONS } from './core.js';
@@ -281,6 +281,9 @@ export async function finishAccount(ctx: Context, probe: AccountProbe): Promise<
 
   const signInF = new Findings();
   for (const p of probe.sheet.problems) signInF.failures.push(p);
+  if (ctx.host.calls.some((c) => !c.ok && c.member === 'auth.openSignIn' && isObject(c.value) && c.value['reason'] === SIGN_IN_DURING_ACQUIRE)) {
+    signInF.warnings.push('acquire called host.auth.openSignIn: the app opens no sheet while a credit is spent (auth-required, reason sign-in-during-acquire); throw auth-required from acquire instead, and the app offers the sign-in and asks for a new confirmation');
+  }
   if (probe.signIn === undefined) signInF.notes.push('signIn was not exercised (account.signIn is false in conformance.json)');
   else {
     const reported = probe.afterSignIn;

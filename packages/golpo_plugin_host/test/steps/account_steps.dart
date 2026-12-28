@@ -59,7 +59,7 @@ async function search() {
 }
 async function signOut() { return null; }
 async function getAccount() { return null; }
-async function acquire() { return null; }
+async function acquire(url) { return signIn(url); }
 async function getDetails() { return null; }
 ''';
 
@@ -571,6 +571,15 @@ void _registerEntryPointAccountSteps(StepRegistry registry) {
     })
     ..define('the plugin has opened its sign-in sheet', (ctx, args) async {
       await _startSignIn(ctx);
+    })
+    ..define('the plugin opens a sign-in while it spends a credit', (
+      ctx,
+      args,
+    ) async {
+      final sig = await _sig(ctx);
+      ctx['acct.signIn.result'] = await sig.runtime.call('acquire', [
+        'https://${_signInDomain(ctx)}/login',
+      ]);
     })
     ..define('the user closes the sign-in sheet', (ctx, args) async {
       final sig = await _sig(ctx);
