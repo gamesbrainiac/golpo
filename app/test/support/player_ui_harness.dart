@@ -38,6 +38,13 @@ class PlayerScenario {
   String author = 'Frank Herbert';
   bool withChapters = true;
 
+  /// The cover of the book: a path under the test storage root whose bytes
+  /// are in `testLibrary.coverFiles`; null for a book without a cover.
+  String? coverPath;
+
+  /// The titles of the first chapters; null for the default ones.
+  List<String>? chapterTitles;
+
   /// Chapters of a book with chapters, each of the same length; two by
   /// default.
   int chapterCount = 2;
@@ -90,16 +97,18 @@ PlayerScenario get playerScenario {
 
 /// [count] chapters of equal length covering the hour-long file; the first
 /// two are `Opening` and `The Desert Planet`, the rest `Chapter N`.
-List<NewBookChapter> _chapters(int count) {
+List<NewBookChapter> _chapters(int count, [List<String>? titles]) {
   final length = 3600000 ~/ count;
   return [
     for (var i = 0; i < count; i++)
       NewBookChapter(
-        title: switch (i) {
-          0 => 'Opening',
-          1 => 'The Desert Planet',
-          _ => 'Chapter ${i + 1}',
-        },
+        title: titles != null && i < titles.length
+            ? titles[i]
+            : switch (i) {
+                0 => 'Opening',
+                1 => 'The Desert Planet',
+                _ => 'Chapter ${i + 1}',
+              },
         startMs: i * length,
         endMs: i == count - 1 ? 3600000 : (i + 1) * length,
       ),
@@ -133,13 +142,14 @@ Future<void> ensureBookLoaded(WidgetTester tester) async {
     NewBook(
       title: scenario.title,
       author: scenario.author,
+      coverPath: scenario.coverPath,
       files: [
         const NewBookFile(relativePath: 'a.mp3', durationMs: 3600000),
         if (scenario.fileError)
           const NewBookFile(relativePath: 'b.mp3', durationMs: 3600000),
       ],
       chapters: scenario.withChapters && !scenario.fileError
-          ? _chapters(scenario.chapterCount)
+          ? _chapters(scenario.chapterCount, scenario.chapterTitles)
           : const [],
     ),
   );

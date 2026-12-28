@@ -61,6 +61,10 @@ class DeviceSetup {
   bool cutout = false;
   double textScale = 1;
 
+  /// Device pixels per logical pixel; 1 everywhere but the landing-page
+  /// pictures (test/landing), which are rendered at 2 or 2.5.
+  double pixelRatio = 1;
+
   /// A window size that replaces the model's, for sizes no model has (a 320
   /// point phone); null uses the model's size for the orientation.
   Size? sizeOverride;
@@ -94,8 +98,8 @@ void applyDevice(WidgetTester tester) {
     });
   }
   final view = tester.view;
-  view.devicePixelRatio = 1;
-  view.physicalSize = device.size;
+  view.devicePixelRatio = device.pixelRatio;
+  view.physicalSize = device.size * device.pixelRatio;
   final insets = device.insets;
   final padding = FakeViewPadding(
     left: insets.left,
@@ -116,8 +120,10 @@ void useDevice(
   bool cutout = false,
   double textScale = 1,
   Size? size,
+  double pixelRatio = 1,
 }) {
   device
+    ..pixelRatio = pixelRatio
     ..model = model
     ..landscape = landscape
     ..cutout = cutout

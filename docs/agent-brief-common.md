@@ -34,6 +34,9 @@ Then read only the files and line ranges the answer names. The index does not se
 - Packages: `app/` (Flutter; tests run from inside `app/`; this Flutter 3.50 uses the separate `material_ui` package, go_router 18, flutter_riverpod 3: read real APIs in the pub cache instead of relying on memory), `packages/golpo_core` (pure Dart: no Flutter imports), `packages/golpo_plugin_host`, `packages/golpo_bdd` (dev-only BDD runner and step registry).
 - Gates: `make check` = format, analyze (`--fatal-infos`, strict lints, never `// ignore`), test, bdd, trace. Harness docs: `tools/bdd/README.md`, `tools/trace/README.md`, `tools/test/README.md`.
 
+## The landing page
+The project's landing page (`packages/plugin_sdk/src/docs/landing.ts`, built by `make docs-site`) shows eleven pictures of the app that are the golden pictures of `app/test/landing/landing_pictures_test.dart`. When you change a screen that the page shows (library, player, text page, reading settings, sleep timer, bookmarks, search results, the plugin install prompt, downloads), that test fails until you run `make landing-shots`. Then look at the pictures and check the page's words against the change (the owner asked that the page follows the UI); details in `docs/publishing-the-docs-site.md`, "The landing page". Do not renew the pictures just to silence the test.
+
 ## BDD rules
 - Feature files live in `features/<capability>/`. Scenario names equal the spec's `#### Scenario:` names exactly. Layer tags: `@domain` (pure Dart, steps in `packages/<pkg>/test/steps/`), `@widget` (copied and generated into `app/test/bdd/features/` by `bash tools/bdd/sync-features.sh`, steps one per file in `app/test/steps/`), `@tooling` (cucumber-js in `tools/test/`).
 - A scenario that is not implemented yet carries TWO tags: `@wip @<TASK-ID of the implementing task>`. `@owner-run` marks device-only scenarios; `@host` marks host-only ones.
