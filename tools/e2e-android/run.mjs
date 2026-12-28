@@ -5,6 +5,8 @@
 //   ONLY=a,b          only these journeys (tools/e2e-android/journeys.mjs)
 //   MODE=profile      a profile build: compiled code, as fast as a release; only the journeys marked
 //                     `profile` in journeys.mjs, which are the ones that measure
+//   SPEECH_DATA=1     the journey `listening` waits until somebody has allowed "Golpo test" the microphone on the
+//                     device, and may load Android's language data for speech recognition there
 //   KEEP=1            leave the test copy installed (make e2e-android-clean removes it)
 //   --clean           only remove a test copy an interrupted run left behind
 //
@@ -13,10 +15,11 @@
 // Golpo is unchanged, 1 something failed, 2 refused, 130 interrupted.
 //
 // The part it shares with `make e2e-ios` is runner.mjs. For the tests: E2E_BUILD (a program in place of build.sh),
-// E2E_APK, E2E_OUT, E2E_POLL_MS, E2E_LIMIT_MS.
+// E2E_SAY (tools/e2e-ios/speech.mjs), E2E_APK, E2E_OUT, E2E_POLL_MS, E2E_LIMIT_MS.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { makeSpeech } from '../e2e-ios/speech.mjs';
 import { Device, LISTENER_IDS, requireTestApk, TEST_ID } from './adb.mjs';
 import { repoRoot } from './fixtures.mjs';
 import { chooseJourneys, command, conclude, E2eError, Interrupted, POLL_MS, refuseOnCi, run, runJourneys, say } from './runner.mjs';
@@ -38,6 +41,13 @@ function tools() {
     .find((p) => existsSync(p));
   if (!aapt2) throw new E2eError('refused: aapt2 not found in the Android SDK (build-tools), so the APK cannot be checked', 2);
   return { adb, aapt2 };
+}
+
+/** The voice of the journey `listening`: from a Mac only. Without it the journey says that nothing was recognised. */
+async function voice(signal) {
+  if (process.platform === 'darwin' || env.E2E_SAY) return makeSpeech(join(OUT, 'speech'), signal);
+  say('no voice for the journey listening: it is made on a Mac only');
+  return {};
 }
 
 async function versions(device, options) {
@@ -63,6 +73,10 @@ async function main(signal) {
   refuseOnCi();
   if (MODE !== 'debug' && MODE !== 'profile') throw new E2eError(`refused: MODE is debug or profile, not ${MODE}`, 2);
   const chosen = chooseJourneys('android', MODE);
+  const listening = chosen.run.find((j) => j.name === 'listening');
+  if (env.SPEECH_DATA && env.SPEECH_DATA !== '1') throw new E2eError(`refused: SPEECH_DATA=1 or nothing, not SPEECH_DATA=${env.SPEECH_DATA}`, 2);
+  if (env.SPEECH_DATA && !listening) throw new E2eError('refused: SPEECH_DATA=1 is for the journey listening, which this run leaves out', 2);
+  if (env.SPEECH_DATA) chosen.run = chosen.run.map((j) => (j === listening ? { ...j, minutes: j.minutes + 8 } : j));
   const { adb, aapt2 } = tools();
   const device = new Device({ adb, aapt2, signal });
   await device.choose(env.DEVICE);
@@ -70,8 +84,9 @@ async function main(signal) {
 
   rmSync(OUT, { recursive: true, force: true });
   mkdirSync(OUT, { recursive: true });
+  const speech = listening ? await voice(signal) : {};
   say(`building the test copy (${MODE})`);
-  const built = await run(env.E2E_BUILD ?? join(repoRoot, 'tools/e2e-android/build.sh'), [], { signal, inherit: true, env: { ...env, MODE } });
+  const built = await run(env.E2E_BUILD ?? join(repoRoot, 'tools/e2e-android/build.sh'), [], { signal, inherit: true, env: { ...env, MODE, E2E_MADE_FIXTURES: JSON.stringify(speech) } });
   if (built.status !== 0 || !existsSync(BUILT_APK)) throw new E2eError('the test copy could not be built (see above)');
   // Its own copy, so nothing can put another APK in its place between the check and the install.
   const apk = join(OUT, 'golpo-test.apk');

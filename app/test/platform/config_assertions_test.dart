@@ -45,6 +45,9 @@ void main() {
       'FOREGROUND_SERVICE_MEDIA_PLAYBACK',
       'WAKE_LOCK',
       'POST_NOTIFICATIONS',
+      // For on-device speech recognition of the book's own file only (owner's
+      // yes of 2026-12-28); listening_privacy_test.dart holds its rules.
+      'RECORD_AUDIO',
     ]) {
       test('declares $name exactly once', () {
         final count = permissions
@@ -66,7 +69,6 @@ void main() {
         'READ_EXTERNAL_STORAGE',
         'WRITE_EXTERNAL_STORAGE',
         'MANAGE_EXTERNAL_STORAGE',
-        'RECORD_AUDIO',
         'ACCESS_FINE_LOCATION',
         'ACCESS_COARSE_LOCATION',
         'ACCESS_BACKGROUND_LOCATION',

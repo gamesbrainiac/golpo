@@ -26,6 +26,16 @@ const realRecognitionFacts = 'speech systems';
 /// words.
 const _tolerance = 25;
 
+/// Android only: how long the journey waits for the person at the device to
+/// give the permission, with `SPEECH_DATA=1`.
+const permissionLimit = Duration(seconds: 90);
+
+/// How to do that. Every run installs the test copy anew, so there is no
+/// other moment for it.
+const permissionByHandHint =
+    'open the settings of "Golpo test" on the device, Permissions, '
+    'Microphone, and allow it';
+
 /// How long the system may take to load its language data.
 const _loadLimit = Duration(minutes: 5);
 
@@ -38,6 +48,13 @@ const _loadLimit = Duration(minutes: 5);
 /// only when nothing but that data is missing, it calls `prepare` once, as the
 /// answer "Download" does in the app. Data that does not come is no failure.
 ///
+/// On Android ([permissionByHand]) the recogniser needs the microphone
+/// permission. This never asks for it: without it the line says so, and with
+/// [loadData] it first waits for the person at the device ([permissionLimit]).
+///
+/// Golpo recognises nothing while it is not seen, so after a visit to the
+/// device's settings the run also waits until it [isInFront] again.
+///
 /// The line has counts, names and places only, never a recognised word. [note]
 /// gets it before a failed recognition fails the test, so that the command
 /// shows it then too. With [loadData] it also gets one line of [facts], what
@@ -49,6 +66,8 @@ Future<String> tryRealRecognition(
   bool loadData = false,
   void Function(String line) note = _toNobody,
   Future<String> Function(String language)? facts,
+  bool permissionByHand = false,
+  bool Function()? isInFront,
 }) async {
   const language = 'en';
   Future<SpeechSupport> ask() => recogniser
@@ -58,7 +77,28 @@ Future<String> tryRealRecognition(
         onTimeout: () => fail('`support` gave no answer in 30 seconds'),
       );
 
+  bool noPermission(SpeechSupport s) =>
+      permissionByHand &&
+      (s == SpeechSupport.needsPermission ||
+          s == SpeechSupport.permissionRefused);
+
   var support = await ask();
+  if (loadData && noPermission(support)) {
+    note(
+      'waiting ${permissionLimit.inSeconds} s for the permission: '
+      '$permissionByHandHint',
+    );
+    for (var s = 0; s < permissionLimit.inSeconds; s += 2) {
+      await Future<void>.delayed(const Duration(seconds: 2));
+      support = await ask();
+      if (!noPermission(support) && (isInFront?.call() ?? true)) break;
+    }
+  }
+  if (noPermission(support)) {
+    return '$realRecognitionNotRun, skipped: permission not granted. This '
+        'journey never asks for it. Run it with SPEECH_DATA=1 and, while it '
+        'waits, $permissionByHandHint';
+  }
   var loaded = '';
   Future<void> noteFacts() async {
     if (!loadData || facts == null) return;
@@ -122,6 +162,10 @@ Future<String> tryRealRecognition(
         },
       );
   final ms = watch.elapsedMilliseconds;
+  if (permissionByHand && facts != null) {
+    // How soon the recogniser read the pipe (design D6).
+    note('$realRecognitionFacts after it: ${await facts(language)}');
+  }
   if (result is! SpeechWindowWords) {
     // Reason, technical cause and the system that was used.
     final line =

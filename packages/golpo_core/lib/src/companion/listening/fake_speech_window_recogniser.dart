@@ -36,6 +36,9 @@ final class FakeSpeechWindowRecogniser implements SpeechWindowRecogniser {
   /// Every language [prepare] was called with, the oldest first.
   final List<String> prepared = [];
 
+  /// How often [prepare] was allowed to ask for the microphone.
+  int microphoneAllowed = 0;
+
   /// The set of languages in use that the last [prepare] was given.
   Set<String> lastLanguagesInUse = const {};
 
@@ -62,8 +65,10 @@ final class FakeSpeechWindowRecogniser implements SpeechWindowRecogniser {
   Future<SpeechSupport> prepare(
     String language, {
     Set<String> languagesInUse = const {},
+    bool mayAskForMicrophone = false,
   }) async {
     prepared.add(language);
+    if (mayAskForMicrophone) microphoneAllowed++;
     lastLanguagesInUse = languagesInUse;
     return supportNow = supportAfterPrepare;
   }

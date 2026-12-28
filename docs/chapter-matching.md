@@ -11,7 +11,7 @@ audio, read the text, or place a position inside a chapter. After matching, chap
 correction, which the user accepts or not ("A shift the lengths show"). The estimated position inside a matched chapter
 is a second, separate step built on top of the matches: see "The estimate in plain words" and
 "Position estimate" below. A third, optional step can correct that estimate by listening to a few
-seconds of the audio on the iPhone: see "Finding the place by listening".
+seconds of the audio, on an iPhone and on Android 13 and later: see "Finding the place by listening".
 
 All of the matching code is pure Dart in `packages/golpo_core/lib/src/companion/matching/`. The
 alignment is a function of two lists of strings: no clock, no randomness, no locale, no network and
@@ -509,7 +509,7 @@ constant only between two neighbouring anchors. The rule and its integer arithme
   inside a long chapter. The place is "about here", not a highlight of the spoken word. The error is
   bounded between anchors, and a correction point resets it locally.
 - **Spoken intros and outros.** A LibriVox disclaimer or "This is chapter 3, read by ..." shifts every
-  later word. One correction point after the intro removes most of it. On an iPhone with listening
+  later word. One correction point after the intro removes most of it. With listening
   turned on, a pause after the intro can place that point by itself.
 - **Front matter and credits.** Front and back matter named in English (title page, contents,
   licence, Project Gutenberg boilerplate) is not counted, so a text's licence does not stretch the
@@ -594,8 +594,9 @@ through it. This is optional and off by default. The decision is in
 
 ### The limits, first
 
-- **iPhone only for now.** There is no switch and no code on Android. It stays that way until the
-  owner decides a question about Android's microphone permission (design D6).
+- **iPhone, and Android from version 13.** Older Android versions have no switch: they cannot take a file
+  for the recognition.
+- **On Android it can end for good on a device.** See "The microphone on Android" below.
 - **Off by default.** The switch "Find the place by listening" is in Settings. It is off after an
   installation, after an update and after a restored backup, because the permission and the language
   data belong to the phone and not to the backup.
@@ -620,19 +621,43 @@ through it. This is optional and off by default. The decision is in
 ### What it needs
 
 - The switch on, in Settings.
-- An iPhone with iOS 16.1 or later whose system can recognise speech on the phone itself. The switch
+- An iPhone with iOS 16.1 or later, or Android 13 or later, whose system can recognise speech on the
+  device itself. The switch
   looks at the languages of the linked texts, and where there is none, at the language of the app. A device that
   cannot do it at all keeps the switch off and says why. A language that the device does not
   know is only a note beside the switch ("it works for books in other languages"): it does not block
   the switch, and a book in that language says so at "Find my place" and recognises nothing.
 - A permission on iOS 16.1 to 18: one system question, asked once after the listener turns the switch
-  on. iOS 26 and later show no permission question.
+  on. iOS 26 and later show no permission question. On Android the microphone permission: Golpo first
+  explains why, and only after "Continue" Android asks. After a refusal Golpo does not ask again; the
+  switch offers the system settings.
 - Language data. If the system has none for the language, Golpo asks first and says that the system
-  downloads it from Apple; nothing is loaded before the listener agrees. Other apps share that data.
+  downloads it; nothing is loaded before the listener agrees. Other apps share that data.
 - A linked text that can be searched, and a chapter with an estimate: a matched chapter that is long
   enough, or a one-file book with "Estimate position over the whole book (rough)" turned on.
 - The audio file of the seconds before the position, complete on the device, in a file that the player
   can time exactly (see the limits).
+
+### The microphone on Android
+
+Android demands the microphone permission for its speech recognition also when that hears a file, and a
+recogniser that cannot read a file opens the microphone instead. No app can ask beforehand. So Golpo uses only
+the recogniser on the device (`createOnDeviceSpeechRecognizer`) and watches it:
+
+- The audio goes through a small pipe that is first filled with more silence than it can hold. If that has
+  not been read within half a second, the recognition is stopped and listening is switched off on this device.
+- If any recording starts while the recogniser runs, the recognition is stopped at once. Android does not say
+  whose recording it is, so Golpo looks for one second longer. A recording that ends with the recogniser was
+  its own, and listening is switched off on this device. One that goes on is another app's, for example the
+  keyboard's dictation: the listener reads that, and can try again. Twice in a row counts as the device's.
+  A recording that was there before does not count.
+
+The switch then stays off and says why, until the app is installed anew. Golpo itself records and stores nothing.
+
+The audio is fed at three times normal speed in steps of 100 ms: faster than that Android loses words. Fifteen
+seconds take about 5.3. An empty answer is tried once more at normal speed. The recognition stops when the app
+is no longer seen. Android gives no times for the words here, so the end of the window counts as the time of the
+last one.
 
 ### How it works
 
@@ -645,8 +670,9 @@ through it. This is optional and off by default. The decision is in
    `SpeechTranscriber`, or `DictationTranscriber` on phones where the first is not available. iOS 16.1 to 18 use
    `SFSpeechRecognizer`, and only when the system says it can recognise on the device, always with the
    request set to stay there. A recognition that fails is tried once more, with another of these if one is
-   ready. There is no model in the app and no server. The microphone is never used.
-   The Swift code is in `app/ios/Runner/Listening/`.
+   ready. There is no model in the app and no server. The microphone is never used; how Android is held to that is said below.
+   The Swift code is in `app/ios/Runner/Listening/`, the Kotlin code in
+   `app/android/app/src/main/kotlin/me/nafiulis/golpo/listening/`.
 3. **Search.** `packages/golpo_core/lib/src/companion/listening/` looks for the words in the text:
    numbers as digits and as words count alike. It looks around the estimate first, then in the matched chapter, its neighbours and
    the whole text; the farther away, the more words must agree. It answers "sure", with the chapter, the word and the last word that
@@ -673,7 +699,7 @@ Only with the switch on, the app in the foreground, the Text tab showing, and on
 
 It never listens all the time, in the background or with the screen off. Leaving the app, switching it
 off, seeking, opening another book or playing on (after a pause started it) cancels a running recognition and changes
-nothing. A recognition that takes more than 10 seconds is cancelled.
+nothing. A recognition that takes more than 10 seconds, on Android 25, is cancelled.
 
 ### When it does nothing, and why
 

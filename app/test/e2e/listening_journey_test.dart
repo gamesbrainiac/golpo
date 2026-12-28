@@ -1,6 +1,6 @@
 // The gate's way into the device journey "listening" (see
 // journey_on_host.dart), with the fake audio backend in real time and silence
-// in place of the voice; and its second part, which only an iPhone runs for
+// in place of the voice; and its second part, which only a phone runs for
 // real, over a fake recogniser.
 @Timeout(Duration(seconds: 120))
 library;
@@ -23,7 +23,7 @@ void main() {
     final log = '${result['log']}';
     expect(result['passed'], isTrue, reason: log);
     for (final step in [
-      'no switch',
+      'as installed',
       'left alone',
       'switch',
       'reading',
@@ -36,13 +36,13 @@ void main() {
       expect(log, contains('LISTENING $step: '));
     }
     expect(result['report'], [
-      '$realRecognitionNotRun, it was not asked: this is no iPhone',
+      '$realRecognitionNotRun, it was not asked: this is no phone',
     ]);
     expect(
       result['pictures'],
       unorderedEquals([
         for (final name in [
-          'no-switch',
+          'as-installed',
           'switch',
           'found',
           'asked',
@@ -96,6 +96,58 @@ void main() {
         expect(recogniser.prepared, isEmpty);
       });
     }
+
+    group('Android without the permission', () {
+      for (final support in [
+        SpeechSupport.needsPermission,
+        SpeechSupport.permissionRefused,
+      ]) {
+        test('${support.name}: skipped with the reason', () async {
+          recogniser.supportNow = support;
+          final line = await tryRealRecognition(
+            recogniser,
+            story: story,
+            audio: audio,
+            permissionByHand: true,
+          );
+          expect(line, startsWith('$realRecognitionNotRun, skipped: '));
+          expect(line, contains('permission not granted'));
+          expect(line, contains(permissionByHandHint));
+          expect(recogniser.prepared, isEmpty);
+          expect(recogniser.requests, isEmpty);
+        });
+      }
+
+      test('SPEECH_DATA=1 waits for the person at the device', () {
+        for (final granted in [true, false]) {
+          fakeAsync((time) {
+            recogniser
+              ..requests.clear()
+              ..supportNow = SpeechSupport.needsPermission;
+            final notes = <String>[];
+            String? line;
+            unawaited(
+              tryRealRecognition(
+                recogniser,
+                story: story,
+                audio: audio,
+                loadData: true,
+                permissionByHand: true,
+                note: notes.add,
+              ).then((l) => line = l),
+            );
+            time.elapse(const Duration(seconds: 60));
+            expect(line, isNull);
+            expect(notes.single, contains(permissionByHandHint));
+            if (granted) recogniser.supportNow = SpeechSupport.ready;
+            time.elapse(const Duration(seconds: 40));
+            expect(recogniser.requests, hasLength(granted ? 1 : 0));
+            if (!granted) expect(line, contains('permission not granted'));
+            expect(recogniser.prepared, isEmpty);
+          });
+        }
+      });
+    });
 
     test('SPEECH_DATA=1: the data is loaded once, then it runs', () async {
       recogniser.supportNow = SpeechSupport.needsDownload;
@@ -266,6 +318,7 @@ final class _NeverLoads implements SpeechWindowRecogniser {
   Future<SpeechSupport> prepare(
     String language, {
     Set<String> languagesInUse = const {},
+    bool mayAskForMicrophone = false,
   }) => Completer<SpeechSupport>().future;
 
   @override

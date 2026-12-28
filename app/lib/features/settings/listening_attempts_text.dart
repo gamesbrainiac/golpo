@@ -121,6 +121,10 @@ String _problem(ListeningProblem problem) => switch (problem) {
   ListeningProblem.needsDownload => 'the language data is missing',
   ListeningProblem.needsPermission => 'the permission was not asked for yet',
   ListeningProblem.permissionRefused => 'the permission is refused',
+  ListeningProblem.microphoneRisk =>
+    'the microphone may have been opened, so listening ended on this device',
+  ListeningProblem.otherRecording =>
+    'an app began to record, so the recognition was stopped',
   ListeningProblem.ownPointStays => 'a place you marked yourself stays',
   ListeningProblem.tooSlow => 'it took too long',
   ListeningProblem.audioUnreadable => 'the audio file could not be read',

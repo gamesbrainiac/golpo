@@ -4,7 +4,8 @@
      Plugin secure storage (flutter_secure_storage, PLG-307): its encrypted
      values, the wrapped key and its cipher configuration never leave the
      device. Keep in sync with data_extraction_rules.xml; see
-     docs/platform-config.md.
+     docs/platform-config.md. golpo_listening.xml says whether THIS device can listen
+     (locate-by-listening design D6), which is no fact about another one.
      Audio, covers, companion texts, downloads and delete markers (task
      LIB-119, add-library design decision 16) are large or can be got again,
      and the Auto Backup quota is 25 MB: one big library would fail the whole
@@ -15,6 +16,7 @@
     <exclude domain="sharedpref" path="FlutterSecureKeyStorage.xml"/>
     <exclude domain="sharedpref" path="FlutterSecureStorageConfiguration.xml"/>
     <exclude domain="sharedpref" path="FlutterSecureStorageConfiguration:FlutterSecureStorage.xml"/>
+    <exclude domain="sharedpref" path="golpo_listening.xml"/>
     <exclude domain="file" path="Books"/>
     <exclude domain="file" path="Covers"/>
     <exclude domain="file" path="Texts"/>

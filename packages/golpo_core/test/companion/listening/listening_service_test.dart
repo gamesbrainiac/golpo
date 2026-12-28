@@ -634,6 +634,14 @@ void main() {
       expect(rig.clock.pendingTimers, 0);
     });
 
+    test('the limit is long enough for the pace of Android', () {
+      const fast = SpeechWindowRequest.usualLength;
+      expect(
+        ListeningPolicy.timeLimitAndroid,
+        greaterThan(fast * (4 / 3) + const Duration(seconds: 4)),
+      );
+    });
+
     test('of a pause by the same 10 seconds says nothing', () async {
       final rig = await ListeningRig.create();
       rig.recogniser.answer = null;
@@ -991,6 +999,7 @@ abstract class _Ready implements SpeechWindowRecogniser {
   Future<SpeechSupport> prepare(
     String language, {
     Set<String> languagesInUse = const {},
+    bool mayAskForMicrophone = false,
   }) async => SpeechSupport.ready;
 
   @override

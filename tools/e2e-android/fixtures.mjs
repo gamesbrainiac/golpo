@@ -5,6 +5,8 @@
 // `make e2e-ios` writes the same file into the test copy's folder on the simulator.
 //
 //   node tools/e2e-android/fixtures.mjs [OUTPUT_FILE]
+//
+// E2E_MADE_FIXTURES: files of this run only, as JSON { path in the tree: file } (run.mjs: the voice of `listening`).
 import { mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -48,4 +50,4 @@ export function writeFixtures(target = join(repoRoot, FIXTURES_ASSET), made = {}
   return target;
 }
 
-if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) writeFixtures(process.argv[2]);
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) writeFixtures(process.argv[2], JSON.parse(process.env.E2E_MADE_FIXTURES || '{}'));

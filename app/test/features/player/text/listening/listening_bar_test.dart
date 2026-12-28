@@ -10,6 +10,7 @@ import 'package:golpo/features/player/text/chrome/reader_top_row.dart';
 import 'package:golpo/features/player/text/listening/listening_bar.dart';
 import 'package:golpo/features/player/text/listening/listening_ear.dart';
 import 'package:golpo/features/player/text/listening/listening_text.dart';
+import 'package:golpo/features/settings/listening_controller.dart';
 import 'package:golpo/features/settings/listening_text.dart';
 import 'package:golpo/theme/golpo_theme.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -351,6 +352,41 @@ void main() {
     expect(tab.message(tester), line);
     expect(line, isNot(contains('again')));
     expect(tab.recogniser.requests, hasLength(1));
+  });
+
+  testWidgets('Android without the permission: a reason, never a question', (
+    tester,
+  ) async {
+    final tab = await openListeningTab(
+      tester,
+      android: true,
+      support: SpeechSupport.needsPermission,
+    );
+    await tab.pause(tester);
+    expect(tab.seen, isEmpty, reason: 'silent on pause');
+    await tab.tap(tester, findMyPlaceKey);
+    expect(tab.message(tester), microphoneNeededLabel);
+    expect(find.byKey(languageDataYesKey), findsNothing);
+    expect(tab.recogniser.prepared, isEmpty);
+    expect(tab.recogniser.requests, isEmpty);
+  });
+
+  testWidgets('Android: a safeguard on a pause is told although nobody asked, '
+      'once', (tester) async {
+    final tab = await openListeningTab(tester, android: true);
+    tab.recogniser.answer = (_) {
+      tab.recogniser.supportNow = SpeechSupport.microphoneRisk;
+      return const SpeechWindowFailed(SpeechWindowFailure.notReady);
+    };
+    tab.follow.rig.said.clear();
+    await tab.pause(tester);
+    final words = listeningProblemText(ListeningProblem.microphoneRisk);
+    expect(tab.message(tester), words);
+    expect(tab.follow.rig.said.where((s) => s == words), hasLength(1));
+    expect(
+      tab.follow.container.read(listeningSwitchProvider).requireValue.on,
+      isFalse,
+    );
   });
 
   testWidgets('language data of the text: asked for, loaded after a yes, then '

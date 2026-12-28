@@ -5,7 +5,7 @@ import 'package:golpo/platform/audio/just_audio_backend.dart';
 import 'package:golpo/platform/audio/linked_files_player.dart';
 import 'package:golpo_core/golpo_core.dart';
 
-/// The channel `ListeningChannel.swift` answers on.
+/// The channel `ListeningChannel.swift` and `ListeningChannel.kt` answer on.
 const listeningChannelName = 'golpo/listening';
 
 /// golpo_core's [SpeechWindowRecogniser] over the channel `golpo/listening`
@@ -13,8 +13,9 @@ const listeningChannelName = 'golpo/listening';
 /// file and recognises it in one call, so no audio crosses the channel.
 ///
 /// - `support({language})` -> a [SpeechSupport] name.
-/// - `prepare({language, languagesInUse})` -> `{support, cause, system}`: the
-///   same, afterwards, and what went wrong on the way.
+/// - `prepare({language, languagesInUse, mayAskForMicrophone})` -> `{support,
+///   cause, system}`: the same, afterwards, and what went wrong on the way. The
+///   last argument is sent to Android only, and only when it is true.
 /// - `recognise({id, location, startMs, endMs, language, avoiding})` ->
 ///   `{words: [{text, startMs, endMs, confidence}], system}` (only `text` is
 ///   always there; times count from the window's start), `{failure, cause,
@@ -25,9 +26,10 @@ const listeningChannelName = 'golpo/listening';
 /// - `cancel({id})`.
 /// - `load()` -> `{lowPower, hot}`.
 /// - `facts({language})` -> `[{system, ...}]`, see [facts].
+/// - `offered()` -> bool, on Android only: see [listeningOffered].
 ///
-/// Where nobody answers (Android for now, an old build) the device counts as
-/// one that cannot recognise speech. A platform error could carry a path or a
+/// Where nobody answers (an old build, a computer) the device counts as one
+/// that cannot recognise speech. A platform error could carry a path or a
 /// word, so nothing of it is passed on but names and numbers.
 final class ChannelSpeechWindowRecogniser implements SpeechWindowRecogniser {
   /// Creates the adapter; [channel] is a seam for tests. [onProblem] gets why
@@ -54,9 +56,11 @@ final class ChannelSpeechWindowRecogniser implements SpeechWindowRecogniser {
   Future<SpeechSupport> prepare(
     String language, {
     Set<String> languagesInUse = const {},
+    bool mayAskForMicrophone = false,
   }) => _support('prepare', {
     'language': language,
     'languagesInUse': languagesInUse.toList(),
+    if (mayAskForMicrophone) 'mayAskForMicrophone': true,
   });
 
   Future<SpeechSupport> _support(
@@ -193,13 +197,17 @@ final class ChannelSpeechWindowRecogniser implements SpeechWindowRecogniser {
     'limit',
     'reserve',
     'download',
+    'read',
+    'risk',
   ];
 
   static int _order(String fact) => _facts.indexOf(fact);
 
-  /// What the native side opens: a linked file's address or a path; null for
+  /// What the native side opens: a linked file's address (`bookmark:` on
+  /// iPhone, `content:` on Android) or a path; null for
   /// an address that is not a file on this device.
-  static String? _fileOf(String location) => isBookmarkAddress(location)
+  static String? _fileOf(String location) =>
+      isBookmarkAddress(location) || location.startsWith('content:')
       ? location
       : JustAudioBackend.localPathOf(location);
 
@@ -268,4 +276,16 @@ final class ChannelSpeechWindowRecogniser implements SpeechWindowRecogniser {
 
   static num? _number(Object? value) =>
       value is num && value.isFinite ? value : null;
+}
+
+/// Whether this Android has what listening needs at all (Android 13 or later);
+/// false where nobody answers. It asks the listener nothing.
+Future<bool> listeningOffered([
+  MethodChannel channel = const MethodChannel(listeningChannelName),
+]) async {
+  try {
+    return await channel.invokeMethod<bool>('offered') ?? false;
+  } on Object {
+    return false;
+  }
 }

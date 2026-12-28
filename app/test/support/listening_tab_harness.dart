@@ -136,6 +136,7 @@ final class ListeningTabRig {
     required Size size,
     required double textScale,
     required bool sentences,
+    required bool android,
     required this.language,
   }) {
     final texts = _texts(_chapters, sentences: sentences);
@@ -168,6 +169,7 @@ final class ListeningTabRig {
           (ref) => ref.watch(_enabledProvider),
         ),
         listeningLanguageProvider.overrideWithValue(language),
+        listeningOnAndroidProvider.overrideWithValue(android),
         libraryDatabaseProvider.overrideWith((ref) => db),
         listeningPlaybackProvider.overrideWith(
           (ref) => ref.watch(_playbackProvider),
@@ -491,6 +493,7 @@ Future<ListeningTabRig> openListeningTab(
   TextLocation? leftAt,
   bool hears = true,
   bool sentences = false,
+  bool android = false,
 }) async {
   final db = await linkedLibrary(tester);
   final rig = ListeningTabRig._(
@@ -503,6 +506,7 @@ Future<ListeningTabRig> openListeningTab(
     size: size,
     textScale: textScale,
     sentences: sentences,
+    android: android,
     language: language,
   );
   rig.recogniser.supportNow = support;

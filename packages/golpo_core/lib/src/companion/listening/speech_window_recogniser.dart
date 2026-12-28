@@ -25,6 +25,11 @@ enum SpeechSupport {
 
   /// This device or system version has no recognition of its own.
   deviceUnsupported,
+
+  /// Android only: a safeguard has ended listening on this device for good. Its
+  /// recogniser did not read the book's audio, or the microphone was opened
+  /// while it ran (design D6).
+  microphoneRisk,
 }
 
 /// Which seconds of which file to recognise.
@@ -247,6 +252,10 @@ enum SpeechWindowFailure {
   /// file; trying again does not help. No recognition ran.
   clockUncertain,
 
+  /// Android only: an app began to record while the recognition ran, and most
+  /// likely another one, so it was stopped (design D6).
+  otherRecording,
+
   /// The system's recognition failed.
   failed,
 }
@@ -310,8 +319,10 @@ abstract interface class SpeechWindowRecogniser {
   Future<SpeechSupport> support(String language);
 
   /// Makes [language] ready: lets the system ask for its permission, then load
-  /// the language data. Call it only after the listener agreed to both.
-  /// Answers what is possible afterwards; anything but [SpeechSupport.ready]
+  /// the language data. Call it only after the listener agreed to both. On
+  /// Android one call does ONE of the two, and it asks its question about the
+  /// microphone only with [mayAskForMicrophone]: nobody but the switch in
+  /// Settings sets that, after Golpo's own explanation (design D6). Answers what is possible afterwards; anything but [SpeechSupport.ready]
   /// says what is still missing.
   ///
   /// The system limits the languages of an app. When that is reached, one that
@@ -319,6 +330,7 @@ abstract interface class SpeechWindowRecogniser {
   Future<SpeechSupport> prepare(
     String language, {
     Set<String> languagesInUse = const {},
+    bool mayAskForMicrophone = false,
   });
 
   /// Recognises one window. A request that is still running is cancelled

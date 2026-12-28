@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:drift/drift.dart' show Value;
-import 'package:flutter/widgets.dart' show Scrollable;
+import 'package:flutter/widgets.dart' show Key, Scrollable;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/downloads/notifications_off_hint.dart';
@@ -18,6 +18,7 @@ import 'shell_harness.dart';
 
 FakeSpeechWindowRecogniser? _recogniser;
 bool _shown = false;
+bool _android = false;
 _CountingSettingsOpener? _opener;
 
 /// The device's speech recognition in the running test: ready for every
@@ -27,6 +28,7 @@ FakeSpeechWindowRecogniser get testRecogniser {
   if (_recogniser == null) {
     _recogniser = FakeSpeechWindowRecogniser();
     _shown = false;
+    _android = false;
     _opener = _CountingSettingsOpener();
     addTearDown(() {
       _recogniser = null;
@@ -50,8 +52,15 @@ void showListeningSwitch() {
   _shown = true;
 }
 
+/// The same as on Android 13 and later, where the system asks for the
+/// microphone. Call it before the app is pumped.
+void showListeningSwitchOfAndroid() {
+  showListeningSwitch();
+  _android = true;
+}
+
 /// The overrides of the running test; part of `libraryOverrides`. Without
-/// [showListeningSwitch] Settings has no switch, as on Android.
+/// [showListeningSwitch] Settings has no switch, as before Android 13.
 List<Override> listeningOverrides() {
   if (_recogniser == null) return const [];
   return [
@@ -59,6 +68,7 @@ List<Override> listeningOverrides() {
       _GatedRecogniser(_recogniser!),
     ),
     listeningSwitchShownProvider.overrideWithValue(_shown),
+    listeningOnAndroidProvider.overrideWithValue(_android),
     listeningLanguageProvider.overrideWithValue('en-US'),
     systemSettingsOpenerProvider.overrideWithValue(_opener!),
   ];
@@ -86,9 +96,14 @@ final class _GatedRecogniser implements SpeechWindowRecogniser {
   Future<SpeechSupport> prepare(
     String language, {
     Set<String> languagesInUse = const {},
+    bool mayAskForMicrophone = false,
   }) async {
     await prepareGate?.future;
-    return _inner.prepare(language, languagesInUse: languagesInUse);
+    return _inner.prepare(
+      language,
+      languagesInUse: languagesInUse,
+      mayAskForMicrophone: mayAskForMicrophone,
+    );
   }
 
   @override
@@ -173,4 +188,13 @@ Future<void> linkTextInLanguage(String language) async {
           importedAt: DateTime.utc(2026, 1, 1),
         ),
       );
+}
+
+/// Taps the button [key] of the explanation, brought up from below the page's
+/// end, so that the switch above it stays on the page.
+Future<void> tapExplanationButton(WidgetTester tester, Key key) async {
+  await Scrollable.ensureVisible(tester.element(find.byKey(key)), alignment: 1);
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(key));
+  await tester.pumpAndSettle();
 }

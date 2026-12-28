@@ -6,9 +6,10 @@
 //   make e2e-ios ONLY=listening
 //   make e2e-android ONLY=listening
 //
-// First, everywhere but on an iPhone: the app as it is there. Golpo has no
-// speech recognition for Android (design D6), so Settings shows no switch, the
-// Text tab has no "Find my place", and a pause asks nobody for anything.
+// First, everywhere but on an iPhone: the app as it is after the installation.
+// Before Android 13 Settings shows no switch; from Android 13 it is there and
+// off (design D6). Either way the Text tab has no "Find my place", and a pause
+// asks nobody for anything.
 //
 // Part 1, the listener's way through the app's own screens: the switch in
 // Settings, Read, and then
@@ -29,12 +30,14 @@
 // narrator says in the asked seconds of the asked file, so a wrong file or a
 // wrong clock gives a wrong place. The cutting of the window is native code
 // behind that port and is real in part 2 only. The audiobook is put into the
-// library without the importer. On Android the files hold silence, because the
-// voice comes from the Mac's part of `make e2e-ios`; the words are the fake's.
+// library without the importer. The voice in the files is the one of the Mac
+// that runs the command; without it they hold silence, and part 2 does not run.
 //
-// Part 2, on an iPhone only: what the REAL recogniser says it can do, and one
+// Part 2, on a device only: what the REAL recogniser says it can do, and one
 // recognition if it is ready (support/real_recognition.dart). It asks for no
-// permission, and loads language data only with SPEECH_DATA=1. The line `real recognition: ...`,
+// permission: on Android only the person at the device can give "Golpo test"
+// the microphone permission, and with SPEECH_DATA=1 the journey waits for that.
+// It loads language data only with SPEECH_DATA=1. The line `real recognition: ...`,
 // which the command prints under its result, says whether one ran.
 //
 // The lines starting with LISTENING say what was seen at each step: places and
@@ -115,21 +118,18 @@ const _quiet = Duration(seconds: 3);
 
 void _saw(String what) => debugPrint('LISTENING $what');
 
-/// Real speech recognition is asked on an iPhone only: Golpo has none for
-/// Android (design D6), and the host has no phone.
-bool get _hasRealRecogniser => onTestCopy && Platform.isIOS;
+/// The host has no phone.
+bool get _hasRealRecogniser => onTestCopy;
 
 void main() {
-  testWidgets('Android: no switch, and nothing starts by itself', (
-    tester,
-  ) async {
+  testWidgets('Android as installed: nothing starts by itself', (tester) async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     final root = Directory.systemTemp.createTempSync('golpo-no-listening-');
     addTearDown(() => root.deleteSync(recursive: true));
     final journey = _Journey(tester, root, narratedStory(), asShipped: true);
     await journey.open();
     await journey.linkText();
-    await journey.noSwitch();
+    await journey.switchAsInstalled();
     await journey.read();
     await journey.pauseIsLeftAlone();
     await journey.close();
@@ -154,7 +154,7 @@ void main() {
 
   test('the real recogniser, where there is one', () async {
     if (!_hasRealRecogniser) {
-      report('$realRecognitionNotRun, it was not asked: this is no iPhone');
+      report('$realRecognitionNotRun, it was not asked: this is no phone');
       return;
     }
     // The adapter answers "device unsupported" also where nobody is on the
@@ -163,16 +163,16 @@ void main() {
       await const MethodChannel(listeningChannelName)
           .invokeMethod<Object?>('load'),
       isA<Map<Object?, Object?>>(),
-      reason: 'the iPhone side answers',
+      reason: 'the native side answers',
     );
     final folder = Directory.systemTemp.createTempSync('golpo-listening-real-');
     addTearDown(() => folder.deleteSync(recursive: true));
     final story = narratedStory();
-    expect(
-      story.every((c) => c.isSpoken),
-      isTrue,
-      reason: 'make e2e-ios puts a voice into the files of the journey',
-    );
+    if (!story.every((c) => c.isSpoken)) {
+      expect(Platform.isAndroid, isTrue, reason: 'make e2e-ios makes a voice');
+      report('$realRecognitionNotRun, the computer of this run has no voice');
+      return;
+    }
     final recogniser = ChannelSpeechWindowRecogniser(
       onProblem: (problem) => report('app log: $problem'),
     );
@@ -184,6 +184,9 @@ void main() {
         audio: story.first.writeAudio(folder),
         loadData: wantsSpeechData,
         note: report,
+        permissionByHand: Platform.isAndroid,
+        isInFront: () =>
+            WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed,
       ),
     );
     // Longer than all the limits inside, so that one of those speaks first.
@@ -197,8 +200,8 @@ final class _Journey {
   final Directory root;
   final List<NarratedChapter> story;
 
-  /// The app as Android has it: without the switch that the other part shows
-  /// there. Whatever would be asked of speech recognition is noted.
+  /// The app as Android has it after the installation. Whatever would be asked
+  /// of speech recognition is noted.
   final bool asShipped;
 
   final recogniser = FakeSpeechWindowRecogniser();
@@ -536,7 +539,7 @@ final class _Journey {
               ),
             speechWindowRecogniserProvider.overrideWithValue(untouched),
           ] else ...[
-            // Only an iPhone shows the switch by itself.
+            // The host has no switch by itself, and an old Android neither.
             if (!Platform.isIOS)
               listeningSwitchShownProvider.overrideWithValue(true),
             speechWindowRecogniserProvider.overrideWithValue(recogniser),
@@ -592,28 +595,35 @@ final class _Journey {
     return find.byElementPredicate((e) => identical(e, page));
   }
 
-  /// Settings from its top to its end: the switch is nowhere.
-  Future<void> noSwitch() async {
+  /// Settings from its top to its end: the switch is off, or nowhere where
+  /// Android is too old or nobody answers (the host).
+  Future<void> switchAsInstalled() async {
+    final offered = await real(listeningOffered);
     await tapTab(tester, 'Settings');
     await tester.pumpAndSettle();
     final page = _settingsPage;
     ScrollPosition at() => tester.state<ScrollableState>(page).position;
     var screens = 0;
+    var seen = false;
     while (true) {
       screens++;
-      expect(find.byKey(listeningSwitchKey), findsNothing);
-      expect(find.text(listeningTitle), findsNothing);
+      seen |= find.byKey(listeningSwitchKey).evaluate().isNotEmpty;
+      if (!offered) expect(find.text(listeningTitle), findsNothing);
       if (at().extentAfter <= 0) break;
       await tester.drag(page, Offset(0, -at().viewportDimension / 2));
       await tester.pumpAndSettle();
       expect(screens, lessThan(100), reason: 'Settings has an end');
     }
+    expect(seen, offered, reason: 'the switch is there from Android 13');
     expect(container.read(listeningEnabledProvider), isFalse);
-    await picture('no-switch');
-    _saw('no switch: Settings seen to its end, $screens screens');
+    await picture('as-installed');
+    _saw(
+      'as installed: ${offered ? 'the switch is off' : 'no switch'}, '
+      'Settings seen to its end, $screens screens',
+    );
   }
 
-  /// A pause where an iPhone would listen changes nothing and asks nobody.
+  /// A pause where Golpo would listen with the switch on changes nothing and asks nobody.
   Future<void> pauseIsLeftAlone() async {
     await goTo(0, 4);
     await play();
@@ -625,11 +635,6 @@ final class _Journey {
     expect(await heardPoints(0), isEmpty);
     expect(untouched.asked, isEmpty);
     expect(marker, isNot(narrator), reason: 'the estimate is as it was');
-    // Nobody is on the other side of the real adapter either.
-    expect(
-      await real(() => ChannelSpeechWindowRecogniser().support('en')),
-      SpeechSupport.deviceUnsupported,
-    );
     _saw('left alone: a pause asked for nothing; $here');
   }
 
@@ -823,9 +828,14 @@ final class _Journey {
   }
 }
 
-/// Speech recognition nobody may ask anything.
+/// Speech recognition nobody may ask for anything but what it can do, which
+/// Settings does.
 final class _Untouched implements SpeechWindowRecogniser {
   final asked = <String>[];
+
+  @override
+  Future<SpeechSupport> support(String language) async =>
+      SpeechSupport.needsPermission;
 
   @override
   dynamic noSuchMethod(Invocation invocation) {

@@ -55,6 +55,9 @@ final listeningServiceProvider = FutureProvider.autoDispose
           onProblem: logCompanionTextProblem,
           attempts: ref.watch(listeningAttemptLogProvider),
           unsuitableFiles: ref.watch(_unsuitableFilesProvider),
+          timeLimit: ref.watch(listeningOnAndroidProvider)
+              ? ListeningPolicy.timeLimitAndroid
+              : ListeningPolicy.timeLimit,
         )..enabled = true;
         ref
           ..onDispose(() => unawaited(service.dispose()))

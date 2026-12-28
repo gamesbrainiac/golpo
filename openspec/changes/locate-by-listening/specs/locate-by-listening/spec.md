@@ -69,6 +69,32 @@ A permission SHALL be asked for only after the listener has turned the switch on
 - **WHEN** the listener refuses it
 - **THEN** the switch is off, says which permission is missing and offers the system settings
 
+### Requirement: Android asks for the microphone after an explanation
+Android 13 and later demand the microphone permission for speech recognition also when it hears a file. There the system SHALL ask for it only from the switch, and only after an explanation of Golpo that the listener has answered with yes; the text of the switch SHALL say that on some devices the microphone could open for up to half a second and that Golpo records and stores nothing. No other part of the app SHALL ask for that permission. Before Android 13 there SHALL be no switch.
+
+#### Scenario: Golpo explains before Android asks
+- **GIVEN** an Android device that needs the microphone permission for its speech recognition
+- **WHEN** the listener turns the switch on
+- **THEN** Golpo explains why Android asks for the microphone, and Android's question comes only after a yes
+
+#### Scenario: The explanation is answered with no
+- **GIVEN** Golpo's explanation of the microphone question is open
+- **WHEN** the listener answers the explanation with no
+- **THEN** the switch is off without a message, and Android has asked nothing
+
+### Requirement: The microphone stays closed on Android
+On Android a recognition SHALL stop at once when the recogniser has not begun to read the book's audio within half a second, or when a recording starts while it runs. If nothing was read, if the recording ended with the recogniser or if one started twice in a row, listening SHALL be switched off on this device for good, and the listener SHALL be told why, also when nobody had asked. A single recording that goes on SHALL count as another app's and SHALL leave the switch on.
+
+#### Scenario: The device does not keep to the book's audio
+- **GIVEN** listening is on, on an Android device whose recogniser does not read the book's audio
+- **WHEN** a recognition is stopped for it
+- **THEN** the listener reads that listening was switched off on this device, and the switch cannot be turned on again
+
+#### Scenario: Another app begins to record
+- **GIVEN** listening is on, on an Android device where another app begins to record
+- **WHEN** a recognition is stopped for it
+- **THEN** the listener reads that another app began to record, and the switch stays on
+
 ### Requirement: Only the book's own audio, only on the device
 Recognition SHALL get audio only from the file of the audiobook that is loaded, and only the window before the current position, cut at the start of that file and of the chapter. It SHALL NOT use the microphone or the sound of other apps. It SHALL use only recognition that the system runs on the device and SHALL NOT fall back to a server. The window SHALL be deleted from memory after use and SHALL NOT be written to storage. The recognised words SHALL NOT be stored, logged, exported or shown.
 
@@ -130,7 +156,7 @@ With the switch on, Golpo SHALL listen when playback pauses while the Text tab i
 - **THEN** the recognition is cancelled and nothing changes
 
 ### Requirement: Listening costs little
-Golpo SHALL skip an automatic recognition when a correction point of either kind lies within 60 seconds of audio of the position, in low power mode, on a device that reports that it is hot, or in a chapter that has no estimate. "Find my place" SHALL run in all these cases. A recognition that has not ended after 10 seconds SHALL be cancelled. Playback, scrolling and the controls SHALL NOT wait for a recognition.
+Golpo SHALL skip an automatic recognition when a correction point of either kind lies within 60 seconds of audio of the position, in low power mode, on a device that reports that it is hot, or in a chapter that has no estimate. "Find my place" SHALL run in all these cases. A recognition that has not ended after 10 seconds, on Android after 25, SHALL be cancelled. Playback, scrolling and the controls SHALL NOT wait for a recognition.
 
 #### Scenario: A point is already near
 - **GIVEN** a place was found at 12:00 of the chapter

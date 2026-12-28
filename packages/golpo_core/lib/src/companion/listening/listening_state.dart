@@ -34,6 +34,12 @@ enum ListeningProblem {
   /// See [ListeningSkip.permissionRefused].
   permissionRefused,
 
+  /// See [ListeningSkip.microphoneRisk].
+  microphoneRisk,
+
+  /// Another app began to record, so the recognition was stopped (Android).
+  otherRecording,
+
   /// The place contradicts one the listener marked, which stays.
   ownPointStays,
 
@@ -193,7 +199,8 @@ final class ListeningState {
   final ChapterSuggestion? suggestion;
 
   /// Set when the device has answered that it can never listen to this text
-  /// ([ListeningProblem.deviceUnsupported] or
-  /// [ListeningProblem.languageUnsupported]).
+  /// ([ListeningProblem.deviceUnsupported],
+  /// [ListeningProblem.languageUnsupported] or
+  /// [ListeningProblem.microphoneRisk]).
   final ListeningProblem? blocked;
 }

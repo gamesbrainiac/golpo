@@ -9,9 +9,11 @@ import 'package:flutter_test/flutter_test.dart';
 /// design D10, docs/platform-config.md "Privacy declarations").
 ///
 /// The feature turns a few seconds of the audiobook into words on the
-/// iPhone, so the app needs the speech text and nothing else: no microphone
-/// text, no new line in Apple's privacy manifest, no `RECORD_AUDIO` on
-/// Android. Each rule is a function of file TEXT, so a test can hand it a
+/// device. The iPhone app needs the speech text and nothing else: no microphone
+/// text, no new line in Apple's privacy manifest. Android demands
+/// `RECORD_AUDIO` for it (owner's yes of 2026-12-28, design D6): that stands in
+/// one manifest, is asked for in one place, and no service may use the
+/// microphone. Each rule is a function of file TEXT, so a test can hand it a
 /// planted copy and see it fail. The source-level rules of the Swift code are
 /// in `ios/listening_sources_test.dart`; the first rule here is the same
 /// one for every plist of the iPhone app.
@@ -108,12 +110,28 @@ String? manifestProblem(String manifest) {
   return null;
 }
 
-/// The manifests (by their folder under `android/app/src`) that name
-/// `RECORD_AUDIO` in any way, also to remove it.
-List<String> recordAudioIn(Map<String, String> manifests) => [
-  for (final MapEntry(:key, :value) in manifests.entries)
-    if (value.contains('RECORD_AUDIO')) key,
+/// What is wrong with the microphone in [manifests] (by their folder under
+/// `android/app/src`): `RECORD_AUDIO` belongs in `main`, once, and nothing may
+/// record in the background.
+List<String> microphoneProblems(Map<String, String> manifests) => [
+  for (final MapEntry(:key, :value) in manifests.entries) ...[
+    if (RegExp('"android.permission.RECORD_AUDIO"').allMatches(value).length !=
+        (key == 'main' ? 1 : 0))
+      '$key: RECORD_AUDIO',
+    if (value.contains('FOREGROUND_SERVICE_MICROPHONE') ||
+        RegExp(r'foregroundServiceType="[^"]*microphone').hasMatch(value))
+      '$key: a service that records',
+  ],
 ];
+
+/// The files under [folder] that hold [text].
+List<String> _filesWith(String text, String folder) => [
+  for (final file in Directory(folder).listSync(recursive: true))
+    if (file is File &&
+        (file.path.endsWith('.dart') || file.path.endsWith('.kt')) &&
+        file.readAsStringSync().contains(text))
+      file.uri.pathSegments.last,
+]..sort();
 
 Map<String, String> _androidManifests() {
   final src = Directory('android/app/src');
@@ -230,21 +248,45 @@ void main() {
       expect(gradle, isNot(contains('manifest.srcFile')));
     });
 
-    test('no manifest holds RECORD_AUDIO', () {
-      expect(recordAudioIn(manifests), isEmpty);
+    test('RECORD_AUDIO stands in main, once, and no service records', () {
+      expect(microphoneProblems(manifests), isEmpty);
     });
 
     test('a planted copy of each manifest fails', () {
       for (final MapEntry(key: name, value: text) in manifests.entries) {
-        final planted = text.replaceFirst(
-          '</manifest>',
-          '<uses-permission android:name="android.permission.RECORD_AUDIO"/>'
-              '\n</manifest>',
-        );
-        // Every manifest has a closing tag, or the plant is wrong.
-        expect(planted, isNot(text), reason: name);
-        expect(recordAudioIn({...manifests, name: planted}), [name]);
+        for (final (line, problem) in [
+          ('android.permission.RECORD_AUDIO', 'RECORD_AUDIO'),
+          (
+            'android.permission.FOREGROUND_SERVICE_MICROPHONE',
+            'a service that records',
+          ),
+        ]) {
+          final planted = text.replaceFirst(
+            '</manifest>',
+            '<uses-permission android:name="$line"/>\n</manifest>',
+          );
+          // Every manifest has a closing tag, or the plant is wrong.
+          expect(planted, isNot(text), reason: name);
+          expect(microphoneProblems({...manifests, name: planted}), [
+            '$name: $problem',
+          ]);
+        }
       }
+    });
+
+    test('only the switch in Settings leads to the question', () {
+      expect(_filesWith('RECORD_AUDIO', 'android/app/src/main/kotlin'), [
+        'AndroidSpeech.kt', // Looks whether it is there.
+        'ListeningChannel.kt', // Asks.
+      ]);
+      expect(_filesWith('mayAskForMicrophone: true', 'lib'), [
+        'listening_controller.dart',
+      ]);
+      // No plugin that asks for permissions.
+      expect(
+        File('../pubspec.lock').readAsStringSync(),
+        isNot(contains('permission_handler')),
+      );
     });
   });
 }
