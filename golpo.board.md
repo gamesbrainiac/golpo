@@ -825,6 +825,7 @@ agents:
   opn-312: { model: sonnet, role: builder }
   ply-724: { model: opus, role: builder }
   srd-403: { model: opus, role: builder }
+  srd-408: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -20184,11 +20185,11 @@ Log:
 ### PLY-724 Connect casting in the app: output backend, session lifetime, volume keys, speed note, reconnecting, calls and headphones, session that outlived the app [opus; tasks.md 7.24]
 status: doing
 agent: ply-724
-lease: 2026-12-28T18:00:06Z
+lease: 2026-12-28T18:30:12Z
 depends: PLY-711,PLY-714,PLY-723
 group: add-playback
 priority: medium
-updated: 2026-12-28T17:15:06Z
+updated: 2026-12-28T17:45:12Z
 
 Log:
 - 2026-12-27T00:40:16Z lead: added by lead
@@ -20199,6 +20200,8 @@ Log:
 - 2026-12-28T16:38:47Z ply-724: heartbeat
 - 2026-12-28T17:00:01Z ply-724: heartbeat
 - 2026-12-28T17:15:06Z ply-724: heartbeat
+- 2026-12-28T17:30:10Z ply-724: heartbeat
+- 2026-12-28T17:45:12Z ply-724: heartbeat
 
 ### PLG-221 Reload a plugin after a manifest-only update; find the plugin journey's intermittent failure
 status: done
@@ -20927,15 +20930,19 @@ Log:
 - 2026-12-27T15:14:54Z loc-301: released
 
 ### SRD-408 Refuse a sign-in sheet while a plugin spends a credit (owner decides first)
-status: backlog
+status: doing
+agent: srd-408
+lease: 2026-12-28T18:15:29Z
 depends: SRD-406
 group: add-search-and-downloads
 priority: high
-updated: 2026-12-28T17:18:14Z
+updated: 2026-12-28T17:30:29Z
 
 Log:
 - 2026-12-27T16:44:39Z lead: added by lead
 - 2026-12-28T17:18:14Z lead: owner 2026-12-28: yes, refuse openSignIn while acquire runs
+- 2026-12-28T17:21:02Z srd-408: claimed
+- 2026-12-28T17:30:29Z srd-408: heartbeat
 
 ### SRD-409 Record a spend as unknown when its plugin goes away in the middle of it
 status: done
@@ -21248,4 +21255,14 @@ Log:
 - 2026-12-28T13:43:23Z loc-610: heartbeat
 - 2026-12-28T13:44:24Z loc-610: 6b3454bf: highlight for 3 s after a tap, no Undo for a found place; make check 5/5, Android build ok; device journey not run
 - 2026-12-28T13:44:24Z loc-610: done
+
+### FND-730 A page that opens inside a tab covers the one underneath
+status: ready
+depends: FND-404
+group: bootstrap-foundation
+priority: high
+updated: 2026-12-28T17:37:43Z
+
+Log:
+- 2026-12-28T17:37:43Z lead: added by lead
 
