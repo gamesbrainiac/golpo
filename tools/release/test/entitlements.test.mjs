@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, describe, it } from 'node:test';
@@ -100,7 +100,10 @@ describe('the command', () => {
     const out = run('--root', REAL);
     assert.equal(out.status, 0);
     const fragment = JSON.parse(out.stdout);
-    assert.deepEqual(fragment, { entitlements: [], privacy: {} });
+    // no entitlement at all; the privacy part is what the Info.plist files declare, and the AltStore base lists exactly that
+    assert.deepEqual(fragment.entitlements, []);
+    assert.deepEqual(Object.keys(fragment.privacy), ['NSSpeechRecognitionUsageDescription']);
+    assert.deepEqual(fragment, JSON.parse(readFileSync(join(here, '../altstore/base.json'), 'utf8')).apps[0].appPermissions);
     const root = fake({ ...base, 'Runner/Runner.entitlements': { 'keychain-access-groups': ['a'] } });
     const file = join(root, 'listed.json');
     writeFileSync(file, JSON.stringify(fragment));
