@@ -718,6 +718,7 @@ agents:
   srd-407: { model: opus, role: builder }
   txt-329: { model: sonnet, role: builder }
   loc-606: { model: opus, role: builder }
+  srd-421: { model: opus, role: builder }
   nrl-101: { model: opus, role: builder }
   nrl-201: { model: opus, role: builder }
   nrl-301: { model: sonnet, role: builder }
@@ -21043,13 +21044,27 @@ Log:
 ### LOC-606 Take the position button out of the top row while listening is switched on and usable; the ear brings the text back
 status: doing
 agent: loc-606
-lease: 2026-12-28T06:38:50Z
+lease: 2026-12-28T06:45:27Z
 depends: LOC-605
 group: locate-by-listening
 priority: high
-updated: 2026-12-28T05:53:50Z
+updated: 2026-12-28T06:00:27Z
 
 Log:
 - 2026-12-28T05:53:49Z lead: added by lead
 - 2026-12-28T05:53:50Z loc-606: claimed
+- 2026-12-28T05:57:11Z loc-606: heartbeat
+- 2026-12-28T06:00:27Z loc-606: heartbeat
+
+### SRD-421 Notice the same audiobook twice in one book and ask which copy to keep
+status: doing
+agent: srd-421
+lease: 2026-12-28T06:48:05Z
+group: add-search-and-downloads
+priority: high
+updated: 2026-12-28T06:03:05Z
+
+Log:
+- 2026-12-28T06:03:05Z lead: added by lead
+- 2026-12-28T06:03:05Z srd-421: claimed
 
