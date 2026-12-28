@@ -1,7 +1,8 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { Before, After, Given, When, Then } from '@cucumber/cucumber';
 
@@ -11,8 +12,8 @@ import { Before, After, Given, When, Then } from '@cucumber/cucumber';
 // folder. Every call passes --file and --agent explicitly and clears BOARDY_FILE / BOARDY_AGENT,
 // so the repository's own golpo.board.md can never be read or written from here.
 //
-// The other scenarios are deferred with @wip @<task id>; their steps below are stubs that fail if
-// executed. (Board sync, orchestrator and Jev helper were dropped by the owner on 2026-12-27.)
+// The guide scenarios (FND-605) read AGENTS.md. (Board sync, orchestrator and Jev helper were dropped by the
+// owner on 2026-12-27.)
 
 const BOARD_HEAD = `---
 boardy: 1
@@ -154,17 +155,92 @@ Then('completion is refused', function () {
   assert.match(stateOf(this, 'FX-1'), /status: doing/);
 });
 
-// Deferred scenarios: each stub fails if executed. The implementing task makes them real.
-const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const stub = (define, task, text) =>
-  define(new RegExp(`^${esc(text)}$`), function () {
-    throw new Error(`pending (${task}): ${text}`);
-  });
+// FND-605 (the agent guide): the steps read AGENTS.md and the real Makefile of this repository, and render
+// the brief template of the guide for a sample task. Nothing here runs a gate.
+const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '../../..');
+const guide = () => readFileSync(join(repoRoot, 'AGENTS.md'), 'utf8');
+/** The text of one bold-led bullet of the guide ("- **Gates fail.** ..."), continuation lines included. */
+const guideItem = (name) => {
+  const m = guide().match(new RegExp(`^- \\*\\*${name}\\.\\*\\*[\\s\\S]*?(?=\\n- \\*\\*|\\n\\n)`, 'm'));
+  assert.ok(m, `AGENTS.md has no item "${name}"`);
+  return m[0].replace(/\s+/g, ' ');
+};
+const makeTargets = () =>
+  new Set([...readFileSync(join(repoRoot, 'Makefile'), 'utf8').matchAll(/^([a-z][a-z0-9-]*):/gm)].map((m) => m[1]));
 
-// FND-605 (the agent guide)
-stub(When, 'FND-605', 'the orchestrator starts an agent for task LIB-104');
-stub(Then, 'FND-605', "the brief contains the task id, the board file, the model tier and the guide path, and no copy of the guide's content");
-stub(When, 'FND-605', '`make check` fails at the end of a task');
-stub(Then, 'FND-605', 'the agent does not complete the task and logs the failing gate');
-stub(When, 'FND-605', 'an agent finishes a task tagged security');
-stub(Then, 'FND-605', 'the task moves to review and is completed only after a reviewer agent on the opus tier or a human approves');
+When('the final `make check` fails in a file the agent touched', function () {
+  this.item = guideItem('Gates fail');
+});
+Then('the agent does not complete the task and logs the failing gate', function () {
+  assert.match(this.item, /final `make check` fails in a file you touched/);
+  assert.match(this.item, /the task is not done/);
+  assert.match(this.item, /log the failing gate/);
+  assert.ok(makeTargets().has('check'));
+});
+
+When('the final `make check` fails in a test in a file the agent did not touch', function () {
+  this.item = guideItem('Failure outside the touched files');
+});
+Then(
+  'the agent reruns that test file alone and, when it passes, counts the gate as green and reports both results',
+  function () {
+    assert.match(this.item, /fails in a test in a file you did not touch/);
+    assert.match(this.item, /rerun that test file alone/);
+    assert.match(this.item, /passes alone the gate counts as green; report both results/);
+  },
+);
+
+When(/^a change touches only README\.md and Markdown under `docs\/`$/, function () {
+  this.item = guideItem('Documentation-only change');
+});
+Then('the agent runs `make check-docs` in place of `make check`', function () {
+  assert.match(this.item, /only `README.md` and Markdown under `docs\/`/);
+  assert.match(this.item, /run\s+`make check-docs` in place of `make check`/);
+  assert.ok(makeTargets().has('check-docs'), 'the Makefile has no check-docs target');
+  assert.ok(readFileSync(join(repoRoot, 'tools/check-docs/check-docs.mjs'), 'utf8').includes('REFUSES'));
+});
+
+When('an agent finishes a task tagged security', function () {
+  this.item = guideItem('Security-critical task');
+});
+Then(
+  'the task moves to review and is completed only after a reviewer agent on the opus tier or a human approves',
+  function () {
+    assert.match(this.item, /tagged security/);
+    assert.match(this.item, /goes to review and not to done/);
+    assert.match(this.item, /only after a reviewer agent on the opus tier or a human approves/);
+  },
+);
+
+// Briefing an agent: render the guide's own template (between its markers) for task LIB-104.
+const TEMPLATE = /<!-- brief-template:start -->\n```text\n([\s\S]*?)```\n<!-- brief-template:end -->/;
+When('the orchestrator starts an agent for task LIB-104', function () {
+  const m = guide().match(TEMPLATE);
+  assert.ok(m, 'AGENTS.md has no brief template between its markers');
+  const fields = {
+    TASK_ID: 'LIB-104',
+    MODEL_TIER: 'sonnet',
+    BOARD_FILE: 'golpo.board.md',
+    AGENT_ID: 'lib-104',
+    GUIDE_PATH: 'AGENTS.md',
+  };
+  this.brief = m[1].replace(/\{\{([A-Z_]+)\}\}/g, (_, k) => {
+    assert.ok(k in fields, `the template has an unknown field ${k}`);
+    return fields[k];
+  });
+  assert.doesNotMatch(this.brief, /\{\{/);
+});
+Then(
+  "the brief contains the task id, the board file, the model tier and the guide path, and no copy of the guide's content",
+  function () {
+    for (const needle of ['LIB-104', 'golpo.board.md', 'sonnet', 'AGENTS.md']) {
+      assert.ok(this.brief.includes(needle), `the brief lacks ${needle}:\n${this.brief}`);
+    }
+    assert.ok(this.brief.split(/\s+/).length <= 40, 'a brief is a few lines');
+    // No line of the guide outside the template may appear in the brief.
+    const rest = guide().replace(TEMPLATE, '');
+    for (const line of this.brief.split('\n').map((l) => l.trim()).filter((l) => l.length > 20)) {
+      assert.ok(!rest.includes(line), `the brief copies the guide: ${line}`);
+    }
+  },
+);

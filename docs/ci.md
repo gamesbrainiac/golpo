@@ -11,7 +11,7 @@ commands run as the non-root user `golpo`. No secrets are used and the token can
 
 | Job | What it runs |
 | --- | --- |
-| `static` | `make check` with `GOLPO_CHECK_STEPS=format,analyze,trace`: formatting, analysis and traceability, no tests |
+| `static` | `make check` with `GOLPO_CHECK_STEPS=format,analyze,trace`: formatting, analysis and traceability, no tests. The job summary shows the PASS and FAIL lines and, when there are any, the analyzer findings and the files the formatter would change (at most 100 lines, as plain text in a code fence, never run or interpreted) |
 | `docs` | the plugin documentation build and every documentation check, and the offline check of the SDK package |
 | `sdk` | lint, type check and the snapshot checks of the plugin SDK; its unit tests (without the files described below); the walkthrough and tutorial; the pack check |
 | `mock-store` | the mock store as plain Node: health check, its contract tests, and the conformance run of the reference plugin against it |
