@@ -250,9 +250,9 @@ Each code has one table row and one entry below. A run-time code comes from the 
 
 ### `auth-required`
 
-Cause: the account needs the user to sign in. The reason `cancelled` means the user closed the sign-in sheet. The reason `sign-in-unavailable` comes from the host, so your plugin cannot change it. This is not a fault.
+Cause: the account needs the user to sign in. The reason `cancelled` means the user closed the sign-in sheet. The reason `sign-in-unavailable` comes from the host, so your plugin cannot change it. The reason `sign-in-during-acquire` means that `acquire` called `host.auth.openSignIn`, which the host refuses. This is not a fault.
 
-Fix: ask the user to sign in again. Check that the plugin declares the `account` capability, which `host.auth.openSignIn` needs.
+Fix: ask the user to sign in again. In `acquire`, throw `auth-required` before you charge: the app then offers the sign-in and asks for a new confirmation. Check that the plugin declares the `account` capability, which `host.auth.openSignIn` needs.
 
 ### `not-entitled`
 

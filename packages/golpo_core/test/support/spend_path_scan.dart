@@ -108,6 +108,8 @@ final spendPathRules = [
     {
       'packages/golpo_core/lib/src/plugins/entry_points.dart': 1, // the list
       'packages/golpo_plugin_host/lib/src/policy.dart': 1, // its deadline
+      // Refuses a sign-in during a spend: compares the name, never calls.
+      'packages/golpo_plugin_host/lib/src/services/sign_in_service.dart': 1,
       _gateway: 1,
     },
   ),

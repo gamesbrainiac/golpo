@@ -198,7 +198,7 @@ Deadline: 30 seconds (`pluginCallDeadlineMs`).
 
 Required for the capability `account`.
 
-Obtains the title for the cost the user confirmed. The host calls it only after the user confirms the title and the cost (the item's `availability` credits and the `credit` method of its details). Charge exactly that cost, once. `options.confirmationToken` is the idempotency key (see `AcquireOptions`). The host never cancels a running `acquire`.
+Obtains the title for the cost the user confirmed. The host calls it only after the user confirms the title and the cost (the item's `availability` credits and the `credit` method of its details). Charge exactly that cost, once. `options.confirmationToken` is the idempotency key (see `AcquireOptions`). The host never cancels a running `acquire`. It opens no sign-in sheet during `acquire`. When the store asks for a new sign-in, throw `auth-required` before you charge: the app offers the sign-in, runs `signIn` and asks the user to confirm again.
 
 ```ts illustrative
 acquire(id: ItemId, method: AcquireRequestMethod, options: AcquireOptions): Promise<AcquireResult>
@@ -216,6 +216,7 @@ Result: [`AcquireResult`](#acquireresult).
 
 Errors:
 
+- `auth-required` when the session has expired and nothing was charged.
 - Any of the error codes of [`host.PluginError`](host-api.md#hostpluginerror) may be thrown. Any other thrown value is a fault with reason `exception`.
 
 Deadline: 120 seconds (`pluginCallDeadlinesMs`).

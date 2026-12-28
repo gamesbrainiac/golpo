@@ -101,7 +101,10 @@ A new minor version only adds optional things. It does not remove or change what
 - API 1.2 added the `preparing` detail of a `rate-limited` answer from `getDownload`.
 - API 1.3 added the entry `"*"` of `permissions.network`, which allows any public website. See [Contact any website](security.md#contact-any-website). It needs SDK version 0.2.0 or later. Version 0.1.0 targets 1.2.
 
-One rule became stricter for every plugin, whatever version it declares. On a redirect to another host, `host.fetch` used to drop only `Authorization`, `Proxy-Authorization` and `Cookie`. It now sends only a short list of headers and never the request body. See [what a redirect carries](security.md#contact-any-website).
+Two rules became stricter for every plugin, whatever version it declares. Both are security fixes.
+
+- `host.auth.openSignIn` is refused while `acquire` runs. See [An expired session during a purchase](account.md#an-expired-session-during-a-purchase).
+- On a redirect to another host, `host.fetch` used to drop only `Authorization`, `Proxy-Authorization` and `Cookie`. It now sends only a short list of headers and never the request body. See [what a redirect carries](security.md#contact-any-website).
 
 You learn about a new minor from a new SDK release. The release has the types of that minor, and its documentation names the version at the top of each page. The reference marks each addition with "Since API", such as "Since API 1.2". The version of the SDK package is a separate number and does not name a host API version.
 

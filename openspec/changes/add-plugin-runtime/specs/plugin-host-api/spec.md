@@ -120,7 +120,7 @@ Each `host.fetch` SHALL be limited to a 10 MB response, a 20 second timeout, and
 - **THEN** it receives `null`
 
 ### Requirement: Host-mediated sign-in flow
-`host.auth.openSignIn({ url, captureCookies })` SHALL open a host-owned sign-in sheet on an HTTPS URL whose host is one of the plugin's declared sign-in domains and resolve with `{ callbackUrl, cookies }` when navigation reaches `host.auth.callbackUrl`. The plugin MUST NOT inject script into, read, or observe input on the sign-in pages; `cookies` SHALL contain only the named cookies of its sign-in domains.
+`host.auth.openSignIn({ url, captureCookies })` SHALL open a host-owned sign-in sheet on an HTTPS URL whose host is one of the plugin's declared sign-in domains and resolve with `{ callbackUrl, cookies }` when navigation reaches `host.auth.callbackUrl`. The plugin MUST NOT inject script into, read, or observe input on the sign-in pages; `cookies` SHALL contain only the named cookies of its sign-in domains. While `acquire` of the plugin runs, `openSignIn` SHALL reject with `auth-required` reason `sign-in-during-acquire` and open nothing, whatever `apiVersion` the plugin declares: the user confirmed the spend for the account that is signed in. This is a security fix, not a new minor.
 
 #### Scenario: Successful sign-in returns only the callback
 - **WHEN** the user completes sign-in and the page redirects to `host.auth.callbackUrl` with `?code=abc`
@@ -137,6 +137,10 @@ Each `host.fetch` SHALL be limited to a 10 MB response, a 20 second timeout, and
 #### Scenario: User cancels sign-in
 - **WHEN** the user closes the sign-in sheet
 - **THEN** the promise rejects with `auth-required` reason `cancelled`
+
+#### Scenario: No sign-in while a credit is spent
+- **WHEN** a plugin calls `openSignIn` from inside `acquire`
+- **THEN** the call rejects with `auth-required` reason `sign-in-during-acquire` and no sheet opens
 
 #### Scenario: Navigation leaves the sign-in domains
 - **WHEN** a sign-in page navigates to a domain that is not one of the plugin's sign-in domains

@@ -65,7 +65,13 @@ void main() {
       'lib/src/policy.dart': 1,
       // PluginGateway.acquire.
       'lib/src/gateway/plugin_gateway.dart': 1,
+      // The refusal of a sign-in during a spend (compares, never calls).
+      'lib/src/services/sign_in_service.dart': 1,
     });
+    expect(
+      sources['lib/src/services/sign_in_service.dart'],
+      contains("if (request.entryPoint == 'acquire') {"),
+    );
     final gateway = sources['lib/src/gateway/plugin_gateway.dart']!;
     final method = gateway.indexOf(
       'Future<GatewayResult<PluginAcquireResult>> acquire(',

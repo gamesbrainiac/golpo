@@ -293,13 +293,13 @@ remove(key: string): Promise<null>
 
 ## `host.auth`
 
-`host.auth`: exists only when the manifest declares the `account` capability (and so `permissions.signIn`). The host shows its own warning first for a plugin that is not first-party. `openSignIn` rejects with `auth-required` reason `cancelled` (the user closed the sheet) or `sign-in-unavailable`, `rate-limited` reason `sign-in-busy` (another sheet is open), or `plugin-fault` reasons `invalid-argument` and `sign-in-domain-not-allowed`. Always send an OAuth `state` and a PKCE challenge and check `state` before using the code.
+`host.auth`: exists only when the manifest declares the `account` capability (and so `permissions.signIn`). The host shows its own warning first for a plugin that is not first-party. `openSignIn` rejects with `auth-required` reason `cancelled` (the user closed the sheet), `sign-in-unavailable` or `sign-in-during-acquire` (always, while `acquire` runs), `rate-limited` reason `sign-in-busy` (another sheet is open), or `plugin-fault` reasons `invalid-argument` and `sign-in-domain-not-allowed`. Always send an OAuth `state` and a PKCE challenge and check `state` before using the code.
 
 Granted by: the account capability (and `permissions.signIn`).
 
 ### `host.auth.openSignIn`
 
-Opens the host-owned sign-in sheet. Its deadline is paused while the user waits, for at most 15 minutes per call.
+Opens the host-owned sign-in sheet. Its deadline is paused while the user waits, for at most 15 minutes per call. Never from `acquire`: the user confirmed the spend for the account that is signed in, so no sheet opens then.
 
 ```ts illustrative
 openSignIn(options: SignInOptions): Promise<SignInResult>
@@ -353,9 +353,9 @@ The values are `auth-required`, `not-entitled`, `rate-limited`, `network`, `plug
 
 ### `AuthRequiredReason`
 
-Reasons of `auth-required`: `cancelled` the user closed the sign-in sheet (a plugin may use it), `sign-in-unavailable` no sheet could be shown (the host's).
+Reasons of `auth-required`: `cancelled` the user closed the sign-in sheet (a plugin may use it), `sign-in-unavailable` no sheet could be shown (the host's), `sign-in-during-acquire` `openSignIn` was called while `acquire` ran (the host's).
 
-The values are `cancelled`, `sign-in-unavailable`.
+The values are `cancelled`, `sign-in-unavailable`, `sign-in-during-acquire`.
 
 ### `NotEntitledReason`
 

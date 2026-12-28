@@ -128,7 +128,7 @@ describe('the error code reference generator', () => {
   it('says which reasons a plugin may set and which only the host sets, and the retry rules', () => {
     const { docs } = repo();
     const text = generateErrorsPage(layoutFor(docs));
-    expect(whoRow(text, 'auth-required')?.slice(1)).toEqual(['`cancelled`', '`sign-in-unavailable`']);
+    expect(whoRow(text, 'auth-required')?.slice(1)).toEqual(['`cancelled`', '`sign-in-unavailable`, `sign-in-during-acquire`']);
     expect(whoRow(text, 'not-entitled')?.slice(1)).toEqual(['`not-found`', 'none']);
     expect(whoRow(text, 'rate-limited')?.slice(1)).toEqual([
       'none',

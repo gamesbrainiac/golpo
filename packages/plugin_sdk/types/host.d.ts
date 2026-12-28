@@ -60,8 +60,8 @@ export type PluginErrorCode =
   | 'network'
   | 'plugin-fault';
 
-/** Reasons of `auth-required`: `cancelled` the user closed the sign-in sheet (a plugin may use it), `sign-in-unavailable` no sheet could be shown (the host's). */
-export type AuthRequiredReason = 'cancelled' | 'sign-in-unavailable';
+/** Reasons of `auth-required`: `cancelled` the user closed the sign-in sheet (a plugin may use it), `sign-in-unavailable` no sheet could be shown (the host's), `sign-in-during-acquire` `openSignIn` was called while `acquire` ran (the host's). */
+export type AuthRequiredReason = 'cancelled' | 'sign-in-unavailable' | 'sign-in-during-acquire';
 
 /** Reasons of `not-entitled`: `not-found` (a plugin may use it): the store no longer lists the title. */
 export type NotEntitledReason = 'not-found';
@@ -482,13 +482,16 @@ export interface SignInResult {
 /**
  * `host.auth`: exists only when the manifest declares the `account` capability (and so
  * `permissions.signIn`). The host shows its own warning first for a plugin that is not first-party.
- * `openSignIn` rejects with `auth-required` reason `cancelled` (the user closed the sheet) or
- * `sign-in-unavailable`, `rate-limited` reason `sign-in-busy` (another sheet is open), or `plugin-fault`
+ * `openSignIn` rejects with `auth-required` reason `cancelled` (the user closed the sheet),
+ * `sign-in-unavailable` or `sign-in-during-acquire` (always, while `acquire` runs), `rate-limited` reason `sign-in-busy` (another sheet is open), or `plugin-fault`
  * reasons `invalid-argument` and `sign-in-domain-not-allowed`. Always send an OAuth `state` and a PKCE
  * challenge and check `state` before using the code.
  */
 export interface HostAuth {
-  /** Opens the host-owned sign-in sheet. Its deadline is paused while the user waits, for at most 15 minutes per call. */
+  /**
+   * Opens the host-owned sign-in sheet. Its deadline is paused while the user waits, for at most 15 minutes per call.
+   * Never from `acquire`: the user confirmed the spend for the account that is signed in, so no sheet opens then.
+   */
   openSignIn(options: SignInOptions): Promise<SignInResult>;
   /**
    * The only address that completes this plugin's sign-in sheet: send it to the store as the OAuth redirect

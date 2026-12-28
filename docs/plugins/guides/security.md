@@ -195,10 +195,11 @@ export async function forgetSession(): Promise<void> {
 
 ### Sign in through the host
 
-Never ask the user for a password in your own words, and never ask a settings field for one. A `secret` setting is for a key the user types, not for a password they sign in with. The `account` capability gives you `host.auth.openSignIn`, which opens a sheet that the host owns. See `guides/account.md` for the full flow. Four rules belong here:
+Never ask the user for a password in your own words, and never ask a settings field for one. A `secret` setting is for a key the user types, not for a password they sign in with. The `account` capability gives you `host.auth.openSignIn`, which opens a sheet that the host owns. See `guides/account.md` for the full flow. Five rules belong here:
 
 - Send `host.auth.callbackUrl` to the store as the redirect address, as given. Do not build it yourself. It differs between the store edition and the open edition of the app.
 - Always send an OAuth `state` and a PKCE challenge. Check `state` before you use the code. On Android another app can register the same custom scheme.
+- Open the sheet from `signIn`, never from `acquire`. The host refuses it there, so that no other account can pay for a confirmed purchase.
 - Ask `captureCookies` only for the cookie names you need. The host returns those cookies from your sign-in hosts and puts them in your cookie jar.
 - You never see the page, what the user typed or any other cookie.
 

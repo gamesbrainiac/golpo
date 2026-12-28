@@ -33,7 +33,7 @@ A `reason` tells apart the causes of one code. The host keeps a reason on an err
 
 | Code | A plugin may set | Only the host sets |
 | --- | --- | --- |
-| `auth-required` | `cancelled` | `sign-in-unavailable` |
+| `auth-required` | `cancelled` | `sign-in-unavailable`, `sign-in-during-acquire` |
 | `not-entitled` | `not-found` | none |
 | `rate-limited` | none | `secure-storage-locked`, `queue-full`, `queue-wait`, `back-off`, `sign-in-busy` |
 | `network` | none | `offline`, `insecure-scheme`, `domain-not-allowed`, `address-not-allowed`, `response-too-large`, `too-many-redirects`, `dns-failed`, `connect-failed`, `tls-failed`, `timeout`, `protocol-error`, `aborted`, `invalid-json` |
@@ -63,6 +63,7 @@ The account is shown as needing sign-in. Not a fault.
 | --- | --- | --- |
 | `cancelled` | Plugin or host | The user closed the sign-in sheet, or the call ended while it was open |
 | `sign-in-unavailable` | Host only | No sign-in sheet could be shown |
+| `sign-in-during-acquire` | Host only | `host.auth.openSignIn` was called while `acquire` ran (no sheet opens) |
 
 #### `not-entitled`
 
