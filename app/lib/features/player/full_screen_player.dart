@@ -61,8 +61,11 @@ const playerErrorMessageKey = ValueKey('player-error-message');
 const playerRetryKey = ValueKey('player-retry');
 const playerSkipFileKey = ValueKey('player-skip-file');
 
-/// The panel with the controls over the text (Text on, in portrait).
+/// The panel with the controls over the text (Text on).
 const playerTextPanelKey = ValueKey('player-text-panel');
+
+/// The button of the slim panel that opens the controls it has no room for.
+const playerMoreKey = ValueKey('player-more');
 
 /// The cover image of the book at the absolute [location], or null.
 final playerCoverBytesProvider = FutureProvider.autoDispose
@@ -70,7 +73,8 @@ final playerCoverBytesProvider = FutureProvider.autoDispose
       return ref.watch(coverFileReaderProvider)(location);
     });
 
-/// Widest the player's content gets in portrait (a tablet held upright).
+/// Widest the player's content gets in portrait (a tablet held upright), and
+/// the two rows of the panel over the text in either orientation.
 const double _portraitMaxContentWidth = 560;
 
 /// Biggest cover edge: phones in portrait, wider portrait windows, landscape.
@@ -108,6 +112,20 @@ const double _skipNumberMaxScale = 1.3;
 /// Play and pause on the panel over the text.
 const double _panelPlaySize = 52;
 
+/// Landscape windows lower than this (a phone on its side) have no room for
+/// the two rows of the panel over the text: it is one slim row there.
+const double _slimPanelBelowHeight = 480;
+
+/// A window narrower than this has no room for the slim row either (a piece of
+/// a split screen): the two rows stay and scroll.
+const double _slimPanelMinWidth = 480;
+
+/// Widest the slim row gets.
+const double _slimPanelMaxWidth = 840;
+
+/// Play and pause on the slim row.
+const double _slimPlaySize = 48;
+
 /// The most of the window's height the panel over the text takes before its
 /// content scrolls: the text always keeps the rest.
 const double _panelMaxShare = 0.5;
@@ -123,9 +141,10 @@ const double _panelMaxShare = 0.5;
 /// section keeps a global key, so turning the device moves the same widgets and
 /// their state (an unfinished scrubber drag, for example) with them.
 ///
-/// With Text on in portrait there is a third arrangement: the text reaches to
-/// the lower edge of the screen and the same controls, in a compact form, lie
-/// over it on a [FrostedPanel].
+/// With Text on there is a third arrangement, the same in both orientations:
+/// the text reaches to the lower edge of the screen and the same controls, in a
+/// compact form, lie over it on a [FrostedPanel]. In a low landscape window
+/// (a phone on its side) they are one slim row there.
 ///
 /// The four controls open sheets that later tasks build (speed picker
 /// PLY-305, sleep timer, bookmarks, output picker PLY-703). Until then each
@@ -331,8 +350,13 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
         : width >= _tabletCoverWidth
         ? _portraitTabletCoverMax
         : _phoneCoverMax;
-    // Text on in portrait: the controls lie over the text on a panel.
-    final overText = widget.showText && !landscape;
+    // Text on: the controls lie over the text on a panel.
+    final overText = widget.showText;
+    final slim =
+        overText &&
+        landscape &&
+        width >= _slimPanelMinWidth &&
+        MediaQuery.sizeOf(context).height < _slimPanelBelowHeight;
     final gutter = compactWidth ? GolpoSpacing.xxl : GolpoSpacing.screenPadding;
 
     final cover = KeyedSubtree(
@@ -349,9 +373,12 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
       bookId: state.bookId!,
       showText: widget.showText,
       cover: Center(child: cover),
-      hiddenReaderWidth: landscape
-          ? null
-          : math.min(_portraitMaxContentWidth, width - 2 * gutter),
+      hiddenReaderWidth: math.max(
+        0,
+        landscape
+            ? width - MediaQuery.paddingOf(context).horizontal - 2 * gutter
+            : math.min(_portraitMaxContentWidth, width - 2 * gutter),
+      ),
     );
     final titleAuthor = KeyedSubtree(
       key: _titleAuthorKey,
@@ -387,18 +414,20 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
     );
     // The chapter button is there in Text too: it is the only way to
     // the audio chapter list (the reader's Contents lists the text's chapters).
+    final openChapters =
+        widget.onOpenChapters ?? () => unawaited(showChapterListSheet(context));
+    final chapterLabel =
+        'Chapter ${(state.chapterIndex ?? 0) + 1} of ${state.chapterCount}, '
+        '$chapterTitle';
     final chapter = chapterTitle == null
         ? null
         : KeyedSubtree(
             key: _chapterKey,
             child: _ChapterButton(
               title: chapterTitle,
-              position: (state.chapterIndex ?? 0) + 1,
-              count: state.chapterCount,
+              label: chapterLabel,
               compact: overText,
-              onPressed:
-                  widget.onOpenChapters ??
-                  () => unawaited(showChapterListSheet(context)),
+              onPressed: openChapters,
             ),
           );
     final titles = Column(
@@ -415,11 +444,19 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
       key: _scrubberKey,
       // The bar moves with every position: it repaints alone.
       child: RepaintBoundary(
-        child: PlayerScrubber(state: state, engine: engine, compact: overText),
+        child: PlayerScrubber(
+          state: state,
+          engine: engine,
+          compact: overText,
+          slim: slim,
+        ),
       ),
     );
     final speedNote = ref.watch(speedNoteProvider);
     final tools = _Tools(
+      chapterTitle: chapterTitle,
+      chapterLabel: chapterLabel,
+      onOpenChapters: openChapters,
       speedLabel: PlaybackSpeed.of(state.speed).label,
       speedNote: speedNote,
       onOpenSpeed:
@@ -467,6 +504,7 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
           scrubber: scrubber,
           error: error,
           tools: tools,
+          slim: slim,
           sidePadding: compactWidth ? GolpoSpacing.xs : GolpoSpacing.lg,
         ),
         body: SafeArea(
@@ -483,8 +521,12 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
                   child: Align(
                     alignment: Alignment.topCenter,
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        maxWidth: _portraitMaxContentWidth,
+                      // In landscape the reader is as wide as the window and
+                      // centres its column in it.
+                      constraints: BoxConstraints(
+                        maxWidth: landscape
+                            ? double.infinity
+                            : _portraitMaxContentWidth,
                       ),
                       child: slot(),
                     ),
@@ -744,9 +786,8 @@ class _CoverSection extends StatelessWidget {
   }
 }
 
-/// Landscape: the close control and the cover on the left (the slot a later
-/// companion-text pane may take over), titles, scrubber, transport and the
-/// four-control row on the right. The right column is at most
+/// Landscape under Cover: the close control and the cover on the left, titles,
+/// scrubber, transport and the four-control row on the right. The right column is at most
 /// [_landscapeControlsMaxWidth] wide, centred, and scrolls when the window is
 /// too short for it; the close control sits in the left pane, so it stays
 /// reachable then.
@@ -835,11 +876,12 @@ class _LandscapeArrangement extends StatelessWidget {
   }
 }
 
+const String _chapterHint = 'Opens the chapter list';
+
 class _ChapterButton extends StatelessWidget {
   const _ChapterButton({
     required this.title,
-    required this.position,
-    required this.count,
+    required this.label,
     required this.onPressed,
     this.compact = false,
   });
@@ -848,8 +890,9 @@ class _ChapterButton extends StatelessWidget {
   final bool compact;
 
   final String title;
-  final int position;
-  final int count;
+
+  /// What a screen reader says.
+  final String label;
   final VoidCallback? onPressed;
 
   @override
@@ -861,8 +904,8 @@ class _ChapterButton extends StatelessWidget {
         MediaQuery.textScalerOf(context).scale(10) / 10 > _largeTextScale;
     return Semantics(
       button: true,
-      label: 'Chapter $position of $count, $title',
-      hint: 'Opens the chapter list',
+      label: label,
+      hint: _chapterHint,
       onTap: onPressed,
       excludeSemantics: true,
       child: Material(
@@ -1126,10 +1169,27 @@ class _SkipButton extends StatelessWidget {
   }
 }
 
-/// What the four controls beside the transport (speed, sleep timer, bookmarks
-/// and output) show and open.
+/// How a control of the player is drawn.
+enum _ControlForm {
+  /// Icon and word, with space around them: under Cover.
+  labelled,
+
+  /// Without words (the speed is its value, a running sleep timer its time
+  /// left): on the panel over the text.
+  compact,
+
+  /// Icon and words side by side: in the menu of the slim panel, whose entry
+  /// takes the tap.
+  menu,
+}
+
+/// What the controls beside the transport (speed, sleep timer, bookmarks and
+/// output, and on the slim panel the chapter list) show and open.
 class _Tools {
   const _Tools({
+    required this.chapterTitle,
+    required this.chapterLabel,
+    required this.onOpenChapters,
     required this.speedLabel,
     required this.speedNote,
     required this.onOpenSpeed,
@@ -1138,6 +1198,10 @@ class _Tools {
     required this.onOpenOutput,
   });
 
+  /// The audio chapter that plays, or null while there is none.
+  final String? chapterTitle;
+  final String chapterLabel;
+  final VoidCallback onOpenChapters;
   final String speedLabel;
 
   /// Why the speed is not the chosen one, or null.
@@ -1147,40 +1211,60 @@ class _Tools {
   final VoidCallback onOpenBookmarks;
   final VoidCallback onOpenOutput;
 
-  /// The four controls in their order; in the [compact] form without words
-  /// (the speed is its value, a running sleep timer its time left).
-  List<Widget> controls(OutputRoute route, {bool compact = false}) => [
-    _LabelledControl(
-      buttonKey: playerSpeedKey,
-      icon: compact ? null : Icons.speed,
-      text: speedLabel,
-      note: compact ? null : speedNote,
-      label: [
-        'Speed, ${speedLabel.replaceAll('×', '')} times',
-        ?speedNote,
-      ].join(', '),
-      compact: compact,
-      onPressed: onOpenSpeed,
-    ),
-    _SleepControl(onPressed: onOpenSleepTimer, compact: compact),
-    _LabelledControl(
-      buttonKey: playerBookmarksKey,
-      icon: Icons.bookmark_border,
-      text: compact ? null : 'Bookmarks',
-      label: 'Bookmarks',
-      compact: compact,
-      onPressed: onOpenBookmarks,
-    ),
-    _LabelledControl(
-      buttonKey: playerOutputKey,
-      icon: outputIcon(route),
-      text: compact ? null : outputText(route),
-      label: outputLabel(route),
-      hint: outputControlHint,
-      compact: compact,
-      onPressed: onOpenOutput,
-    ),
-  ];
+  /// The chapter list as an icon, for the slim panel.
+  Widget chapterControl(_ControlForm form) => _LabelledControl(
+    buttonKey: playerChapterButtonKey,
+    icon: Icons.toc,
+    text: form == _ControlForm.menu ? chapterLabel : null,
+    label: chapterLabel,
+    hint: _chapterHint,
+    form: form,
+    onPressed: onOpenChapters,
+  );
+
+  /// The four controls in their order.
+  List<Widget> controls(
+    OutputRoute route, {
+    _ControlForm form = _ControlForm.labelled,
+  }) {
+    final compact = form == _ControlForm.compact;
+    return [
+      _LabelledControl(
+        buttonKey: playerSpeedKey,
+        icon: compact ? null : Icons.speed,
+        text: form == _ControlForm.menu ? 'Speed $speedLabel' : speedLabel,
+        note: compact ? null : speedNote,
+        label: [
+          'Speed, ${speedLabel.replaceAll('×', '')} times',
+          ?speedNote,
+        ].join(', '),
+        form: form,
+        onPressed: onOpenSpeed,
+      ),
+      _SleepControl(onPressed: onOpenSleepTimer, form: form),
+      _LabelledControl(
+        buttonKey: playerBookmarksKey,
+        icon: Icons.bookmark_border,
+        text: compact ? null : 'Bookmarks',
+        label: 'Bookmarks',
+        form: form,
+        onPressed: onOpenBookmarks,
+      ),
+      _LabelledControl(
+        buttonKey: playerOutputKey,
+        icon: outputIcon(route),
+        text: switch (form) {
+          _ControlForm.labelled => outputText(route),
+          _ControlForm.compact => null,
+          _ControlForm.menu => outputLabel(route),
+        },
+        label: outputLabel(route),
+        hint: outputControlHint,
+        form: form,
+        onPressed: onOpenOutput,
+      ),
+    ];
+  }
 }
 
 /// The width of [text] on one line at the system's text size.
@@ -1196,10 +1280,10 @@ double _textWidth(BuildContext context, String text, TextStyle? style) =>
 TextStyle? _panelSpeedStyle(ThemeData theme) =>
     theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600);
 
-/// The controls over the text (add-companion-texts task 2.33): the chapter
-/// with the steps beside it, the scrubber, then everything else in one row,
-/// or in two where large text leaves no room for one. An [error] stands on
-/// top. Taller than its share of the window it scrolls, resting at the
+/// The controls over the text (add-companion-texts tasks 2.33 and 2.34): the
+/// chapter with the steps beside it, the scrubber, then everything else in one
+/// row, or in two where large text leaves no room for one. The [slim] form is
+/// one row for everything ([_SlimRow]). An [error] stands on top. Taller than its share of the window it scrolls, resting at the
 /// controls.
 class _TextPanel extends StatelessWidget {
   const _TextPanel({
@@ -1209,6 +1293,7 @@ class _TextPanel extends StatelessWidget {
     required this.scrubber,
     required this.error,
     required this.tools,
+    required this.slim,
     required this.sidePadding,
     super.key,
   });
@@ -1219,6 +1304,7 @@ class _TextPanel extends StatelessWidget {
   final Widget scrubber;
   final Widget? error;
   final _Tools tools;
+  final bool slim;
   final double sidePadding;
 
   @override
@@ -1243,8 +1329,10 @@ class _TextPanel extends StatelessWidget {
             child: Center(
               heightFactor: 1,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: _portraitMaxContentWidth,
+                constraints: BoxConstraints(
+                  maxWidth: slim
+                      ? _slimPanelMaxWidth
+                      : _portraitMaxContentWidth,
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -1254,30 +1342,43 @@ class _TextPanel extends StatelessWidget {
                         padding: const EdgeInsets.all(GolpoSpacing.md),
                         child: error,
                       ),
-                    Row(
-                      children: [
-                        _ChapterStep(
-                          state: state,
-                          engine: engine,
-                          forward: false,
-                          compact: true,
-                        ),
-                        Expanded(child: Center(child: chapter)),
-                        _ChapterStep(
-                          state: state,
-                          engine: engine,
-                          forward: true,
-                          compact: true,
-                        ),
-                      ],
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: GolpoSpacing.sm,
+                    if (slim)
+                      _SlimRow(
+                        state: state,
+                        engine: engine,
+                        scrubber: scrubber,
+                        tools: tools,
+                      )
+                    else ...[
+                      Row(
+                        children: [
+                          _ChapterStep(
+                            state: state,
+                            engine: engine,
+                            forward: false,
+                            compact: true,
+                          ),
+                          Expanded(child: Center(child: chapter)),
+                          _ChapterStep(
+                            state: state,
+                            engine: engine,
+                            forward: true,
+                            compact: true,
+                          ),
+                        ],
                       ),
-                      child: scrubber,
-                    ),
-                    _PanelControls(state: state, engine: engine, tools: tools),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: GolpoSpacing.sm,
+                        ),
+                        child: scrubber,
+                      ),
+                      _PanelControls(
+                        state: state,
+                        engine: engine,
+                        tools: tools,
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -1285,6 +1386,183 @@ class _TextPanel extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The widths the speed and the sleep timer take on the panel over the text,
+/// and whether the timer runs.
+({double speed, double sleep, bool sleepRuns}) _panelWidths(
+  BuildContext context,
+  WidgetRef ref,
+  _Tools tools,
+) {
+  final theme = Theme.of(context);
+  // The countdown's hours come and go; its seconds do not change its width.
+  final clock = ref.watch(
+    sleepTimerStateProvider.select((v) {
+      final state = v.value;
+      return state == null || !state.isRunning
+          ? ''
+          : sleepControlText(state).replaceAll(RegExp(r'\d'), '0');
+    }),
+  );
+  return (
+    speed: math.max(
+      GolpoSizes.minTapTarget,
+      _textWidth(context, tools.speedLabel, _panelSpeedStyle(theme)),
+    ),
+    sleep: math.max(
+      GolpoSizes.minTapTarget,
+      _textWidth(context, clock, theme.textTheme.labelSmall),
+    ),
+    sleepRuns: clock.isNotEmpty,
+  );
+}
+
+/// Why the speed is not the chosen one, under the controls on the panel. The
+/// speed control's label says it.
+class _PanelSpeedNote extends StatelessWidget {
+  const _PanelSpeedNote(this.note);
+
+  final String note;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
+    return ExcludeSemantics(
+      child: Text(
+        note,
+        textAlign: TextAlign.center,
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: palette.textSecondary,
+        ),
+      ),
+    );
+  }
+}
+
+/// The panel in a low window (add-companion-texts task 2.34): the transport,
+/// the scrubber, then the chapter list, speed, sleep timer, bookmarks and
+/// output. What does not fit beside a usable scrubber is behind one more
+/// button, with its words; a running sleep timer is the last to go there.
+class _SlimRow extends ConsumerWidget {
+  const _SlimRow({
+    required this.state,
+    required this.engine,
+    required this.scrubber,
+    required this.tools,
+  });
+
+  final PlaybackState state;
+  final PlaybackEngine engine;
+  final Widget scrubber;
+  final _Tools tools;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Rebuilds when an interval is changed in the playback settings.
+    ref.watch(playbackSettingsChangesProvider);
+    final palette =
+        Theme.of(context).extension<GolpoPalette>() ?? GolpoPalette.dark;
+    final route = outputRouteOrDefault(ref.watch(outputRouteProvider));
+    final (:speed, :sleep, :sleepRuns) = _panelWidths(context, ref, tools);
+    const target = GolpoSizes.minTapTarget;
+    final hasChapter = tools.chapterTitle != null;
+    List<Widget> drawn(_ControlForm form) => [
+      if (hasChapter) tools.chapterControl(form),
+      ...tools.controls(route, form: form),
+    ];
+    final buttons = drawn(_ControlForm.compact);
+    final entries = drawn(_ControlForm.menu);
+    final opens = [
+      if (hasChapter) tools.onOpenChapters,
+      tools.onOpenSpeed,
+      tools.onOpenSleepTimer,
+      tools.onOpenBookmarks,
+      tools.onOpenOutput,
+    ];
+    final widths = [if (hasChapter) target, speed, sleep, target, target];
+    final sleepAt = hasChapter ? 2 : 1;
+    final fixed =
+        4 * target +
+        _slimPlaySize +
+        2 * GolpoSpacing.sm +
+        compactScrubberWidth(context, state);
+    final note = tools.speedNote;
+    return LayoutBuilder(
+      builder: (context, box) {
+        var room = box.maxWidth - fixed;
+        final all = [for (var i = 0; i < widths.length; i++) i];
+        final shown = <int>{};
+        if (widths.reduce((a, b) => a + b) <= room) {
+          shown.addAll(all);
+        } else {
+          room -= target;
+          for (final i in [if (sleepRuns) sleepAt, ...all]) {
+            if (widths[i] > room || !shown.add(i)) continue;
+            room -= widths[i];
+          }
+        }
+        final folded = all.where((i) => !shown.contains(i)).toList();
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                _ChapterStep(
+                  state: state,
+                  engine: engine,
+                  forward: false,
+                  compact: true,
+                ),
+                _SkipButton(engine: engine, forward: false, size: target),
+                _PlayButton(state: state, engine: engine, size: _slimPlaySize),
+                _SkipButton(engine: engine, forward: true, size: target),
+                _ChapterStep(
+                  state: state,
+                  engine: engine,
+                  forward: true,
+                  compact: true,
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: GolpoSpacing.sm,
+                    ),
+                    child: scrubber,
+                  ),
+                ),
+                for (final i in all)
+                  if (shown.contains(i))
+                    SizedBox(width: widths[i], child: buttons[i]),
+                if (folded.isNotEmpty)
+                  PopupMenuButton<void>(
+                    key: playerMoreKey,
+                    tooltip: 'More controls',
+                    icon: const Icon(Icons.more_horiz),
+                    iconColor: palette.text,
+                    padding: EdgeInsets.zero,
+                    style: IconButton.styleFrom(
+                      minimumSize: const Size.square(target),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    itemBuilder: (_) => [
+                      for (final i in folded)
+                        PopupMenuItem<void>(
+                          height: target,
+                          onTap: opens[i],
+                          child: entries[i],
+                        ),
+                    ],
+                  ),
+              ],
+            ),
+            if (note != null) _PanelSpeedNote(note),
+          ],
+        );
+      },
     );
   }
 }
@@ -1307,32 +1585,14 @@ class _PanelControls extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Rebuilds when an interval is changed in the playback settings.
     ref.watch(playbackSettingsChangesProvider);
-    final theme = Theme.of(context);
-    final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
     final controls = tools.controls(
       outputRouteOrDefault(ref.watch(outputRouteProvider)),
-      compact: true,
+      form: _ControlForm.compact,
     );
-    // The countdown's hours come and go; its seconds do not change its width.
-    final sleepClock = ref.watch(
-      sleepTimerStateProvider.select((v) {
-        final state = v.value;
-        return state == null || !state.isRunning
-            ? ''
-            : sleepControlText(state).replaceAll(RegExp(r'\d'), '0');
-      }),
-    );
+    final widths = _panelWidths(context, ref, tools);
     const target = GolpoSizes.minTapTarget;
-    final speedWidth = math.max(
-      target,
-      _textWidth(context, tools.speedLabel, _panelSpeedStyle(theme)),
-    );
-    final sleepWidth = math.max(
-      target,
-      _textWidth(context, sleepClock, theme.textTheme.labelSmall),
-    );
     // Skip back and forward, bookmarks and output.
-    final others = speedWidth + sleepWidth + 4 * target;
+    final others = widths.speed + widths.sleep + 4 * target;
     final note = tools.speedNote;
     return LayoutBuilder(
       builder: (context, box) {
@@ -1362,17 +1622,7 @@ class _PanelControls extends ConsumerWidget {
               ),
               Row(children: [for (final c in controls) Expanded(child: c)]),
             ],
-            if (note != null)
-              // The speed control's label says it.
-              ExcludeSemantics(
-                child: Text(
-                  note,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: palette.textSecondary,
-                  ),
-                ),
-              ),
+            if (note != null) _PanelSpeedNote(note),
           ],
         );
       },
@@ -1432,10 +1682,9 @@ class _ControlRow extends ConsumerWidget {
 /// Only this widget follows the timer's per-second state, so the rest of the
 /// screen does not rebuild each second.
 class _SleepControl extends ConsumerWidget {
-  const _SleepControl({required this.onPressed, required this.compact});
+  const _SleepControl({required this.onPressed, required this.form});
 
-  /// Without the word while no timer runs.
-  final bool compact;
+  final _ControlForm form;
 
   final VoidCallback? onPressed;
 
@@ -1445,13 +1694,16 @@ class _SleepControl extends ConsumerWidget {
     return _LabelledControl(
       buttonKey: playerSleepTimerKey,
       icon: Icons.bedtime_outlined,
-      text: state != null && state.isRunning
-          ? sleepControlText(state)
-          : compact
-          ? null
-          : sleepControlIdleText,
+      text: switch (form) {
+        _ControlForm.menu when state != null && state.isRunning =>
+          '$sleepControlIdleLabel ${sleepControlText(state)}',
+        _ControlForm.menu => sleepControlIdleLabel,
+        _ when state != null && state.isRunning => sleepControlText(state),
+        _ControlForm.compact => null,
+        _ControlForm.labelled => sleepControlIdleText,
+      },
       label: state == null ? sleepControlIdleLabel : sleepControlLabel(state),
-      compact: compact,
+      form: form,
       onPressed: onPressed,
     );
   }
@@ -1466,11 +1718,10 @@ class _LabelledControl extends StatelessWidget {
     required this.onPressed,
     this.hint,
     this.note,
-    this.compact = false,
+    this.form = _ControlForm.labelled,
   });
 
-  /// The form for the panel over the text: no space around it.
-  final bool compact;
+  final _ControlForm form;
 
   /// A second text under [text]; [label] must say it too.
   final String? note;
@@ -1492,6 +1743,24 @@ class _LabelledControl extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
+    final compact = form == _ControlForm.compact;
+    if (form == _ControlForm.menu) {
+      return Semantics(
+        key: buttonKey,
+        label: label,
+        hint: hint,
+        excludeSemantics: true,
+        child: Row(
+          children: [
+            Icon(icon, color: palette.text),
+            const SizedBox(width: GolpoSpacing.lg),
+            Expanded(
+              child: Text(text!, maxLines: 2, overflow: TextOverflow.ellipsis),
+            ),
+          ],
+        ),
+      );
+    }
     return Tooltip(
       message: hint == null ? label : '$label. $hint',
       excludeFromSemantics: true,
