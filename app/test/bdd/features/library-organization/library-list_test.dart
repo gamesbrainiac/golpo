@@ -9,6 +9,9 @@ import './../../../steps/the_library_has_the_book_by_from_the_source_at_progress
 import './../../../steps/the_library_is_shown.dart';
 import './../../../steps/the_row_of_shows_the_cover.dart';
 import './../../../steps/the_row_of_shows_the_text.dart';
+import './../../../steps/the_library_has_the_book_in_a_column_too_narrow_for_its_title_on_one_line.dart';
+import './../../../steps/the_title_of_is_shown_in_full_on_more_than_one_line.dart';
+import './../../../steps/the_row_of_is_as_high_as_its_title_needs.dart';
 import './../../../steps/the_library_has_a_book_without_a_cover_image.dart';
 import './../../../steps/the_row_of_shows_a_typographic_cover_with_the_initials_in_the_theme_colours.dart';
 import './../../../steps/the_library_has_a_folder_containing_books.dart';
@@ -37,6 +40,21 @@ void main() {
       await theRowOfShowsTheText(tester, 'Dune', 'local');
       await theRowOfShowsTheText(tester, 'Dune', '42%');
     });
+    testWidgets('''A long title is shown in full''', (tester) async {
+      await theLibraryHasTheBookInAColumnTooNarrowForItsTitleOnOneLine(
+        tester,
+        'Around the World in Eighty Days',
+      );
+      await theLibraryIsShown(tester);
+      await theTitleOfIsShownInFullOnMoreThanOneLine(
+        tester,
+        'Around the World in Eighty Days',
+      );
+      await theRowOfIsAsHighAsItsTitleNeeds(
+        tester,
+        'Around the World in Eighty Days',
+      );
+    }, tags: ['wip']);
     testWidgets('''Fallback cover''', (tester) async {
       await theLibraryHasABookWithoutACoverImage(tester, 'Dune');
       await theLibraryIsShown(tester);

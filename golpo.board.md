@@ -849,6 +849,7 @@ agents:
   opn-411-review: { model: opus, role: reviewer }
   ref-604: { model: opus, role: builder }
   ply-716: { model: haiku, role: builder }
+  ref-604-review: { model: opus, role: reviewer }
 ---
 
 # Golpo
@@ -12784,12 +12785,12 @@ Log:
 ### REF-604 Implement the mock-store journey steps on the Android emulator: install by link from the mock store accepting the unverified warnings, sign in, search, buy with a credit, download, decrypt, library and playback
 status: doing
 agent: ref-604
-lease: 2026-12-29T05:35:07Z
+lease: 2026-12-29T06:53:51Z
 depends: REF-601, REF-602, REF-516, REF-414, PLG-702, SRD-402, REF-418, REF-419, REF-421
 group: add-reference-plugins
 priority: low
 tags: model:opus, end-to-end journeys in ci
-updated: 2026-12-29T04:50:07Z
+updated: 2026-12-29T06:08:51Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 6.4. Model tier: opus.
 
@@ -12799,6 +12800,12 @@ Acceptance:
 
 Log:
 - 2026-12-29T04:50:07Z ref-604: claimed
+- 2026-12-29T05:03:10Z ref-604: heartbeat
+- 2026-12-29T05:08:39Z ref-604: heartbeat
+- 2026-12-29T05:23:09Z ref-604: heartbeat
+- 2026-12-29T05:43:10Z ref-604: heartbeat
+- 2026-12-29T06:03:09Z ref-604: heartbeat
+- 2026-12-29T06:08:51Z ref-604: heartbeat
 
 ### REF-605 Implement the fault journeys with the admin interface: expired token refresh, 429 message, slow response, corrupt file rejected, insufficient credits
 status: backlog
@@ -17135,12 +17142,12 @@ Log:
 ### OPN-411 Implement withdrawal as `make release-withdraw` and `withdraw.yml`: return the release to draft, remove the source entry, keep the ledger entry, confirm latest points to the previous stable release (or none when there was no earlier one), idempotent
 status: doing
 agent: opn-411
-lease: 2026-12-29T05:35:08Z
+lease: 2026-12-29T06:48:08Z
 depends: OPN-409
 group: add-open-distribution
 priority: low
 tags: model:opus, release pipeline
-updated: 2026-12-29T04:50:08Z
+updated: 2026-12-29T06:03:08Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.11. Model tier: opus.
 
@@ -17157,6 +17164,10 @@ Log:
 - 2026-12-29T04:40:26Z opn-411: heartbeat
 - 2026-12-29T04:43:07Z opn-411: heartbeat
 - 2026-12-29T04:50:08Z opn-411: heartbeat
+- 2026-12-29T05:03:08Z opn-411: heartbeat
+- 2026-12-29T05:23:08Z opn-411: heartbeat
+- 2026-12-29T05:43:08Z opn-411: heartbeat
+- 2026-12-29T06:03:08Z opn-411: heartbeat
 
 ### OPN-412 Document and run the dry-run mode introduced in 4.5 against a pre-release tag, recording the plan
 status: done
@@ -21829,10 +21840,10 @@ Log:
 ### LIB-323 Higher library rows with bigger covers and full titles
 status: doing
 agent: lib-323
-lease: 2026-12-29T05:35:08Z
+lease: 2026-12-29T06:48:09Z
 group: add-library
 priority: high
-updated: 2026-12-29T04:50:08Z
+updated: 2026-12-29T06:03:09Z
 
 Log:
 - 2026-12-29T03:57:07Z lead: added by lead
@@ -21841,4 +21852,9 @@ Log:
 - 2026-12-29T04:23:10Z lib-323: heartbeat
 - 2026-12-29T04:43:09Z lib-323: heartbeat
 - 2026-12-29T04:50:08Z lib-323: heartbeat
+- 2026-12-29T05:03:09Z lib-323: heartbeat
+- 2026-12-29T05:23:09Z lib-323: heartbeat
+- 2026-12-29T05:41:10Z lib-323: heartbeat
+- 2026-12-29T05:43:09Z lib-323: heartbeat
+- 2026-12-29T06:03:09Z lib-323: heartbeat
 
