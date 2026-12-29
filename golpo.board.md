@@ -840,6 +840,8 @@ agents:
   txt-234: { model: opus, role: builder }
   opn-409: { model: opus, role: builder }
   fnd-509: { model: sonnet, role: builder }
+  fnd-731: { model: opus, role: builder }
+  fnd-705: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -1861,17 +1863,26 @@ Log:
 - 2026-12-26T00:40:40Z fnd-508: done
 
 ### FND-509 Document all gates, how to run them, the Free-plan conventions (squash merges, owner merges only green, guardrail acknowledgement) and how to request a guardrail change in `docs/quality-gates.md`
-status: backlog
+status: done
+agent: fnd-509
 depends: FND-503, FND-504, FND-505, FND-506, FND-507, FND-508, FND-210
 group: bootstrap-foundation
 priority: medium
 tags: model:haiku, local quality gates
+updated: 2026-12-29T01:13:56Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 5.9. Model tier: haiku.
 
 Acceptance:
-- [ ] `make docs-check` runs every fenced command of the document
-- [ ] `make check` passes
+- [x] `make docs-check` runs every fenced command of the document
+- [x] `make check` passes
+
+Log:
+- 2026-12-29T01:13:55Z fnd-509: claimed
+- 2026-12-29T01:13:55Z fnd-509: checked acceptance item 1
+- 2026-12-29T01:13:55Z fnd-509: claimed
+- 2026-12-29T01:13:55Z fnd-509: checked acceptance item 2
+- 2026-12-29T01:13:56Z fnd-509: done
 
 ### FND-601 Write `features/agent-workflow/*.feature` for every agent-workflow scenario with `@tooling` steps against fixture boards and a stubbed Jev endpoint, and register `bootstrap-foundation:agent-workflow` in `in-progress.txt`, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: done
@@ -21706,4 +21717,13 @@ Log:
 - 2026-12-29T00:36:22Z txt-234: heartbeat
 - 2026-12-29T00:43:09Z txt-234: heartbeat
 - 2026-12-29T01:03:08Z txt-234: heartbeat
+
+### FND-731 GitHub Actions builds the Android APK (open edition, test build) as an artifact
+status: ready
+group: bootstrap-foundation
+priority: high
+updated: 2026-12-29T01:13:56Z
+
+Log:
+- 2026-12-29T01:13:56Z lead: added by lead
 
