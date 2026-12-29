@@ -157,3 +157,8 @@ export 'src/companion/txt/txt.dart';
 export 'src/downloads/downloads.dart';
 export 'src/plugins/plugins.dart';
 export 'src/search/search.dart';
+export 'src/summaries/heard_plan.dart';
+export 'src/summaries/heard_text.dart';
+export 'src/summaries/heard_text_source.dart';
+export 'src/summaries/name_query.dart';
+export 'src/summaries/played_audio.dart';

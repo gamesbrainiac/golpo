@@ -231,6 +231,9 @@ final class FoldedWords {
   int lettersOf(int i) => _lengthOf(i);
 }
 
+/// The UTF-16 units [rune] is compared by: lower case, without accents.
+List<int> foldedUnitsOf(int rune) => _foldOf(rune).sublist(1);
+
 /// The folded units of [r], after an entry saying whether it is a number.
 List<int> _foldOf(int r) {
   final text = String.fromCharCode(r);
