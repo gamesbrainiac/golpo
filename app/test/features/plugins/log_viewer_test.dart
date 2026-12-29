@@ -73,7 +73,7 @@ void main() {
     );
     expect(find.text('m1000'), findsOneWidget);
     expect(find.text('m1'), findsNothing);
-    expect(find.byType(CustomScrollView), findsOneWidget);
+    expect(find.bySubtype<CustomScrollView>(), findsOneWidget);
     final built = tester.widgetList(find.textContaining(RegExp(r'^m\d+$')));
     expect(built.length, lessThan(40));
     await tester.dragUntilVisible(

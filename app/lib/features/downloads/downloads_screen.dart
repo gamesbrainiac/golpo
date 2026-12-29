@@ -14,6 +14,7 @@ import 'package:golpo/features/downloads/pending_download_row.dart';
 import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
+import 'package:golpo/widgets/covered_scroll.dart';
 import 'package:golpo/widgets/empty_state.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -197,12 +198,26 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen>
           child: rows == null
               ? const SizedBox.shrink()
               : rows.isEmpty
-              ? EmptyState(
-                  icon: Icons.download,
-                  title: DownloadsText.emptyTitle,
-                  message: DownloadsText.emptyMessage,
-                  actionLabel: DownloadsText.emptyAction,
-                  onAction: () => context.go(AppRoutes.search),
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: MediaQuery.removePadding(
+                        context: context,
+                        removeBottom: true,
+                        child: EmptyState(
+                          icon: Icons.download,
+                          title: DownloadsText.emptyTitle,
+                          message: DownloadsText.emptyMessage,
+                          actionLabel: DownloadsText.emptyAction,
+                          onAction: () => context.go(AppRoutes.search),
+                        ),
+                      ),
+                    ),
+                    const DownloadsStorageFooter(),
+                    // The mini player covers this part.
+                    const _Covered(),
+                  ],
                 )
               : _Sections(
                   rows: rows,
@@ -213,10 +228,18 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen>
                   onRowGone: _focusAfterRowGone,
                 ),
         ),
-        if (rows != null) const DownloadsStorageFooter(),
       ],
     );
   }
+}
+
+/// The height at the lower edge that lies under the mini player.
+class _Covered extends StatelessWidget {
+  const _Covered();
+
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox(height: MediaQuery.paddingOf(context).bottom);
 }
 
 class _Sections extends StatelessWidget {
@@ -282,7 +305,7 @@ class _Sections extends StatelessWidget {
       for (final (heading, members) in sections)
         for (final r in members) (r.item.id, heading),
     ]);
-    return ListView(
+    return CoveredListView(
       children: [
         for (final (heading, members) in sections)
           if (members.isNotEmpty) ...[
@@ -318,6 +341,7 @@ class _Sections extends StatelessWidget {
                   onRowGone: onRowGone,
                 ),
           ],
+        const DownloadsStorageFooter(),
       ],
     );
   }

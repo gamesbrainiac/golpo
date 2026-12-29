@@ -12,6 +12,7 @@ import 'package:golpo/features/settings/theme_mode_controller.dart';
 import 'package:golpo/features/settings/unlinked_texts_screen.dart';
 import 'package:golpo/features/settings/watched_folder_section.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
+import 'package:golpo/widgets/covered_scroll.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The Settings tab: a list of sections, Appearance first.
@@ -24,7 +25,7 @@ class SettingsScreen extends StatelessWidget {
       title: 'Settings',
       children: [
         Expanded(
-          child: ListView(
+          child: CoveredListView(
             children: const [
               AppearanceSection(),
               PlaybackSettingsSection(),

@@ -280,7 +280,10 @@ void main() {
       final button = find.byKey(offeredInstallKey(id));
       // The list builds lazily: after a scroll down the first entries are gone.
       if (button.evaluate().isEmpty) {
-        await tester.drag(find.byType(ListView).first, const Offset(0, 2000));
+        await tester.drag(
+          find.bySubtype<ListView>().first,
+          const Offset(0, 2000),
+        );
         await tester.pumpAndSettle();
       }
       await tester.ensureVisible(button);
@@ -510,7 +513,7 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.dragUntilVisible(
       find.byKey(addPluginLinkAreaKey),
-      find.byType(ListView),
+      find.bySubtype<ListView>(),
       const Offset(0, -200),
     );
     expect(tester.takeException(), isNull);

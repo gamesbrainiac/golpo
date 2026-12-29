@@ -81,7 +81,7 @@ void main() {
     await openSearchTab(tester);
     await typeQuery(tester, 'dracula');
     expect(find.text('Fast Store, 5 results'), findsOneWidget);
-    await tester.drag(find.byType(ListView).first, const Offset(0, -200));
+    await tester.drag(find.bySubtype<ListView>().first, const Offset(0, -200));
     await tester.pump();
     expect(find.text('Mock Store could not be searched'), findsOneWidget);
     // The rows above the retry control are taller now (cover and badge).

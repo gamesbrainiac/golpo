@@ -26,6 +26,7 @@ import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
 import 'package:golpo/features/search/search_covers.dart';
 import 'package:golpo/features/search/search_providers.dart';
 import 'package:golpo/features/search/search_text.dart';
+import 'package:golpo/widgets/covered_scroll.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -86,6 +87,7 @@ class PluginBookDetailScreen extends ConsumerWidget {
     });
     return Scaffold(
       body: SafeArea(
+        bottom: false,
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
@@ -799,6 +801,9 @@ class _FrameState extends ConsumerState<_Frame> {
     super.dispose();
   }
 
+  /// How much of the lower end the mini player covers.
+  double _covered = 0;
+
   /// Whether the action area's place is fully inside the scroll view.
   void _check() {
     if (!mounted) return;
@@ -819,7 +824,8 @@ class _FrameState extends ConsumerState<_Frame> {
     final viewTop = view.localToGlobal(Offset.zero).dy;
     final fits =
         top >= viewTop - 0.5 &&
-        top + slot.size.height <= viewTop + view.size.height + 0.5;
+        top + slot.size.height <=
+            viewTop + view.size.height - (_stuck.value ? 0 : _covered) + 0.5;
     _stuck.value = !fits;
   }
 
@@ -850,6 +856,7 @@ class _FrameState extends ConsumerState<_Frame> {
 
   @override
   Widget build(BuildContext context) {
+    _covered = MediaQuery.paddingOf(context).bottom;
     WidgetsBinding.instance.addPostFrameCallback((_) => _check());
     final theme = Theme.of(context);
     final request = widget.request;
@@ -877,94 +884,112 @@ class _FrameState extends ConsumerState<_Frame> {
     return Column(
       children: [
         Expanded(
-          child: CustomScrollView(
-            key: _viewKey,
-            controller: _scroll,
-            slivers: [
-              const SliverPadding(padding: EdgeInsets.only(top: _sidePad)),
-              ..._leadSlivers([
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minWidth: _minTarget,
-                      minHeight: _minTarget,
-                    ),
-                    child: IconButton(
-                      key: pluginBookBackKey,
-                      tooltip: PluginBookText.back,
-                      icon: const Icon(Icons.arrow_back),
-                      onPressed: () => Navigator.of(context).maybePop(),
+          child: ValueListenableBuilder<bool>(
+            valueListenable: _stuck,
+            // While the bar below shows, it is what the mini player covers.
+            builder: (context, stuck, child) => MediaQuery.removePadding(
+              context: context,
+              removeBottom: stuck,
+              child: child!,
+            ),
+            child: CoveredScrollView(
+              key: _viewKey,
+              controller: _scroll,
+              slivers: [
+                const SliverPadding(padding: EdgeInsets.only(top: _sidePad)),
+                ..._leadSlivers([
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minWidth: _minTarget,
+                        minHeight: _minTarget,
+                      ),
+                      child: IconButton(
+                        key: pluginBookBackKey,
+                        tooltip: PluginBookText.back,
+                        icon: const Icon(Icons.arrow_back),
+                        onPressed: () => Navigator.of(context).maybePop(),
+                      ),
                     ),
                   ),
-                ),
-                _header(
-                  stacked: stacked,
-                  cover: url == null
-                      ? cover(null)
-                      : FutureBuilder<Uint8List?>(
-                          future: ref
-                              .read(searchCoverCacheProvider)
-                              .cover(request.pluginId, url),
-                          builder: (context, snapshot) => cover(snapshot.data),
-                        ),
-                  texts: [
-                    Semantics(
-                      header: true,
-                      container: true,
-                      child: Text(title, style: theme.textTheme.headlineSmall),
-                    ),
-                    Semantics(
-                      container: true,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (authors.isNotEmpty)
-                            Text(
-                              PluginBookText.authors(authors),
-                              style: theme.textTheme.bodyLarge,
-                            ),
-                          Text(
-                            request.pluginName,
-                            style: theme.textTheme.bodySmall,
+                  _header(
+                    stacked: stacked,
+                    cover: url == null
+                        ? cover(null)
+                        : FutureBuilder<Uint8List?>(
+                            future: ref
+                                .read(searchCoverCacheProvider)
+                                .cover(request.pluginId, url),
+                            builder: (context, snapshot) =>
+                                cover(snapshot.data),
                           ),
-                        ],
+                    texts: [
+                      Semantics(
+                        header: true,
+                        container: true,
+                        child: Text(
+                          title,
+                          style: theme.textTheme.headlineSmall,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-              ]),
-              if (widget.actions.isNotEmpty)
-                SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: _sidePad),
-                  sliver: SliverToBoxAdapter(
-                    child: ValueListenableBuilder<bool>(
-                      valueListenable: _stuck,
-                      builder: (context, stuck, _) => KeyedSubtree(
-                        key: _slotKey,
-                        child: stuck
-                            ? SizedBox(height: _slotHeight ?? _minTarget)
-                            : _Buttons(actions: widget.actions),
+                      Semantics(
+                        container: true,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (authors.isNotEmpty)
+                              Text(
+                                PluginBookText.authors(authors),
+                                style: theme.textTheme.bodyLarge,
+                              ),
+                            Text(
+                              request.pluginName,
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                ]),
+                if (widget.actions.isNotEmpty)
+                  SliverPadding(
+                    padding: const EdgeInsets.symmetric(horizontal: _sidePad),
+                    sliver: SliverToBoxAdapter(
+                      child: ValueListenableBuilder<bool>(
+                        valueListenable: _stuck,
+                        builder: (context, stuck, _) => KeyedSubtree(
+                          key: _slotKey,
+                          child: stuck
+                              ? SizedBox(height: _slotHeight ?? _minTarget)
+                              : _Buttons(actions: widget.actions),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              if (widget.tail.isNotEmpty)
-                SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: _sidePad),
-                  sliver: SliverList(
-                    delegate: SliverChildListDelegate(widget.tail),
+                if (widget.tail.isNotEmpty)
+                  SliverPadding(
+                    padding: const EdgeInsets.symmetric(horizontal: _sidePad),
+                    sliver: SliverList(
+                      delegate: SliverChildListDelegate(widget.tail),
+                    ),
                   ),
-                ),
-              if (widget.slivers.isNotEmpty)
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(_sidePad, 0, _sidePad, 24),
-                  sliver: SliverMainAxisGroup(slivers: widget.slivers),
-                )
-              else
-                const SliverToBoxAdapter(child: SizedBox(height: 24)),
-            ],
+                if (widget.slivers.isNotEmpty)
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(
+                      _sidePad,
+                      0,
+                      _sidePad,
+                      24,
+                    ),
+                    sliver: SliverMainAxisGroup(slivers: widget.slivers),
+                  )
+                else
+                  const SliverToBoxAdapter(child: SizedBox(height: 24)),
+              ],
+            ),
           ),
         ),
         if (widget.actions.isNotEmpty)
@@ -1035,10 +1060,11 @@ class _StickyBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final height = MediaQuery.sizeOf(context).height;
+    final covered = MediaQuery.paddingOf(context).bottom;
     return Material(
       color: Theme.of(context).scaffoldBackgroundColor,
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: height * 0.4),
+        constraints: BoxConstraints(maxHeight: height * 0.4 + covered),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1049,6 +1075,8 @@ class _StickyBar extends StatelessWidget {
                 child: _Buttons(actions: actions),
               ),
             ),
+            // The mini player covers this part.
+            SizedBox(height: covered),
           ],
         ),
       ),

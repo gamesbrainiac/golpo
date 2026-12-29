@@ -10,6 +10,7 @@ import 'package:golpo/features/audio_output/play_on_picker.dart';
 import 'package:golpo/features/library/widgets/book_cover.dart';
 import 'package:golpo/features/player/download_handover_providers.dart';
 import 'package:golpo/features/player/download_wait_notice.dart';
+import 'package:golpo/features/player/frosted_panel.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
 import 'package:golpo/features/player/playback_error_text.dart';
 import 'package:golpo/features/player/playback_settings_controller.dart';
@@ -143,12 +144,12 @@ class MiniPlayer extends ConsumerWidget {
         ? _wideSizes
         : _phoneSizes;
 
-    return SafeArea(
-      top: false,
-      child: Material(
-        key: miniPlayerKey,
-        color: palette.raised,
+    return FrostedPanel(
+      bar: true,
+      child: SafeArea(
+        top: false,
         child: GestureDetector(
+          key: miniPlayerKey,
           behavior: HitTestBehavior.opaque,
           onVerticalDragEnd: (details) {
             if ((details.primaryVelocity ?? 0) < -_openFlingVelocity) {
@@ -227,7 +228,7 @@ class MiniPlayer extends ConsumerWidget {
                                             style: theme.textTheme.bodySmall
                                                 ?.copyWith(
                                                   fontSize: sizes.subtitle,
-                                                  color: palette.textSecondary,
+                                                  color: palette.text,
                                                 ),
                                           ),
                                         ],
@@ -418,6 +419,7 @@ class _ErrorLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
     return Padding(
       padding: const EdgeInsetsDirectional.only(
         start: GolpoSpacing.md,
@@ -430,11 +432,24 @@ class _ErrorLine extends StatelessWidget {
           // A live region: the error is announced when it appears.
           Semantics(
             liveRegion: true,
-            child: Text(
-              playbackErrorText(error),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.error,
-              ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.error_outline,
+                  size: 20,
+                  color: theme.colorScheme.error,
+                ),
+                const SizedBox(width: GolpoSpacing.sm),
+                Flexible(
+                  child: Text(
+                    playbackErrorText(error),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: palette.text,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
           for (final action in error.actions)

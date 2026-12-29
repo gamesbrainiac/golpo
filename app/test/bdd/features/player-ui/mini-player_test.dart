@@ -11,6 +11,9 @@ import './../../../steps/the_mini_player_appears_on_every_tab.dart';
 import './../../../steps/a_phone_in_landscape_with_a_book_loaded.dart';
 import './../../../steps/the_library_tab_is_shown.dart';
 import './../../../steps/the_mini_player_sits_at_the_bottom_of_the_content_beside_the_rail_and_does_not_cover_the_rail.dart';
+import './../../../steps/a_library_longer_than_the_screen_with_a_book_loaded.dart';
+import './../../../steps/the_user_scrolls_the_library_to_its_end.dart';
+import './../../../steps/tiles_went_on_under_the_mini_player_and_the_last_one_ends_above_it.dart';
 import './../../../steps/the_mini_player_is_visible.dart';
 import './../../../steps/the_user_taps_it.dart';
 import './../../../steps/the_fullscreen_player_opens.dart';
@@ -34,6 +37,13 @@ void main() {
       await theMiniPlayerSitsAtTheBottomOfTheContentBesideTheRailAndDoesNotCoverTheRail(
         tester,
       );
+    });
+    testWidgets('''The library goes on under the mini player''', (
+      tester,
+    ) async {
+      await aLibraryLongerThanTheScreenWithABookLoaded(tester);
+      await theUserScrollsTheLibraryToItsEnd(tester);
+      await tilesWentOnUnderTheMiniPlayerAndTheLastOneEndsAboveIt(tester);
     });
     testWidgets('''Open from the mini player''', (tester) async {
       await theMiniPlayerIsVisible(tester);

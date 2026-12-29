@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/library/widgets/book_cover.dart';
+import 'package:golpo/features/player/frosted_panel.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
 import 'package:golpo/features/player/mini_player.dart';
 import 'package:golpo/features/player/playback_restore.dart';
@@ -17,6 +18,7 @@ import '../../support/library_harness.dart';
 import '../../support/player_harness.dart';
 import '../../support/player_ui_harness.dart';
 import '../../support/shell_harness.dart';
+import '../../support/text_panel_checks.dart';
 
 final _bar = find.byKey(miniPlayerKey);
 final _playPause = find.byKey(miniPlayerPlayPauseKey);
@@ -455,9 +457,11 @@ void main() {
       await testLibrary.addBook('Dune');
       await pumpGolpoApp(tester);
       await _tapBook(tester, 'Dune');
-      final material = tester.widget<Material>(_bar);
       final palette = Theme.of(tester.element(_bar)).extension<GolpoPalette>()!;
-      expect(material.color, palette.raised);
+      expect(
+        panelTint(tester),
+        palette.raised.withValues(alpha: frostedPanelTint),
+      );
     });
   });
 }

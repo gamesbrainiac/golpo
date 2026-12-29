@@ -131,6 +131,7 @@ class LibraryOpenProblemView extends ConsumerWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
+        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: constraints.maxHeight),
           child: Center(

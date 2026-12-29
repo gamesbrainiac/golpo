@@ -131,7 +131,11 @@ void main() {
     await open(tester);
     expect(find.byKey(searchRefreshKey), findsNothing);
     await _submit(tester, 'dracula');
-    await tester.fling(find.byType(ListView).first, const Offset(0, 300), 1000);
+    await tester.fling(
+      find.bySubtype<ListView>().first,
+      const Offset(0, 300),
+      1000,
+    );
     await settleSearch(tester);
     expect(_asked('dracula'), 2);
     await tester.tap(find.byKey(searchRefreshKey));
@@ -329,7 +333,7 @@ void main() {
       expect(asked('It'), 2);
       expect(searchA11y.said, [('1 text found', true)]);
       await tester.fling(
-        find.byType(ListView).first,
+        find.bySubtype<ListView>().first,
         const Offset(0, 300),
         1000,
       );

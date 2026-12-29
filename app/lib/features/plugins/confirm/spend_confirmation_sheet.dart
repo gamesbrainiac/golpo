@@ -52,11 +52,15 @@ Future<bool> showSpendConfirmationSheet(
     isScrollControlled: true,
     showDragHandle: true,
     useSafeArea: true,
-    builder: (_) => SpendConfirmationSheet(
-      sheet: sheet,
-      trust: trust,
-      states: states,
-      armDelay: armDelay,
+    // Its buttons stand above the system bar and the mini player.
+    builder: (_) => SafeArea(
+      top: false,
+      child: SpendConfirmationSheet(
+        sheet: sheet,
+        trust: trust,
+        states: states,
+        armDelay: armDelay,
+      ),
     ),
   );
   return confirmed ?? false;

@@ -14,6 +14,7 @@ import 'package:golpo/features/plugins/log/plugin_log_text.dart';
 import 'package:golpo/features/plugins/providers/plugin_log_port.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
 import 'package:golpo/theme/golpo_palette.dart';
+import 'package:golpo/widgets/covered_scroll.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:material_ui/material_ui.dart';
@@ -105,7 +106,7 @@ class _LogEntryScreenState extends ConsumerState<LogEntryScreen> {
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: _maxContentWidth),
-                child: ListView(
+                child: CoveredListView(
                   key: logEntryListKey,
                   children: [
                     for (final section in sections) ..._section(section),

@@ -14,7 +14,7 @@ Future<void> theUserChoosesThePackageFile(
   pluginScenario.pickedFile = param1;
   await tester.dragUntilVisible(
     find.byKey(installFileButtonKey),
-    find.byType(ListView).first,
+    find.bySubtype<ListView>().first,
     const Offset(0, -100),
   );
   await tester.ensureVisible(find.byKey(installFileButtonKey));

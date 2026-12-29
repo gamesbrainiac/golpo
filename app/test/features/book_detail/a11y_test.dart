@@ -134,7 +134,7 @@ void main() {
         await _open(tester, dark: dark);
         await _audit(tester, 'loaded', dark);
         await tester.drag(
-          find.byType(CustomScrollView),
+          find.bySubtype<CustomScrollView>(),
           const Offset(0, -30000),
         );
         await _audit(tester, 'loaded_end', dark);
@@ -220,7 +220,10 @@ void main() {
       expect(_said(), [('Details loaded', true)]);
       useNarrowPhone(tester);
       await tester.pumpAndSettle();
-      await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
+      await tester.drag(
+        find.bySubtype<CustomScrollView>(),
+        const Offset(0, -500),
+      );
       await tester.pumpAndSettle();
       expect(_said(), hasLength(1));
     });

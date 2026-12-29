@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 /// Usage: the results can be scrolled
 Future<void> theResultsCanBeScrolled(WidgetTester tester) async {
-  final list = find.byType(ListView).first;
+  final list = find.bySubtype<ListView>().first;
   final before = tester.getTopLeft(find.byType(SearchResultRow).first);
   await tester.drag(list, const Offset(0, -150));
   await tester.pumpAndSettle();

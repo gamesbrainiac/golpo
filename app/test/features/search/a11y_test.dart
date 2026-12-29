@@ -143,7 +143,10 @@ void main() {
         await _open(tester, dark: dark);
         await typeQuery(tester, 'dracula');
         await _audit(tester, 'results', dark);
-        await tester.drag(find.byType(ListView).first, const Offset(0, -2000));
+        await tester.drag(
+          find.bySubtype<ListView>().first,
+          const Offset(0, -2000),
+        );
         await _audit(tester, 'results_end', dark);
       });
 
@@ -221,7 +224,10 @@ void main() {
         await _open(tester, dark: dark);
         await typeQuery(tester, 'dracula');
         await _audit(tester, 'text', dark, golden: false);
-        await tester.drag(find.byType(ListView).first, const Offset(0, -2000));
+        await tester.drag(
+          find.bySubtype<ListView>().first,
+          const Offset(0, -2000),
+        );
         await _audit(tester, 'text_end', dark, golden: false);
         await openSourcesSheet(tester);
         await _audit(tester, 'text_sources', dark, golden: false);
@@ -255,8 +261,14 @@ void main() {
       // Rebuilds (rotation, scrolling back, a repeated state) say nothing.
       useNarrowPhone(tester);
       await tester.pumpAndSettle();
-      await tester.drag(find.byType(ListView).first, const Offset(0, -3000));
-      await tester.drag(find.byType(ListView).first, const Offset(0, 3000));
+      await tester.drag(
+        find.bySubtype<ListView>().first,
+        const Offset(0, -3000),
+      );
+      await tester.drag(
+        find.bySubtype<ListView>().first,
+        const Offset(0, 3000),
+      );
       await tester.pumpAndSettle();
       expect(searchA11y.said, hasLength(1));
       expect(FocusManager.instance.primaryFocus, same(focus));

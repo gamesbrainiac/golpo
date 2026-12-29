@@ -11,6 +11,7 @@ import 'package:golpo/features/plugins/providers/plugin_models.dart';
 import 'package:golpo/features/plugins/providers/plugin_providers.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
 import 'package:golpo/theme/golpo_palette.dart';
+import 'package:golpo/widgets/covered_scroll.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -144,7 +145,7 @@ class _LoadedState extends ConsumerState<_Loaded> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
-    return ListView(
+    return CoveredListView(
       children: [
         if (ref.watch(bundledPluginsOfferedProvider))
           OfferedPlugins(entries: widget.builtIns)
@@ -302,6 +303,7 @@ class _LoadError extends ConsumerWidget {
     final unavailable = pluginHostUnavailableReason(error);
     return SingleChildScrollView(
       key: addPluginErrorKey,
+      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: GolpoSpacing.huge),
         child: Column(

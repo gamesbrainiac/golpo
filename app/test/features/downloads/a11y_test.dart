@@ -476,9 +476,15 @@ void main() {
         for (var i = 0; i < 12; i++) s.item('Book $i', percent: 10 + i),
       ];
       await _open(tester, items, size: const Size(320, 500), seeded: true);
-      await tester.drag(find.byType(ListView).first, const Offset(0, -3000));
+      await tester.drag(
+        find.bySubtype<ListView>().first,
+        const Offset(0, -3000),
+      );
       await _twice(tester);
-      await tester.drag(find.byType(ListView).first, const Offset(0, 3000));
+      await tester.drag(
+        find.bySubtype<ListView>().first,
+        const Offset(0, 3000),
+      );
       await _twice(tester);
       expect(searchA11y.said, isEmpty);
     });

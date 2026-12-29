@@ -35,6 +35,7 @@ import 'package:golpo/features/search/search_text.dart';
 import 'package:golpo/platform/text_picker/text_file_picker.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
+import 'package:golpo/widgets/covered_scroll.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart'
     show PluginAccountState;
@@ -401,7 +402,7 @@ class _LinkTextScreenState extends ConsumerState<LinkTextScreen> {
           Expanded(
             child: SearchPullToRefresh(
               onRefresh: canRefresh ? _refresh : null,
-              child: ListView.builder(
+              child: CoveredListView.builder(
                 itemCount: entries.length,
                 itemBuilder: (context, i) => entries[i],
               ),

@@ -1435,9 +1435,7 @@ class _PanelSpeedNote extends StatelessWidget {
       child: Text(
         note,
         textAlign: TextAlign.center,
-        style: theme.textTheme.labelSmall?.copyWith(
-          color: palette.textSecondary,
-        ),
+        style: theme.textTheme.labelSmall?.copyWith(color: palette.text),
       ),
     );
   }
@@ -1744,6 +1742,8 @@ class _LabelledControl extends StatelessWidget {
     final theme = Theme.of(context);
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
     final compact = form == _ControlForm.compact;
+    // On the glass over the text every word has the full colour.
+    final quiet = compact ? palette.text : palette.textSecondary;
     if (form == _ControlForm.menu) {
       return Semantics(
         key: buttonKey,
@@ -1797,17 +1797,13 @@ class _LabelledControl extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: icon == null
                           ? _panelSpeedStyle(theme)
-                          : theme.textTheme.labelSmall?.copyWith(
-                              color: palette.textSecondary,
-                            ),
+                          : theme.textTheme.labelSmall?.copyWith(color: quiet),
                     ),
                   if (note != null)
                     Text(
                       note!,
                       textAlign: TextAlign.center,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: palette.textSecondary,
-                      ),
+                      style: theme.textTheme.labelSmall?.copyWith(color: quiet),
                     ),
                 ],
               ),

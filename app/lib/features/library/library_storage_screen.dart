@@ -4,6 +4,7 @@ import 'package:golpo/features/library/delete_book.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
+import 'package:golpo/widgets/covered_scroll.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -79,7 +80,7 @@ class _StorageBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = view.summary;
     final theme = Theme.of(context);
-    return ListView(
+    return CoveredListView(
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 8),

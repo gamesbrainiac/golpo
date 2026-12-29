@@ -101,16 +101,25 @@ const updateNotes =
     '## What is new\n- Chapters can be renamed.\n- Sleep timer.\n';
 
 Future<void> showUpdateRows(WidgetTester tester) async {
-  await tester.scrollUntilVisible(
-    find.byKey(updateCheckNowKey),
-    200,
-    scrollable: find
-        .descendant(
-          of: find.byType(ListView),
-          matching: find.byType(Scrollable),
-        )
-        .first,
-  );
+  // Not by dragging the middle of the list: at large text on a small screen
+  // the banner lies over it.
+  final row = find.byKey(updateCheckNowKey);
+  final position = tester
+      .state<ScrollableState>(
+        find
+            .descendant(
+              of: find.bySubtype<ListView>(),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      )
+      .position;
+  while (row.evaluate().isEmpty && position.pixels < position.maxScrollExtent) {
+    position.jumpTo(
+      (position.pixels + 200).clamp(0, position.maxScrollExtent).toDouble(),
+    );
+    await tester.pump();
+  }
   // The list builds a little past the screen: bring the rows fully in.
   await tester.ensureVisible(find.byKey(updateCheckNowKey));
   await tester.pumpAndSettle();

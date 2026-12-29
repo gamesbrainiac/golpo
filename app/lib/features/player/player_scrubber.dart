@@ -99,7 +99,8 @@ TextStyle? _clockStyle(BuildContext context, {required bool compact}) {
   final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
   return (compact ? theme.textTheme.bodySmall : theme.textTheme.bodyMedium)
       ?.copyWith(
-        color: palette.textSecondary,
+        // On the glass over the text the times have the full colour.
+        color: compact ? palette.text : palette.textSecondary,
         fontFeatures: const [FontFeature.tabularFigures()],
       );
 }

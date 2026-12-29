@@ -77,6 +77,8 @@ The system SHALL show a mini player above the tab bar, or in landscape at the bo
 
 The cover SHALL be 64 points in a window at least 600 points on its shortest side and 54 points on a phone, the filled play/pause button 60 and 54 points, and the progress line 4 points. At 200% text and 360 points width nothing SHALL be clipped and the library above it SHALL stay usable.
 
+The mini player SHALL be of the same glass as the player controls over the text (text-reader, "Player controls over the text"). On every tab that shows it the page SHALL go on under it, and every list SHALL scroll clear of it, also at 200% text, in a short window and with the keyboard open. An item that takes the keyboard's or a screen reader's focus SHALL be brought above it.
+
 #### Scenario: Mini player appears
 - **GIVEN** no book is loaded
 - **WHEN** the user starts a book
@@ -86,6 +88,11 @@ The cover SHALL be 64 points in a window at least 600 points on its shortest sid
 - **GIVEN** a phone in landscape with a book loaded
 - **WHEN** the Library tab is shown
 - **THEN** the mini player sits at the bottom of the content beside the rail and does not cover the rail
+
+#### Scenario: The library goes on under the mini player
+- **GIVEN** a library longer than the screen with a book loaded
+- **WHEN** the user scrolls the library to its end
+- **THEN** tiles went on under the mini player on the way and the last one ends above it
 
 #### Scenario: Open from the mini player
 - **GIVEN** the mini player is visible

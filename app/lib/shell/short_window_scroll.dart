@@ -22,27 +22,36 @@ class ShortWindowScroll extends SingleChildRenderObjectWidget {
   const ShortWindowScroll({
     super.key,
     required this.minHeight,
+    this.covered = 0,
     required Widget super.child,
   });
 
   /// The height the child gets at least.
   final double minHeight;
 
+  /// The height at the lower end that lies under the mini player: a child that
+  /// asks to be shown is brought above it.
+  final double covered;
+
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      RenderShortWindowScroll(minHeight);
+      RenderShortWindowScroll(minHeight, covered: covered);
 
   @override
   void updateRenderObject(
     BuildContext context,
     RenderShortWindowScroll renderObject,
-  ) => renderObject.minHeight = minHeight;
+  ) => renderObject
+    ..minHeight = minHeight
+    ..covered = covered;
 }
 
 /// The render object of [ShortWindowScroll].
 class RenderShortWindowScroll extends RenderBox
     with RenderObjectWithChildMixin<RenderBox> {
-  RenderShortWindowScroll(this._minHeight);
+  RenderShortWindowScroll(this._minHeight, {this.covered = 0});
+
+  double covered;
 
   double _minHeight;
   double _offset = 0;
@@ -211,8 +220,8 @@ class RenderShortWindowScroll extends RenderBox
       );
       if (bounds.top < 0) {
         _scrollBy(bounds.top);
-      } else if (bounds.bottom > size.height) {
-        _scrollBy(bounds.bottom - size.height);
+      } else if (bounds.bottom > size.height - covered) {
+        _scrollBy(bounds.bottom - (size.height - covered));
       }
     }
     super.showOnScreen(
