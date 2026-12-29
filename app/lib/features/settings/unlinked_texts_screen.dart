@@ -11,6 +11,7 @@ import 'package:golpo/features/companion_text/unlinked/unlinked_texts_port.dart'
 import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
+import 'package:golpo/widgets/covered_scroll.dart';
 import 'package:golpo_core/golpo_core.dart' show formatDownloadBytes;
 import 'package:material_ui/material_ui.dart';
 
@@ -238,7 +239,7 @@ class _UnlinkedBodyState extends ConsumerState<_UnlinkedBody> {
             const Center(child: Text('Unlinked texts could not be read.')),
         data: (list) {
           if (list.isEmpty) {
-            return ListView(
+            return CoveredListView(
               children: [
                 Focus(
                   focusNode: _anchor,
@@ -255,7 +256,7 @@ class _UnlinkedBodyState extends ConsumerState<_UnlinkedBody> {
             );
           }
           final total = list.fold<int>(0, (sum, t) => sum + t.sizeBytes);
-          return ListView(
+          return CoveredListView(
             children: [
               Focus(
                 focusNode: _anchor,

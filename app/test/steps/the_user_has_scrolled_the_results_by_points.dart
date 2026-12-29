@@ -11,7 +11,10 @@ Future<void> theUserHasScrolledTheResultsByPoints(
   WidgetTester tester,
   num param1,
 ) async {
-  await tester.drag(find.byType(ListView).first, Offset(0, -param1.toDouble()));
+  await tester.drag(
+    find.bySubtype<ListView>().first,
+    Offset(0, -param1.toDouble()),
+  );
   await settleSearch(tester);
   scrolledRowPositions = {
     for (final e in find.textContaining('Dracula part').evaluate())

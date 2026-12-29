@@ -875,7 +875,7 @@ void main() {
           tester,
           'add_offered',
           dark,
-          scroller: find.byType(ListView),
+          scroller: find.bySubtype<ListView>(),
         );
       });
 

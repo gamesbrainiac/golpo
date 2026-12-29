@@ -14,6 +14,7 @@ import 'package:golpo/features/plugins/update/link_update_providers.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
 import 'package:golpo/theme/golpo_palette.dart';
+import 'package:golpo/widgets/covered_scroll.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -190,7 +191,7 @@ class _LoadError extends StatelessWidget {
         ? pluginsCouldNotStartTitle
         : "Couldn't load plugins";
     final message = unavailable ?? 'Something went wrong reading your plugins.';
-    return SingleChildScrollView(
+    return CoveredScrollView.box(
       key: pluginListErrorKey,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: GolpoSpacing.huge),
@@ -278,7 +279,7 @@ class _Loaded extends ConsumerWidget {
         in ref.watch(creditAlertsProvider).value ?? const <CreditAlertView>[]) {
       alerts.putIfAbsent(a.pluginId, () => a);
     }
-    return ListView(
+    return CoveredListView(
       key: pluginListKey,
       children: [
         Padding(
@@ -387,7 +388,7 @@ class _EmptyPluginsState extends ConsumerState<_EmptyPlugins> {
     final offered = ref.watch(bundledPluginsOfferedProvider)
         ? ref.watch(builtInPluginsProvider).value ?? const []
         : null;
-    return SingleChildScrollView(
+    return CoveredScrollView.box(
       key: pluginListEmptyKey,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: GolpoSpacing.huge),

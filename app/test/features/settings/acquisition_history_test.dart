@@ -313,7 +313,7 @@ void main() {
       find.byKey(acquisitionHistoryAllMoreKey),
       500,
       scrollable: find.descendant(
-        of: find.byType(ListView),
+        of: find.bySubtype<ListView>(),
         matching: find.byType(Scrollable),
       ),
     );

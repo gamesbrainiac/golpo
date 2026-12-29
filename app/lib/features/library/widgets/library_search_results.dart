@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/library/library_list.dart';
 import 'package:golpo/features/library/library_search.dart';
+import 'package:golpo/widgets/covered_scroll.dart';
 import 'package:golpo/widgets/empty_state.dart';
 import 'package:golpo_core/golpo_core.dart' hide BookProgress;
 import 'package:material_ui/material_ui.dart';
@@ -79,7 +80,7 @@ class LibrarySearchResults extends ConsumerWidget {
                 }
                 return false;
               },
-              child: ListView.builder(
+              child: CoveredListView.builder(
                 key: librarySearchResultsKey,
                 itemCount: count,
                 itemBuilder: (context, i) => _Result(hit: hits[i]),

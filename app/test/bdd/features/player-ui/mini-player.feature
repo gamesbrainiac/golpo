@@ -13,6 +13,11 @@ Feature: Mini player
     When the Library tab is shown
     Then the mini player sits at the bottom of the content beside the rail and does not cover the rail
 
+  Scenario: The library goes on under the mini player
+    Given a library longer than the screen with a book loaded
+    When the user scrolls the library to its end
+    Then tiles went on under the mini player and the last one ends above it
+
   Scenario: Open from the mini player
     Given the mini player is visible
     When the user taps it

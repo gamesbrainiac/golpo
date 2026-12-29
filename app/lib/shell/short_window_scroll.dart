@@ -1,12 +1,14 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:golpo/widgets/adaptive_columns.dart' show shelfTileBleed;
 import 'package:material_ui/material_ui.dart';
 
 /// Lays [child] out in the room it is given, and when that room is shorter
 /// than [minHeight] gives the child [minHeight] instead and lets the user
 /// scroll the child inside the room (a drag, the mouse wheel, the
-/// accessibility scroll actions, and a child asking to be shown).
+/// accessibility scroll actions, the keyboard's focus, and a child asking to
+/// be shown).
 ///
 /// The child keeps a bounded height either way, so a list inside it (an
 /// `Expanded` in a `Column`) stays lazy and scrolls by itself. In a window
@@ -22,27 +24,36 @@ class ShortWindowScroll extends SingleChildRenderObjectWidget {
   const ShortWindowScroll({
     super.key,
     required this.minHeight,
+    this.covered = 0,
     required Widget super.child,
   });
 
   /// The height the child gets at least.
   final double minHeight;
 
+  /// The height at the lower end that lies under the mini player: a child that
+  /// asks to be shown is brought above it.
+  final double covered;
+
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      RenderShortWindowScroll(minHeight);
+      RenderShortWindowScroll(minHeight, covered: covered);
 
   @override
   void updateRenderObject(
     BuildContext context,
     RenderShortWindowScroll renderObject,
-  ) => renderObject.minHeight = minHeight;
+  ) => renderObject
+    ..minHeight = minHeight
+    ..covered = covered;
 }
 
 /// The render object of [ShortWindowScroll].
 class RenderShortWindowScroll extends RenderBox
     with RenderObjectWithChildMixin<RenderBox> {
-  RenderShortWindowScroll(this._minHeight);
+  RenderShortWindowScroll(this._minHeight, {this.covered = 0});
+
+  double covered;
 
   double _minHeight;
   double _offset = 0;
@@ -197,6 +208,49 @@ class RenderShortWindowScroll extends RenderBox
     }
   }
 
+  void _reveal(RenderObject descendant, [Rect? rect]) {
+    if (!_scrolls) return;
+    final bounds = MatrixUtils.transformRect(
+      descendant.getTransformTo(this),
+      rect ?? descendant.paintBounds,
+    );
+    if (bounds.top < 0) {
+      _scrollBy(bounds.top);
+    } else if (bounds.bottom > size.height - covered) {
+      _scrollBy(bounds.bottom - (size.height - covered));
+    }
+  }
+
+  // The keyboard's focus moves only a `Scrollable` by itself, and this is
+  // none: it follows the focus here, after the frame in which a list in it
+  // has moved.
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    FocusManager.instance.addListener(_focusMoved);
+  }
+
+  @override
+  void detach() {
+    FocusManager.instance.removeListener(_focusMoved);
+    super.detach();
+  }
+
+  void _focusMoved() {
+    if (!_scrolls) return;
+    SchedulerBinding.instance
+      ..addPostFrameCallback((_) {
+        final context = FocusManager.instance.primaryFocus?.context;
+        if (!attached || context == null || !context.mounted) return;
+        final focused = context.findRenderObject();
+        if (focused == null || !focused.attached) return;
+        for (var o = focused.parent; o != null; o = o.parent) {
+          if (o == this) return _reveal(focused);
+        }
+      })
+      ..ensureVisualUpdate();
+  }
+
   @override
   void showOnScreen({
     RenderObject? descendant,
@@ -204,17 +258,7 @@ class RenderShortWindowScroll extends RenderBox
     Duration duration = Duration.zero,
     Curve curve = Curves.ease,
   }) {
-    if (_scrolls && descendant != null) {
-      final bounds = MatrixUtils.transformRect(
-        descendant.getTransformTo(this),
-        rect ?? descendant.paintBounds,
-      );
-      if (bounds.top < 0) {
-        _scrollBy(bounds.top);
-      } else if (bounds.bottom > size.height) {
-        _scrollBy(bounds.bottom - size.height);
-      }
-    }
+    if (descendant != null) _reveal(descendant, rect);
     super.showOnScreen(
       descendant: descendant ?? this,
       rect: rect,

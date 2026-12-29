@@ -27,6 +27,7 @@ import 'package:golpo/features/plugins/log/plugin_log_text.dart';
 import 'package:golpo/features/plugins/providers/plugin_log_port.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
 import 'package:golpo/theme/golpo_palette.dart';
+import 'package:golpo/widgets/covered_scroll.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:material_ui/material_ui.dart';
@@ -215,7 +216,7 @@ class _PluginLogScreenState extends ConsumerState<PluginLogScreen> {
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
     return Stack(
       children: [
-        CustomScrollView(
+        CoveredScrollView(
           key: logListKey,
           controller: _scroll,
           slivers: [
@@ -272,7 +273,7 @@ class _PluginLogScreenState extends ConsumerState<PluginLogScreen> {
           Positioned(
             left: 0,
             right: 0,
-            bottom: GolpoSpacing.sm,
+            bottom: GolpoSpacing.sm + MediaQuery.paddingOf(context).bottom,
             child: Center(
               child: FilledButton.icon(
                 key: logNewEntriesKey,

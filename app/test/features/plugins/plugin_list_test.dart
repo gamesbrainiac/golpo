@@ -803,7 +803,10 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       // Clear of the navigation bar, which overlaps the list's end.
-      await tester.drag(find.byType(ListView).first, const Offset(0, -200));
+      await tester.drag(
+        find.bySubtype<ListView>().first,
+        const Offset(0, -200),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(pluginsRowKey));
       await tester.pumpAndSettle();

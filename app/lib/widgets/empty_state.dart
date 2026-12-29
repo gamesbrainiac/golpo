@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:golpo/theme/golpo_palette.dart';
+import 'package:golpo/widgets/covered_scroll.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -42,12 +45,17 @@ class EmptyState extends StatelessWidget {
     final label = actionLabel;
     final action = onAction;
 
+    // The mini player may cover the lower end (add-companion-texts 2.35).
+    final covered = MediaQuery.paddingOf(context).bottom;
+
     // Centred when it fits; scrolls instead of overflowing when the window is
     // short or the text is large.
     return LayoutBuilder(
-      builder: (context, constraints) => SingleChildScrollView(
+      builder: (context, constraints) => CoveredScrollView.box(
         child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          constraints: BoxConstraints(
+            minHeight: math.max(0, constraints.maxHeight - covered),
+          ),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 320),

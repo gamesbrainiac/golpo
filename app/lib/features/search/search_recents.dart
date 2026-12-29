@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/search/search_providers.dart';
 import 'package:golpo/features/search/search_text.dart';
+import 'package:golpo/widgets/covered_scroll.dart';
 import 'package:golpo/widgets/empty_state.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -48,7 +49,7 @@ class RecentSearchesList extends ConsumerWidget {
       );
     }
     final theme = Theme.of(context);
-    return ListView(
+    return CoveredListView(
       children: [
         Row(
           children: [

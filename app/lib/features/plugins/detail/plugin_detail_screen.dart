@@ -23,6 +23,7 @@ import 'package:golpo/features/plugins/update/link_update_text.dart';
 import 'package:golpo/features/plugins/update/plugin_update_section.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
 import 'package:golpo/theme/golpo_palette.dart';
+import 'package:golpo/widgets/covered_scroll.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -261,7 +262,7 @@ class _Unknown extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
-    return SingleChildScrollView(
+    return CoveredScrollView.box(
       key: detailUnknownKey,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: GolpoSpacing.huge),
@@ -316,7 +317,7 @@ class _LoadError extends StatelessWidget {
     final theme = Theme.of(context);
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
     final unavailable = pluginHostUnavailableReason(error);
-    return SingleChildScrollView(
+    return CoveredScrollView.box(
       key: detailErrorKey,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: GolpoSpacing.huge),
@@ -390,7 +391,7 @@ class _Loaded extends ConsumerWidget {
       ),
     );
 
-    return ListView(
+    return CoveredListView(
       key: detailListKey,
       children: [
         _Header(

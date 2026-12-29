@@ -26,9 +26,6 @@ import 'package:golpo/features/player/text/listening/listening_ear.dart';
 import 'package:golpo/features/player/text/reader/reader_highlight.dart';
 import 'package:golpo/features/player/text/reader/reader_limits.dart';
 import 'package:golpo/features/player/text/reader/reader_view.dart';
-import 'package:golpo/features/player/text/reader_text_styles.dart'
-    show contrastRatio;
-import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -520,26 +517,7 @@ void main() {
       await tapTab(tester, playerTabCoverKey);
       expect(find.byType(BackdropFilter), findsNothing);
     });
-
-    for (final (name, palette) in [
-      ('dark', GolpoPalette.dark),
-      ('light', GolpoPalette.light),
-    ]) {
-      test('$name: text 4.5:1 and icons 3:1 over anything', () {
-        final tint = palette.surface.withValues(alpha: frostedPanelTint);
-        for (final behind in const [Color(0xFFFFFFFF), Color(0xFF000000)]) {
-          final ground = Color.alphaBlend(tint, behind);
-          for (final text in [palette.text, palette.textSecondary]) {
-            expect(contrastRatio(text, ground), greaterThanOrEqualTo(4.5));
-          }
-          // The disabled steps, the chapter's arrow and the scrubber's track;
-          // then its filled part and the play button.
-          for (final icon in [palette.muted, palette.accent]) {
-            expect(contrastRatio(icon, ground), greaterThanOrEqualTo(3));
-          }
-        }
-      });
-    }
+    // What can be read on it, over anything: glass_test.dart.
   });
 
   group('goldens', () {

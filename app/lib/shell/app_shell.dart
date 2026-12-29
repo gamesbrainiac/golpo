@@ -1,3 +1,5 @@
+import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:go_router/go_router.dart';
 import 'package:golpo/features/audio_output/output_announcer.dart';
 import 'package:golpo/features/player/mini_player.dart';
@@ -61,16 +63,20 @@ class AppShell extends StatelessWidget {
                 removeLeft: rail && !rtl,
                 removeRight: rail && rtl,
                 removeBottom: !rail,
-                // The mini player sits under the content: above the bottom
-                // bar, or at the content's bottom beside the rail. It is
-                // empty while no book is loaded.
-                child: Column(
-                  children: [
-                    Expanded(child: navigationShell),
-                    // Open edition only; compiled out of store builds.
-                    if (updateChecksCompiledIn) const UpdateBanner(),
-                    const OutputChangeAnnouncer(child: MiniPlayer()),
-                  ],
+                // The mini player lies over the lower edge of the content:
+                // above the bottom bar, or beside the rail. The content goes
+                // on under its glass and is told its height as the bottom
+                // padding. It is empty while no book is loaded.
+                child: _OverContent(
+                  over: const Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Open edition only; compiled out of store builds.
+                      if (updateChecksCompiledIn) UpdateBanner(),
+                      OutputChangeAnnouncer(child: MiniPlayer()),
+                    ],
+                  ),
+                  child: navigationShell,
                 ),
               ),
             ),
@@ -87,5 +93,88 @@ class AppShell extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// [child] with [over] lying on its lower edge. The height of [over] is the
+/// child's bottom padding, and none of it is view padding: that tells a screen
+/// the mini player from a system bar. While [over] is empty the child has the
+/// system's insets.
+///
+/// Not a `Scaffold` with `extendBody`: that builds its body during layout, so
+/// a screen that rebuilds itself right after the first frame would leave a
+/// callback waiting there (see `startup_test.dart`). Here a new height (a book
+/// is loaded, an error line appears) reaches the child one frame after the
+/// glass has it.
+class _OverContent extends StatefulWidget {
+  const _OverContent({required this.over, required this.child});
+
+  final Widget over;
+  final Widget child;
+
+  @override
+  State<_OverContent> createState() => _OverContentState();
+}
+
+class _OverContentState extends State<_OverContent> {
+  double _height = 0;
+
+  void _measured(double height) {
+    if (mounted && height != _height) setState(() => _height = height);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        MediaQuery(
+          data: _height == 0
+              ? media
+              : media.copyWith(
+                  padding: media.padding.copyWith(bottom: _height),
+                  viewPadding: media.viewPadding.copyWith(bottom: 0),
+                ),
+          child: widget.child,
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: _Measured(onHeight: _measured, child: widget.over),
+        ),
+      ],
+    );
+  }
+}
+
+/// Reports the height of its child after each frame that changed it.
+class _Measured extends SingleChildRenderObjectWidget {
+  const _Measured({required this.onHeight, required Widget super.child});
+
+  final ValueChanged<double> onHeight;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderMeasured(onHeight);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderMeasured renderObject) =>
+      renderObject.onHeight = onHeight;
+}
+
+class _RenderMeasured extends RenderProxyBox {
+  _RenderMeasured(this.onHeight);
+
+  ValueChanged<double> onHeight;
+  double _reported = 0;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    if (size.height == _reported) return;
+    final height = _reported = size.height;
+    SchedulerBinding.instance.addPostFrameCallback((_) => onHeight(height));
   }
 }

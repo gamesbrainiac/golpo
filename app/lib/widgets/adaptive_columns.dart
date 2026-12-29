@@ -1,5 +1,6 @@
 import 'package:flutter/rendering.dart';
 import 'package:golpo/shell/shell_layout.dart';
+import 'package:golpo/widgets/covered_scroll.dart';
 import 'package:golpo/widgets/text_metrics.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -96,12 +97,14 @@ class AdaptiveColumnList extends StatelessWidget {
           width,
           textGrowth: growth,
           minTitleRoom: titleRoom,
-          viewportHeight: constraints.maxHeight,
+          // What the mini player covers does not count.
+          viewportHeight:
+              constraints.maxHeight - MediaQuery.paddingOf(context).bottom,
         );
         final lines = (itemCount + columns - 1) ~/ columns;
         return ClipRect(
           clipper: const _ShelfClipper(),
-          child: CustomScrollView(
+          child: CoveredScrollView(
             clipBehavior: Clip.none,
             controller: controller,
             slivers: [

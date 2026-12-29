@@ -347,7 +347,10 @@ void main() {
       expect(_choose.loads, 1);
       expect(find.byType(ChooseBookRow).evaluate().length, lessThan(30));
       expect(_y(tester, 'd'), lessThan(300));
-      await tester.drag(find.byType(ListView).last, const Offset(0, -2000));
+      await tester.drag(
+        find.bySubtype<ListView>().last,
+        const Offset(0, -2000),
+      );
       await tester.pump();
       expect(find.byType(ChooseBookRow).evaluate().length, lessThan(30));
       expect(_choose.loads, 1);

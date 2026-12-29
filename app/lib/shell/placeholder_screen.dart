@@ -39,14 +39,37 @@ class PlaceholderScreen extends StatelessWidget {
   /// either way, so a list in it stays lazy and scrolls by itself.
   static const double minHeight = 140;
 
+  static const double _padding = 16;
+
   @override
   Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    // What the mini player covers: the content goes on under it to the edge
+    // and is told so as its bottom padding, the screen's own padding included.
+    // Without it the content ends above the system bar and the padding.
+    final covered = media.padding.bottom > media.viewPadding.bottom
+        ? media.padding.bottom
+        : 0.0;
+    final inset = covered == 0 ? 0.0 : covered + _padding;
     return SafeArea(
+      bottom: covered == 0,
       child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: ShortWindowScroll(
-          minHeight: MediaQuery.textScalerOf(context).scale(minHeight),
-          child: _column(context),
+        padding: EdgeInsets.fromLTRB(
+          _padding,
+          _padding,
+          _padding,
+          covered == 0 ? _padding : 0,
+        ),
+        child: Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(padding: EdgeInsets.only(bottom: inset)),
+            child: ShortWindowScroll(
+              minHeight: media.textScaler.scale(minHeight) + inset,
+              covered: inset,
+              child: _column(context),
+            ),
+          ),
         ),
       ),
     );

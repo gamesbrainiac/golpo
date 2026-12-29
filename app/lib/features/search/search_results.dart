@@ -6,6 +6,7 @@ import 'package:golpo/features/search/search_announcements.dart';
 import 'package:golpo/features/search/search_providers.dart';
 import 'package:golpo/features/search/search_result_row.dart';
 import 'package:golpo/features/search/search_text.dart';
+import 'package:golpo/widgets/covered_scroll.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -139,7 +140,7 @@ class SearchResultsList extends StatelessWidget {
     if (libraryOnly) {
       entries.add(_AddPluginNote(onTap: onAddPlugin));
     }
-    return ListView.builder(
+    return CoveredListView.builder(
       itemCount: entries.length,
       itemBuilder: (context, i) => entries[i],
     );

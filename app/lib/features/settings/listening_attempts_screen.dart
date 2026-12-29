@@ -11,6 +11,7 @@ import 'package:golpo/features/settings/listening_attempts_text.dart';
 import 'package:golpo/features/settings/listening_controller.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
+import 'package:golpo/widgets/covered_scroll.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -102,7 +103,7 @@ class ListeningAttemptsScreen extends ConsumerWidget {
       ),
       children: [
         Expanded(
-          child: ListView(
+          child: CoveredListView(
             key: listeningAttemptsListKey,
             children: [
               Padding(

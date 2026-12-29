@@ -505,10 +505,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       await tester.dragUntilVisible(
         find.byKey(installFileButtonKey),
-        find.byType(ListView).first,
+        find.bySubtype<ListView>().first,
         const Offset(0, -100),
       );
-      await tester.drag(find.byType(ListView).first, const Offset(0, -150));
+      await tester.drag(
+        find.bySubtype<ListView>().first,
+        const Offset(0, -150),
+      );
       await tester.pump(const Duration(seconds: 1));
       await tester.tap(find.byKey(installFileButtonKey));
       await pumpUntil(

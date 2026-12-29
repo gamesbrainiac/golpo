@@ -28,6 +28,7 @@ import 'package:golpo/features/library/relocate_flow.dart';
 import 'package:golpo/features/library/widgets/book_cover.dart';
 import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo/features/search/search_text.dart';
+import 'package:golpo/widgets/covered_scroll.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -79,6 +80,7 @@ class LibraryBookDetailScreen extends ConsumerWidget {
     });
     return Scaffold(
       body: SafeArea(
+        bottom: false,
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
@@ -127,8 +129,13 @@ class _Plain extends StatelessWidget {
   final Widget body;
 
   @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.all(_sidePad),
+  Widget build(BuildContext context) => CoveredListView(
+    padding: EdgeInsets.fromLTRB(
+      _sidePad,
+      _sidePad,
+      _sidePad,
+      _sidePad + MediaQuery.paddingOf(context).bottom,
+    ),
     children: [const _Back(), const SizedBox(height: 16), body],
   );
 }
@@ -204,7 +211,11 @@ class _LoadedState extends ConsumerState<_Loaded> {
     super.dispose();
   }
 
-  /// Whether the primary action's place is fully inside the scroll view.
+  /// How much of the lower end the mini player covers.
+  double _covered = 0;
+
+  /// Whether the primary action's place is fully inside the scroll view, clear
+  /// of what covers it.
   void _check() {
     if (!mounted) return;
     final view = _viewKey.currentContext?.findRenderObject();
@@ -219,11 +230,16 @@ class _LoadedState extends ConsumerState<_Loaded> {
     final viewTop = view.localToGlobal(Offset.zero).dy;
     _stuck.value =
         !(top >= viewTop - 0.5 &&
-            top + slot.size.height <= viewTop + view.size.height + 0.5);
+            top + slot.size.height <=
+                viewTop +
+                    view.size.height -
+                    (_stuck.value ? 0 : _covered) +
+                    0.5);
   }
 
   @override
   Widget build(BuildContext context) {
+    _covered = MediaQuery.paddingOf(context).bottom;
     WidgetsBinding.instance.addPostFrameCallback((_) => _check());
     final theme = Theme.of(context);
     final book = widget.details.book;
@@ -330,185 +346,199 @@ class _LoadedState extends ConsumerState<_Loaded> {
     return Column(
       children: [
         Expanded(
-          child: CustomScrollView(
-            key: _viewKey,
-            controller: _scroll,
-            slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(
-                  _sidePad,
-                  _sidePad,
-                  _sidePad,
-                  0,
-                ),
-                sliver: SliverList(
-                  delegate: SliverChildListDelegate([
-                    const _Back(),
-                    if (stacked)
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [cover, const SizedBox(height: 12), texts],
-                      )
-                    else
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          cover,
-                          const SizedBox(width: 16),
-                          Expanded(child: texts),
-                        ],
-                      ),
-                    const SizedBox(height: 16),
-                    if (fileState != null)
-                      _Message(fileState, key: libraryBookFileStateKey),
-                    if (askAboutCopies)
-                      _Message(
-                        CopiesText.bookNotice(copies.copies.length),
-                        key: libraryBookCopiesNoticeKey,
-                      ),
-                    // Kept after "Keep both", for a change of mind.
-                    if (copies != null)
-                      _Button(
-                        key: libraryBookChooseCopyKey,
-                        label: CopiesText.action,
-                        spoken: CopiesText.actionSpoken(book.title),
-                        filled: false,
-                        onPressed: () =>
-                            unawaited(chooseCopy(context, ref, book, copies)),
-                      ),
-                    const SizedBox(height: 8),
-                  ]),
-                ),
-              ),
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: _sidePad),
-                sliver: SliverToBoxAdapter(
-                  child: ValueListenableBuilder<bool>(
-                    valueListenable: _stuck,
-                    builder: (context, stuck, _) => KeyedSubtree(
-                      key: _slotKey,
-                      child: stuck
-                          ? SizedBox(height: _slotHeight ?? _minTarget)
-                          : play,
-                    ),
-                  ),
-                ),
-              ),
-              if (widget.slot case final slot?)
+          child: ValueListenableBuilder<bool>(
+            valueListenable: _stuck,
+            // While the bar below shows, it is what the mini player covers.
+            builder: (context, stuck, child) => MediaQuery.removePadding(
+              context: context,
+              removeBottom: stuck,
+              child: child!,
+            ),
+            child: CoveredScrollView(
+              key: _viewKey,
+              controller: _scroll,
+              slivers: [
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(_sidePad, 8, _sidePad, 0),
-                  sliver: SliverToBoxAdapter(
-                    child: KeyedSubtree(key: libraryBookSlotKey, child: slot),
+                  padding: const EdgeInsets.fromLTRB(
+                    _sidePad,
+                    _sidePad,
+                    _sidePad,
+                    0,
+                  ),
+                  sliver: SliverList(
+                    delegate: SliverChildListDelegate([
+                      const _Back(),
+                      if (stacked)
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [cover, const SizedBox(height: 12), texts],
+                        )
+                      else
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            cover,
+                            const SizedBox(width: 16),
+                            Expanded(child: texts),
+                          ],
+                        ),
+                      const SizedBox(height: 16),
+                      if (fileState != null)
+                        _Message(fileState, key: libraryBookFileStateKey),
+                      if (askAboutCopies)
+                        _Message(
+                          CopiesText.bookNotice(copies.copies.length),
+                          key: libraryBookCopiesNoticeKey,
+                        ),
+                      // Kept after "Keep both", for a change of mind.
+                      if (copies != null)
+                        _Button(
+                          key: libraryBookChooseCopyKey,
+                          label: CopiesText.action,
+                          spoken: CopiesText.actionSpoken(book.title),
+                          filled: false,
+                          onPressed: () =>
+                              unawaited(chooseCopy(context, ref, book, copies)),
+                        ),
+                      const SizedBox(height: 8),
+                    ]),
                   ),
                 ),
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: _sidePad),
-                sliver: SliverList(
-                  delegate: SliverChildListDelegate([
-                    const SizedBox(height: 8),
-                    _Button(
-                      key: libraryBookEditKey,
-                      label: LibraryBookText.editDetails,
-                      spoken: LibraryBookText.spoken(
-                        LibraryBookText.editDetails,
-                        book.title,
-                      ),
-                      filled: false,
-                      onPressed: () =>
-                          unawaited(showEditItemScreen(context, book)),
-                    ),
-                    _Button(
-                      key: libraryBookFinishKey,
-                      label: finishLabel,
-                      spoken: LibraryBookText.spoken(finishLabel, book.title),
-                      filled: false,
-                      onPressed: () => unawaited(
-                        changeProgress(
-                          context,
-                          ref,
-                          book,
-                          finished
-                              ? ProgressChange.markUnfinished
-                              : ProgressChange.markFinished,
-                        ),
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: _sidePad),
+                  sliver: SliverToBoxAdapter(
+                    child: ValueListenableBuilder<bool>(
+                      valueListenable: _stuck,
+                      builder: (context, stuck, _) => KeyedSubtree(
+                        key: _slotKey,
+                        child: stuck
+                            ? SizedBox(height: _slotHeight ?? _minTarget)
+                            : play,
                       ),
                     ),
-                    _Button(
-                      key: libraryBookResetKey,
-                      label: LibraryBookText.resetProgress,
-                      spoken: LibraryBookText.spoken(
-                        LibraryBookText.resetProgress,
-                        book.title,
-                      ),
-                      filled: false,
-                      onPressed: () => unawaited(
-                        confirmAndResetProgress(context, ref, book),
-                      ),
+                  ),
+                ),
+                if (widget.slot case final slot?)
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(
+                      _sidePad,
+                      8,
+                      _sidePad,
+                      0,
                     ),
-                    if (missing)
+                    sliver: SliverToBoxAdapter(
+                      child: KeyedSubtree(key: libraryBookSlotKey, child: slot),
+                    ),
+                  ),
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: _sidePad),
+                  sliver: SliverList(
+                    delegate: SliverChildListDelegate([
+                      const SizedBox(height: 8),
                       _Button(
-                        key: libraryBookLocateKey,
-                        label: LibraryBookText.findFile,
+                        key: libraryBookEditKey,
+                        label: LibraryBookText.editDetails,
                         spoken: LibraryBookText.spoken(
-                          LibraryBookText.findFile,
+                          LibraryBookText.editDetails,
                           book.title,
                         ),
                         filled: false,
                         onPressed: () =>
-                            unawaited(locateMissingFiles(context, ref, book)),
+                            unawaited(showEditItemScreen(context, book)),
                       ),
-                    _Button(
-                      key: libraryBookDeleteKey,
-                      label: missing
-                          ? LibraryBookText.remove
-                          : LibraryBookText.delete,
-                      spoken: missing
-                          ? 'Remove ${book.title} from library'
-                          : LibraryBookText.spoken(
-                              LibraryBookText.delete,
-                              book.title,
-                            ),
-                      filled: false,
-                      onPressed: () =>
-                          unawaited(confirmAndDelete(context, ref, book)),
-                    ),
-                  ]),
-                ),
-              ),
-              if (chapters.isNotEmpty)
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(
-                    _sidePad,
-                    16,
-                    _sidePad,
-                    24,
-                  ),
-                  sliver: SliverMainAxisGroup(
-                    slivers: [
-                      SliverToBoxAdapter(
-                        child: Semantics(
-                          header: true,
-                          container: true,
-                          child: Text(
-                            LibraryBookText.chaptersTitle(chapters.length),
-                            style: theme.textTheme.titleMedium,
+                      _Button(
+                        key: libraryBookFinishKey,
+                        label: finishLabel,
+                        spoken: LibraryBookText.spoken(finishLabel, book.title),
+                        filled: false,
+                        onPressed: () => unawaited(
+                          changeProgress(
+                            context,
+                            ref,
+                            book,
+                            finished
+                                ? ProgressChange.markUnfinished
+                                : ProgressChange.markFinished,
                           ),
                         ),
                       ),
-                      SliverList.builder(
-                        itemCount: chapters.length,
-                        itemBuilder: (context, i) => _ChapterRow(
-                          chapter: chapters[i],
-                          number: i + 1,
-                          current: chapters[i].id == currentId,
+                      _Button(
+                        key: libraryBookResetKey,
+                        label: LibraryBookText.resetProgress,
+                        spoken: LibraryBookText.spoken(
+                          LibraryBookText.resetProgress,
+                          book.title,
+                        ),
+                        filled: false,
+                        onPressed: () => unawaited(
+                          confirmAndResetProgress(context, ref, book),
                         ),
                       ),
-                    ],
+                      if (missing)
+                        _Button(
+                          key: libraryBookLocateKey,
+                          label: LibraryBookText.findFile,
+                          spoken: LibraryBookText.spoken(
+                            LibraryBookText.findFile,
+                            book.title,
+                          ),
+                          filled: false,
+                          onPressed: () =>
+                              unawaited(locateMissingFiles(context, ref, book)),
+                        ),
+                      _Button(
+                        key: libraryBookDeleteKey,
+                        label: missing
+                            ? LibraryBookText.remove
+                            : LibraryBookText.delete,
+                        spoken: missing
+                            ? 'Remove ${book.title} from library'
+                            : LibraryBookText.spoken(
+                                LibraryBookText.delete,
+                                book.title,
+                              ),
+                        filled: false,
+                        onPressed: () =>
+                            unawaited(confirmAndDelete(context, ref, book)),
+                      ),
+                    ]),
                   ),
-                )
-              else
-                const SliverToBoxAdapter(child: SizedBox(height: 24)),
-            ],
+                ),
+                if (chapters.isNotEmpty)
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(
+                      _sidePad,
+                      16,
+                      _sidePad,
+                      24,
+                    ),
+                    sliver: SliverMainAxisGroup(
+                      slivers: [
+                        SliverToBoxAdapter(
+                          child: Semantics(
+                            header: true,
+                            container: true,
+                            child: Text(
+                              LibraryBookText.chaptersTitle(chapters.length),
+                              style: theme.textTheme.titleMedium,
+                            ),
+                          ),
+                        ),
+                        SliverList.builder(
+                          itemCount: chapters.length,
+                          itemBuilder: (context, i) => _ChapterRow(
+                            chapter: chapters[i],
+                            number: i + 1,
+                            current: chapters[i].id == currentId,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  const SliverToBoxAdapter(child: SizedBox(height: 24)),
+              ],
+            ),
           ),
         ),
         ValueListenableBuilder<bool>(
@@ -526,6 +556,7 @@ class _LoadedState extends ConsumerState<_Loaded> {
                         ),
                         child: play,
                       ),
+                      SizedBox(height: _covered),
                     ],
                   ),
                 )

@@ -382,7 +382,9 @@ class _LibraryItemsListState extends ConsumerState<LibraryItemsList> {
                 items: items,
                 // A share of the room this list has, not of the window.
                 maxHeight: constraints.hasBoundedHeight
-                    ? constraints.maxHeight * 0.4
+                    ? (constraints.maxHeight -
+                              MediaQuery.paddingOf(context).bottom) *
+                          0.4
                     : null,
               ),
             Expanded(key: const ValueKey('library-list-slot'), child: list),
