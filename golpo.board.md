@@ -859,6 +859,7 @@ agents:
   opn-112: { model: sonnet, role: builder }
   opn-501: { model: sonnet, role: builder }
   ref-608: { model: haiku, role: builder }
+  opn-114: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -15730,12 +15731,12 @@ Log:
 ### TXT-503 Add fault-injection tests: process kill during a text download, converted cache deleted, plugin removed mid-download, corrupt file replacing a good link, and audio uninterrupted throughout
 status: doing
 agent: txt-503
-lease: 2026-12-29T12:31:11Z
+lease: 2026-12-29T12:36:51Z
 depends: TXT-502
 group: add-companion-texts
 priority: low
 tags: model:opus, end-to-end integration
-updated: 2026-12-29T11:46:11Z
+updated: 2026-12-29T11:51:51Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 5.3. Model tier: opus.
 
@@ -15748,6 +15749,7 @@ Log:
 - 2026-12-29T11:09:46Z txt-503: heartbeat
 - 2026-12-29T11:29:46Z txt-503: heartbeat
 - 2026-12-29T11:46:11Z txt-503: heartbeat
+- 2026-12-29T11:51:51Z txt-503: heartbeat
 
 ### TXT-504 Add the cross-capability security regression: every hostile corpus case is tagged, the reader makes no network requests, and a text descriptor with a content key never reaches the download manager
 status: backlog
@@ -16060,26 +16062,29 @@ Log:
 - 2026-12-26T19:46:50Z opn-111: done
 
 ### OPN-112 Add the store and open build-and-test matrix to `pr.yml`: Android for both flavours on every pull request, iOS for both flavours on main and on pull requests touching iOS-relevant paths, running the guard on the built artefacts and reporting each flavour separately
-status: doing
+status: done
 agent: opn-112
-lease: 2026-12-29T12:31:12Z
 depends: OPN-111, FND-701
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
-updated: 2026-12-29T11:46:12Z
+updated: 2026-12-29T11:57:37Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.12. Model tier: sonnet.
 
 Acceptance:
-- [ ] `actionlint .github/workflows/pr.yml` passes and a test pull request breaking only the open flavour fails the open job and names it
-- [ ] `make check` passes
+- [x] `actionlint .github/workflows/pr.yml` passes and a test pull request breaking only the open flavour fails the open job and names it
+- [x] `make check` passes
 
 Log:
 - 2026-12-29T10:41:51Z opn-112: claimed
 - 2026-12-29T11:09:47Z opn-112: heartbeat
 - 2026-12-29T11:29:49Z opn-112: heartbeat
 - 2026-12-29T11:46:12Z opn-112: heartbeat
+- 2026-12-29T11:57:36Z opn-112: checked acceptance item 1
+- 2026-12-29T11:57:36Z opn-112: checked acceptance item 2
+- 2026-12-29T11:57:37Z opn-112: done
+- 2026-12-29T11:57:37Z lead: Real make build-check by the lead 2026-12-29 on 69a85d0d: android store/open, ios store/open, guard flavours, flavour parity all PASS, 11 min.
 
 ### OPN-113 Write `docs/flavours.md` with build commands, differences, data separation and the backup migration
 status: done
@@ -16104,17 +16109,24 @@ Log:
 - 2026-12-25T04:24:51Z opn-115: done
 
 ### OPN-114 Remove the `@wip 1.14` tags from the @build-flavours scenarios whose steps the earlier tasks made pass and finish the remaining step definitions
-status: backlog
+status: doing
+agent: opn-114
+lease: 2026-12-29T12:42:39Z
 depends: OPN-108, OPN-109, OPN-110, OPN-112, OPN-115, OPN-116, OPN-117
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
+updated: 2026-12-29T11:57:39Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.14. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make bdd` shows no @build-flavours scenario failing or deferred except `@owner-run`
 - [ ] `make check` passes
+
+Log:
+- 2026-12-29T11:57:39Z lead: moved to ready
+- 2026-12-29T11:57:39Z opn-114: claimed
 
 ### OPN-115 Add the sentence that flavours keep separate data to the library backup export and import screens
 status: done
@@ -17393,12 +17405,12 @@ Log:
 ### OPN-501 Write `features/open-distribution-android/release_journey.feature` and `features/open-distribution-ios/release_journey.feature` covering a pre-release from tag to published assets, install of the APK on the emulator, update announcement (stable only) and withdrawal, tagged `@wip 5.5` and the AltStore steps `@owner-run`
 status: doing
 agent: opn-501
-lease: 2026-12-29T12:31:12Z
+lease: 2026-12-29T12:36:52Z
 depends: FND-208, OPN-214, OPN-312, OPN-414
 group: add-open-distribution
 priority: low
 tags: model:sonnet, integration
-updated: 2026-12-29T11:46:12Z
+updated: 2026-12-29T11:51:52Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 5.1. Model tier: sonnet.
 
@@ -17411,6 +17423,7 @@ Log:
 - 2026-12-29T11:09:47Z opn-501: heartbeat
 - 2026-12-29T11:29:49Z opn-501: heartbeat
 - 2026-12-29T11:46:12Z opn-501: heartbeat
+- 2026-12-29T11:51:52Z opn-501: heartbeat
 
 ### OPN-502 Create the public releases repository, its `README.md`, the first `altstore/source.json`, a secret scan workflow, the repository secrets and `tools/release/verify-release.mjs`, then run a full pipeline with the owner's publish dispatch on `v0.1.0-rc.1` into it
 status: backlog
