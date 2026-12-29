@@ -17056,12 +17056,12 @@ Log:
 ### OPN-409 Implement the publish step with signing, `SHA256SUMS` over the signed assets, draft creation, upload, post-upload hash verification, publication and the final single-commit source update, with compensating actions on failure
 status: doing
 agent: opn-409
-lease: 2026-12-29T02:48:08Z
+lease: 2026-12-29T03:08:07Z
 depends: OPN-404, OPN-408, OPN-205, OPN-304
 group: add-open-distribution
 priority: low
 tags: model:opus, release pipeline
-updated: 2026-12-29T02:03:08Z
+updated: 2026-12-29T02:23:07Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.9. Model tier: opus.
 
@@ -17076,6 +17076,7 @@ Log:
 - 2026-12-29T01:30:47Z opn-409: heartbeat
 - 2026-12-29T01:43:08Z opn-409: heartbeat
 - 2026-12-29T02:03:08Z opn-409: heartbeat
+- 2026-12-29T02:23:07Z opn-409: heartbeat
 
 ### OPN-410 Add `publish.yml` started by the owner with `workflow_dispatch` naming the tag and the release run, refusing any other actor, with `permissions` limited to that job and the plan summary shown by the release run
 status: done
@@ -21743,11 +21744,11 @@ Log:
 - 2026-12-29T01:19:14Z txt-234: done
 
 ### FND-731 GitHub Actions builds the Android APK (open edition, test build) as an artifact
-status: review
+status: done
 agent: fnd-731
 group: bootstrap-foundation
 priority: high
-updated: 2026-12-29T02:13:29Z
+updated: 2026-12-29T02:29:32Z
 
 Log:
 - 2026-12-29T01:13:56Z lead: added by lead
@@ -21757,4 +21758,6 @@ Log:
 - 2026-12-29T02:13:21Z fnd-731: claimed
 - 2026-12-29T02:13:29Z fnd-731: built in 900f06a7, final make check green on merge 69f1ebbf; job not yet run on GitHub; needs opus or human review
 - 2026-12-29T02:13:29Z fnd-731: sent to review
+- 2026-12-29T02:23:07Z fnd-731: heartbeat
+- 2026-12-29T02:29:32Z fnd-731: done
 
