@@ -12888,23 +12888,29 @@ Acceptance:
 - [ ] `make check` passes
 
 ### REF-608 Add the scheduled workflow that re-records first-party fixtures, diffs them and opens an issue without failing releases
-status: doing
+status: done
 agent: ref-608
-lease: 2026-12-29T11:26:52Z
 depends: REF-203, REF-302, REF-602
 group: add-reference-plugins
 priority: low
 tags: model:haiku, end-to-end journeys in ci
-updated: 2026-12-29T10:41:52Z
+updated: 2026-12-29T11:51:26Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 6.8. Model tier: haiku.
 
 Acceptance:
-- [ ] workflow_dispatch run produces a fixture diff report artefact
-- [ ] `make check` passes
+- [x] workflow_dispatch run produces a fixture diff report artefact
+- [x] `make check` passes
 
 Log:
 - 2026-12-29T10:41:52Z ref-608: claimed
+- 2026-12-29T11:09:48Z ref-608: heartbeat
+- 2026-12-29T11:29:50Z ref-608: heartbeat
+- 2026-12-29T11:46:12Z ref-608: heartbeat
+- 2026-12-29T11:51:25Z ref-608: checked acceptance item 1
+- 2026-12-29T11:51:26Z ref-608: checked acceptance item 2
+- 2026-12-29T11:51:26Z ref-608: done
+- 2026-12-29T11:51:26Z lead: Real run by the lead 2026-12-29: 29 requests to librivox.org, archive.org and openlibrary.org, all answered; 10 differences, none that a plugin cannot read; committed fixtures unchanged.
 
 ### REF-609 Turn the @e2e step definitions green in CI and confirm the release-build guardrail runs in the same pipeline
 status: done
@@ -15724,12 +15730,12 @@ Log:
 ### TXT-503 Add fault-injection tests: process kill during a text download, converted cache deleted, plugin removed mid-download, corrupt file replacing a good link, and audio uninterrupted throughout
 status: doing
 agent: txt-503
-lease: 2026-12-29T11:26:51Z
+lease: 2026-12-29T12:31:11Z
 depends: TXT-502
 group: add-companion-texts
 priority: low
 tags: model:opus, end-to-end integration
-updated: 2026-12-29T10:41:51Z
+updated: 2026-12-29T11:46:11Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 5.3. Model tier: opus.
 
@@ -15739,6 +15745,9 @@ Acceptance:
 
 Log:
 - 2026-12-29T10:41:51Z txt-503: claimed
+- 2026-12-29T11:09:46Z txt-503: heartbeat
+- 2026-12-29T11:29:46Z txt-503: heartbeat
+- 2026-12-29T11:46:11Z txt-503: heartbeat
 
 ### TXT-504 Add the cross-capability security regression: every hostile corpus case is tagged, the reader makes no network requests, and a text descriptor with a content key never reaches the download manager
 status: backlog
@@ -16053,12 +16062,12 @@ Log:
 ### OPN-112 Add the store and open build-and-test matrix to `pr.yml`: Android for both flavours on every pull request, iOS for both flavours on main and on pull requests touching iOS-relevant paths, running the guard on the built artefacts and reporting each flavour separately
 status: doing
 agent: opn-112
-lease: 2026-12-29T11:26:51Z
+lease: 2026-12-29T12:31:12Z
 depends: OPN-111, FND-701
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
-updated: 2026-12-29T10:41:51Z
+updated: 2026-12-29T11:46:12Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.12. Model tier: sonnet.
 
@@ -16068,6 +16077,9 @@ Acceptance:
 
 Log:
 - 2026-12-29T10:41:51Z opn-112: claimed
+- 2026-12-29T11:09:47Z opn-112: heartbeat
+- 2026-12-29T11:29:49Z opn-112: heartbeat
+- 2026-12-29T11:46:12Z opn-112: heartbeat
 
 ### OPN-113 Write `docs/flavours.md` with build commands, differences, data separation and the backup migration
 status: done
@@ -17381,12 +17393,12 @@ Log:
 ### OPN-501 Write `features/open-distribution-android/release_journey.feature` and `features/open-distribution-ios/release_journey.feature` covering a pre-release from tag to published assets, install of the APK on the emulator, update announcement (stable only) and withdrawal, tagged `@wip 5.5` and the AltStore steps `@owner-run`
 status: doing
 agent: opn-501
-lease: 2026-12-29T11:26:52Z
+lease: 2026-12-29T12:31:12Z
 depends: FND-208, OPN-214, OPN-312, OPN-414
 group: add-open-distribution
 priority: low
 tags: model:sonnet, integration
-updated: 2026-12-29T10:41:52Z
+updated: 2026-12-29T11:46:12Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 5.1. Model tier: sonnet.
 
@@ -17396,6 +17408,9 @@ Acceptance:
 
 Log:
 - 2026-12-29T10:41:52Z opn-501: claimed
+- 2026-12-29T11:09:47Z opn-501: heartbeat
+- 2026-12-29T11:29:49Z opn-501: heartbeat
+- 2026-12-29T11:46:12Z opn-501: heartbeat
 
 ### OPN-502 Create the public releases repository, its `README.md`, the first `altstore/source.json`, a secret scan workflow, the repository secrets and `tools/release/verify-release.mjs`, then run a full pipeline with the owner's publish dispatch on `v0.1.0-rc.1` into it
 status: backlog
