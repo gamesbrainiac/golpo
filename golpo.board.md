@@ -867,6 +867,7 @@ agents:
   lib-325: { model: opus, role: builder }
   met-201: { model: sonnet, role: builder }
   met-401: { model: opus, role: builder }
+  met-202: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -22152,12 +22153,11 @@ Log:
 - 2026-12-29T17:55:01Z lead: done
 
 ### MET-201 Feature files for keeping and finding book details
-status: doing
+status: done
 agent: met-201
-lease: 2026-12-29T19:29:55Z
 group: complete-book-details
 priority: medium
-updated: 2026-12-29T18:44:55Z
+updated: 2026-12-29T19:10:24Z
 
 Log:
 - 2026-12-29T17:26:45Z lead: added by lead
@@ -22165,16 +22165,20 @@ Log:
 - 2026-12-29T18:04:56Z met-201: heartbeat
 - 2026-12-29T18:25:03Z met-201: heartbeat
 - 2026-12-29T18:44:55Z met-201: heartbeat
+- 2026-12-29T19:10:24Z met-201: done
 
 ### MET-202 Library keeps narrator, series, description, dates and where they came from (schema change)
-status: backlog
+status: doing
+agent: met-202
+lease: 2026-12-29T19:55:24Z
 depends: MET-201
 group: complete-book-details
 priority: medium
-updated: 2026-12-29T17:26:45Z
+updated: 2026-12-29T19:10:24Z
 
 Log:
 - 2026-12-29T17:26:45Z lead: added by lead
+- 2026-12-29T19:10:24Z met-202: claimed
 
 ### MET-203 Keep narrator, series and ISBN from the file's own tags
 status: backlog
