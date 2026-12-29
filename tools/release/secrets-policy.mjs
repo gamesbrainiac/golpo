@@ -41,7 +41,7 @@ import { fileURLToPath } from 'node:url';
 import { parseYaml } from '../ci/no-torrent-tests.mjs';
 import { judge } from '../hooks/keystore-scan.mjs';
 
-/** The commands that read a secret of the owner. They are planned (tasks 4.9 and 4.11): a file that is not there is fine. */
+/** The commands that read a secret of the owner; release-withdraw (task 4.11) reads the releases token only. */
 export const RELEASE_COMMANDS = Object.freeze(['release-publish', 'release-withdraw'].flatMap((n) => [`tools/release/${n}.mjs`, `tools/release/${n}.sh`]));
 
 const OWNER_STEP = 'a signing step of release-publish, which the owner can also start alone';
@@ -51,7 +51,8 @@ const SDK = 'the tool of plugin authors, for THEIR key, which they name with --k
 
 /**
  * Every other file that does what a rule forbids, with the reason why it may: { file: { rules, variables, why } }. A rule or a
- * variable that the file no longer needs is a finding too, so the list cannot grow old. No entry can lift a "never", except `fixed` and `inline` in a test.
+ * variable that the file no longer needs is a finding too, so the list cannot grow old. `gh` allows single commands of gh, word for word,
+ * where the rule `login` would allow them all. No entry can lift a "never", except `fixed` and `inline` in a test.
  */
 export const ENTRIES = Object.freeze({
   // the owner's keys: the file is an argument that the owner types, the password is typed at a question
@@ -60,11 +61,12 @@ export const ENTRIES = Object.freeze({
   'tools/release/sign-release.sh': { rules: ['starts'], why: `${OWNER_STEP}: turns core dumps off and hands its arguments on` },
   'tools/release/sign-release.mjs': { rules: ['opens', 'starts'], why: `${OWNER_STEP}: the release signing key, --key FILE; also makes it, once` },
   'tools/release/signing-command.mjs': { rules: ['opens'], why: 'the question for the password that the signing commands share; it knows no key and no place' },
+  'tools/release/owner-run.mjs': { rules: ['starts'], gh: ['config get -h github.com user'], why: 'what the two release commands share: it asks for the releases token on the terminal, and asks gh for the NAME of its account, never for its token' },
   'tools/release/release-key.mjs': { rules: ['opens', 'starts'], why: 'the part of `new-key` that makes a key file, where the owner says; no other command imports it' },
   // the plugin key is used before a release and not in the publish run, because the signed plugins are part of the tagged source
   'tools/release/sign-first-party.sh': { rules: ['starts'], why: 'the owner signs the plugins before the tag: turns core dumps off and hands its arguments on' },
   'tools/release/sign-first-party.mjs': { rules: ['starts'], variables: ['GOLPO_SIGN_KEY'], why: 'the owner signs the plugins before the tag: --key FILE, or KEY=FILE of make in GOLPO_SIGN_KEY, which holds a path and never a key' },
-  Makefile: { rules: ['starts'], variables: ['KEY', 'GOLPO_SIGN_KEY'], why: '`make sign-first-party KEY=FILE` hands the path that the owner types to sign-first-party.sh' },
+  Makefile: { rules: ['starts'], variables: ['KEY', 'GOLPO_SIGN_KEY', 'KEYSTORE', 'SIGNING_KEY', 'GOLPO_PUBLISH_KEYSTORE', 'GOLPO_PUBLISH_SIGNING_KEY'], why: '`make sign-first-party KEY=FILE` and `make release-publish KEYSTORE=FILE SIGNING_KEY=FILE` hand the paths that the owner types to sign-first-party.sh and release-publish.sh' },
   'tools/release/rehearse-key.mjs': { rules: ['starts'], variables: ['KEYS'], why: 'practises the runbook with two throwaway keys in a temporary home (KEYS is a folder there); it refuses a command that names another place' },
   'tools/release/test/release-key-runbook.test.mjs': { rules: ['fixed', 'inline'], why: 'its places are in a temporary home, and its passwords are examples that the rehearsal must refuse' },
   // no key of the owner
@@ -108,7 +110,7 @@ export function isSecretName(name) {
   return name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase().split(/[^A-Z0-9]+/).some((word) => SECRET_WORDS.has(word));
 }
 
-const HELPERS = 'sign-apk|sign-release|sign-first-party|signing-command|release-key';
+const HELPERS = 'sign-apk|sign-release|sign-first-party|signing-command|release-key|owner-run|release-publish|release-withdraw';
 const TARGETS = 'sign-first-party|release-publish|release-withdraw';
 const SIGNING = "one of the owner's signing commands";
 /** The start of another program from a program. */
@@ -139,12 +141,15 @@ const PATTERNS = Object.freeze({
   ],
   login: [
     [new RegExp(`${COMMAND}gh[ \\t]+(?:api|auth|release|repo|secret|variable|workflow|run|pr|issue)\\b`, 'gm'), 'the gh command', 'shell'],
-    [new RegExp(`${CALL}\\s*['"\`]gh\\b`, 'g'), 'the gh command', 'program'],
+    // with its arguments, when they are a list of plain strings and nothing else: see ghCommand
+    [new RegExp(`${CALL}\\s*['"\`](?:[^'"\`\\s]*/)?gh\\b(?:['"\`]\\s*,\\s*\\[[^\\]]*\\])?`, 'g'), 'the gh command', 'program'],
   ],
   store: [
     [/\bsecurity\s+(?:-\w+\s+)*(?:find-(?:generic|internet)-password|unlock-keychain|export)\b/g, 'the keychain'],
     [/['"`]find-(?:generic|internet)-password['"`]/g, 'the keychain'],
     [/\bgh['"`,\s[]+auth['"`,\s]+token\b/g, 'the login of gh'],
+    [/\bgh['"`,\s[]+auth['"`,\s]+status\b[^;)]*?(?:--show-token\b|(?<=['"`\s])-t\b)/g, 'the login of gh'],
+    [/\bgh['"`,\s[]+config['"`,\s]+(?:get|list)\b[^;)]*?\boauth_token\b/g, 'the login of gh'],
     [/\bgh\/hosts\.yml\b|(?<![\w])\.netrc\b|\.git-credentials\b|\bgit\s+credential\b/g, 'the credentials of another program'],
     [/\bop\s+read\b|\bop:\/\//g, 'a password manager'],
   ],
@@ -158,6 +163,13 @@ const PATTERNS = Object.freeze({
     [/(?<![\w-])(?:--ks-pass|--key-pass|-passin|-passout)['"`,\s]+pass:/g, 'a password in a command'],
   ],
 });
+
+/** The arguments of a call of gh in a program, joined by a space, or null when they are not a list of plain strings. */
+function ghCommand(call) {
+  const list = /\[([^\]]*)\]$/.exec(call)?.[1];
+  if (list === undefined || !/^\s*(?:(['"])[\w.-]+\1\s*(?:,\s*|$))+$/.test(list)) return null;
+  return [...list.matchAll(/(['"])([\w.-]+)\1/g)].map((m) => m[2]).join(' ');
+}
 
 // ------------------------------------------------------------------------------------------------------- reading variables
 
@@ -263,7 +275,7 @@ const TEST_KEY_FILES = new Set(['test-only-ca', 'test-only-leaf', 'test-only-unt
 // ------------------------------------------------------------------------------------------------------------- the checks
 
 function scanCode(code, kind, found) {
-  for (const [rule, patterns] of Object.entries(PATTERNS)) for (const [re, what, only] of patterns) if (!only || (only === 'program') === (kind === 'program')) for (const m of code.matchAll(re)) found(rule, m.index + /^\s*/.exec(m[0])[0].length, what);
+  for (const [rule, patterns] of Object.entries(PATTERNS)) for (const [re, what, only] of patterns) if (!only || (only === 'program') === (kind === 'program')) for (const m of code.matchAll(re)) found(rule, m.index + /^\s*/.exec(m[0])[0].length, what, undefined, rule === 'login' && only === 'program' ? ghCommand(m[0]) : undefined);
   const reads = kind === 'program' ? programReads(code, { literals: true }) : shellReads(code, { make: kind === 'make' });
   for (const { index, name, fallback } of reads) {
     found('variable', index, name ?? 'a name put together at run time', name);
@@ -321,10 +333,10 @@ export function scanFile(file, bytes) {
   if (keystore) findings.push({ file, line: 1, rule: 'held', what: keystore });
   if (bytes.includes(0)) return findings; // not text
   const text = bytes.toString('utf8');
-  const found = (rule, index, what, name) => {
+  const found = (rule, index, what, name, gh) => {
     const line = text.slice(0, index).split('\n').length;
-    const id = `${rule} ${line} ${what}`;
-    if (!seen.has(id)) findings.push({ file, line, rule, what, ...(name === undefined ? {} : { name }) });
+    const id = `${rule} ${line} ${what} ${gh}`;
+    if (!seen.has(id)) findings.push({ file, line, rule, what, ...(name === undefined ? {} : { name }), ...(gh === undefined ? {} : { gh }) });
     seen.add(id);
   };
   if (!TEST_KEY_FILES.has(file)) for (const m of text.matchAll(KEY_BLOCK)) found('held', m.index, 'a private key');
@@ -364,6 +376,10 @@ export function checkSecrets(root, { entries = ENTRIES, files = listFiles(root) 
       const entry = Object.hasOwn(entries, file) ? entries[file] : undefined;
       if (liftable(f.rule, file)) {
         if (RELEASE_COMMANDS.includes(file)) continue;
+        if (f.rule === 'login' && typeof f.gh === 'string' && entry?.gh?.includes(f.gh)) {
+          used.add(`${file} ${f.gh}`);
+          continue;
+        }
         if (f.rule === 'variable' ? entry?.variables?.includes(f.name) : entry?.rules?.includes(f.rule)) {
           used.add(`${file} ${f.rule === 'variable' ? f.name : f.rule}`);
           continue;
@@ -372,11 +388,11 @@ export function checkSecrets(root, { entries = ENTRIES, files = listFiles(root) 
       open.push(f);
     }
   }
-  for (const [file, { rules = [], variables = [], why }] of Object.entries(entries)) {
+  for (const [file, { rules = [], variables = [], gh = [], why }] of Object.entries(entries)) {
     const stale = (what) => open.push({ file, line: 0, rule: 'entry', what });
     if (!why) stale('an entry without a reason');
     for (const r of rules) if (!liftable(r, file) || !Object.hasOwn(PATTERNS, r)) stale(`an entry cannot allow "${r}"`);
-    for (const x of [...rules, ...variables]) if (!used.has(`${file} ${x}`)) stale(`the entry allows ${x}, which the file does not need`);
+    for (const x of [...rules, ...variables, ...gh]) if (!used.has(`${file} ${x}`)) stale(`the entry allows ${x}, which the file does not need`);
   }
   return open;
 }

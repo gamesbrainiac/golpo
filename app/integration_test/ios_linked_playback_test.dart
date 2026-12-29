@@ -57,6 +57,7 @@ import 'package:golpo/platform/audio/linked_files_player.dart';
 import 'package:golpo_core/golpo_core.dart';
 
 import '../test/support/import_harness.dart';
+import '../test/support/library_reveal.dart';
 import '../test/support/relocate_harness.dart' show openRowActions;
 import 'e2e/environment.dart';
 import 'support/ios_link_world.dart';
@@ -180,6 +181,7 @@ void main({
       final id = (await named(title)).book.id;
       final row = rowOf(title);
       await until(tester, 'the row $title', () => row.evaluate().isNotEmpty);
+      await revealInLibrary(tester, row);
       await tester.tap(row);
       var from = Duration.zero;
       var seen = '';
@@ -266,6 +268,7 @@ void main({
     moved.deleteSync();
     final before = await savedAt(hobbitId);
     expect(before, closeTo(1200, 100));
+    await revealInLibrary(tester, rowOf('The Hobbit'));
     await tester.tap(rowOf('The Hobbit'));
     await until(
       tester,

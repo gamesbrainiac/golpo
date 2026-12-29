@@ -1,6 +1,8 @@
 import 'package:golpo/features/library/copies/copies_text.dart';
 import 'package:golpo/features/library/organize/organize_actions.dart';
 import 'package:golpo/features/library/organize/organize_text.dart';
+import 'package:golpo/theme/golpo_palette.dart';
+import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Key of the actions menu button of a row (the same on every row; find it
@@ -94,6 +96,7 @@ class RowWithActions extends StatefulWidget {
     this.onSelect,
     this.selected,
     this.onToggleSelected,
+    this.compact = false,
     required this.child,
   });
 
@@ -152,6 +155,11 @@ class RowWithActions extends StatefulWidget {
   /// Toggles the row in selection mode.
   final VoidCallback? onToggleSelected;
 
+  /// A compact row (search results): the menu, handle and checkbox sit beside
+  /// the row. Otherwise the row is a tile that places them itself, from its
+  /// [RowActionsScope].
+  final bool compact;
+
   /// The row.
   final Widget child;
 
@@ -193,171 +201,167 @@ class _RowWithActionsState extends State<RowWithActions> {
     final onToggleSelected = widget.onToggleSelected;
     final child = widget.child;
     if (widget.selected case final isSelected?) {
+      // The row beside it is the one semantic node (it says selected or
+      // not and toggles), so the box is for the eye and the finger.
+      final checkbox = ExcludeSemantics(
+        child: SizedBox(
+          width: 48,
+          height: 48,
+          child: Checkbox(
+            key: rowSelectCheckboxKey,
+            value: isSelected,
+            materialTapTargetSize: MaterialTapTargetSize.padded,
+            onChanged: (_) => onToggleSelected?.call(),
+          ),
+        ),
+      );
+      if (!widget.compact) {
+        return RowActionsScope(checkbox: checkbox, child: child);
+      }
       return Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // The row beside it is the one semantic node (it says selected or
-          // not and toggles), so the box is for the eye and the finger.
-          ExcludeSemantics(
-            child: SizedBox(
-              width: 48,
-              height: 48,
-              child: Checkbox(
-                key: rowSelectCheckboxKey,
-                value: isSelected,
-                materialTapTargetSize: MaterialTapTargetSize.padded,
-                onChanged: (_) => onToggleSelected?.call(),
-              ),
-            ),
-          ),
+          checkbox,
           Expanded(child: child),
         ],
       );
+    }
+    final menu = Focus(
+      focusNode: _menuFocus,
+      child: PopupMenuButton<void>(
+        key: rowActionsKey,
+        onOpened: _menuFocus.requestFocus,
+        tooltip: 'Actions for $title',
+        icon: const Icon(Icons.more_vert),
+        iconSize: 24,
+        constraints: const BoxConstraints(minWidth: 160),
+        itemBuilder: (context) => [
+          if (onDetails != null)
+            _item(
+              key: rowDetailsKey,
+              onTap: onDetails,
+              label: 'Details of $title',
+              text: 'Details',
+            ),
+          if (onChooseCopy != null)
+            _item(
+              key: rowChooseCopyKey,
+              onTap: onChooseCopy,
+              label: CopiesText.actionSpoken(title),
+              text: CopiesText.action,
+            ),
+          if (onAddToQueue != null)
+            _item(
+              key: rowAddToQueueKey,
+              onTap: onAddToQueue,
+              label: 'Add $title to queue',
+              text: 'Add to queue',
+            ),
+          if (onSelect != null)
+            _item(
+              key: rowSelectKey,
+              onTap: onSelect,
+              label: 'Select $title',
+              text: 'Select',
+            ),
+          if (onEdit != null)
+            _item(
+              key: rowEditKey,
+              onTap: onEdit,
+              label: 'Edit details of $title',
+              text: 'Edit details',
+            ),
+          if (onReview != null)
+            _item(
+              key: rowReviewKey,
+              onTap: onReview,
+              label: 'Review details of $title',
+              text: 'Review details',
+            ),
+          if (onFind != null)
+            _item(
+              key: rowFindKey,
+              onTap: onFind,
+              label: 'Find details online for $title',
+              text: 'Find details online',
+            ),
+          if (organize case final o?) ...[
+            _item(
+              key: rowMoveToKey,
+              onTap: o.onMoveTo,
+              label: moveToLabel(title),
+              text: moveToText,
+            ),
+            if (o.reorderable) ...[
+              _order(rowMoveUpKey, o, ReorderStep.up, moveUpText),
+              _order(rowMoveDownKey, o, ReorderStep.down, moveDownText),
+              _order(rowMoveTopKey, o, ReorderStep.top, moveToTopText),
+              _order(rowMoveBottomKey, o, ReorderStep.bottom, moveToBottomText),
+            ] else
+              const PopupMenuItem<void>(
+                key: rowReorderHintKey,
+                enabled: false,
+                height: 48,
+                child: Text(reorderHintText),
+              ),
+          ],
+          if (onMarkFinished != null)
+            _item(
+              key: rowMarkFinishedKey,
+              onTap: onMarkFinished,
+              label: 'Mark $title finished',
+              text: 'Mark finished',
+            ),
+          if (onMarkUnfinished != null)
+            _item(
+              key: rowMarkUnfinishedKey,
+              onTap: onMarkUnfinished,
+              label: 'Mark $title unfinished',
+              text: 'Mark unfinished',
+            ),
+          if (onReset != null)
+            _item(
+              key: rowResetKey,
+              onTap: onReset,
+              label: 'Reset progress of $title',
+              text: 'Reset progress',
+            ),
+          if (onLocate != null) ...[
+            _item(
+              key: rowLocateKey,
+              onTap: onLocate,
+              label: 'Find the file for $title',
+              text: 'Find the file',
+            ),
+            _item(
+              key: rowRemoveKey,
+              onTap: onDelete,
+              label: 'Remove $title from library',
+              text: 'Remove from library',
+            ),
+          ] else
+            _item(
+              key: rowDeleteKey,
+              onTap: onDelete,
+              label: 'Delete $title',
+              text: 'Delete',
+            ),
+        ],
+      ),
+    );
+    final dragIndex = organize?.dragIndex;
+    final handle = dragIndex == null
+        ? null
+        : RowDragHandle(index: dragIndex, title: title);
+    if (!widget.compact) {
+      return RowActionsScope(menu: menu, handle: handle, child: child);
     }
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Expanded(child: child),
-        if (organize?.dragIndex case final dragIndex?)
-          ReorderableDragStartListener(
-            index: dragIndex,
-            child: const ExcludeSemantics(
-              child: SizedBox(
-                key: rowDragHandleKey,
-                width: 44,
-                height: 44,
-                child: Icon(Icons.drag_handle),
-              ),
-            ),
-          ),
-        Focus(
-          focusNode: _menuFocus,
-          child: PopupMenuButton<void>(
-            key: rowActionsKey,
-            onOpened: _menuFocus.requestFocus,
-            tooltip: 'Actions for $title',
-            icon: const Icon(Icons.more_vert),
-            iconSize: 24,
-            constraints: const BoxConstraints(minWidth: 160),
-            itemBuilder: (context) => [
-              if (onDetails != null)
-                _item(
-                  key: rowDetailsKey,
-                  onTap: onDetails,
-                  label: 'Details of $title',
-                  text: 'Details',
-                ),
-              if (onChooseCopy != null)
-                _item(
-                  key: rowChooseCopyKey,
-                  onTap: onChooseCopy,
-                  label: CopiesText.actionSpoken(title),
-                  text: CopiesText.action,
-                ),
-              if (onAddToQueue != null)
-                _item(
-                  key: rowAddToQueueKey,
-                  onTap: onAddToQueue,
-                  label: 'Add $title to queue',
-                  text: 'Add to queue',
-                ),
-              if (onSelect != null)
-                _item(
-                  key: rowSelectKey,
-                  onTap: onSelect,
-                  label: 'Select $title',
-                  text: 'Select',
-                ),
-              if (onEdit != null)
-                _item(
-                  key: rowEditKey,
-                  onTap: onEdit,
-                  label: 'Edit details of $title',
-                  text: 'Edit details',
-                ),
-              if (onReview != null)
-                _item(
-                  key: rowReviewKey,
-                  onTap: onReview,
-                  label: 'Review details of $title',
-                  text: 'Review details',
-                ),
-              if (onFind != null)
-                _item(
-                  key: rowFindKey,
-                  onTap: onFind,
-                  label: 'Find details online for $title',
-                  text: 'Find details online',
-                ),
-              if (organize case final o?) ...[
-                _item(
-                  key: rowMoveToKey,
-                  onTap: o.onMoveTo,
-                  label: moveToLabel(title),
-                  text: moveToText,
-                ),
-                if (o.reorderable) ...[
-                  _order(rowMoveUpKey, o, ReorderStep.up, moveUpText),
-                  _order(rowMoveDownKey, o, ReorderStep.down, moveDownText),
-                  _order(rowMoveTopKey, o, ReorderStep.top, moveToTopText),
-                  _order(
-                    rowMoveBottomKey,
-                    o,
-                    ReorderStep.bottom,
-                    moveToBottomText,
-                  ),
-                ] else
-                  const PopupMenuItem<void>(
-                    key: rowReorderHintKey,
-                    enabled: false,
-                    height: 48,
-                    child: Text(reorderHintText),
-                  ),
-              ],
-              if (onMarkFinished != null)
-                _item(
-                  key: rowMarkFinishedKey,
-                  onTap: onMarkFinished,
-                  label: 'Mark $title finished',
-                  text: 'Mark finished',
-                ),
-              if (onMarkUnfinished != null)
-                _item(
-                  key: rowMarkUnfinishedKey,
-                  onTap: onMarkUnfinished,
-                  label: 'Mark $title unfinished',
-                  text: 'Mark unfinished',
-                ),
-              if (onReset != null)
-                _item(
-                  key: rowResetKey,
-                  onTap: onReset,
-                  label: 'Reset progress of $title',
-                  text: 'Reset progress',
-                ),
-              if (onLocate != null) ...[
-                _item(
-                  key: rowLocateKey,
-                  onTap: onLocate,
-                  label: 'Find the file for $title',
-                  text: 'Find the file',
-                ),
-                _item(
-                  key: rowRemoveKey,
-                  onTap: onDelete,
-                  label: 'Remove $title from library',
-                  text: 'Remove from library',
-                ),
-              ] else
-                _item(
-                  key: rowDeleteKey,
-                  onTap: onDelete,
-                  label: 'Delete $title',
-                  text: 'Delete',
-                ),
-            ],
-          ),
-        ),
+        ?handle,
+        menu,
       ],
     );
   }
@@ -393,6 +397,102 @@ class _RowWithActionsState extends State<RowWithActions> {
       onTap: onTap,
       height: 48,
       child: Semantics(label: label, excludeSemantics: true, child: Text(text)),
+    );
+  }
+}
+
+/// What [RowWithActions] hands the tile it wraps to place: the selection
+/// checkbox, the drag handle and the actions menu.
+class RowActionsScope extends InheritedWidget {
+  const RowActionsScope({
+    super.key,
+    this.checkbox,
+    this.handle,
+    this.menu,
+    required super.child,
+  });
+
+  final Widget? checkbox;
+  final Widget? handle;
+  final Widget? menu;
+
+  static RowActionsScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<RowActionsScope>();
+
+  @override
+  bool updateShouldNotify(RowActionsScope old) =>
+      checkbox != old.checkbox || handle != old.handle || menu != old.menu;
+}
+
+/// Told by the list while a tile is dragged: where the finger is (to scroll
+/// near the edges) and when it ends.
+class RowDragScope extends InheritedWidget {
+  const RowDragScope({
+    super.key,
+    required this.onUpdate,
+    required this.onEnd,
+    required super.child,
+  });
+
+  final void Function(Offset globalPosition) onUpdate;
+  final VoidCallback onEnd;
+
+  static RowDragScope? maybeOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<RowDragScope>();
+
+  @override
+  bool updateShouldNotify(RowDragScope old) => false;
+}
+
+/// The handle a tile in manual order is dragged by: a 44 point target that
+/// carries the tile's index to the tile it is dropped on.
+class RowDragHandle extends StatelessWidget {
+  const RowDragHandle({super.key, required this.index, required this.title});
+
+  final int index;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
+    final scope = RowDragScope.maybeOf(context);
+    return Draggable<int>(
+      data: index,
+      maxSimultaneousDrags: 1,
+      onDragUpdate: (d) => scope?.onUpdate(d.globalPosition),
+      onDragEnd: (_) => scope?.onEnd(),
+      onDraggableCanceled: (_, _) => scope?.onEnd(),
+      feedback: Material(
+        color: palette.raised,
+        elevation: 6,
+        borderRadius: BorderRadius.circular(GolpoRadii.sm),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 200),
+          child: Padding(
+            padding: const EdgeInsets.all(GolpoSpacing.md),
+            child: Text(
+              title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleSmall,
+            ),
+          ),
+        ),
+      ),
+      // A plain icon, no disc: the target is 48 wide (the menu's column)
+      // and 44 high, and the icon sits at its foot, on the progress line.
+      child: ExcludeSemantics(
+        child: SizedBox(
+          key: rowDragHandleKey,
+          width: 48,
+          height: 44,
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: Icon(Icons.drag_handle, size: 22, color: palette.muted),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -17,11 +17,14 @@ import 'package:golpo/features/library/widgets/book_row.dart';
 import 'package:golpo/features/library/widgets/library_search_field.dart';
 import 'package:golpo/features/player/mini_player.dart';
 import 'package:golpo/shell/destinations.dart';
+import 'package:golpo/widgets/adaptive_columns.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/downloads_harness.dart';
+import '../../support/library_checks.dart';
 import '../../support/library_harness.dart';
+import '../../support/library_reveal.dart';
 import '../../support/player_ui_harness.dart';
 import '../../support/real_font_harness.dart';
 import '../../support/selection_checks.dart';
@@ -29,15 +32,9 @@ import '../../support/shell_harness.dart';
 
 const _themes = [('dark', Brightness.dark), ('light', Brightness.light)];
 
-/// A title of ordinary length: 24 characters, at least 20 of which must show
-/// where the window has the room.
+/// A title of ordinary length: 24 characters, which must show whole (LIB-323).
 const _longTitle = 'Pleasant Grove Chronicle';
 const _longAuthor = 'William Browne';
-
-/// Windows wide enough for a row with 20 characters of title at any scale.
-bool _roomy(Size size) => size.width >= 800 && size.height >= 800;
-
-///
 
 /// The cover tiles on screen show their initials whole.
 List<String> _clippedInitials(WidgetTester tester) {
@@ -108,7 +105,8 @@ List<String> _navigationProblems(WidgetTester tester) {
 
 /// How many characters of [title] the row of the book shows (on up to the
 /// two lines it may take) before its ellipsis, read from what is drawn.
-int _titleCharacters(WidgetTester tester, String title) {
+Future<int> _titleCharacters(WidgetTester tester, String title) async {
+  await revealInLibrary(tester, bookRowFinder(title));
   final paragraph = tester.renderObject<RenderParagraph>(
     find.descendant(of: find.byType(BookRow), matching: find.text(title)).first,
   );
@@ -145,7 +143,8 @@ Future<void> _expectFits(
   for (final bad in _clippedInitials(tester)) {
     problems.add('$name: clipped initials $bad');
   }
-  if (wholeTitle != null && size != null && _roomy(size)) {
+  if (wholeTitle != null && size != null) {
+    await revealInLibrary(tester, find.text(wholeTitle));
     if (!_shownWhole(tester, wholeTitle)) {
       problems.add(
         '$name: "$wholeTitle" is cut off at ${size.width}x${size.height}',
@@ -206,7 +205,7 @@ void main() {
               // A title keeps room for a dozen characters even where the row
               // is only 360 points wide (task LIB-322).
               expect(
-                _titleCharacters(tester, _longTitle),
+                await _titleCharacters(tester, _longTitle),
                 greaterThanOrEqualTo(12),
               );
             }
@@ -214,9 +213,7 @@ void main() {
               tester,
               errors,
               'library list',
-              // At the default size the columns are as designed; with large
-              // text a title keeps room (task LIB-321).
-              wholeTitle: scale > 1 ? _longTitle : null,
+              wholeTitle: _longTitle,
               size: size,
             );
           });
@@ -229,10 +226,10 @@ void main() {
             await LibrarySortPreference(DriftSettingsStore(testLibrary.db))
                 .write(LibrarySort.title);
             await _open(tester, size, scale, brightness);
-            expect(find.byType(GridView), findsOneWidget);
+            expect(find.byType(EqualHeightLine), findsWidgets);
             if (size.width < 400 && scale == 2.0) {
               expect(
-                _titleCharacters(tester, _longTitle),
+                await _titleCharacters(tester, _longTitle),
                 greaterThanOrEqualTo(12),
               );
             }
@@ -240,7 +237,7 @@ void main() {
               tester,
               errors,
               'library columns',
-              wholeTitle: scale > 1 ? _longTitle : null,
+              wholeTitle: _longTitle,
               size: size,
             );
           });

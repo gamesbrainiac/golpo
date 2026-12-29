@@ -353,11 +353,11 @@ describe('slow-response', () => {
     expect(Date.now() - again).toBeLessThan(100);
   });
 
-  it('is bounded at ten seconds and defaults to a short delay', async () => {
+  it('is bounded at twenty seconds, beyond the timeout of the app, and defaults to a short delay', async () => {
     const t = await boot();
-    expect(MAX_DELAY_MS).toBe(10_000);
-    expect((await t.admin('POST', '/admin/faults', { fault: 'slow-response', delayMs: 10_001 })).status).toBe(400);
-    expect(await t.enable({ fault: 'slow-response', delayMs: 10_000 })).toMatchObject({ delayMs: 10_000 });
+    expect(MAX_DELAY_MS).toBe(20_000);
+    expect((await t.admin('POST', '/admin/faults', { fault: 'slow-response', delayMs: 20_001 })).status).toBe(400);
+    expect(await t.enable({ fault: 'slow-response', delayMs: 20_000 })).toMatchObject({ delayMs: 20_000 });
     expect(await t.enable({ fault: 'slow-response', account: 'reader' })).toMatchObject({ delayMs: 100 });
   });
 });

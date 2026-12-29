@@ -9,6 +9,7 @@ import 'package:golpo/features/library/widgets/row_actions.dart';
 import 'package:golpo_core/golpo_core.dart';
 
 import 'library_harness.dart';
+import 'library_reveal.dart';
 import 'shell_harness.dart';
 import 'test_file_system.dart';
 
@@ -82,6 +83,7 @@ Future<BookDetails> storedTwice() async =>
 /// Opens the choice from the actions of the book's row.
 Future<void> openCopyChoice(WidgetTester tester) async {
   if (!golpoAppPumped) await pumpGolpoApp(tester);
+  await revealInLibrary(tester, find.byTooltip('Actions for $twiceTitle'));
   await tester.tap(find.byTooltip('Actions for $twiceTitle'));
   await tester.pumpAndSettle();
   await tester.ensureVisible(find.byKey(rowChooseCopyKey));

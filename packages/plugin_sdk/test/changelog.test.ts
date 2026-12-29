@@ -13,7 +13,7 @@ describe('CHANGELOG.md', () => {
     const text = readFileSync(resolve(root, 'CHANGELOG.md'), 'utf8');
     const first = /^## (\d+\.\d+\.\d+) \(host API (\d+\.\d+)\)$/m.exec(text);
     expect(first?.[1]).toBe(pkg.version);
-    expect(first?.[2]).toBe('1.3');
+    expect(first?.[2]).toBe('1.4');
   });
 
   it('is in the files of the package and on the allowlist, and a package without it is refused', () => {

@@ -13,6 +13,7 @@ import 'package:golpo_core/playback/testing.dart' show BackendCall;
 import 'package:material_ui/material_ui.dart';
 
 import 'library_harness.dart';
+import 'library_reveal.dart';
 import 'player_harness.dart';
 import 'shell_harness.dart';
 
@@ -161,6 +162,7 @@ Future<void> ensureBookLoaded(WidgetTester tester) async {
   final pumped = golpoAppPumped;
   await ensureGolpoApp(tester);
   if (pumped) await tester.pumpAndSettle();
+  await revealInLibrary(tester, find.text(scenario.title));
   await tester.tap(find.text(scenario.title));
   await settlePlayer(tester);
   await tester.pumpAndSettle();

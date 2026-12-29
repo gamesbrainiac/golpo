@@ -15,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../support/device_fixtures.dart';
 import '../../support/library_harness.dart';
+import '../../support/library_reveal.dart';
 import '../../support/player_harness.dart';
 import '../../support/player_ui_harness.dart';
 import '../../support/shell_harness.dart';
@@ -92,6 +93,7 @@ void main() {
         ),
       );
       await pumpGolpoApp(tester);
+      await revealInLibrary(tester, find.text('Dune'));
       await tester.tap(find.text('Dune'));
       await settlePlayer(tester);
       await tester.tap(find.byKey(miniPlayerOpenKey));
@@ -235,6 +237,7 @@ void main() {
 
     Future<void> openPlayerWithBook(WidgetTester tester) async {
       await pumpGolpoApp(tester);
+      await revealInLibrary(tester, find.text('Two Parts'));
       await tester.tap(find.text('Two Parts'));
       await settlePlayer(tester);
       await tester.tap(find.byKey(miniPlayerOpenKey));
@@ -428,6 +431,7 @@ void main() {
     );
     _backend.missingLocations.add('$testStorageRoot/Books/${book.id}/1.mp3');
     await pumpGolpoApp(tester);
+    await revealInLibrary(tester, find.text('Solo'));
     await tester.tap(find.text('Solo'));
     await settlePlayer(tester);
     expect(find.byKey(miniPlayerRetryKey), findsOneWidget);

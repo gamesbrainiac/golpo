@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/library/library_list.dart';
 import 'package:golpo/shell/golpo_navigation_rail.dart';
-import 'package:golpo/shell/shell_layout.dart';
+import 'package:golpo/widgets/adaptive_columns.dart';
 
 import '../support/landscape_harness.dart';
 import '../support/library_checks.dart';
@@ -18,6 +18,11 @@ Future<void> theListUsesColumnsBesideTheNavigationRail(
     for (final e in anyLibraryRow.evaluate())
       tester.getTopLeft(find.byWidget(e.widget)).dx.round(),
   }.length;
-  expect(columns, ShellLayout.columnsFor(tester.getSize(list).width));
+  final size = tester.getSize(list);
+  // As many as the tile width allows; a tile also leaves its title room.
+  expect(
+    columns,
+    lessThanOrEqualTo(shelfColumnsFor(size.width, viewportHeight: size.height)),
+  );
   expect(columns, greaterThan(1));
 }

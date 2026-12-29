@@ -1095,8 +1095,10 @@ final class AcquisitionController {
           return;
         }
         _emit(
-          const AcquisitionRefused(
-            message: AcquisitionStrings.generic,
+          AcquisitionRefused(
+            message: outcome.auditMessage == 'balance-unavailable'
+                ? AcquisitionStrings.balanceNotChecked
+                : AcquisitionStrings.generic,
             canRetry: true,
           ),
         );

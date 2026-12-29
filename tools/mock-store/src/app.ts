@@ -17,6 +17,7 @@ import { applyApiFaults } from './http/api-faults.ts';
 import { HttpError, errorBody } from './http/errors.ts';
 import { sendJson } from './http/json.ts';
 import { Router } from './http/router.ts';
+import { guardConnections, peerCheck } from './peers.ts';
 import { routeModules } from './routes/index.ts';
 import type { RouteModule, Service } from './service.ts';
 import { loadSeed } from './state/seed.ts';
@@ -144,6 +145,7 @@ export function createApp(options: AppOptions = {}): App {
         onRequest,
       )
     : createServer(onRequest);
+  guardConnections(server, peerCheck(config.allowNetwork, log));
   // Slow-loris protection for a service that may sit on a shared CI host.
   server.requestTimeout = 30_000;
   server.headersTimeout = 10_000;

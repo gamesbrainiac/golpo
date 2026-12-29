@@ -49,7 +49,7 @@ export const normalizeNotes = (text) => text.replace(/\r\n?/g, '\n').split('\n')
  * The file checks. Returns { ok: [text], fail: [text] }. `source` is the parsed JSON; `version` the release version.
  * Never throws for a bad input; a problem is a `fail` line.
  */
-export function checkSource({ source, assetsDir, version, artDir = ART_DIR }) {
+export function checkSource({ source, assetsDir, version, artDir = ART_DIR, art }) {
   const ok = [];
   const fail = [];
   let name;
@@ -73,7 +73,7 @@ export function checkSource({ source, assetsDir, version, artDir = ART_DIR }) {
     ok.push(`entry: ${at} is version ${name}`);
     checkEntry({ entry, at, name, assetsDir, ok, fail });
   }
-  checkArt({ source, artDir, ok, fail });
+  checkArt({ source, artDir, art, ok, fail });
   return { ok, fail };
 }
 
@@ -140,7 +140,8 @@ export const ART_RULES = Object.freeze({
   header: { text: 'a PNG', ok: () => true },
 });
 
-function checkArt({ source, artDir, ok, fail }) {
+/** `art`, when given, is a Map of file name -> bytes that were read already (the release step commits those very bytes). */
+function checkArt({ source, artDir, art, ok, fail }) {
   const app = source?.apps?.[0];
   const refs = [['$.iconURL', source?.iconURL, 'icon'], ['$.headerURL', source?.headerURL, 'header'], ['$.apps[0].iconURL', app?.iconURL, 'icon']];
   (Array.isArray(app?.screenshotURLs) ? app.screenshotURLs : []).forEach((u, i) => refs.push([`$.apps[0].screenshotURLs[${i}]`, u, 'screenshot']));
@@ -149,12 +150,12 @@ function checkArt({ source, artDir, ok, fail }) {
   for (const [path, url, role] of refs) {
     if (url === undefined) continue;
     const file = lastSegment(url);
-    if (!file || !isFile(join(artDir, file))) {
+    if (!file || !(art ? art.has(file) : isFile(join(artDir, file)))) {
       bad += 1;
       fail.push(`${path}: expected the file ${show(file)} in ${artDir}, found none (the artwork is not there; it is not made up)`);
       continue;
     }
-    const size = pngSize(readFileSync(join(artDir, file)));
+    const size = pngSize(art ? art.get(file) : readFileSync(join(artDir, file)));
     if (!size) {
       bad += 1;
       fail.push(`${path}: expected ${show(file)} to be a PNG picture, found a file that is not a PNG (${join(artDir, file)})`);
