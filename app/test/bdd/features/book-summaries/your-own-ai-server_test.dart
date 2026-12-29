@@ -27,12 +27,12 @@ void main() {
     testWidgets('''Plain HTTP to the internet is refused''', (tester) async {
       await theUserEntersAnHttpAddressThatLeadsOutsideTheHomeNetwork(tester);
       await nothingIsSentAndTheUserIsToldThatThisAddressNeedsHttps(tester);
-    }, tags: ['wip', 'domain']);
+    }, tags: ['domain']);
     testWidgets('''The token goes to no other address''', (tester) async {
       await anAiServerWithAToken(tester);
       await theUserChangesTheHostOfTheServer(tester);
       await theTokenIsRemovedAndTheNewHostReceivesNone(tester);
-    }, tags: ['wip', 'domain']);
+    }, tags: ['domain']);
     testWidgets('''Wrong token''', (tester) async {
       await theServerRefusesTheToken(tester);
       await theUserIsToldSoAndTheMessageDoesNotContainTheToken(tester);

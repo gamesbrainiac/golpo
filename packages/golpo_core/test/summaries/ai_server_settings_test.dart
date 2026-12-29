@@ -1,0 +1,138 @@
+/// The token and the address it belongs to (add-book-summaries D3).
+@Timeout(Duration(seconds: 30))
+library;
+
+import 'package:golpo_core/golpo_core.dart';
+import 'package:test/test.dart';
+
+import '../support/ai_server_rig.dart';
+
+const _home = 'http://nas.local:11434/v1';
+const _secret = 'sk-very-secret';
+
+void main() {
+  late FakeAiServerStore store;
+  late AiServerSettings settings;
+
+  setUp(() async {
+    store = FakeAiServerStore();
+    settings = AiServerSettings(store);
+    await settings.setAddress(_home);
+    await settings.setToken(_secret);
+  });
+
+  Future<String?> header() async =>
+      (await settings.token())?.headerFor((await settings.address())!);
+
+  test('the token comes back for its own address', () async {
+    expect(await header(), 'Bearer $_secret');
+  });
+
+  for (final (what, next) in [
+    ('scheme', 'https://nas.local:11434/v1'),
+    ('host', 'http://other.local:11434/v1'),
+    ('port', 'http://nas.local:1234/v1'),
+  ]) {
+    test('another $what removes the token for good', () async {
+      await settings.setAddress(next);
+      expect(store.token, isNull);
+      await settings.setAddress(_home);
+      expect(await header(), isNull);
+    });
+
+    test('a token never fits an address with another $what', () {
+      final token = AiServerToken.parse(_secret, AiServerAddress.parse(_home));
+      expect(token.headerFor(AiServerAddress.parse(next)), isNull);
+    });
+  }
+
+  test('another path, and the default port written out, keep it', () async {
+    await settings.setAddress('http://nas.local:11434/api/v1/');
+    expect(await header(), 'Bearer $_secret');
+    await settings.setAddress('https://ai.example/v1');
+    await settings.setToken(_secret);
+    await settings.setAddress('https://ai.example:443/v1');
+    expect(await header(), 'Bearer $_secret');
+  });
+
+  test('an address that is refused changes nothing', () async {
+    await expectLater(
+      settings.setAddress('http://8.8.8.8/v1'),
+      throwsA(failsWith(AiServerFailure.needsHttps)),
+    );
+    expect(store.address, _home);
+    expect(await header(), 'Bearer $_secret');
+  });
+
+  test('a stored address changed behind our back gets no token', () async {
+    store.address = 'http://other.local:11434/v1';
+    expect(await settings.token(), isNull);
+    store.address = 'damaged';
+    expect(await settings.address(), isNull);
+    expect(await settings.token(), isNull);
+  });
+
+  test('a damaged stored token is no token', () async {
+    for (final damaged in [
+      '',
+      _secret,
+      '[]',
+      '{"origin":"http://nas.local:11434"}',
+      r'{"origin":"http://nas.local:11434","token":"a\r\nX: 1"}',
+    ]) {
+      store.token = damaged;
+      expect(await settings.token(), isNull, reason: damaged);
+    }
+  });
+
+  test(
+    'an empty token removes it, and removing the server removes both',
+    () async {
+      await settings.setToken('');
+      expect(store.token, isNull);
+      await settings.setToken(_secret);
+      await settings.remove();
+      expect((store.address, store.token), (null, null));
+      await expectLater(
+        settings.setToken(_secret),
+        throwsA(failsWith(AiServerFailure.invalidAddress)),
+      );
+    },
+  );
+
+  test(
+    'a token with a line break or another odd character is refused',
+    () async {
+      for (final bad in [
+        'a\r\nX-Injected: 1',
+        'a\nb',
+        'a\rb',
+        '$_secret\n',
+        '\n$_secret',
+        'a b',
+        'a\tb',
+        'a\u0000b',
+        'ä',
+        'a\u2028b',
+        'a' * 9000,
+      ]) {
+        await expectLater(
+          settings.setToken(bad),
+          throwsA(
+            failsWith(AiServerFailure.invalidToken).having(
+              (e) => '$e ${e.failure.message}',
+              'text',
+              isNot(contains(_secret)),
+            ),
+          ),
+        );
+      }
+      expect(await header(), 'Bearer $_secret');
+    },
+  );
+
+  test('no toString shows the token', () async {
+    expect('${await settings.token()}', isNot(contains(_secret)));
+    expect('$settings', isNot(contains(_secret)));
+  });
+}
