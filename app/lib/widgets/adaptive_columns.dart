@@ -10,6 +10,11 @@ const shelfColumnGap = 20.0;
 /// The space between two lines of tiles.
 const shelfLineGap = 24.0;
 
+/// How far the coloured background of a tile reaches beyond the tile on every
+/// side. Less than half of the gaps, so it never touches the next tile, and
+/// less than the screen's padding, so it stays on the screen.
+const shelfTileBleed = 10.0;
+
 /// The widest a tile is meant to be at the default text size.
 const shelfTileMaxWidth = 230.0;
 
@@ -61,24 +66,20 @@ int shelfColumnsFor(
 ///
 /// The builder's widgets get a tight height when they share a line with a
 /// higher one, and an unbounded one otherwise; they size to their content.
-/// A [header] is the first thing inside the scroll view and scrolls away with
-/// the tiles.
+/// A tile may paint [shelfTileBleed] beyond its sides: the shelf cuts what
+/// scrolls out above and below, not that.
 class AdaptiveColumnList extends StatelessWidget {
   const AdaptiveColumnList({
     super.key,
     required this.itemCount,
     required this.itemBuilder,
     this.controller,
-    this.header,
   });
 
   final int itemCount;
   final IndexedWidgetBuilder itemBuilder;
 
   final ScrollController? controller;
-
-  /// Shown above the first line, inside the scroll view.
-  final Widget? header;
 
   @override
   Widget build(BuildContext context) {
@@ -98,38 +99,58 @@ class AdaptiveColumnList extends StatelessWidget {
           viewportHeight: constraints.maxHeight,
         );
         final lines = (itemCount + columns - 1) ~/ columns;
-        return CustomScrollView(
-          controller: controller,
-          slivers: [
-            if (header != null) SliverToBoxAdapter(child: header),
-            SliverPadding(
-              padding: const EdgeInsets.only(
-                top: GolpoSpacing.md,
-                bottom: GolpoSpacing.xxl,
-              ),
-              sliver: SliverList.builder(
-                itemCount: lines,
-                itemBuilder: (context, line) => Padding(
-                  padding: EdgeInsets.only(
-                    bottom: line == lines - 1 ? 0 : shelfLineGap,
-                  ),
-                  child: EqualHeightLine(
-                    spacing: shelfColumnGap,
-                    children: [
-                      for (var k = 0; k < columns; k++)
-                        line * columns + k < itemCount
-                            ? itemBuilder(context, line * columns + k)
-                            : const SizedBox.shrink(),
-                    ],
+        return ClipRect(
+          clipper: const _ShelfClipper(),
+          child: CustomScrollView(
+            clipBehavior: Clip.none,
+            controller: controller,
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.only(
+                  // Room for the background of a tile in the first line.
+                  top: GolpoSpacing.lg,
+                  bottom: GolpoSpacing.xxl,
+                ),
+                sliver: SliverList.builder(
+                  itemCount: lines,
+                  itemBuilder: (context, line) => Padding(
+                    padding: EdgeInsets.only(
+                      bottom: line == lines - 1 ? 0 : shelfLineGap,
+                    ),
+                    child: EqualHeightLine(
+                      spacing: shelfColumnGap,
+                      children: [
+                        for (var k = 0; k < columns; k++)
+                          line * columns + k < itemCount
+                              ? itemBuilder(context, line * columns + k)
+                              : const SizedBox.shrink(),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         );
       },
     );
   }
+}
+
+/// The shelf's own rectangle, wider by [shelfTileBleed] at the sides.
+class _ShelfClipper extends CustomClipper<Rect> {
+  const _ShelfClipper();
+
+  @override
+  Rect getClip(Size size) => Rect.fromLTRB(
+    -shelfTileBleed,
+    0,
+    size.width + shelfTileBleed,
+    size.height,
+  );
+
+  @override
+  bool shouldReclip(_ShelfClipper oldClipper) => false;
 }
 
 /// Children side by side in equal widths, each as high as the highest of

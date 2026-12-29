@@ -1054,6 +1054,8 @@ void main() {
       'the book "$_bookTitle" in the restored library list',
       () => find.text(_bookTitle).evaluate().isNotEmpty,
     );
+    // The highlighted tile, before the mini player's title: it opens the
+    // full-screen player.
     await tester.tap(find.text(_bookTitle).first);
     await merged.settle();
     await merged.waitFor(
@@ -1061,12 +1063,6 @@ void main() {
       () => merged.bookLoaded,
     );
     await merged.command((e) => e.pause());
-    await merged.waitFor(
-      'the mini player of the restored library',
-      () => merged.shows(miniPlayerOpenKey),
-    );
-    await tester.tap(find.byKey(miniPlayerOpenKey));
-    await merged.settle();
     await merged.waitFor(
       'the Text tab of the player',
       () => merged.shows(playerTabTextKey),

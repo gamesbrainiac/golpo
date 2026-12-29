@@ -36,6 +36,46 @@ List<String> movedWithin(List<String> ids, int from, int to) {
   return next;
 }
 
+/// The order of a level as it is stored and as the shelf shows it.
+///
+/// The Library root shows the highlighted book ([first]) before everything
+/// else, whatever its stored place is, and that tile cannot be moved. The
+/// others are moved among themselves ([movable]); the stored order is changed
+/// so that they end up as the shelf showed it, and the highlighted book keeps
+/// its place between its neighbours for the time it is not highlighted.
+class ShelfOrder {
+  ShelfOrder(this.stored, {String? first})
+    : movable = first == null
+          ? stored
+          : [
+              for (final id in stored)
+                if (id != first) id,
+            ],
+      _before = first == null ? 0 : 1;
+
+  /// Every id of the level once, in the stored order.
+  final List<String> stored;
+
+  /// The ids that can be moved, as they stand on the shelf.
+  final List<String> movable;
+
+  /// How many tiles stand before the movable ones.
+  final int _before;
+
+  /// The order to store when the tile at [from] of [movable] goes to [to].
+  List<String> moved(int from, int to) => movedWithin(
+    stored,
+    stored.indexOf(movable[from]),
+    stored.indexOf(movable[to]),
+  );
+
+  /// The place on the shelf, from 1, of the tile at [index] of [movable].
+  int placeOf(int index) => _before + index + 1;
+
+  /// The number of tiles on the shelf.
+  int get total => _before + movable.length;
+}
+
 /// What the row needs to offer move and reorder: set on every row.
 class RowOrganize {
   const RowOrganize({
@@ -44,6 +84,7 @@ class RowOrganize {
     this.count = 0,
     this.onStep,
     this.dragIndex,
+    this.hint = true,
   });
 
   /// Opens the folder picker.
@@ -61,6 +102,10 @@ class RowOrganize {
 
   /// The index the row's drag handle drags, or null without a handle.
   final int? dragIndex;
+
+  /// Whether the menu says how to get the order actions when there are none
+  /// (not for the first tile, which no sort order makes movable).
+  final bool hint;
 
   bool get reorderable => index != null && onStep != null;
 
@@ -178,26 +223,40 @@ Future<bool> storeOrder(
   }
 }
 
-/// Applies an order [step] to the row [item] at [index] of [ids] and announces
-/// the new position.
+/// Applies an order [step] to the row [item] of [order] and announces the new
+/// position on the shelf.
 Future<void> stepItem(
   BuildContext context,
   WidgetRef ref,
   LibraryItem item,
-  List<String> ids,
+  ShelfOrder order,
   ReorderStep step,
 ) async {
-  final from = ids.indexOf(item.id);
+  final from = order.movable.indexOf(item.id);
   if (from < 0) return;
-  final to = reorderTarget(step, from, ids.length);
+  final to = reorderTarget(step, from, order.movable.length);
   if (to == null) return;
+  await moveOnShelf(context, ref, item, order, from, to);
+}
+
+/// Stores the order after [item] went from [from] to [to] of the movable
+/// tiles of [order], and announces its new position on the shelf.
+Future<void> moveOnShelf(
+  BuildContext context,
+  WidgetRef ref,
+  LibraryItem item,
+  ShelfOrder order,
+  int from,
+  int to,
+) async {
+  if (from == to) return;
   final stored = await storeOrder(
     context,
     ref,
     item.parentId,
-    movedWithin(ids, from, to),
+    order.moved(from, to),
   );
   if (stored && context.mounted) {
-    _say(context, movedToPositionText(item.title, to + 1, ids.length));
+    announceMoved(context, item.title, order.placeOf(to), order.total);
   }
 }

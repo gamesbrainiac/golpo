@@ -97,6 +97,7 @@ class RowWithActions extends StatefulWidget {
     this.selected,
     this.onToggleSelected,
     this.compact = false,
+    this.highlighted = false,
     required this.child,
   });
 
@@ -160,6 +161,11 @@ class RowWithActions extends StatefulWidget {
   /// [RowActionsScope].
   final bool compact;
 
+  /// Whether the row is the highlighted book: the menu and the handle take the
+  /// colours that go with it, and a compact row gets its background here,
+  /// under the menu too.
+  final bool highlighted;
+
   /// The row.
   final Widget child;
 
@@ -200,6 +206,9 @@ class _RowWithActionsState extends State<RowWithActions> {
     final onSelect = widget.onSelect;
     final onToggleSelected = widget.onToggleSelected;
     final child = widget.child;
+    final palette =
+        Theme.of(context).extension<GolpoPalette>() ?? GolpoPalette.dark;
+    final highlighted = widget.highlighted;
     if (widget.selected case final isSelected?) {
       // The row beside it is the one semantic node (it says selected or
       // not and toggles), so the box is for the eye and the finger.
@@ -233,6 +242,7 @@ class _RowWithActionsState extends State<RowWithActions> {
         onOpened: _menuFocus.requestFocus,
         tooltip: 'Actions for $title',
         icon: const Icon(Icons.more_vert),
+        iconColor: highlighted ? palette.onPlaying : null,
         iconSize: 24,
         constraints: const BoxConstraints(minWidth: 160),
         itemBuilder: (context) => [
@@ -297,7 +307,7 @@ class _RowWithActionsState extends State<RowWithActions> {
               _order(rowMoveDownKey, o, ReorderStep.down, moveDownText),
               _order(rowMoveTopKey, o, ReorderStep.top, moveToTopText),
               _order(rowMoveBottomKey, o, ReorderStep.bottom, moveToBottomText),
-            ] else
+            ] else if (o.hint)
               const PopupMenuItem<void>(
                 key: rowReorderHintKey,
                 enabled: false,
@@ -352,17 +362,26 @@ class _RowWithActionsState extends State<RowWithActions> {
     final dragIndex = organize?.dragIndex;
     final handle = dragIndex == null
         ? null
-        : RowDragHandle(index: dragIndex, title: title);
+        : RowDragHandle(
+            index: dragIndex,
+            title: title,
+            color: highlighted ? palette.onPlayingSecondary : null,
+          );
     if (!widget.compact) {
       return RowActionsScope(menu: menu, handle: handle, child: child);
     }
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Expanded(child: child),
-        ?handle,
-        menu,
-      ],
+    return Material(
+      color: highlighted ? palette.playing : null,
+      type: highlighted ? MaterialType.canvas : MaterialType.transparency,
+      borderRadius: highlighted ? BorderRadius.circular(GolpoRadii.card) : null,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(child: child),
+          ?handle,
+          menu,
+        ],
+      ),
     );
   }
 
@@ -447,10 +466,18 @@ class RowDragScope extends InheritedWidget {
 /// The handle a tile in manual order is dragged by: a 44 point target that
 /// carries the tile's index to the tile it is dropped on.
 class RowDragHandle extends StatelessWidget {
-  const RowDragHandle({super.key, required this.index, required this.title});
+  const RowDragHandle({
+    super.key,
+    required this.index,
+    required this.title,
+    this.color,
+  });
 
   final int index;
   final String title;
+
+  /// The colour of the icon; the muted one when null.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -489,7 +516,11 @@ class RowDragHandle extends StatelessWidget {
           height: 44,
           child: Align(
             alignment: Alignment.bottomCenter,
-            child: Icon(Icons.drag_handle, size: 22, color: palette.muted),
+            child: Icon(
+              Icons.drag_handle,
+              size: 22,
+              color: color ?? palette.muted,
+            ),
           ),
         ),
       ),

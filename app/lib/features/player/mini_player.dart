@@ -32,10 +32,58 @@ const miniPlayerSkipFileKey = ValueKey('mini-player-skip-file');
 /// Narrowest the mini player is for the Output icon to sit beside play/pause
 /// and skip (spec "Mini player space"): below it the icon is omitted so the
 /// title keeps room and play/pause stays a full target.
-const double _outputIconMinWidth = 340;
+const double _outputIconMinWidth = 380;
 
-/// The mini player's controls are 48 point targets (the guideline's size,
-/// larger than the 44 point minimum of the rest of the app).
+/// The measures of the mini player in a window: larger where there is room,
+/// a little smaller on a phone, held upright or on its side.
+typedef _MiniSizes = ({
+  double cover,
+  double play,
+  double other,
+  double playIcon,
+  double icon,
+  double title,
+  double subtitle,
+  double start,
+  double end,
+  double vertical,
+  double gap,
+});
+
+const _MiniSizes _wideSizes = (
+  cover: 64,
+  play: 60,
+  other: 56,
+  playIcon: 32,
+  icon: 30,
+  title: 18,
+  subtitle: 14.5,
+  start: 16,
+  end: 20,
+  vertical: 10,
+  gap: 10,
+);
+
+const _MiniSizes _phoneSizes = (
+  cover: 54,
+  play: 54,
+  other: 52,
+  playIcon: 30,
+  icon: 28,
+  title: 16,
+  subtitle: 13.5,
+  start: 12,
+  end: 10,
+  vertical: 9,
+  gap: 6,
+);
+
+/// The shortest side of a window that gets the [_wideSizes].
+const double _wideWindow = 600;
+
+/// The mini player's actions in an error are 48 point targets (the
+/// guideline's size, larger than the 44 point minimum of the rest of the
+/// app); its controls are larger still ([_MiniSizes]).
 const double _miniTarget = 48;
 
 /// An upward fling faster than this (logical pixels per second) opens the
@@ -91,6 +139,9 @@ class MiniPlayer extends ConsumerWidget {
     final error = state.error;
     final route = outputRouteOrDefault(ref.watch(outputRouteProvider));
     final castNotice = ref.watch(castNoticeProvider);
+    final sizes = MediaQuery.sizeOf(context).shortestSide >= _wideWindow
+        ? _wideSizes
+        : _phoneSizes;
 
     return SafeArea(
       top: false,
@@ -112,17 +163,17 @@ class MiniPlayer extends ConsumerWidget {
                 child: LinearProgressIndicator(
                   key: miniPlayerProgressKey,
                   value: progress,
-                  minHeight: 2,
+                  minHeight: 4,
                   color: palette.accent,
                   backgroundColor: progressTrackColor(palette, palette.raised),
                 ),
               ),
               Padding(
-                padding: const EdgeInsetsDirectional.only(
-                  start: GolpoSpacing.md,
-                  end: GolpoSpacing.xs,
-                  top: GolpoSpacing.xs,
-                  bottom: GolpoSpacing.xs,
+                padding: EdgeInsetsDirectional.only(
+                  start: sizes.start,
+                  end: sizes.end,
+                  top: sizes.vertical,
+                  bottom: sizes.vertical,
                 ),
                 child: LayoutBuilder(
                   builder: (context, box) => Row(
@@ -142,17 +193,18 @@ class MiniPlayer extends ConsumerWidget {
                             onTap: () =>
                                 unawaited(context.push(playerRoutePath)),
                             child: ConstrainedBox(
-                              constraints: const BoxConstraints(
-                                minHeight: _miniTarget,
+                              constraints: BoxConstraints(
+                                minHeight: sizes.cover,
                               ),
                               child: Row(
                                 children: [
                                   BookCover(
                                     title: title,
                                     imageBytes: coverBytes,
-                                    size: 40,
+                                    size: sizes.cover,
+                                    radius: GolpoRadii.lg,
                                   ),
-                                  const SizedBox(width: GolpoSpacing.md),
+                                  SizedBox(width: sizes.gap + 6),
                                   Expanded(
                                     child: Column(
                                       mainAxisSize: MainAxisSize.min,
@@ -163,18 +215,22 @@ class MiniPlayer extends ConsumerWidget {
                                           title,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: theme.textTheme.titleSmall,
+                                          style: theme.textTheme.titleSmall
+                                              ?.copyWith(fontSize: sizes.title),
                                         ),
-                                        if (subtitle != null)
+                                        if (subtitle != null) ...[
+                                          const SizedBox(height: 3),
                                           Text(
                                             subtitle,
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: theme.textTheme.bodySmall
                                                 ?.copyWith(
+                                                  fontSize: sizes.subtitle,
                                                   color: palette.textSecondary,
                                                 ),
                                           ),
+                                        ],
                                       ],
                                     ),
                                   ),
@@ -184,28 +240,42 @@ class MiniPlayer extends ConsumerWidget {
                           ),
                         ),
                       ),
-                      if (box.maxWidth + GolpoSpacing.md + GolpoSpacing.xs >=
-                          _outputIconMinWidth)
+                      SizedBox(width: sizes.gap),
+                      if (box.maxWidth + sizes.start + sizes.end >=
+                          _outputIconMinWidth) ...[
                         _MiniButton(
+                          size: sizes.other,
+                          iconSize: sizes.icon,
+                          color: palette.textSecondary,
                           buttonKey: miniPlayerOutputKey,
                           icon: outputIcon(route),
                           label: outputLabel(route),
                           hint: outputControlHint,
                           onPressed: () => unawaited(showPlayOnPicker(context)),
                         ),
+                        SizedBox(width: sizes.gap),
+                      ],
                       _MiniButton(
+                        size: sizes.play,
+                        iconSize: sizes.playIcon,
+                        color: palette.onAccent,
+                        background: palette.accent,
                         buttonKey: miniPlayerPlayPauseKey,
                         icon: playing ? Icons.pause : Icons.play_arrow,
                         label: playing ? 'Pause' : 'Play',
                         onPressed: () =>
                             unawaited(playing ? engine.pause() : engine.play()),
                       ),
+                      SizedBox(width: sizes.gap),
                       _MiniButton(
+                        size: sizes.other,
+                        iconSize: sizes.icon,
+                        color: palette.text,
                         buttonKey: miniPlayerSkipForwardKey,
                         icon: _forwardIcons[forward],
                         glyph: _forwardIcons.containsKey(forward)
                             ? null
-                            : _SkipNumber(seconds: forward),
+                            : _SkipNumber(seconds: forward, size: sizes.icon),
                         label: 'Skip forward $forward seconds',
                         onPressed: () => unawaited(engine.skipForward()),
                       ),
@@ -247,19 +317,20 @@ const _forwardIcons = <int, IconData>{
 /// A forward arrow with [seconds] in it, for intervals Material has no icon
 /// for.
 class _SkipNumber extends StatelessWidget {
-  const _SkipNumber({required this.seconds});
+  const _SkipNumber({required this.seconds, required this.size});
 
   final int seconds;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return SizedBox.square(
-      dimension: 24,
+      dimension: size,
       child: Stack(
         alignment: Alignment.center,
         children: [
-          Transform.flip(flipX: true, child: const Icon(Icons.replay)),
+          Transform.flip(flipX: true, child: Icon(Icons.replay, size: size)),
           Padding(
             padding: const EdgeInsets.only(top: 3),
             child: MediaQuery.withClampedTextScaling(
@@ -267,7 +338,7 @@ class _SkipNumber extends StatelessWidget {
               child: Text(
                 '$seconds',
                 style: theme.textTheme.labelSmall?.copyWith(
-                  fontSize: 8,
+                  fontSize: size / 3,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -286,8 +357,20 @@ class _MiniButton extends StatelessWidget {
     this.glyph,
     required this.label,
     required this.onPressed,
+    required this.size,
+    required this.iconSize,
+    required this.color,
+    this.background,
     this.hint,
   });
+
+  /// The side of the button, which is also its target.
+  final double size;
+  final double iconSize;
+  final Color color;
+
+  /// The colour of the round button; none when null.
+  final Color? background;
 
   /// What the button does, in its tooltip and read after its label.
   final String? hint;
@@ -313,9 +396,13 @@ class _MiniButton extends StatelessWidget {
             ? Icon(icon, semanticLabel: hint == null ? label : '$label. $hint')
             : Semantics(label: label, excludeSemantics: true, child: glyph),
         onPressed: onPressed,
-        constraints: const BoxConstraints(
-          minWidth: _miniTarget,
-          minHeight: _miniTarget,
+        iconSize: iconSize,
+        padding: EdgeInsets.zero,
+        style: IconButton.styleFrom(
+          foregroundColor: color,
+          backgroundColor: background,
+          fixedSize: Size.square(size),
+          minimumSize: Size.square(size),
         ),
       ),
     );

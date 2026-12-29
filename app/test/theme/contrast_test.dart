@@ -32,6 +32,8 @@ void main() {
       'accent/ground': (p.accent, p.ground),
       'danger/surface': (p.danger, p.surface),
       'positive/surface': (p.positive, p.surface),
+      'onPlaying/playing': (p.onPlaying, p.playing),
+      'onPlayingSecondary/playing': (p.onPlayingSecondary, p.playing),
     };
     for (final MapEntry(key: pair, value: (fg, bg)) in pairs.entries) {
       test('$name $pair has at least 4.5:1 contrast', () {
@@ -39,6 +41,9 @@ void main() {
         expect(ratio, greaterThanOrEqualTo(4.5), reason: '$ratio');
       });
     }
+    test('$name progress bar of the highlighted book stands out', () {
+      expect(contrast(p.onPlaying, p.playingTrack), greaterThanOrEqualTo(3));
+    });
   }
 
   for (final (name, theme, p) in [

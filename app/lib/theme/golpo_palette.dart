@@ -19,6 +19,10 @@ class GolpoPalette extends ThemeExtension<GolpoPalette> {
     required this.navBackground,
     required this.navBorder,
     required this.textSecondary,
+    required this.playing,
+    required this.onPlaying,
+    required this.onPlayingSecondary,
+    required this.playingTrack,
   });
 
   /// Dark palette, taken directly from the design tokens.
@@ -37,6 +41,10 @@ class GolpoPalette extends ThemeExtension<GolpoPalette> {
     navBackground: Color(GolpoColors.navBackground),
     navBorder: Color(GolpoColors.navBorder),
     textSecondary: Color(GolpoColors.textSecondary),
+    playing: Color(0xFFF2B544),
+    onPlaying: Color(0xFF10131A),
+    onPlayingSecondary: Color(0xFF3A2A08),
+    playingTrack: Color(0xFFC98F25),
   );
 
   // The values below are the LIGHT variant: warm paper, ink text and a darker
@@ -57,6 +65,10 @@ class GolpoPalette extends ThemeExtension<GolpoPalette> {
     navBackground: Color(0xFFFBF7EE),
     navBorder: Color(0xFFDDD3BF),
     textSecondary: Color(0xFF3B4354),
+    playing: Color(0xFFF3C565),
+    onPlaying: Color(0xFF191D27),
+    onPlayingSecondary: Color(0xFF46340F),
+    playingTrack: Color(0xFFD3A23F),
   );
 
   final Color ground;
@@ -74,6 +86,19 @@ class GolpoPalette extends ThemeExtension<GolpoPalette> {
   final Color navBorder;
   final Color textSecondary;
 
+  /// The background of the highlighted book of the library: the one in the
+  /// player, or the one to continue.
+  final Color playing;
+
+  /// The title, the progress bar and the icons on [playing].
+  final Color onPlaying;
+
+  /// The second line and the percentage on [playing].
+  final Color onPlayingSecondary;
+
+  /// The rest of the progress bar on [playing].
+  final Color playingTrack;
+
   @override
   GolpoPalette copyWith({
     Color? ground,
@@ -90,6 +115,10 @@ class GolpoPalette extends ThemeExtension<GolpoPalette> {
     Color? navBackground,
     Color? navBorder,
     Color? textSecondary,
+    Color? playing,
+    Color? onPlaying,
+    Color? onPlayingSecondary,
+    Color? playingTrack,
   }) {
     return GolpoPalette(
       ground: ground ?? this.ground,
@@ -106,6 +135,10 @@ class GolpoPalette extends ThemeExtension<GolpoPalette> {
       navBackground: navBackground ?? this.navBackground,
       navBorder: navBorder ?? this.navBorder,
       textSecondary: textSecondary ?? this.textSecondary,
+      playing: playing ?? this.playing,
+      onPlaying: onPlaying ?? this.onPlaying,
+      onPlayingSecondary: onPlayingSecondary ?? this.onPlayingSecondary,
+      playingTrack: playingTrack ?? this.playingTrack,
     );
   }
 
@@ -128,6 +161,10 @@ class GolpoPalette extends ThemeExtension<GolpoPalette> {
       navBackground: l(navBackground, other.navBackground),
       navBorder: l(navBorder, other.navBorder),
       textSecondary: l(textSecondary, other.textSecondary),
+      playing: l(playing, other.playing),
+      onPlaying: l(onPlaying, other.onPlaying),
+      onPlayingSecondary: l(onPlayingSecondary, other.onPlayingSecondary),
+      playingTrack: l(playingTrack, other.playingTrack),
     );
   }
 }

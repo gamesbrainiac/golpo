@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import './../../../steps/the_user_taps_a_book_row.dart';
 import './../../../steps/the_book_loads_at_its_saved_position_the_mini_player_appears_and_the_fullscreen_player_opens.dart';
-import './../../../steps/the_user_taps_the_resume_control_on_the_continuelistening_card.dart';
+import './../../../steps/the_user_taps_the_highlighted_tile_of_the_library.dart';
 import './../../../steps/playback_starts_from_the_saved_position.dart';
 import './../../../steps/a_book_is_playing.dart';
 import './../../../steps/the_library_deletes_it.dart';
@@ -21,8 +21,8 @@ void main() {
         tester,
       );
     });
-    testWidgets('''Resume from the continue card''', (tester) async {
-      await theUserTapsTheResumeControlOnTheContinuelisteningCard(tester);
+    testWidgets('''Resume from the highlighted tile''', (tester) async {
+      await theUserTapsTheHighlightedTileOfTheLibrary(tester);
       await playbackStartsFromTheSavedPosition(tester);
     });
     testWidgets('''Book deleted while loaded''', (tester) async {

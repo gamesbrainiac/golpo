@@ -863,6 +863,8 @@ agents:
   txt-504: { model: opus, role: builder }
   lib-324: { model: opus, role: builder }
   fnd-732: { model: opus, role: builder }
+  txt-235: { model: opus, role: builder }
+  lib-325: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -22040,13 +22042,12 @@ Log:
 - 2026-12-29T09:56:20Z srd-425: done
 
 ### LIB-324 The playing book is an amber tile first on the shelf, no separate Continue card; larger mini player
-status: doing
+status: done
 agent: lib-324
-lease: 2026-12-29T15:34:47Z
 depends: LIB-323
 group: add-library
 priority: high
-updated: 2026-12-29T14:49:47Z
+updated: 2026-12-29T15:22:11Z
 
 Log:
 - 2026-12-29T13:29:54Z lead: added by lead
@@ -22057,38 +22058,51 @@ Log:
 - 2026-12-29T14:29:44Z lib-324: heartbeat
 - 2026-12-29T14:32:04Z lib-324: heartbeat
 - 2026-12-29T14:49:47Z lib-324: heartbeat
+- 2026-12-29T15:09:44Z lib-324: heartbeat
+- 2026-12-29T15:22:11Z lib-324: Merge bce79cd5 (branch worktree-agent-acbb8a3297d42db9f); final make check green: format, analyze, test, bdd, trace
+- 2026-12-29T15:22:11Z lib-324: done
 
 ### TXT-235 Clearer frosted glass (45 %), the same colour on the Text mode panel and the mini player (mockup B)
-status: backlog
+status: doing
+agent: txt-235
+lease: 2026-12-29T16:10:06Z
 depends: LIB-324
 group: add-companion-texts
 priority: high
-updated: 2026-12-29T13:43:42Z
+updated: 2026-12-29T15:25:06Z
 
 Log:
 - 2026-12-29T13:43:42Z lead: added by lead
+- 2026-12-29T15:25:05Z lead: moved to ready
+- 2026-12-29T15:25:06Z txt-235: claimed
 
 ### FND-732 Every push to main adds its test APK to the GitHub releases page as a pre-release (security)
 status: doing
 agent: fnd-732
-lease: 2026-12-29T15:41:28Z
+lease: 2026-12-29T15:57:19Z
 group: bootstrap-foundation
 priority: high
-updated: 2026-12-29T14:56:28Z
+updated: 2026-12-29T15:12:19Z
 
 Log:
 - 2026-12-29T14:49:27Z lead: added by lead
 - 2026-12-29T14:49:27Z fnd-732: claimed
 - 2026-12-29T14:49:45Z fnd-732: heartbeat
 - 2026-12-29T14:56:28Z fnd-732: heartbeat
+- 2026-12-29T15:09:44Z fnd-732: heartbeat
+- 2026-12-29T15:12:19Z fnd-732: heartbeat
 
 ### LIB-325 Group books and folders by dragging one onto another; New folder in the Move list; covers on folder tiles
-status: backlog
+status: doing
+agent: lib-325
+lease: 2026-12-29T16:10:07Z
 depends: LIB-324
 group: add-library
 priority: high
-updated: 2026-12-29T15:08:14Z
+updated: 2026-12-29T15:25:07Z
 
 Log:
 - 2026-12-29T15:08:14Z lead: added by lead
+- 2026-12-29T15:25:06Z lead: moved to ready
+- 2026-12-29T15:25:07Z lib-325: claimed
 
