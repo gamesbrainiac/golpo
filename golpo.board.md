@@ -22065,11 +22065,11 @@ Log:
 ### TXT-235 Clearer frosted glass (45 %), the same colour on the Text mode panel and the mini player (mockup B)
 status: doing
 agent: txt-235
-lease: 2026-12-29T17:54:44Z
+lease: 2026-12-29T18:16:57Z
 depends: LIB-324
 group: add-companion-texts
 priority: high
-updated: 2026-12-29T17:09:44Z
+updated: 2026-12-29T17:35:57Z
 
 Log:
 - 2026-12-29T13:43:42Z lead: added by lead
@@ -22085,6 +22085,10 @@ Log:
 - 2026-12-29T16:38:13Z txt-235: heartbeat
 - 2026-12-29T16:49:48Z txt-235: heartbeat
 - 2026-12-29T17:09:44Z txt-235: heartbeat
+- 2026-12-29T17:26:49Z txt-235: heartbeat
+- 2026-12-29T17:29:44Z txt-235: heartbeat
+- 2026-12-29T17:31:57Z txt-235: heartbeat
+- 2026-12-29T17:35:57Z txt-235: 0267b35a on worktree-agent-a1999b7ee6186da02: gate 2 green, tests after merging LIB-325 green; the tablet measurement is the lead's
 
 ### FND-732 Every push to main adds its test APK to the GitHub releases page as a pre-release (security)
 status: done
