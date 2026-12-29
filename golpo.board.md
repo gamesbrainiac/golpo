@@ -843,6 +843,8 @@ agents:
   fnd-731: { model: opus, role: builder }
   fnd-705: { model: sonnet, role: builder }
   opn-409-review: { model: opus, role: reviewer }
+  opn-411: { model: opus, role: builder }
+  opn-419: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -17055,20 +17057,19 @@ Log:
 - 2026-12-29T00:23:55Z opn-408: done
 
 ### OPN-409 Implement the publish step with signing, `SHA256SUMS` over the signed assets, draft creation, upload, post-upload hash verification, publication and the final single-commit source update, with compensating actions on failure
-status: doing
+status: done
 agent: opn-409
-lease: 2026-12-29T03:35:49Z
 depends: OPN-404, OPN-408, OPN-205, OPN-304
 group: add-open-distribution
 priority: low
 tags: model:opus, release pipeline
-updated: 2026-12-29T02:50:49Z
+updated: 2026-12-29T03:39:08Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.9. Model tier: opus.
 
 Acceptance:
-- [ ] `cd tools/release && npm test -- publish` passes against the fake API with injected failures at each step leaving no published release and an unchanged source
-- [ ] `make check` passes
+- [x] `cd tools/release && npm test -- publish` passes against the fake API with injected failures at each step leaving no published release and an unchanged source
+- [x] `make check` passes
 
 Log:
 - 2026-12-29T01:14:03Z opn-409: claimed
@@ -17082,6 +17083,11 @@ Log:
 - 2026-12-29T02:45:09Z opn-409: Built on branch worktree-agent-aa6d9f7a2d81159ea at 56b3c8a7; gate all PASS, 1826 scenarios passed, 76 deferred. Security-critical: needs review.
 - 2026-12-29T02:45:09Z opn-409: sent to review
 - 2026-12-29T02:50:49Z opn-409: claimed
+- 2026-12-29T03:03:07Z opn-409: heartbeat
+- 2026-12-29T03:23:06Z opn-409: heartbeat
+- 2026-12-29T03:39:08Z opn-409: checked acceptance item 1
+- 2026-12-29T03:39:08Z opn-409: checked acceptance item 2
+- 2026-12-29T03:39:08Z opn-409: done
 
 ### OPN-410 Add `publish.yml` started by the owner with `workflow_dispatch` naming the tag and the release run, refusing any other actor, with `permissions` limited to that job and the plan summary shown by the release run
 status: done
@@ -17104,17 +17110,23 @@ Log:
 - 2026-12-26T05:27:47Z lead: done
 
 ### OPN-411 Implement withdrawal as `make release-withdraw` and `withdraw.yml`: return the release to draft, remove the source entry, keep the ledger entry, confirm latest points to the previous stable release (or none when there was no earlier one), idempotent
-status: backlog
+status: doing
+agent: opn-411
+lease: 2026-12-29T04:24:09Z
 depends: OPN-409
 group: add-open-distribution
 priority: low
 tags: model:opus, release pipeline
+updated: 2026-12-29T03:39:09Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.11. Model tier: opus.
 
 Acceptance:
 - [ ] `cd tools/release && npm test -- withdraw` passes for first withdrawal, only release, repeat and update-check-after cases
 - [ ] `make check` passes
+
+Log:
+- 2026-12-29T03:39:09Z opn-411: claimed
 
 ### OPN-412 Document and run the dry-run mode introduced in 4.5 against a pre-release tag, recording the plan
 status: done
@@ -21767,12 +21779,15 @@ Log:
 - 2026-12-29T02:29:32Z fnd-731: done
 
 ### OPN-419 The AltStore pictures reach altstore/art/ of the releases repository with release-publish
-status: backlog
+status: doing
+agent: opn-419
+lease: 2026-12-29T04:24:10Z
 depends: OPN-409
 group: add-open-distribution
 priority: medium
-updated: 2026-12-29T02:50:54Z
+updated: 2026-12-29T03:39:10Z
 
 Log:
 - 2026-12-29T02:50:54Z lead: added by lead
+- 2026-12-29T03:39:10Z opn-419: claimed
 
