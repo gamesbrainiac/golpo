@@ -426,6 +426,20 @@ release-bump: ## Set the version in app/pubspec.yaml and put the owner-approved 
 	@node tools/release/bump.mjs
 # --- OPN-405, OPN-416: release-prepare (verify) and release-bump (end) ---
 
+# --- OPN-409: release-publish (start) ---
+# docs/releasing.md "Publishing". Every value is untrusted text and reaches the command through the environment, so no shell
+# reads it (`value` keeps make from expanding it). KEYSTORE and SIGNING_KEY name files; no key, password or token is in a variable.
+.PHONY: release-publish
+unexport KEYSTORE SIGNING_KEY ALIAS
+release-publish: export GOLPO_TAG = $(value TAG)
+release-publish: export GOLPO_NOTES = $(value NOTES)
+release-publish: export GOLPO_PUBLISH_KEYSTORE = $(value KEYSTORE)
+release-publish: export GOLPO_PUBLISH_SIGNING_KEY = $(value SIGNING_KEY)
+release-publish: export GOLPO_PUBLISH_ALIAS = $(value ALIAS)
+release-publish: ## OWNER ONLY, at a terminal, after reading the plan of release-prepare: sign and PUBLISH a release: TAG=v1.4.0 KEYSTORE=<Android keystore> SIGNING_KEY=<release signing key> [NOTES=<approved notes file>] [ALIAS=<name>]
+	@tools/release/release-publish.sh
+# --- OPN-409: release-publish (end) ---
+
 # --- OPN-403: the change list of a release, drafted by a command, approved by the owner (start) ---
 # docs/releasing.md "The change list of a release". Nothing here publishes anything; only the owner approves.
 .PHONY: release-notes-draft release-notes-check release-notes-approve
