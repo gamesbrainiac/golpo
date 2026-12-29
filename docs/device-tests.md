@@ -169,6 +169,7 @@ work with the iOS side of the app, not how fast or how long they run on a phone.
 | `download-faults` | six times a book is bought for a credit and one of its files is half way when something breaks: the app is killed (and once more right after the library took the book), the links expire, Wi-Fi gives way to cellular, the disk is full, the sign-in expires, the sign-in expires while the app is not running. Each time the download goes on from the bytes it has and ends with one book and one credit spent | as `search-download-play`, without the sound | the same as `search-download-play`; the faults: the kill is a new start of the app over a copy of its database and files as they were at that moment, and the connection, the free space and the full disk are what the test says they are |
 | `background-engine` | the background engine takes a download, retries, reports the failure; a cancelled one is forgotten | WorkManager, foreground service, encrypted request store, name lookup | nothing, but **no bytes arrive** (below) |
 | `companion-text` | search "dracula", choose the audiobook, download and link the text, 27 of 27 chapters matched, Read, the text follows the audio, "Listen from this chapter" | the Gutenberg plugin (which only development builds have) with its frozen index, the download manager, EPUB check and conversion, chapter matching, the reader, **sound** at volume zero | the internet and the EPUB (below); the audiobook: 27 silent files of 8 seconds, put into the library without the importer; the background engine; audio focus and media notification |
+| `companion-text-faults` | "Dracula" plays, and one thing about its text breaks: the app is killed while the text downloads and again while it is prepared, the converted text is deleted, the plugin is removed in the middle of a download, a damaged file, a cut-short one and a web page arrive in place of a good text. Each time the listener is told, no half file is left, a good text stays linked and the sound goes on | as `companion-text`; the sound is measured ([below](#reading-companion-text-faults)) | as `companion-text`; the audiobook is one silent file with 27 chapters; the kill is a new start of the app over a copy of its database and files as they were at that moment |
 | `listening` | on Android first the app as installed: the switch in Settings is off (before Android 13 there is none), no "Find my place", and a pause asks nobody for anything. Then on both the switch in Settings, Read, then: a pause listens and playing on ends it; a pause finds the place and the text goes there; after a scroll the ear brings the text back even without a place, with no position button; "Find my place", with the sentence that was heard highlighted for 3 seconds; a paragraph the listener marked stays. After that what the real speech recognition says it can do | screens, conversion and chapter matching of the text, the search, the points, database, **sound** at volume zero: a voice of the Mac | in these steps, speech recognition: a stand-in answers with the words that are said in the asked seconds; before Android 13 the switch, which the journey shows for this part; the importer; the text's file picker |
 | `mock-store` (Android emulator only) | the store's plugin is installed by its link past both warnings; sign in, search, spend one credit, download; the book is in the library with its chapters and plays; the store then says 2 credits, 3 before | the store (a service on this computer), link install, name lookup and HTTPS on port 443, the sign-in page in the system web view, purchase and licence, Android's download engine, decryption, secure storage, library, **sound** at volume zero | fingers on the sign-in page (a script fills it in); audio focus and media notification; what the store sells is silence |
 | `mock-store-…` (six; Android emulator only) | [the store has a problem](#reading-mock-store-): what the screen says, that no book and no file of one is left, and that a credit is spent once or not at all | as `mock-store`; the faults are the store's own | as `mock-store` |
@@ -191,6 +192,25 @@ the journey does not show that Project Gutenberg's own file is converted and mat
 the step that failed. From `reading` on a line says which audio chapter plays, which chapter the heading of the Text tab
 names and which paragraph is labelled "Audio is about here"; `gave up waiting:` says the same for the moment the
 journey stopped, and `companion-text-stuck.png` shows it.
+
+### Reading `companion-text-faults`
+
+It takes two to four minutes. `companion-text-faults.log` has these lines starting with `JOURNEY`: `killed`, `killed again`,
+`killed end`, `cache deleted`, `cache deleted end`, `plugin removed`, `plugin removed end`, `damaged file`, `cut short file`,
+`web page`, `corrupt file end`, `measured sound`. The first one missing is the fault that failed.
+
+A test fails with `the sound while ...` when the sound was interrupted: when the player's position and the clock came more
+than 100 ms apart, the output ran empty, the player was told anything (a pause, a seek, a new load) or the app was in any
+state but playing. How much that proves depends on the player, and the last test interrupts the sound on purpose to say so:
+
+| Where | The line under the result | It means |
+|---|---|---|
+| Android | `a pause is seen, a gap is seen` | the position and the count of empty outputs come from the player itself |
+| iOS, the host | `a pause is seen, a gap would NOT be seen here` | nothing stopped, moved or reloaded the sound; a stutter would not show |
+
+**The kill is not a real one.** The sound cannot outlive a process, so it is measured until the kill and again after "play"
+in the new start. What the system itself does when it kills the app, and Android's own background engine after that, is
+checked by hand: start a text download, swipe the app away or force-stop it, open it again; the book must end with one text.
 
 ### Reading `search-download-play`
 

@@ -24,6 +24,7 @@ export const JOURNEYS = [
   { name: 'download-faults', minutes: 8 },
   { name: 'background-engine', minutes: 5, skip: { ios: "it drives Android's background download engine (WorkManager), which an iPhone does not have" } },
   { name: 'companion-text', minutes: 5 },
+  { name: 'companion-text-faults', minutes: 10 },
   { name: 'listening', minutes: 5 },
   {
     name: 'mock-store',
