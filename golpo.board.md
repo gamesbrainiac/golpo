@@ -12785,12 +12785,12 @@ Log:
 ### REF-604 Implement the mock-store journey steps on the Android emulator: install by link from the mock store accepting the unverified warnings, sign in, search, buy with a credit, download, decrypt, library and playback
 status: doing
 agent: ref-604
-lease: 2026-12-29T06:53:51Z
+lease: 2026-12-29T07:10:42Z
 depends: REF-601, REF-602, REF-516, REF-414, PLG-702, SRD-402, REF-418, REF-419, REF-421
 group: add-reference-plugins
 priority: low
 tags: model:opus, end-to-end journeys in ci
-updated: 2026-12-29T06:08:51Z
+updated: 2026-12-29T06:25:42Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 6.4. Model tier: opus.
 
@@ -12806,6 +12806,9 @@ Log:
 - 2026-12-29T05:43:10Z ref-604: heartbeat
 - 2026-12-29T06:03:09Z ref-604: heartbeat
 - 2026-12-29T06:08:51Z ref-604: heartbeat
+- 2026-12-29T06:16:26Z ref-604: heartbeat
+- 2026-12-29T06:23:10Z ref-604: heartbeat
+- 2026-12-29T06:25:42Z ref-604: heartbeat
 
 ### REF-605 Implement the fault journeys with the admin interface: expired token refresh, 429 message, slow response, corrupt file rejected, insufficient credits
 status: backlog
@@ -17140,20 +17143,19 @@ Log:
 - 2026-12-26T05:27:47Z lead: done
 
 ### OPN-411 Implement withdrawal as `make release-withdraw` and `withdraw.yml`: return the release to draft, remove the source entry, keep the ledger entry, confirm latest points to the previous stable release (or none when there was no earlier one), idempotent
-status: doing
+status: done
 agent: opn-411
-lease: 2026-12-29T06:48:08Z
 depends: OPN-409
 group: add-open-distribution
 priority: low
 tags: model:opus, release pipeline
-updated: 2026-12-29T06:03:08Z
+updated: 2026-12-29T06:41:01Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.11. Model tier: opus.
 
 Acceptance:
-- [ ] `cd tools/release && npm test -- withdraw` passes for first withdrawal, only release, repeat and update-check-after cases
-- [ ] `make check` passes
+- [x] `cd tools/release && npm test -- withdraw` passes for first withdrawal, only release, repeat and update-check-after cases
+- [x] `make check` passes
 
 Log:
 - 2026-12-29T03:39:09Z opn-411: claimed
@@ -17168,6 +17170,10 @@ Log:
 - 2026-12-29T05:23:08Z opn-411: heartbeat
 - 2026-12-29T05:43:08Z opn-411: heartbeat
 - 2026-12-29T06:03:08Z opn-411: heartbeat
+- 2026-12-29T06:23:08Z opn-411: heartbeat
+- 2026-12-29T06:41:01Z opn-411: checked acceptance item 1
+- 2026-12-29T06:41:01Z opn-411: checked acceptance item 2
+- 2026-12-29T06:41:01Z opn-411: done
 
 ### OPN-412 Document and run the dry-run mode introduced in 4.5 against a pre-release tag, recording the plan
 status: done
@@ -21840,10 +21846,10 @@ Log:
 ### LIB-323 Higher library rows with bigger covers and full titles
 status: doing
 agent: lib-323
-lease: 2026-12-29T06:48:09Z
+lease: 2026-12-29T07:08:10Z
 group: add-library
 priority: high
-updated: 2026-12-29T06:03:09Z
+updated: 2026-12-29T06:23:10Z
 
 Log:
 - 2026-12-29T03:57:07Z lead: added by lead
@@ -21857,4 +21863,5 @@ Log:
 - 2026-12-29T05:41:10Z lib-323: heartbeat
 - 2026-12-29T05:43:09Z lib-323: heartbeat
 - 2026-12-29T06:03:09Z lib-323: heartbeat
+- 2026-12-29T06:23:10Z lib-323: heartbeat
 
