@@ -22360,13 +22360,12 @@ Log:
 - 2026-12-29T19:20:23Z lead: added by lead
 
 ### SUM-301 Text up to the furthest place heard, passages for a name
-status: doing
+status: done
 agent: sum-301
-lease: 2026-12-29T22:49:57Z
 depends: SUM-102
 group: add-book-summaries
 priority: medium
-updated: 2026-12-29T22:04:57Z
+updated: 2026-12-29T22:22:06Z
 
 Log:
 - 2026-12-29T19:20:23Z lead: added by lead
@@ -22378,6 +22377,8 @@ Log:
 - 2026-12-29T21:27:21Z sum-301: heartbeat
 - 2026-12-29T21:45:02Z sum-301: heartbeat
 - 2026-12-29T22:04:57Z sum-301: heartbeat
+- 2026-12-29T22:22:06Z sum-301: done
+- 2026-12-29T22:22:06Z lead: Merged. SUM-302 must store played stretches behind PlayedAudio (design D15).
 
 ### SUM-302 Store summaries (schema after version 10)
 status: backlog
