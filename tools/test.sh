@@ -39,8 +39,10 @@ if ! plugin_sdk_ensure_built; then
   status=1
 fi
 
-# golpo_plugin_host's first_party_signing_test builds the three first-party plugins with their own node_modules.
-for id in org.golpo.librivox org.golpo.openlibrary org.golpo.gutenberg; do
+# golpo_plugin_host's first_party_signing_test builds the three first-party plugins with their own node_modules, and
+# the app's mock-store journeys build the reference plugin and start the store: a fresh clone has none of these yet.
+mock_store_ensure_deps
+for id in org.golpo.librivox org.golpo.openlibrary org.golpo.gutenberg org.golpo.mockstore; do
   if [[ ! -f "$REPO_ROOT/plugins/$id/node_modules/.package-lock.json" ]]; then
     npm --prefix "$REPO_ROOT/plugins/$id" ci
   fi
