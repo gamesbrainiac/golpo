@@ -174,6 +174,16 @@ fuzz: ## Run every fuzz test of the repository for FUZZ_MINUTES each (default 15
 test-tools-fuzz: ## Test make fuzz against stand-in fuzz tests (no Dart, no fuzzing)
 	node --test tools/fuzz/test/run.test.mjs
 
+# Re-recording of the LibriVox and Open Library fixtures (add-reference-plugins 6.8; plugins/*/fixtures/README.md). Developer
+# machine only, before a release, never in make check. Writes only build/record-fixtures; asks the real services one request
+# at a time, and never gutenberg or the debrid services. The test asks a stand-in on 127.0.0.1 only.
+.PHONY: record-fixtures test-tools-record
+record-fixtures: ## Re-record the LibriVox and Open Library fixtures from the real services into build/record-fixtures and print what differs (writes nothing else)
+	node tools/record-fixtures/run.mjs
+
+test-tools-record: ## Test make record-fixtures against a stand-in service on 127.0.0.1 (no real service is asked)
+	node --test tools/record-fixtures/test/run.test.mjs
+
 test-tools-android: ## Test the Android install and cold-start bench scripts against a fake adb
 	tools/android/test/install_android_test.sh
 	tools/android/test/play_services_test.sh

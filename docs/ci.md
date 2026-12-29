@@ -79,7 +79,8 @@ The lead runs these on the developer's Mac. A target with a task number in the l
 | before a push, with the tablet connected | `make e2e-android`: the journeys on the device | built |
 | before a release | `make coverage`: line coverage of the Dart and Flutter packages against `tools/coverage/thresholds.json` and the baseline | built |
 | before a release | `make e2e-ios`: the same journeys on an iOS simulator that the command makes and deletes ([device-tests.md](device-tests.md#on-an-ios-simulator)) | built |
-| before a release | `make fuzz`, `make record-fixtures` | add-plugin-runtime 1.10, add-reference-plugins 6.8 |
+| before a release | `make fuzz` | add-plugin-runtime 1.10 |
+| before a release | `make record-fixtures`: re-records the LibriVox and Open Library fixtures from the real services into `build/record-fixtures` and prints what differs; never gutenberg, never the debrid services ([plugin fixtures](../plugins/org.golpo.librivox/fixtures/README.md#re-recording)) | built |
 | a release | `make release-prepare`; then only the owner signs and publishes | add-open-distribution group 4 |
 
 The owner gives the word for every push to `main`. Nothing runs on a schedule. Owner decisions of 2026-12-26: pull

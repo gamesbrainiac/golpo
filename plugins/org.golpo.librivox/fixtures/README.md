@@ -86,20 +86,26 @@ No audio was downloaded, and the record run refused any hop off the two recorded
 
 ## Re-recording
 
-The record run needs network access to `librivox.org` and `archive.org`. Use the SDK's own record mode
-with a `MockFetch` whose `record` option is set and whose fixtures directory is a scratch directory (the
-record run writes one file per request, named by a hash), then trim as described above:
+`make record-fixtures` re-records the recorded fixtures of this plugin from the real service, on the developer's
+machine, before a release. It writes only `build/record-fixtures/org.golpo.librivox/` (one file per committed file,
+same names, SDK fixture format), prints what differs from the committed files and changes nothing else. No tool writes
+these committed files: a person copies a recording in after reading the differences.
 
-```
-const mock = new MockFetch({ allowlist, pluginId: 'org.golpo.librivox', appVersion: 'record',
-  fixturesDir: '<scratch dir>', record: { transport, env: {}, onEvent } });
-await mock.fetch([url, { method: 'GET' }]);
-```
+- **What is asked:** every recorded request of these files, one at a time, with 2 seconds between two requests: a plain
+  GET to `librivox.org` and `archive.org` only, over https, with no cookie and no credential. A 302 is recorded as it is;
+  no redirect is followed, so the audio servers are never asked.
+- **What is not asked:** the synthetic and hand-built entries: `malformed.json`, `offline.json`, `paged.json`,
+  `search-archive.json`, the records 10001 and 10002 in `details.json`, and the two copies of the Secret Garden archive
+  metadata in `download.json`. Their hop target (`dn720001.ca.archive.org`) is synthetic too.
+- **Stops:** the first 429, 403 or 451 (a block), an answer over 1 MiB, or a failed request. What was answered before
+  is still written and compared, and the run says how many requests were not asked.
+- **Not recorded, by design:** `org.golpo.gutenberg` (no tool fetches gutenberg.org) and the debrid services (TorBox,
+  Premiumize, the `debrid/` folder), whose answers hold personal data and keys.
+- **Redaction:** only `content-type`, `location` and `retry-after` are kept from a response; secret-named fields are
+  redacted before anything is written. The committed files are trimmed by hand, so the comparison reports a difference
+  only where a committed field differs or is missing from the recording, not where the recording has more fields.
 
-Keep the traffic polite: plain GET only, at least 2 seconds between requests, and do not follow a redirect
-into an audio download server. The synthetic entries are written by hand and are not re-recorded.
-The fixtures are checked by `packages/plugin_sdk/test/librivox-plugin.test.ts`, which fails on a secret
-name, a non-HTTPS or non-allowlisted URL, a missing case, or a file over 50 KB.
+`make test-tools-record` tests the command against a stand-in service on 127.0.0.1; it asks no real service.
 
 ## Search by part of a title (task 7.7, 2026-12-26)
 
