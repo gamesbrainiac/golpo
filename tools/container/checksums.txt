@@ -9,12 +9,24 @@
 #   android-cmdline-tools  computed from the download; the sha1 in
 #              https://dl.google.com/android/repository/repository2-3.xml matches (004febf4fc1c08a429c3a8bb9811ce5b48c69652)
 #              The zip is Java, so one row with arch "any" serves both architectures.
+#   android-ndk, -cmake, -platform, -build-tools, -platform-tools  (only tools/ci/install-android.sh reads these rows)
+#              computed from the downloads on 2026-12-29; their sha1 and size equal those in repository2-3.xml (see above)
 #   node       https://nodejs.org/dist/v24.8.0/SHASUMS256.txt
 #   lefthook   https://github.com/evilmartians/lefthook/releases/download/v2.3.1/lefthook_checksums.txt
 #   gitleaks   https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_checksums.txt
 flutter 3.50.2 amd64 7a625ddf6a3370342e36e9a8b81092150f02455457ba81a17286e1ad0fd71462 https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.50.2-stable.tar.xz
 flutter 3.50.2 arm64 unsupported -
 android-cmdline-tools 17093898 any c71a5ad028f8cd0ed744b0876beb0007f93d082a7ba3e215685bb2b6420da9d3 https://dl.google.com/android/repository/commandlinetools-linux-17093898_latest.zip
+android-platform 36 any 37607369a28c5b640b3a7998868d45898ebcb777565a0e85f9acf36f29631d2e https://dl.google.com/android/repository/platform-36_r02.zip
+android-platform 35 any 0988cacad01b38a18a47bac14a0695f246bc76c1b06c0eeb8eb0dc825ab0c8e0 https://dl.google.com/android/repository/platform-35_r02.zip
+android-build-tools 36.0.0 amd64 5d9ac77fb6ff43d9da518a337b4fcf8f9097113df531d99ccefe80ef7ce8250b https://dl.google.com/android/repository/build-tools_r36_linux.zip
+android-build-tools 36.0.0 arm64 unsupported -
+android-platform-tools 37.0.4 amd64 dc3b78d8707b2163a510bc6a4715315e7735df71282d5112544fceeb96ad9ec8 https://dl.google.com/android/repository/platform-tools_r37.0.4-linux.zip
+android-platform-tools 37.0.4 arm64 unsupported -
+android-ndk 28.2.13676358 amd64 dfb20d396df28ca02a8c708314b814a4d961dc9074f9a161932746f815aa552f https://dl.google.com/android/repository/android-ndk-r28c-linux.zip
+android-ndk 28.2.13676358 arm64 unsupported -
+android-cmake 3.22.1 amd64 9196644852a978012caf7a4067ba1898debf6cc204c3341562771e31080d6869 https://dl.google.com/android/repository/cmake-3.22.1-linux.zip
+android-cmake 3.22.1 arm64 unsupported -
 node 24.8.0 amd64 2598641d188b41793930917f1a99a81c9615856b4205d408a44ab676c1acbb3d https://nodejs.org/dist/v24.8.0/node-v24.8.0-linux-x64.tar.xz
 node 24.8.0 arm64 323e6bc34bfe82a21f42d9eb94d9a2b6c8082d8c03cb510cf2f95dd1dcaa1531 https://nodejs.org/dist/v24.8.0/node-v24.8.0-linux-arm64.tar.xz
 lefthook 2.3.1 amd64 1e533535a5c66244be354d853c7bea61e2de741c71f72b929b3b1beddd3350ef https://github.com/evilmartians/lefthook/releases/download/v2.3.1/lefthook_2.3.1_Linux_x86_64

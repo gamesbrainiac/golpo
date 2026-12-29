@@ -8,8 +8,9 @@
 # allowlist; docs/ci.md says how to add a job.
 #
 # Every job runs in the same digest-pinned Debian container as the podman development image and
-# installs the pinned toolchain with tools/ci/install-toolchain.sh. Project commands run as the
-# non-root user `golpo`. No secrets are used; the token can only read the repository.
+# installs the pinned toolchain with tools/ci/install-toolchain.sh (the job `apk` also the Android SDK,
+# with tools/ci/install-android.sh). Project commands run as the non-root user `golpo`. No secrets are
+# used; the token can only read the repository.
 name: CI
 
 on:
@@ -198,4 +199,39 @@ jobs:
           name: mock-store-log
           path: build/mock-store-node.log
           if-no-files-found: ignore
+          retention-days: 14
+
+  # Owner decision of 2026-12-29 (bootstrap-foundation 7.31): the one build on GitHub. A TEST build of the open edition,
+  # signed with a debug key made in this run; no release, no secret, no test suite. docs/ci.md, "The test APK".
+  apk:
+    runs-on: ubuntu-24.04
+    container:
+      # Debian 12 slim by digest: the Containerfile's base image.
+      image: debian@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
+    timeout-minutes: 60
+    env:
+      ANDROID_HOME: /opt/android-sdk
+      # The project asks for 8 GB, and Kotlin's own process as much again; the runner has 16 GB in all.
+      GOLPO_GRADLE_JVMARGS: "-Xmx4g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=512m"
+    steps:
+      - name: Install git for the checkout
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: ./.github/actions/toolchain
+        with:
+          android: "true"
+      - name: Build the test APK and check the finished file (no tests)
+        run: runuser -u golpo -- env HOME=/home/golpo make build-android-open-test
+      - name: Say what it is and what it is not
+        run: tee -a "$GITHUB_STEP_SUMMARY" < build/test-apk/summary.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: golpo-open-test-${{ github.sha }}
+          path: build/test-apk/*.apk
+          if-no-files-found: error
           retention-days: 14

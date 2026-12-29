@@ -152,17 +152,17 @@ the image because `golpo_plugin_host` compiles quickjs-ng in a Dart build hook (
 ## CI: GitHub Actions runs a small set; `make check` stays local
 
 Owner decisions of 2026-12-23 and 2026-12-26: CI does not use podman or this image at all. The full `make check`
-runs locally; GitHub Actions runs only format, analysis, traceability, the plugin docs, the SDK and the mock store
-(`.github/workflows/ci.yml`, described in [`ci.md`](ci.md)). Each job starts in a container from the Debian base
+runs locally; GitHub Actions runs only format, analysis, traceability, the plugin docs, the SDK and the mock store, and
+since 2026-12-29 builds a test APK (`.github/workflows/ci.yml`, described in [`ci.md`](ci.md)). Each job starts in a container from the Debian base
 digest the Containerfile uses, runs `tools/ci/install-toolchain.sh` as root (pinned Node and Flutter through
 `tools/container/fetch.sh` and `checksums.txt`, versions from `tools/versions.env`, clang, `/bin/sh` as bash, user
-`golpo` uid 1000; no JDK, Android SDK, gitleaks or lefthook because these jobs do not use them) and the project
-commands as `golpo` with `GOLPO_IN_CONTAINER=1`. No secrets and no tokens beyond a read-only one; no docker command is
+`golpo` uid 1000; no gitleaks or lefthook because no job uses them; only the job `apk` adds the JDK and the Android SDK,
+with `tools/ci/install-android.sh`) and the project commands as `golpo` with `GOLPO_IN_CONTAINER=1`. No secrets and no tokens beyond a read-only one; no docker command is
 ever run. The toolchain (`/opt/flutter`, `/opt/node`) is cached on `tools/versions.env` and `checksums.txt`, the pub
 and npm caches on `pubspec.lock` and the lock files.
 
 **Keeping CI and the image in step.** `tools/ci/test/toolchain_test.sh` asserts that the install
-script holds no version number, downloads only through `fetch.sh` and installs only apt packages
+scripts hold no version number, download only through `fetch.sh` and install only apt packages
 the Containerfile also installs; `tools/ci/test/no-torrent-tests.test.mjs` checks the workflow against the owner's
 rule that no torrent or debrid related test runs on a hosted service.
 

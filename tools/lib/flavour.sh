@@ -53,6 +53,12 @@ flavour_defines() {
 flavour_apk_debug_path() {
   case "$1" in store) echo "$APK_DEBUG_PATH_STORE" ;; open) echo "$APK_DEBUG_PATH_OPEN" ;; esac
 }
+# The same file of another build mode: Flutter names it after the mode (app-open-debug.apk, app-open-profile.apk).
+flavour_apk_path() {
+  local debug
+  debug="$(flavour_apk_debug_path "$1")"
+  echo "${debug%-debug.apk}-$2.apk"
+}
 flavour_app_id() {
   case "$1" in store) echo "$APP_ID" ;; open) echo "$APP_ID_OPEN" ;; esac
 }

@@ -369,12 +369,14 @@ export const COMMANDS = [
   { id: 'sh -c', root: true, reason: 'the script in it is read command by command' },
   { id: 'curl', root: true, reason: 'health check of the mock store on this machine (mock-store.golpo.test, localhost or 127.0.0.1 only)' },
   { id: 'sh tools/ci/install-toolchain.sh', root: true, reason: 'installs the pinned Flutter and Node; the script is scanned for test commands' },
+  { id: 'sh tools/ci/install-android.sh', root: true, reason: 'installs the JDK and the pinned Android SDK and NDK for the APK build; the script is scanned for test commands' },
   { id: 'sh tools/ci/prepare.sh', reason: 'resolves dependencies (flutter pub get, npm ci); the script and every npm lifecycle script are checked' },
   { id: 'sh tools/ci/warm-npm-cache.sh', reason: 'fills the npm cache with the SDK dependencies; the script is scanned for test commands' },
   { id: 'make check', reason: 'only with GOLPO_CHECK_STEPS set to a subset of format, analyze, trace (no test, no bdd step)' },
   { id: 'make mock-store-node', reason: 'starts the mock store (a plain Node server) for its health check; the Makefile recipe is checked' },
   { id: 'make mock-store-node-stop', reason: 'stops it; the Makefile recipe is checked' },
   { id: 'make mock-store-conformance', reason: 'conformance of the mock store reference plugin against the live mock store; the recipe and tools/mock-store, plugins/org.golpo.mockstore are scanned by content' },
+  { id: 'make build-android-open-test', reason: 'compiles the test APK of the open edition and looks at the finished file (bootstrap-foundation 7.31); it starts nothing of the app. The recipe is checked, and its scripts may name no test command and may start Flutter only as `build apk`' },
   { id: 'npm ci', reason: 'installs locked dependencies; the lifecycle scripts of every package are checked' },
   { id: 'npm run (SDK)', reason: `only these SDK scripts: ${Object.keys(SDK_SCRIPTS).join(', ')}; each is expanded to its commands (tsc, eslint, node scripts/*.mjs) and the scripts are scanned` },
   { id: 'npm test (tools/mock-store)', reason: 'the mock store service contract tests; tools/mock-store/test is scanned by content' },
@@ -383,14 +385,17 @@ export const COMMANDS = [
   { id: 'node bin/golpo-plugin.js docs', reason: 'prints the packaged documentation (docs, docs --sources); other golpo-plugin commands (test, conformance) are refused' },
 ];
 
+/** The shell scripts behind `make build-android-open-test`; one of them starting another script fails until it is listed here. */
+export const APK_SCRIPTS = ['tools/android/build-test.sh', 'tools/android/build.sh', 'tools/android/env.sh', 'tools/lib/flavour.sh', 'tools/lib/toolchain.sh'];
+
 const PINNED_ACTIONS = {
   'actions/checkout': 'checks out the repository (token not persisted)',
-  'actions/upload-artifact': 'uploads logs on failure',
+  'actions/upload-artifact': 'uploads logs, and the test APK of the job `apk`',
   'actions/cache/restore': 'restores the toolchain and dependency caches',
   'actions/cache/save': 'saves the caches',
 };
 const STEP_KEYS = ['name', 'uses', 'with', 'run', 'env', 'if', 'shell', 'id', 'continue-on-error', 'timeout-minutes'];
-const WITH_KEYS = ['fetch-depth', 'persist-credentials', 'name', 'path', 'if-no-files-found', 'retention-days', 'key', 'restore-keys', 'packages', 'dependencies'];
+const WITH_KEYS = ['fetch-depth', 'persist-credentials', 'name', 'path', 'if-no-files-found', 'retention-days', 'key', 'restore-keys', 'packages', 'dependencies', 'android'];
 
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -717,6 +722,7 @@ export function checkRepository(root) {
       case 'bash': {
         const script = args.find((a) => !a.startsWith('-'));
         if (script === 'tools/ci/install-toolchain.sh') return scanScript(where, script);
+        if (script === 'tools/ci/install-android.sh') return scanScript(where, script);
         if (script === 'tools/ci/prepare.sh') {
           needGolpo();
           scanScript(where, script);
@@ -745,10 +751,13 @@ export function checkRepository(root) {
           'mock-store-node': 'sh tools/mock-store/node.sh start',
           'mock-store-node-stop': 'sh tools/mock-store/node.sh stop',
           'mock-store-conformance': 'sh tools/mock-store/conformance.sh',
+          'build-android-open-test': 'tools/android/build-test.sh open',
         };
         if (!(target in recipes)) return refuse(where, argv, `make ${target} is not on the list`);
         if (recipeOf(target) !== recipes[target]) add(where, `the Makefile recipe of ${target} changed: the guard cannot tell what it runs`);
+        if (prerequisitesOf(target) !== '') add(where, `the Makefile target ${target} has prerequisites: the guard cannot tell what they run`);
         if (target === 'mock-store-conformance') scanMockStore(where, true);
+        if (target === 'build-android-open-test') scanApkBuild(where);
         return;
       }
       case 'npm': {
@@ -794,6 +803,11 @@ export function checkRepository(root) {
     return m ? m[1].split('\n').map((l) => l.replace(/^\t/, '')).filter(Boolean).join('\n') : null;
   }
 
+  /** What stands behind `target:` on every such line of the Makefile, without the help text (make runs all of it first). */
+  function prerequisitesOf(target) {
+    return [...readText('Makefile').matchAll(new RegExp(`^${target}[ \\t]*:([^\\n]*)`, 'gm'))].map((m) => m[1].replace(/#.*$/, '').trim()).filter(Boolean).join(' ');
+  }
+
   function readText(rel) {
     try {
       return readFileSync(join(root, rel), 'utf8');
@@ -808,6 +822,22 @@ export function checkRepository(root) {
     const hit = TEST_RUNNERS.exec(body);
     if (hit) add(where, `${rel} runs a test command ("${hit[0]}")`);
     if (FORBIDDEN_WORDS.test(body)) add(where, `${rel} mentions torrents or debrid providers`);
+  }
+
+  /** The APK build compiles and checks a file. Its scripts may run no test, no app and no script that is not scanned too. */
+  function scanApkBuild(where) {
+    for (const rel of APK_SCRIPTS) {
+      scanScript(where, rel);
+      const body = stripShellComments(readText(rel));
+      if (rel !== 'tools/lib/toolchain.sh') {
+        for (const m of body.matchAll(/\b(?:flutter_cmd|dart_cmd|fvm|flutter|dart)[ \t]+(?![ \t]*build apk\b)[a-z][^\n]*/g)) add(where, `${rel} starts "${m[0].trim()}"; the APK build may start only \`flutter_cmd build apk\``);
+      }
+      if (/\bgradlew?\b[^\n]*\b(?:test|check|connected)\w*/i.test(body)) add(where, `${rel} starts a Gradle test task`);
+      for (const m of body.matchAll(/[\w./-]+\.(?:sh|mjs|cjs|js)\b/g)) {
+        const name = m[0].split('/').pop();
+        if (name !== 'test-apk.mjs' && !APK_SCRIPTS.some((s) => s.endsWith(`/${name}`))) add(where, `${rel} names ${m[0]}, a script that the guard does not read`);
+      }
+    }
   }
 
   function scanMockStore(where, withPlugin) {

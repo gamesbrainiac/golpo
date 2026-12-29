@@ -476,7 +476,8 @@ else
 fi
 
 # make build-check (FND-704): which paths trigger which build, failures, missing artefacts, no Xcode, ALL, BASE; fake builds only.
-if node --test "$REPO_ROOT/tools/build-check/test/classify.test.mjs" "$REPO_ROOT/tools/build-check/test/run.test.mjs"; then
+# And the test APK (FND-731): the checks on the finished file and the command around them, with a fake flutter.
+if node --test "$REPO_ROOT/tools/build-check/test/classify.test.mjs" "$REPO_ROOT/tools/build-check/test/run.test.mjs" "$REPO_ROOT/tools/build-check/test/test-apk.test.mjs"; then
   echo "build check (node --test): PASS"
 else
   echo "build check (node --test): FAIL"
@@ -537,7 +538,7 @@ else
   status=1
 fi
 
-# CI toolchain script versus the Containerfile (FND-714).
+# CI toolchain script versus the Containerfile (FND-714); the Android SDK install of the APK job with fake downloads (FND-731).
 if sh "$REPO_ROOT/tools/ci/test/toolchain_test.sh"; then
   echo "ci toolchain script: PASS"
 else
