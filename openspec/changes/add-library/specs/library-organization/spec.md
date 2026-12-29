@@ -7,7 +7,7 @@ Defines how the Library tab shows and manages books and folders: listing, nestin
 ## ADDED Requirements
 
 ### Requirement: Library list of books and folders
-The system SHALL show books and folders in the Library tab as rows with cover, title, author, source label and progress percent.
+The system SHALL show books and folders in the Library tab as a grid of tiles (called rows in the scenarios), at least two across at the default text size, each with a large cover, a progress bar with the status, the title in full, author and source label.
 
 #### Scenario: Book row content
 - **GIVEN** a book "Dune" by "Frank Herbert" from source "local" at 42% progress
@@ -17,7 +17,7 @@ The system SHALL show books and folders in the Library tab as rows with cover, t
 #### Scenario: A long title is shown in full
 - **GIVEN** the book "Around the World in Eighty Days" in a column that is too narrow for the title on one line
 - **WHEN** the library is shown
-- **THEN** the title wraps and is not cut, and its row is as high as the title needs
+- **THEN** the title wraps and is not cut, and its tile is as high as the title needs
 
 #### Scenario: Fallback cover
 - **WHEN** a book has no cover image
@@ -237,7 +237,7 @@ The system SHALL support selecting several items and applying move, bind, mark f
 - **THEN** it announces "selected" or "not selected" and exposes a select action
 
 ### Requirement: Continue listening card
-The system SHALL show a continue-listening card for the most recently played unfinished book at the top of the library.
+The system SHALL show a continue-listening card for the most recently played unfinished book at the top of the library, with a progress bar. The card SHALL scroll away with the books.
 
 #### Scenario: Card shows last played
 - **GIVEN** the last played book is "Dune" at 42%
