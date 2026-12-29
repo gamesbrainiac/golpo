@@ -732,6 +732,9 @@ After `verify` the command builds, on this Mac with the pinned toolchain, the fo
 | `ios-open/` | `golpo-open-<version>.ipa`, UNSIGNED, and `BUILD-RECORD.json` |
 | `BUILD-IDENTITY.json` | the builder identity: tag, commit, run id, the versions the tools reported, the hashes of the pin files |
 
+Each finished app file is scanned for development trust (`tools/guardrails/no-dev-trust.mjs`), the store AAB and the store
+archive in `build-store.sh`; a finding fails the stage and leaves no file.
+
 It creates no key and no signature, writes neither `signing-fingerprint.txt` nor `golpo-release.pub`, creates no tag
 and publishes and uploads nothing. The IPA is a required asset of a release from this step on (`assets.mjs` refuses a
 folder without it).

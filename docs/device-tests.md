@@ -1,7 +1,8 @@
 <!-- docs-check -->
 # Device tests
 
-This page is about the Android tablet first; [the same journeys on an iOS simulator](#on-an-ios-simulator) follow.
+This page is about the Android tablet first; [the mock-store journey on an Android emulator](#on-an-android-emulator) and
+[the same journeys on an iOS simulator](#on-an-ios-simulator) follow.
 
 `make e2e-android` runs Golpo's journeys on a real Android tablet or phone, in a **separate test copy** of the app that
 it removes afterwards. Your own Golpo, its library, its settings and its keys are not used and not touched.
@@ -26,6 +27,7 @@ refused to run and 130 after Ctrl-C.
 
 | Setting | Meaning |
 |---|---|
+| `TARGET=emulator` | the [mock-store journey on an emulator](#on-an-android-emulator); without it the command refuses an emulator |
 | `DEVICE=<serial>` | which device, when several are attached (`adb devices` lists them) |
 | `ONLY=playback,estimate` | only these journeys |
 | `KEEP=1` | leave the test copy installed, to look at it afterwards |
@@ -63,11 +65,62 @@ The device's serial number is never printed.
 1. Gradle makes the test copy only when `tools/e2e-android/build.sh` asks for it, never in release builds, and such a
    build cannot make a store or open APK.
 2. The command reads the application id from the built APK itself and refuses anything but the test copy's.
-3. Every `adb` call goes through one function (`tools/e2e-android/adb.mjs`) that knows the few calls the command may
+3. It asks the device whether it is an emulator, just before it installs. Without `TARGET=emulator` nothing is installed
+   on an emulator, and with it nothing is installed on a tablet or phone.
+4. Every `adb` call goes through one function (`tools/e2e-android/adb.mjs`) that knows the few calls the command may
    make, word for word. Anything else is refused before `adb` runs.
-4. The test code itself stops if its process is not the test copy.
+5. The test code itself stops if its process is not the test copy.
 
 `make test-tools-e2e` (part of `make check`) proves the refusals and the clean-up against a pretend `adb`.
+
+## On an Android emulator
+
+```sh no-check
+make e2e-android TARGET=emulator
+make e2e-android-clean TARGET=emulator   # removes a test copy that a killed run left
+```
+
+It runs the journey `mock-store`, and no other: the reference store plugin against the real
+[mock store](https://github.com/nafiulis/golpo/tree/main/tools/mock-store), from the link install to the sound. It installs
+the same "Golpo test" and removes it, and never touches another app, as on a tablet. Only an emulator that is already
+running is used; a tablet that is plugged in as well is passed over.
+
+**Once per emulator**, start it so that it asks this computer for names, change two settings, and switch its Wi-Fi off
+and on. The command only reads the settings, and says which one is missing:
+
+```sh no-check
+emulator -avd <your-avd> -dns-server 127.0.0.1
+adb -s emulator-5554 shell settings put global private_dns_mode off
+adb -s emulator-5554 shell settings put global captive_portal_mode 0
+adb -s emulator-5554 shell svc wifi disable
+adb -s emulator-5554 shell svc wifi enable
+```
+
+To restore the defaults later: `settings delete global <name>` for both. While the emulator asks this computer, it finds no
+other site.
+
+- **The store is started for the run and stopped at the end**, also after a failure or Ctrl-C, together with its DNS
+  responder. macOS lets an ordinary process use ports 443 and 53 on all interfaces only, so both listen there, but they
+  drop every connection that does not come from this computer; the emulator's do. A dropped one is a line `refused peer`
+  with its address in `store-service.log` or `store-dns.log`, and the command prints it. The store's admin interface gets a
+  new random token for each run, which is neither printed nor logged.
+- **A store that already runs** is left alone and the command refuses: `make mock-store-emulator-down` stops it. This is
+  also the state after the command itself was killed (`kill -9`, or the terminal's process was ended by force): it could not
+  clean up, so both services keep running, still for this computer only, and "Golpo test" may still be on the emulator.
+  Run `make mock-store-emulator-down` and `make e2e-android-clean TARGET=emulator`.
+- **A store that is not healthy stops the run**, before the build and once more before anything is installed: its log is
+  printed and no journey runs. The log of every run is `build/e2e-android/store-service.log` (`mock-store.log` beside it is
+  the journey's).
+- **This test copy trusts the mock store.** Golpo's own connections use the development CA of `tools/mock-store/pki/` for the
+  store's name only, at the emulator's address of this computer. Android's debug network configuration is wider: there the
+  whole test copy trusts that CA, the sign-in page's web view included, for every site. The limit is in the CA itself: its
+  critical name constraints allow certificates for `golpo.test`, `localhost`, loopback addresses and `10.0.2.2` only, so
+  it cannot vouch for a real site. Only a debug build can, so `MODE=profile` is refused, and no other build of
+  the test copy does.
+
+Without a device the same journey runs in the gate (`app/test/e2e/mock_store_journey_test.dart`), against the real store
+on loopback. That does not prove what only Android has: its name lookup, port 443, the web view, the download engine and
+the player.
 
 ## On an iOS simulator
 
@@ -117,6 +170,7 @@ work with the iOS side of the app, not how fast or how long they run on a phone.
 | `background-engine` | the background engine takes a download, retries, reports the failure; a cancelled one is forgotten | WorkManager, foreground service, encrypted request store, name lookup | nothing, but **no bytes arrive** (below) |
 | `companion-text` | search "dracula", choose the audiobook, download and link the text, 27 of 27 chapters matched, Read, the text follows the audio, "Listen from this chapter" | the Gutenberg plugin (which only development builds have) with its frozen index, the download manager, EPUB check and conversion, chapter matching, the reader, **sound** at volume zero | the internet and the EPUB (below); the audiobook: 27 silent files of 8 seconds, put into the library without the importer; the background engine; audio focus and media notification |
 | `listening` | on Android first the app as installed: the switch in Settings is off (before Android 13 there is none), no "Find my place", and a pause asks nobody for anything. Then on both the switch in Settings, Read, then: a pause listens and playing on ends it; a pause finds the place and the text goes there; after a scroll the ear brings the text back even without a place, with no position button; "Find my place", with the sentence that was heard highlighted for 3 seconds; a paragraph the listener marked stays. After that what the real speech recognition says it can do | screens, conversion and chapter matching of the text, the search, the points, database, **sound** at volume zero: a voice of the Mac | in these steps, speech recognition: a stand-in answers with the words that are said in the asked seconds; before Android 13 the switch, which the journey shows for this part; the importer; the text's file picker |
+| `mock-store` (Android emulator only) | the store's plugin is installed by its link past both warnings; sign in, search, spend one credit, download; the book is in the library with its chapters and plays; the store then says 2 credits, 3 before | the store (a service on this computer), link install, name lookup and HTTPS on port 443, the sign-in page in the system web view, purchase and licence, Android's download engine, decryption, secure storage, library, **sound** at volume zero | fingers on the sign-in page (a script fills it in); audio focus and media notification; what the store sells is silence |
 | `plugin-isolation` | a book plays and the Library scrolls while plugins run away: endless loop, unbounded memory, two floods of host calls, a worker that must be killed | **sound** at volume zero with the player's own count of empty outputs, frames on the display, installer, native sandbox with its normal limits | the wedged worker (a test seam); runs are compared with a control (below) |
 
 **Not covered yet: a background download that completes.** The background engine accepts only HTTPS on port 443 of a

@@ -402,10 +402,16 @@ at every hop, the header rules and the limits.
 **No store, release or open release target ever sets `GOLPO_DEV_HOSTS`.** It is
 `false` by default. Without it the development code cannot be reached and the
 compiler removes it, so the build holds no development CA, no name list and no
-exemption. The only place in the repository that sets the define is the test
-run in `tools/test.sh`, and `test/dev/dev_hosts_test.dart` fails if any build
-target, script or CI job starts setting it. The development code contains the
-marker string `golpo-dev-hosts-enabled-d9-4f2c81` (`devHostsMarker`). The release
+exemption. The define is set for test runs (`tools/test.sh` and one step file of
+the tooling suite) and by one build script, `tools/android/build-dev.sh`. Two
+debug builds get it from there: `make build-android-dev`, and the test copy of
+`make e2e-android TARGET=emulator`. `test/dev/dev_build_users_test.dart` keeps
+the list of every file in the repository, documents aside, that names the
+defines, that script or its target, with a reason for each, and fails when
+another file does or when a listed build file does so once more. It finds
+mistakes; it cannot find a name that somebody hides on purpose. That is what the
+scan of the finished files is for. The development code contains the marker
+string `golpo-dev-hosts-enabled-d9-4f2c81` (`devHostsMarker`). The release
 guardrail checks that a release artefact does not contain it.
 
 The release guardrail is `tools/guardrails/no-dev-trust.sh` (task 4.15).
@@ -417,7 +423,11 @@ SHA-256 fingerprint), a debug network security configuration (`debug-overrides`,
 `golpo_dev_ca`, cleartext, any `networkSecurityConfig` in the manifest) or a
 debug kernel. `tools/guardrails/no-dev-trust.sh ARTEFACT...` scans other
 artefacts, such as an IPA or a `.app` (it also flags App Transport Security
-relaxations in an `Info.plist`). Its fixture test, run by `make check`, plants
+relaxations in an `Info.plist`). The same scan runs by itself on each file that
+`make release-prepare` builds, and a finding ends the release: the store AAB and
+the store archive (`tools/release/build-store.sh`), the open APKs and the open
+IPA. It does not see what the owner exports from the archive in Xcode, or what a
+store makes of the AAB. Its fixture test, run by `make check`, plants
 each marker and checks that the guardrail fails and names the file.
 
 ## 12. Draft review notes

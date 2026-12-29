@@ -12,6 +12,10 @@
 //
 // [DownloadJourney.kill] ends the app without a chance to put anything in
 // order.
+//
+// With [MockStoreAccess] the outside is the repository's mock store instead: a
+// journey on an emulator then replaces nothing but the sound, and its files
+// are the test copy's own (Android's download engine writes nowhere else).
 library;
 
 import 'dart:async';
@@ -48,30 +52,53 @@ import '../../test/support/external_link_launcher_override.dart';
 import '../../test/support/fake_connectivity_source.dart';
 import '../../test/support/shell_harness.dart';
 import '../e2e/environment.dart';
+import 'mock_store_access.dart';
 import 'muted_player.dart';
 import 'plugin_world.dart';
 
 /// One journey's app and the world around it.
 final class DownloadJourney {
-  DownloadJourney._(this.tester, this.root, this.https, this.fileLength);
+  DownloadJourney._(
+    this.tester,
+    this.root,
+    this.https,
+    this.fileLength,
+    this.mockStore,
+  );
 
   /// Prepares the world; nothing of the app runs until [launch]. On the host
   /// every audio file sounds for [fileLength]; on a device it is decoded.
+  /// With [mockStore] the app talks to the mock store and not to [https].
   static Future<DownloadJourney> start(
     WidgetTester tester, {
     required Duration fileLength,
+    MockStoreAccess? mockStore,
   }) async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     // The mock client of the host's test binding would answer instead.
     HttpOverrides.global = null;
     // The production transfer policy verifies with the default certificate
     // authorities; this process (never the app) also trusts the throwaway one.
-    trustTestCaInThisProcess();
-    final root = Directory.systemTemp.createTempSync('golpo-download-');
-    addTearDown(() => root.deleteSync(recursive: true));
+    // (An emulator trusts the mock store by its build alone.)
+    switch (mockStore) {
+      case null:
+        trustTestCaInThisProcess();
+      case MockStoreFromHost():
+        mockStore.trustInThisProcess();
+      case MockStoreFromEmulator():
+    }
+    final Directory root;
+    if (mockStore is MockStoreFromEmulator) {
+      // Never deleted here: it also holds what the test command reads.
+      final own = (await tester.runAsync(AppStorageRoot.resolve))!;
+      root = Directory(own.path);
+    } else {
+      root = Directory.systemTemp.createTempSync('golpo-download-');
+      addTearDown(() => root.deleteSync(recursive: true));
+    }
     final https = (await tester.runAsync(HttpsHarness.start))!;
     addTearDown(https.close);
-    return DownloadJourney._(tester, root, https, fileLength);
+    return DownloadJourney._(tester, root, https, fileLength, mockStore);
   }
 
   final WidgetTester tester;
@@ -80,6 +107,7 @@ final class DownloadJourney {
   final Directory root;
   final HttpsHarness https;
   final Duration fileLength;
+  final MockStoreAccess? mockStore;
 
   /// The device's connection: Wi-Fi until a journey says otherwise.
   final network = FakeConnectivitySource();
@@ -114,6 +142,9 @@ final class DownloadJourney {
   /// Starts the app and waits for its plugins: the app's own or, with [own],
   /// the journey's.
   Future<void> launch({JourneyPlugins? own, SignInPresenter? signIn}) async {
+    final store = mockStore;
+    // The app's own connections, engine and sign-in page.
+    final asInstalled = store is MockStoreFromEmulator;
     // Sound: the real player on the device, the fake one with its clock on
     // the host, where there is no player.
     final clock = _hostClock = FakeClock();
@@ -130,15 +161,16 @@ final class DownloadJourney {
         overrides: [
           themeModeStoreProvider.overrideWithValue(themeStore()),
           appInfoProvider.overrideWithValue(testAppInfo),
-          platformConnectivityProvider.overrideWith((ref) {
-            final platform = PlatformConnectivity(
-              source: network,
-              clock: const SystemClock(),
-            );
-            unawaited(platform.start());
-            ref.onDispose(() => unawaited(platform.dispose()));
-            return platform;
-          }),
+          if (!asInstalled)
+            platformConnectivityProvider.overrideWith((ref) {
+              final platform = PlatformConnectivity(
+                source: network,
+                clock: const SystemClock(),
+              );
+              unawaited(platform.start());
+              ref.onDispose(() => unawaited(platform.dispose()));
+              return platform;
+            }),
           quietExternalLinkLauncherOverride(),
           updateReleasesRepoProvider.overrideWithValue(null),
           storageRootProvider.overrideWith(
@@ -152,37 +184,44 @@ final class DownloadJourney {
               AppStorageRoot(root.path),
             );
           }),
-          pluginHostBuilderProvider.overrideWith(
-            (ref) =>
-                (database, directory) => journeyPluginHost(
-                  database: database,
-                  root: directory,
-                  https: https,
-                  library: DriftLibraryRepository(
-                    database,
-                    features: ref.read(libraryFeatureRegistryProvider),
+          if (store is MockStoreFromHost)
+            ...store.overrides(secureStore)
+          else if (!asInstalled)
+            pluginHostBuilderProvider.overrideWith(
+              (ref) =>
+                  (database, directory) => journeyPluginHost(
+                    database: database,
+                    root: directory,
+                    https: https,
+                    library: DriftLibraryRepository(
+                      database,
+                      features: ref.read(libraryFeatureRegistryProvider),
+                    ),
+                    storageRoot: AppStorageRoot(root.path),
+                    own: own,
+                    signIn: signIn,
+                    secureStore: secureStore,
                   ),
-                  storageRoot: AppStorageRoot(root.path),
-                  own: own,
-                  signIn: signIn,
-                  secureStore: secureStore,
-                ),
-          ),
+            ),
           // The journeys choose the Dart engine on purpose (the native engine
           // is on by default on Android, task 3.45, and takes only port 443
           // behind the system's own name lookup).
-          nativeTransferEngineBuilderProvider.overrideWithValue(null),
-          downloadsOptionsProvider.overrideWithValue(
-            DownloadsOptions(
-              transferPolicy: SecureTransferPolicy(
-                resolver: https.resolver,
-                connector: https.connector,
+          if (!asInstalled)
+            nativeTransferEngineBuilderProvider.overrideWithValue(null),
+          if (!asInstalled)
+            downloadsOptionsProvider.overrideWithValue(
+              DownloadsOptions(
+                transferPolicy: store is MockStoreFromHost
+                    ? store.transferPolicy
+                    : SecureTransferPolicy(
+                        resolver: https.resolver,
+                        connector: https.connector,
+                      ),
+                freeSpace: freeSpace,
+                partFiles: partFiles,
+                interceptHandoff: interceptHandoff,
               ),
-              freeSpace: freeSpace,
-              partFiles: partFiles,
-              interceptHandoff: interceptHandoff,
             ),
-          ),
           audioBackendProvider.overrideWith((ref) {
             ref.onDispose(() => unawaited(backend.dispose()));
             return backend;
