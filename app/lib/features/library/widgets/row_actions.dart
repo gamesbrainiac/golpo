@@ -480,17 +480,25 @@ class RowDragHandle extends StatelessWidget {
           ),
         ),
       ),
+      // A 44 point target with a smaller disc, so little of the cover shows
+      // under it.
       child: ExcludeSemantics(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: palette.ground.withValues(alpha: 0.7),
-            shape: BoxShape.circle,
-          ),
-          child: SizedBox(
-            key: rowDragHandleKey,
-            width: 44,
-            height: 44,
-            child: Icon(Icons.drag_handle, color: palette.text),
+        child: SizedBox(
+          key: rowDragHandleKey,
+          width: 44,
+          height: 44,
+          child: Center(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: palette.ground.withValues(alpha: 0.6),
+                shape: BoxShape.circle,
+              ),
+              child: SizedBox(
+                width: 30,
+                height: 30,
+                child: Icon(Icons.drag_handle, size: 20, color: palette.text),
+              ),
+            ),
           ),
         ),
       ),
