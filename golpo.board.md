@@ -22154,14 +22154,17 @@ Log:
 ### MET-201 Feature files for keeping and finding book details
 status: doing
 agent: met-201
-lease: 2026-12-29T18:40:02Z
+lease: 2026-12-29T19:29:55Z
 group: complete-book-details
 priority: medium
-updated: 2026-12-29T17:55:02Z
+updated: 2026-12-29T18:44:55Z
 
 Log:
 - 2026-12-29T17:26:45Z lead: added by lead
 - 2026-12-29T17:55:02Z met-201: claimed
+- 2026-12-29T18:04:56Z met-201: heartbeat
+- 2026-12-29T18:25:03Z met-201: heartbeat
+- 2026-12-29T18:44:55Z met-201: heartbeat
 
 ### MET-202 Library keeps narrator, series, description, dates and where they came from (schema change)
 status: backlog
@@ -22216,16 +22219,19 @@ Log:
 ### MET-401 Hardcover plugin: sign-in and lookup
 status: doing
 agent: met-401
-lease: 2026-12-29T18:40:02Z
+lease: 2026-12-29T19:29:56Z
 depends: MET-101
 group: complete-book-details
 priority: medium
-updated: 2026-12-29T17:55:02Z
+updated: 2026-12-29T18:44:56Z
 
 Log:
 - 2026-12-29T17:26:47Z lead: added by lead
 - 2026-12-29T17:55:02Z met-401: claimed
 - 2026-12-29T17:55:02Z lead: The source is Audnexus, not Hardcover: tasks.md 4.1 and design D6/D7 are valid.
+- 2026-12-29T18:04:56Z met-401: heartbeat
+- 2026-12-29T18:25:04Z met-401: heartbeat
+- 2026-12-29T18:44:56Z met-401: heartbeat
 
 ### MET-402 Offer the Hardcover plugin in both editions, with docs
 status: backlog
