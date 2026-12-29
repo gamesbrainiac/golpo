@@ -223,6 +223,7 @@ test('secrets in an answer never reach a recording', async () => {
       if (url === DETAILS_URL) {
         const json = JSON.parse(answer.body.toString('utf8'));
         json.access_token = 'SECRET123';
+        json.clip = 'https://archive.org/download/dracula_librivox/clip.mp3?token=SECRET123&sig=SECRET123';
         return { ...answer, headers: { ...answer.headers, 'set-cookie': ['sid=SECRET123; Path=/'] }, body: Buffer.from(JSON.stringify(json)) };
       }
       if (url === DRACULA_302) {

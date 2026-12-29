@@ -113,6 +113,16 @@ function redactUrl(text, redactor, redactQuery) {
   }
 }
 
+/** JSON values with the secrets removed: an absolute URL string loses its secret-named query values, every other string is scrubbed. */
+function redactStrings(value, redactor, redactQuery) {
+  if (typeof value === 'string') return /^https?:\/\//i.test(value) ? redactUrl(value, redactor, redactQuery) : redactor.scrub(value);
+  if (Array.isArray(value)) return value.map((item) => redactStrings(item, redactor, redactQuery));
+  if (value !== null && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [redactor.scrub(k), redactStrings(v, redactor, redactQuery)]));
+  }
+  return value;
+}
+
 /** One recorded answer in the fixture format, with secrets removed. */
 function toFixture(entry, response, redactor, redactQuery) {
   const headers = {};
@@ -143,7 +153,7 @@ function toFixture(entry, response, redactor, redactQuery) {
           isJson = false;
         }
       }
-      body = isJson ? { json: redactor.redactJson(parsed) } : redactor.scrub(text);
+      body = isJson ? { json: redactStrings(redactor.redactJson(parsed), redactor, redactQuery) } : redactor.scrub(text);
     }
   }
   return {
