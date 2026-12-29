@@ -15761,20 +15761,19 @@ Log:
 - 2026-12-29T13:21:59Z lead: companion-text-faults PASS on the iOS simulator (155 s) and on the tablet (118 s, a gap in the sound would be seen); two app bugs fixed.
 
 ### TXT-504 Add the cross-capability security regression: every hostile corpus case is tagged, the reader makes no network requests, and a text descriptor with a content key never reaches the download manager
-status: doing
+status: done
 agent: txt-504
-lease: 2026-12-29T15:14:43Z
 depends: TXT-503, TXT-109, TXT-220
 group: add-companion-texts
 priority: low
 tags: model:opus, end-to-end integration
-updated: 2026-12-29T14:29:43Z
+updated: 2026-12-29T14:38:35Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 5.4. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test --tags security passes and the tag list matches the spec scenarios
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test --tags security passes and the tag list matches the spec scenarios
+- [x] `make check` passes
 
 Log:
 - 2026-12-29T13:22:00Z lead: moved to ready
@@ -15784,6 +15783,10 @@ Log:
 - 2026-12-29T13:49:45Z txt-504: heartbeat
 - 2026-12-29T14:09:46Z txt-504: heartbeat
 - 2026-12-29T14:29:43Z txt-504: heartbeat
+- 2026-12-29T14:38:34Z txt-504: checked acceptance item 1
+- 2026-12-29T14:38:35Z txt-504: checked acceptance item 2
+- 2026-12-29T14:38:35Z txt-504: done
+- 2026-12-29T14:38:35Z lead: Lead security review: approved. Merged. Unknown DRM hints are dropped per contract; protected files are refused at link.
 
 ### TXT-505 Run the device checklist on one iOS and one Android device (rotation, large books, screen reader, offline, background audio while reading) and record results in `docs/companion-texts.md`
 status: backlog
