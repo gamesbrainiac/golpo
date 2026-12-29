@@ -855,6 +855,10 @@ agents:
   srd-425: { model: sonnet, role: builder }
   opn-414: { model: sonnet, role: builder }
   txt-502: { model: opus, role: builder }
+  txt-503: { model: opus, role: builder }
+  opn-112: { model: sonnet, role: builder }
+  opn-501: { model: sonnet, role: builder }
+  ref-608: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -12884,17 +12888,23 @@ Acceptance:
 - [ ] `make check` passes
 
 ### REF-608 Add the scheduled workflow that re-records first-party fixtures, diffs them and opens an issue without failing releases
-status: backlog
+status: doing
+agent: ref-608
+lease: 2026-12-29T11:26:52Z
 depends: REF-203, REF-302, REF-602
 group: add-reference-plugins
 priority: low
 tags: model:haiku, end-to-end journeys in ci
+updated: 2026-12-29T10:41:52Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 6.8. Model tier: haiku.
 
 Acceptance:
 - [ ] workflow_dispatch run produces a fixture diff report artefact
 - [ ] `make check` passes
+
+Log:
+- 2026-12-29T10:41:52Z ref-608: claimed
 
 ### REF-609 Turn the @e2e step definitions green in CI and confirm the release-build guardrail runs in the same pipeline
 status: done
@@ -15712,17 +15722,23 @@ Log:
 - 2026-12-29T09:11:58Z lead: Journey PASS on the iOS simulator 2026-12-29 (56 s) and on the tablet 2026-12-28 (45 s), both on the developer's Mac, not in CI (tasks.md 5.2). No code changed; make bdd green, full gate comes with the next lead gate.
 
 ### TXT-503 Add fault-injection tests: process kill during a text download, converted cache deleted, plugin removed mid-download, corrupt file replacing a good link, and audio uninterrupted throughout
-status: backlog
+status: doing
+agent: txt-503
+lease: 2026-12-29T11:26:51Z
 depends: TXT-502
 group: add-companion-texts
 priority: low
 tags: model:opus, end-to-end integration
+updated: 2026-12-29T10:41:51Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 5.3. Model tier: opus.
 
 Acceptance:
 - [ ] cd app && flutter test integration_test/companion_text_faults_test.dart passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-29T10:41:51Z txt-503: claimed
 
 ### TXT-504 Add the cross-capability security regression: every hostile corpus case is tagged, the reader makes no network requests, and a text descriptor with a content key never reaches the download manager
 status: backlog
@@ -16035,17 +16051,23 @@ Log:
 - 2026-12-26T19:46:50Z opn-111: done
 
 ### OPN-112 Add the store and open build-and-test matrix to `pr.yml`: Android for both flavours on every pull request, iOS for both flavours on main and on pull requests touching iOS-relevant paths, running the guard on the built artefacts and reporting each flavour separately
-status: backlog
+status: doing
+agent: opn-112
+lease: 2026-12-29T11:26:51Z
 depends: OPN-111, FND-701
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
+updated: 2026-12-29T10:41:51Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.12. Model tier: sonnet.
 
 Acceptance:
 - [ ] `actionlint .github/workflows/pr.yml` passes and a test pull request breaking only the open flavour fails the open job and names it
 - [ ] `make check` passes
+
+Log:
+- 2026-12-29T10:41:51Z opn-112: claimed
 
 ### OPN-113 Write `docs/flavours.md` with build commands, differences, data separation and the backup migration
 status: done
@@ -17357,17 +17379,23 @@ Log:
 - 2026-12-26T05:27:51Z lead: done
 
 ### OPN-501 Write `features/open-distribution-android/release_journey.feature` and `features/open-distribution-ios/release_journey.feature` covering a pre-release from tag to published assets, install of the APK on the emulator, update announcement (stable only) and withdrawal, tagged `@wip 5.5` and the AltStore steps `@owner-run`
-status: backlog
+status: doing
+agent: opn-501
+lease: 2026-12-29T11:26:52Z
 depends: FND-208, OPN-214, OPN-312, OPN-414
 group: add-open-distribution
 priority: low
 tags: model:sonnet, integration
+updated: 2026-12-29T10:41:52Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 5.1. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make trace` passes and `make bdd` lists the journey scenarios as deferred or owner-run, none undefined
 - [ ] `make check` passes
+
+Log:
+- 2026-12-29T10:41:52Z opn-501: claimed
 
 ### OPN-502 Create the public releases repository, its `README.md`, the first `altstore/source.json`, a secret scan workflow, the repository secrets and `tools/release/verify-release.mjs`, then run a full pipeline with the owner's publish dispatch on `v0.1.0-rc.1` into it
 status: backlog
