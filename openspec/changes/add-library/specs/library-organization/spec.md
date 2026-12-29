@@ -14,6 +14,11 @@ The system SHALL show books and folders in the Library tab as rows with cover, t
 - **WHEN** the library is shown
 - **THEN** its row shows the cover, "Dune", "Frank Herbert", "local" and "42%"
 
+#### Scenario: A long title is shown in full
+- **GIVEN** the book "Around the World in Eighty Days" in a column that is too narrow for the title on one line
+- **WHEN** the library is shown
+- **THEN** the title wraps and is not cut, and its row is as high as the title needs
+
 #### Scenario: Fallback cover
 - **WHEN** a book has no cover image
 - **THEN** a typographic cover built from the title initials is shown in the theme colours
