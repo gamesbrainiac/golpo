@@ -20,6 +20,14 @@ A plugin's value SHALL only fill a field that is empty. It SHALL never replace a
 - **WHEN** a match has the same title and author but a length more than 2 percent away from the audio
 - **THEN** nothing is filled and the match is offered for the user to choose
 
+#### Scenario: A cleared field stays empty
+- **WHEN** the user has cleared the description of a book and a sure match offers one
+- **THEN** the description stays empty
+
+#### Scenario: A source without lengths fills no narrator
+- **WHEN** a sure match without a length offers an author and a narrator for a book that lacks both
+- **THEN** the author is filled and the narrator is offered for the user to choose
+
 ### Requirement: Finding details for books in the library
 The user SHALL be able to look for missing details of one book, of a selection and of the whole library. The search SHALL run only when the user starts it, SHALL be possible to stop and SHALL say beforehand what is sent to which source.
 

@@ -867,6 +867,7 @@ agents:
   lib-325: { model: opus, role: builder }
   met-201: { model: sonnet, role: builder }
   met-401: { model: opus, role: builder }
+  met-202: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -22152,26 +22153,33 @@ Log:
 - 2026-12-29T17:55:01Z lead: done
 
 ### MET-201 Feature files for keeping and finding book details
-status: doing
+status: done
 agent: met-201
-lease: 2026-12-29T18:40:02Z
 group: complete-book-details
 priority: medium
-updated: 2026-12-29T17:55:02Z
+updated: 2026-12-29T19:10:24Z
 
 Log:
 - 2026-12-29T17:26:45Z lead: added by lead
 - 2026-12-29T17:55:02Z met-201: claimed
+- 2026-12-29T18:04:56Z met-201: heartbeat
+- 2026-12-29T18:25:03Z met-201: heartbeat
+- 2026-12-29T18:44:55Z met-201: heartbeat
+- 2026-12-29T19:10:24Z met-201: done
 
 ### MET-202 Library keeps narrator, series, description, dates and where they came from (schema change)
-status: backlog
+status: doing
+agent: met-202
+lease: 2026-12-29T19:58:54Z
 depends: MET-201
 group: complete-book-details
 priority: medium
-updated: 2026-12-29T17:26:45Z
+updated: 2026-12-29T19:13:54Z
 
 Log:
 - 2026-12-29T17:26:45Z lead: added by lead
+- 2026-12-29T19:10:24Z met-202: claimed
+- 2026-12-29T19:13:54Z met-202: heartbeat
 
 ### MET-203 Keep narrator, series and ISBN from the file's own tags
 status: backlog
@@ -22216,16 +22224,20 @@ Log:
 ### MET-401 Hardcover plugin: sign-in and lookup
 status: doing
 agent: met-401
-lease: 2026-12-29T18:40:02Z
+lease: 2026-12-29T19:59:07Z
 depends: MET-101
 group: complete-book-details
 priority: medium
-updated: 2026-12-29T17:55:02Z
+updated: 2026-12-29T19:14:07Z
 
 Log:
 - 2026-12-29T17:26:47Z lead: added by lead
 - 2026-12-29T17:55:02Z met-401: claimed
 - 2026-12-29T17:55:02Z lead: The source is Audnexus, not Hardcover: tasks.md 4.1 and design D6/D7 are valid.
+- 2026-12-29T18:04:56Z met-401: heartbeat
+- 2026-12-29T18:25:04Z met-401: heartbeat
+- 2026-12-29T18:44:56Z met-401: heartbeat
+- 2026-12-29T19:14:07Z met-401: heartbeat
 
 ### MET-402 Offer the Hardcover plugin in both editions, with docs
 status: backlog
