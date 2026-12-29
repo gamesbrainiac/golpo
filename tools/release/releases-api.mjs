@@ -30,6 +30,8 @@ export const LOOKS = 10;
 export const lookPause = (n) => n * 3000;
 const LOOK_MS = 6 * 60_000;
 const SHA = /^[0-9a-f]{40}$/;
+/** The hash that git gives a file: what GitHub's folder listings show, so that bytes can be compared without downloading them. */
+export const gitBlobSha = (bytes) => createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
 /** The hosts that GitHub sends a download to. */
 const DOWNLOAD_HOST = /^[a-z0-9-]+\.githubusercontent\.com$/;
 
@@ -235,6 +237,13 @@ export function createReleasesApi({ token, at = addresses(), wait = (ms) => new 
       if (!Array.isArray(list) || list.length >= 1000) throw new ApiError(`GitHub's answer for the folder ${path} is not a complete list`);
       return list.filter((e) => e.type === 'dir').map((e) => e.name);
     },
+    /** The entries of the folder `path` at a commit as { name, type, sha }, `sha` being the git hash of a file; none when there is no such folder. */
+    async files(path, commit) {
+      const list = await find(`${REPO_PATH}/contents/${path}?ref=${commit}`);
+      if (list === null) return [];
+      if (!Array.isArray(list) || list.length >= 1000) throw new ApiError(`GitHub's answer for the folder ${path} is not a complete list`);
+      return list.map((e) => ({ name: String(e.name), type: e.type, sha: SHA.test(e.sha ?? '') ? e.sha : null }));
+    },
     /** The text of a file at a commit, or null when there is none. */
     async text(path, commit) {
       const file = await find(`${REPO_PATH}/contents/${path}?ref=${commit}`);
@@ -244,7 +253,7 @@ export function createReleasesApi({ token, at = addresses(), wait = (ms) => new 
     },
 
     /**
-     * ONE commit on `branch`: `change(head)` returns { path: text } to write, made from the commit `head`. The branch is only
+     * ONE commit on `branch`: `change(head)` returns { path: text or Buffer } to write, made from the commit `head`. The branch is only
      * ever moved forward from that same commit, so a change that somebody else made meanwhile is never overwritten. Returns
      * the new commit. It throws when GitHub refused the change, or when the branch went another way so that the change cannot
      * happen any more. When neither is certain, the error has `unknown: true` and `commit`, which commitLanded() takes.
@@ -255,7 +264,19 @@ export function createReleasesApi({ token, at = addresses(), wait = (ms) => new 
       const { tree } = await get(`${REPO_PATH}/git/commits/${head}`);
       // a tree or a commit that no branch holds changes nothing, whether it was made or not
       const prepare = (path, value) => change('POST', path, value).catch((e) => Promise.reject(new ApiError(e.message, { status: e.status })));
-      const next = await prepare('/git/trees', { base_tree: tree.sha, tree: Object.entries(files).map(([path, content]) => ({ path, mode: '100644', type: 'blob', content })) });
+      // a text is sent inside the tree; bytes (a picture) become a blob first, and the hash that GitHub names must be the one of these bytes
+      const entries = [];
+      for (const [path, content] of Object.entries(files)) {
+        if (typeof content === 'string') {
+          entries.push({ path, mode: '100644', type: 'blob', content });
+          continue;
+        }
+        const wanted = gitBlobSha(content);
+        const blob = await prepare('/git/blobs', { content: content.toString('base64'), encoding: 'base64' });
+        if (blob?.sha !== wanted) throw new ApiError(`GitHub names another blob for ${plain(path, 80)} than the one of its bytes`);
+        entries.push({ path, mode: '100644', type: 'blob', sha: wanted });
+      }
+      const next = await prepare('/git/trees', { base_tree: tree.sha, tree: entries });
       const made = await prepare('/git/commits', { message, tree: next.sha, parents: [head] });
       if (!SHA.test(made?.sha ?? '')) throw new ApiError('GitHub names no commit for the change');
       const commit = { branch, head, sha: made.sha };

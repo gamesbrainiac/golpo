@@ -1,0 +1,6 @@
+# SHA-256 of every PLACEHOLDER picture of the AltStore source (tools/release/art-publish.mjs). Written by `make altstore-art`.
+# release-publish refuses a stable release while the source shows a picture whose hash is here.
+# Replaced a picture with a real one, or decided that a placeholder is fine? Delete its line.
+4471f8d82661f22af402ecc75dec680a44cf403c2fb1b75b864f507ee6653d1a screenshot-1.png
+b9227b1ddedd57fcbde2db8673980ceb3070021b547269a12b975f5f2b16fcb2 screenshot-2.png
+309c42d0e30a7c390405f133373820b836140fa4cba9315b69dbfe17f8e3e685 screenshot-3.png
