@@ -22172,13 +22172,12 @@ Log:
 - 2026-12-29T19:10:24Z met-201: done
 
 ### MET-202 Library keeps narrator, series, description, dates and where they came from (schema change)
-status: doing
+status: done
 agent: met-202
-lease: 2026-12-29T21:49:57Z
 depends: MET-201
 group: complete-book-details
 priority: medium
-updated: 2026-12-29T21:04:57Z
+updated: 2026-12-29T21:20:10Z
 
 Log:
 - 2026-12-29T17:26:45Z lead: added by lead
@@ -22195,6 +22194,8 @@ Log:
 - 2026-12-29T20:24:56Z met-202: heartbeat
 - 2026-12-29T20:45:06Z met-202: heartbeat
 - 2026-12-29T21:04:57Z met-202: heartbeat
+- 2026-12-29T21:20:10Z met-202: done
+- 2026-12-29T21:20:10Z lead: Merged ebd0ca7d, schema 10. MET-301 must pass the source, also for covers.
 
 ### MET-203 Keep narrator, series and ISBN from the file's own tags
 status: backlog
@@ -22484,7 +22485,7 @@ agent: loc-611
 lease: 2026-12-29T21:49:58Z
 group: locate-by-listening
 priority: high
-updated: 2026-12-29T21:04:58Z
+updated: 2026-12-29T21:15:49Z
 
 Log:
 - 2026-12-29T19:28:03Z lead: added by lead
@@ -22497,6 +22498,7 @@ Log:
 - 2026-12-29T20:24:57Z loc-611: heartbeat
 - 2026-12-29T20:45:07Z loc-611: heartbeat
 - 2026-12-29T21:04:58Z loc-611: heartbeat
+- 2026-12-29T21:15:49Z loc-611: Built and merged with main; gate's one failure was a test step, fixed; ready for the lead
 
 ### LOC-612 Listening is on from the start and asks once
 status: backlog
