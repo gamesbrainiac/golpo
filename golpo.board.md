@@ -22203,29 +22203,36 @@ Log:
 ### MET-203 Keep narrator, series and ISBN from the file's own tags
 status: doing
 agent: met-203
-lease: 2026-12-29T22:11:07Z
+lease: 2026-12-29T22:50:05Z
 depends: MET-202
 group: complete-book-details
 priority: medium
-updated: 2026-12-29T21:26:07Z
+updated: 2026-12-29T22:05:05Z
 
 Log:
 - 2026-12-29T17:26:45Z lead: added by lead
 - 2026-12-29T21:26:07Z met-203: claimed
+- 2026-12-29T21:27:24Z met-203: heartbeat
+- 2026-12-29T21:45:12Z met-203: heartbeat
+- 2026-12-29T22:05:05Z met-203: heartbeat
 
 ### MET-301 Enrichment fills every missing detail and compares lengths
 status: doing
 agent: met-301
-lease: 2026-12-29T22:11:04Z
+lease: 2026-12-29T22:50:03Z
 depends: MET-202
 group: complete-book-details
 priority: medium
-updated: 2026-12-29T21:26:04Z
+updated: 2026-12-29T22:05:03Z
 
 Log:
 - 2026-12-29T17:26:46Z lead: added by lead
 - 2026-12-29T19:15:27Z lead: A plugin's candidate has no ISBN field (host API 1.4), so an ISBN can only come from the user or the file. Audnexus returns up to ten editions with equal confidence: choose by length.
 - 2026-12-29T21:26:04Z met-301: claimed
+- 2026-12-29T21:27:23Z met-301: heartbeat
+- 2026-12-29T21:36:51Z met-301: heartbeat
+- 2026-12-29T21:45:09Z met-301: heartbeat
+- 2026-12-29T22:05:03Z met-301: heartbeat
 
 ### MET-302 Find missing details for one book, several or the whole library
 status: backlog
@@ -22315,11 +22322,11 @@ Log:
 ### SUM-201 AI server client: address rule, token, limits
 status: doing
 agent: sum-201
-lease: 2026-12-29T21:49:58Z
+lease: 2026-12-29T22:49:54Z
 depends: SUM-102
 group: add-book-summaries
 priority: medium
-updated: 2026-12-29T21:04:58Z
+updated: 2026-12-29T22:04:54Z
 
 Log:
 - 2026-12-29T19:20:22Z lead: added by lead
@@ -22328,6 +22335,9 @@ Log:
 - 2026-12-29T20:34:28Z sum-201: heartbeat
 - 2026-12-29T20:45:07Z sum-201: heartbeat
 - 2026-12-29T21:04:58Z sum-201: heartbeat
+- 2026-12-29T21:27:18Z sum-201: heartbeat
+- 2026-12-29T21:44:57Z sum-201: heartbeat
+- 2026-12-29T22:04:54Z sum-201: heartbeat
 
 ### SUM-202 Settings: address, token, model, test, consent
 status: backlog
@@ -22352,11 +22362,11 @@ Log:
 ### SUM-301 Text up to the furthest place heard, passages for a name
 status: doing
 agent: sum-301
-lease: 2026-12-29T21:49:59Z
+lease: 2026-12-29T22:49:57Z
 depends: SUM-102
 group: add-book-summaries
 priority: medium
-updated: 2026-12-29T21:04:59Z
+updated: 2026-12-29T22:04:57Z
 
 Log:
 - 2026-12-29T19:20:23Z lead: added by lead
@@ -22365,6 +22375,9 @@ Log:
 - 2026-12-29T20:32:51Z sum-301: heartbeat
 - 2026-12-29T20:45:08Z sum-301: heartbeat
 - 2026-12-29T21:04:59Z sum-301: heartbeat
+- 2026-12-29T21:27:21Z sum-301: heartbeat
+- 2026-12-29T21:45:02Z sum-301: heartbeat
+- 2026-12-29T22:04:57Z sum-301: heartbeat
 
 ### SUM-302 Store summaries (schema after version 10)
 status: backlog
@@ -22513,13 +22526,16 @@ Log:
 ### LOC-612 Listening is on from the start and asks once
 status: doing
 agent: loc-612
-lease: 2026-12-29T22:11:02Z
+lease: 2026-12-29T22:50:01Z
 depends: LOC-611
 group: locate-by-listening
 priority: high
-updated: 2026-12-29T21:26:02Z
+updated: 2026-12-29T22:05:01Z
 
 Log:
 - 2026-12-29T19:28:04Z lead: added by lead
 - 2026-12-29T21:26:02Z loc-612: claimed
+- 2026-12-29T21:27:22Z loc-612: heartbeat
+- 2026-12-29T21:45:05Z loc-612: heartbeat
+- 2026-12-29T22:05:01Z loc-612: heartbeat
 
