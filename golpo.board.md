@@ -846,6 +846,7 @@ agents:
   opn-411: { model: opus, role: builder }
   opn-419: { model: sonnet, role: builder }
   lib-323: { model: sonnet, role: builder }
+  opn-411-review: { model: opus, role: reviewer }
 ---
 
 # Golpo
@@ -17113,12 +17114,12 @@ Log:
 ### OPN-411 Implement withdrawal as `make release-withdraw` and `withdraw.yml`: return the release to draft, remove the source entry, keep the ledger entry, confirm latest points to the previous stable release (or none when there was no earlier one), idempotent
 status: doing
 agent: opn-411
-lease: 2026-12-29T04:52:56Z
+lease: 2026-12-29T05:28:07Z
 depends: OPN-409
 group: add-open-distribution
 priority: low
 tags: model:opus, release pipeline
-updated: 2026-12-29T04:07:56Z
+updated: 2026-12-29T04:43:07Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.11. Model tier: opus.
 
@@ -17131,6 +17132,9 @@ Log:
 - 2026-12-29T03:43:06Z opn-411: heartbeat
 - 2026-12-29T03:57:08Z opn-411: heartbeat
 - 2026-12-29T04:07:56Z opn-411: heartbeat
+- 2026-12-29T04:23:08Z opn-411: heartbeat
+- 2026-12-29T04:40:26Z opn-411: heartbeat
+- 2026-12-29T04:43:07Z opn-411: heartbeat
 
 ### OPN-412 Document and run the dry-run mode introduced in 4.5 against a pre-release tag, recording the plan
 status: done
@@ -21783,13 +21787,12 @@ Log:
 - 2026-12-29T02:29:32Z fnd-731: done
 
 ### OPN-419 The AltStore pictures reach altstore/art/ of the releases repository with release-publish
-status: doing
+status: done
 agent: opn-419
-lease: 2026-12-29T04:52:57Z
 depends: OPN-409
 group: add-open-distribution
 priority: medium
-updated: 2026-12-29T04:07:57Z
+updated: 2026-12-29T04:49:30Z
 
 Log:
 - 2026-12-29T02:50:54Z lead: added by lead
@@ -21797,17 +21800,22 @@ Log:
 - 2026-12-29T03:43:06Z opn-419: heartbeat
 - 2026-12-29T03:57:08Z opn-419: heartbeat
 - 2026-12-29T04:07:57Z opn-419: heartbeat
+- 2026-12-29T04:23:09Z opn-419: heartbeat
+- 2026-12-29T04:43:08Z opn-419: heartbeat
+- 2026-12-29T04:49:30Z opn-419: done
 
 ### LIB-323 Higher library rows with bigger covers and full titles
 status: doing
 agent: lib-323
-lease: 2026-12-29T04:52:57Z
+lease: 2026-12-29T05:28:09Z
 group: add-library
 priority: high
-updated: 2026-12-29T04:07:57Z
+updated: 2026-12-29T04:43:09Z
 
 Log:
 - 2026-12-29T03:57:07Z lead: added by lead
 - 2026-12-29T03:57:07Z lib-323: claimed
 - 2026-12-29T04:07:57Z lib-323: heartbeat
+- 2026-12-29T04:23:10Z lib-323: heartbeat
+- 2026-12-29T04:43:09Z lib-323: heartbeat
 
