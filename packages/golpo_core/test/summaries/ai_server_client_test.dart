@@ -33,13 +33,19 @@ void main() {
   AiServerToken tokenFor(String address) =>
       AiServerToken.parse(_secret, AiServerAddress.parse(address));
 
+  AiServerConsent consentFor(String address) =>
+      AiServerConsent.givenFor(AiServerAddress.parse(address));
+
   Future<SummaryAnswer> ask({String text = 'the text', AiServerToken? token}) =>
       rig.connections.run(
-        () => AiServerClient(
-          AiServerAddress.parse(_nas),
-          token: token,
-          resolver: rig.resolver,
-        ).model('gemma').answer(instruction: 'Summarise.', text: text),
+        () =>
+            AiServerClient(
+                  AiServerAddress.parse(_nas),
+                  token: token,
+                  resolver: rig.resolver,
+                )
+                .model('gemma', consent: consentFor(_nas))
+                .answer(instruction: 'Summarise.', text: text),
       );
 
   Future<void> refused(String address, AiServerFailure failure) async {
@@ -90,8 +96,64 @@ void main() {
 
     test('the context size is 4,096 tokens until the user raises it', () {
       final client = AiServerClient(AiServerAddress.parse(_nas));
-      expect(client.model('a').contextTokens, 4096);
-      expect(client.model('a', contextTokens: 9000).contextTokens, 9000);
+      final consent = consentFor(_nas);
+      expect(client.model('a', consent: consent).contextTokens, 4096);
+      expect(
+        client.model('a', consent: consent, contextTokens: 9000).contextTokens,
+        9000,
+      );
+    });
+
+    // Without any consent the call does not compile: it is required.
+    test('no text goes out with the consent for another address', () async {
+      final client = AiServerClient(AiServerAddress.parse(_nas));
+      for (final other in [
+        'https://nas.local:11434/v1',
+        'http://other.local:11434/v1',
+        'http://nas.local:1234/v1',
+      ]) {
+        expect(
+          () => client.model('gemma', consent: consentFor(other)),
+          throwsA(failsWith(AiServerFailure.noConsent)),
+        );
+      }
+      expect(rig.connections.made, isEmpty);
+    });
+
+    test('a bad model name is left out and the rest is kept', () async {
+      rig.server.answer = json({
+        'data': [
+          for (final id in [
+            'gemma:4b',
+            '',
+            '  ',
+            'a\nb',
+            'a\u0000b',
+            'a\u202Egnp', // right-to-left override
+            'a\u2066b',
+            'a\u200Bb', // zero width
+            'a\u2028b',
+            'x' * 201,
+            'x' * 200,
+            'Modell größer/v2',
+          ])
+            {'id': id},
+        ],
+      });
+      expect(await rig.models(_nas), [
+        'gemma:4b',
+        'x' * 200,
+        'Modell größer/v2',
+      ]);
+    });
+
+    test('a very long list of models is cut', () async {
+      rig.server.answer = json({
+        'data': [
+          for (var i = 0; i < 1500; i++) {'id': 'm$i'},
+        ],
+      });
+      expect(await rig.models(_nas), hasLength(1000));
     });
 
     test('a literal address is used without a lookup', () async {
@@ -372,6 +434,29 @@ void main() {
         client.models(),
         throwsA(failsWith(AiServerFailure.timeout)),
       );
+    });
+
+    test('a connection that starts only after the end is cancelled', () async {
+      final starting = Completer<ConnectionTask<Socket>>();
+      final cancelled = Completer<void>();
+      await IOOverrides.runZoned(
+        () => expectLater(
+          AiServerClient(
+            AiServerAddress.parse('http://192.168.1.20/v1'),
+            limits: limits,
+          ).models(),
+          throwsA(failsWith(AiServerFailure.timeout)),
+        ),
+        socketStartConnect: (_, _, {sourceAddress, sourcePort = 0}) =>
+            starting.future,
+      );
+      starting.complete(
+        ConnectionTask.fromSocket(
+          Completer<Socket>().future,
+          cancelled.complete,
+        ),
+      );
+      await cancelled.future;
     });
 
     test('the user stops a request', () async {

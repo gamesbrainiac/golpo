@@ -22,6 +22,11 @@ final _rules = <RegExp, Set<String>>{
     '$_summaries/ai_server_address.dart',
     '$_summaries/ai_server_client.dart',
   },
+  // The consent to send text is made where the user's answer is stored.
+  RegExp(r'\bAiServerConsent\s*\.\s*givenFor\b'): {
+    '$_summaries/ai_server_consent.dart',
+    '$_summaries/ai_server_settings.dart',
+  },
   // The client that is allowed to use it.
   RegExp(
     r'\bAiServerClient\b|\bai_server_client\.dart\b|\bsummaries_io\.dart\b',
@@ -41,25 +46,61 @@ List<String> _violations(Map<String, String> sources) => [
         '$path uses the plain-HTTP exception (${name.pattern})',
 ];
 
-/// Every Dart file of the repository outside `test` folders.
-Map<String, String> _sources() {
+/// Whether the folder [path] (from the repository root) is left out: tests and
+/// what tools write. Below a `lib` nothing is, whatever it is called.
+bool _isSkipped(String path) {
   const skipped = {'test', 'build', 'node_modules', 'ephemeral', 'Pods'};
+  return path
+      .split('/')
+      .takeWhile((name) => name != 'lib')
+      .any((name) => skipped.contains(name) || name.startsWith('.'));
+}
+
+/// Every Dart file of the repository outside the skipped folders.
+Map<String, String> _sources() {
   final root = findRepoRoot();
   final sources = <String, String>{};
   void visit(Directory dir) {
     for (final entry in dir.listSync(followLinks: false)) {
-      final name = entry.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
+      final path = entry.path
+          .substring(root.path.length + 1)
+          .replaceAll(r'\', '/');
       if (entry is Directory) {
-        if (!skipped.contains(name) && !name.startsWith('.')) visit(entry);
-      } else if (entry is File && name.endsWith('.dart')) {
-        final path = entry.path.substring(root.path.length + 1);
-        sources[path.replaceAll(r'\', '/')] = entry.readAsStringSync();
+        if (!_isSkipped(path)) visit(entry);
+      } else if (entry is File && path.endsWith('.dart')) {
+        sources[path] = entry.readAsStringSync();
       }
     }
   }
 
   visit(root);
   return sources;
+}
+
+/// The public names that [source], formatted Dart, declares at its top level
+/// and in its classes, and every library it hands on. It reads the text: the
+/// Dart of Flutter has no `dart:mirrors`.
+List<String> _publicNames(String source) {
+  final declares = RegExp(r'^(?:  )?(?! )(?:.*?\s)??([\w.]+)\s*[(=;{]');
+  final names = <String>[];
+  var inClass = false;
+  for (final line in source.split('\n')) {
+    if (line.isEmpty || line == 'library;') continue;
+    if (line.trimLeft().startsWith('//')) continue;
+    if (RegExp(r'^(?:export|part)\s').hasMatch(line)) names.add(line);
+    final member = line.startsWith('  ');
+    if (!member) {
+      inClass = RegExp(r'^[\w ]*\b(?:class|mixin|extension|enum)\b')
+          .hasMatch(line);
+    } else if (!inClass) {
+      continue; // the body of a function
+    }
+    final name = declares.firstMatch(line)?[1];
+    if (name != null && !name.split('.').any((n) => n.startsWith('_'))) {
+      names.add(name);
+    }
+  }
+  return names;
 }
 
 void main() {
@@ -78,6 +119,60 @@ void main() {
     expect(_violations(sources), isEmpty);
   });
 
+  test('nothing below a lib folder is skipped', () {
+    for (final path in [
+      'packages/golpo_plugin_host/lib/src/build',
+      'packages/golpo_plugin_host/lib/test',
+      'app/lib/features/node_modules/build',
+      'app/lib/.hidden',
+      'tools/plugin-fixtures/bin',
+    ]) {
+      expect(_isSkipped(path), isFalse, reason: path);
+    }
+    for (final path in [
+      'packages/golpo_core/test',
+      'packages/golpo_core/test/lib',
+      'app/build/lib',
+      'plugins/a/node_modules/b/lib',
+      '.claude/worktrees/a/packages/golpo_core/lib',
+    ]) {
+      expect(_isSkipped(path), isTrue, reason: path);
+    }
+  });
+
+  // golpo_core.dart exports this file, so a public wrapper of the rule in it
+  // would be open to all. A new name is added here on purpose or not at all.
+  test('the file of the address offers these names and no others', () {
+    final source = _sources()['$_summaries/ai_server_address.dart']!;
+    expect(_publicNames(source), [
+      'AiServerAddress',
+      'AiServerAddress.parse',
+      'base',
+      'host',
+      'isPlainHttp',
+      'isLiteral',
+      'origin',
+      'endpoint',
+      'operator', // ==
+      'hashCode',
+      'toString',
+    ]);
+  });
+
+  test('a new public name in the file of the address is seen', () {
+    for (final added in [
+      'bool atHome(List<int> raw) => isHomeNetworkAddress(raw);',
+      'const atHome = isHomeNetworkAddress;',
+      'final class Home {\n}',
+      "export 'home_network.dart';",
+      "part 'more.dart';",
+      'final class _A {\n  static bool atHome(List<int> raw) => true;\n}',
+    ]) {
+      expect(_publicNames(added), isNotEmpty, reason: added);
+    }
+    expect(_publicNames('const _a = 1;\nbool _b(int c) {\n}'), isEmpty);
+  });
+
   test('every way to it is found', () {
     for (final source in [
       "import 'package:golpo_core/summaries_io.dart';",
@@ -86,6 +181,7 @@ void main() {
       'final allowed = isHomeNetworkAddress(raw);',
       'final test = isHomeNetworkAddress;',
       'final make = AiServerClient.new;',
+      'final consent = AiServerConsent.givenFor(address);',
     ]) {
       expect(
         _violations({'packages/golpo_core/lib/src/net/other.dart': source}),

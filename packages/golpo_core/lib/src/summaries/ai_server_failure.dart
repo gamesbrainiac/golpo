@@ -46,6 +46,9 @@ enum AiServerFailure {
   /// The answer is empty, not JSON or not what the protocol says.
   invalidAnswer('The server sent an answer that Golpo does not understand.'),
 
+  /// The user has not agreed to send text to this address.
+  noConsent('You have not agreed to send text to this address.'),
+
   /// The user stopped the request.
   cancelled('The request was stopped.');
 

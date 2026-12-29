@@ -17,7 +17,10 @@
 /// 5. A redirect is an error and is never followed. The answer is limited in
 ///    size and time, and must be uncompressed JSON.
 ///
-/// The token is sent only to the scheme, host and port it was entered for.
+/// The token is sent only to the scheme, host and port it was entered for, and
+/// book text only with an [AiServerConsent] for them. The list of models needs
+/// no consent: the user has just typed the address and tests the connection,
+/// and no book text goes out.
 /// Nothing is logged, and an [AiServerException] says what kind of thing went
 /// wrong and never quotes the cause.
 library;
@@ -31,6 +34,7 @@ import '../net/pinned_connect.dart';
 import '../net/pinned_tls_socket.dart';
 import '../search/cancel_token.dart';
 import 'ai_server_address.dart';
+import 'ai_server_consent.dart';
 import 'ai_server_failure.dart';
 import 'ai_server_token.dart';
 import 'home_network.dart';
@@ -76,27 +80,46 @@ final class AiServerClient {
   /// Makes the connections for HTTPS.
   final PinnedConnector _connector;
 
-  /// The names of the models the server offers. Fails with an
-  /// [AiServerException] only.
+  /// The names of the models the server offers. Needs no consent, because it
+  /// sends no book text. Fails with an [AiServerException] only.
+  ///
+  /// The names are shown to the user, so one that is empty, very long or has
+  /// invisible characters is left out, and so is what exceeds [_maxModels].
   Future<List<String>> models({CancelToken? cancel}) async {
     final answer = await _send('models', null, _limits.models, cancel);
     return switch (answer) {
       // Ollama without a model answers null in place of an empty list.
       {'data': null} when answer.containsKey('data') => const [],
-      {'data': final List<Object?> data} => [
-        for (final model in data)
-          if (model case {'id': final String id} when id.isNotEmpty)
-            id
-          else
-            throw const AiServerException(AiServerFailure.invalidAnswer),
-      ],
+      {'data': final List<Object?> data} =>
+        data
+            .map(
+              (model) => switch (model) {
+                {'id': final String id} => id,
+                _ => throw const AiServerException(
+                  AiServerFailure.invalidAnswer,
+                ),
+              },
+            )
+            .where(_isModelName)
+            .take(_maxModels)
+            .toList(),
       _ => throw const AiServerException(AiServerFailure.invalidAnswer),
     };
   }
 
-  /// The model [name] of this server.
-  SummaryModel model(String name, {int contextTokens = defaultContextTokens}) =>
-      _ServerModel(this, name, contextTokens);
+  /// The model [name] of this server, to which book text can be sent. Fails
+  /// with [AiServerFailure.noConsent] when the user agreed to another scheme,
+  /// host or port.
+  SummaryModel model(
+    String name, {
+    required AiServerConsent consent,
+    int contextTokens = defaultContextTokens,
+  }) {
+    if (!consent.covers(address)) {
+      throw const AiServerException(AiServerFailure.noConsent);
+    }
+    return _ServerModel(this, name, contextTokens);
+  }
 
   Future<SummaryAnswer> _answer(
     String model,
@@ -207,16 +230,16 @@ final class AiServerClient {
       if (address.isPlainHttp) {
         final Socket socket;
         try {
-          final task = await run.guard(
-            Socket.startConnect(target, address.base.port),
+          final starting = Socket.startConnect(target, address.base.port);
+          // Also when the run ends before there is a task to cancel.
+          unawaited(
+            starting.then(
+              (task) => _hold(run, task.socket, task.cancel, run.ownSocket),
+              onError: _ignore,
+            ),
           );
-          socket = await _connected(
-            run,
-            task.socket,
-            task.cancel,
-            run.ownSocket,
-            share,
-          );
+          final task = await run.guard(starting);
+          socket = await _connected(run, task.socket, task.cancel, share);
         } on Object {
           continue;
         }
@@ -226,13 +249,8 @@ final class AiServerClient {
       final RawSocket raw;
       try {
         final task = _connector.startConnect(target, address.base.port);
-        raw = await _connected(
-          run,
-          task.socket,
-          task.cancel,
-          run.ownRaw,
-          share,
-        );
+        _hold(run, task.socket, task.cancel, run.ownRaw);
+        raw = await _connected(run, task.socket, task.cancel, share);
       } on Object {
         continue;
       }
@@ -241,17 +259,25 @@ final class AiServerClient {
     throw const AiServerException(AiServerFailure.cannotConnect);
   }
 
-  /// The [socket] once it is connected, within [share]. The run owns it from
-  /// the start, so one that connects too late is closed.
-  static Future<S> _connected<S>(
+  /// Makes [run] own a connection from the start, so that one that is made
+  /// too late is stopped or closed.
+  static void _hold<S>(
     _Run run,
     Future<S> socket,
     void Function() cancel,
     void Function(S) own,
+  ) {
+    unawaited(socket.then(own, onError: _ignore));
+    run.own(cancel);
+  }
+
+  /// The [socket] once it is connected, within [share].
+  static Future<S> _connected<S>(
+    _Run run,
+    Future<S> socket,
+    void Function() cancel,
     Duration share,
   ) {
-    run.own(cancel);
-    unawaited(socket.then(own, onError: _ignore));
     return run.guard(
       socket.timeout(
         share,
@@ -403,6 +429,21 @@ final class _ServerModel implements SummaryModel {
     CancelToken? cancel,
   }) => _client._answer(name, instruction, text, cancel);
 }
+
+const _maxModels = 1000;
+const _maxModelName = 200;
+
+/// Control and format characters (among them those that turn the direction of
+/// text or are invisible), line separators and broken surrogates.
+final _oddCharacter = RegExp(
+  r'[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]',
+  unicode: true,
+);
+
+bool _isModelName(String id) =>
+    id.trim().isNotEmpty &&
+    id.length <= _maxModelName &&
+    !_oddCharacter.hasMatch(id);
 
 void _ignore(Object _) {}
 

@@ -6,6 +6,7 @@ import 'ai_server_settings.dart';
 final class FakeAiServerStore implements AiServerStore {
   String? address;
   String? token;
+  String? consent;
 
   @override
   Future<String?> readAddress() async => address;
@@ -18,4 +19,10 @@ final class FakeAiServerStore implements AiServerStore {
 
   @override
   Future<void> writeToken(String? token) async => this.token = token;
+
+  @override
+  Future<String?> readConsent() async => consent;
+
+  @override
+  Future<void> writeConsent(String? consent) async => this.consent = consent;
 }

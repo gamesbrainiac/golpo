@@ -19,6 +19,7 @@ void main() {
     settings = AiServerSettings(store);
     await settings.setAddress(_home);
     await settings.setToken(_secret);
+    await settings.giveConsent(AiServerAddress.parse(_home));
   });
 
   Future<String?> header() async =>
@@ -33,21 +34,25 @@ void main() {
     ('host', 'http://other.local:11434/v1'),
     ('port', 'http://nas.local:1234/v1'),
   ]) {
-    test('another $what removes the token for good', () async {
+    test('another $what removes the token and the consent for good', () async {
       await settings.setAddress(next);
-      expect(store.token, isNull);
+      expect((store.token, store.consent), (null, null));
       await settings.setAddress(_home);
       expect(await header(), isNull);
+      expect(await settings.consent(), isNull);
     });
 
     test('a token never fits an address with another $what', () {
       final token = AiServerToken.parse(_secret, AiServerAddress.parse(_home));
       expect(token.headerFor(AiServerAddress.parse(next)), isNull);
+      final consent = AiServerConsent.givenFor(AiServerAddress.parse(_home));
+      expect(consent.covers(AiServerAddress.parse(next)), isFalse);
     });
   }
 
   test('another path, and the default port written out, keep it', () async {
     await settings.setAddress('http://nas.local:11434/api/v1/');
+    expect(await settings.consent(), isNotNull);
     expect(await header(), 'Bearer $_secret');
     await settings.setAddress('https://ai.example/v1');
     await settings.setToken(_secret);
@@ -64,8 +69,23 @@ void main() {
     expect(await header(), 'Bearer $_secret');
   });
 
-  test('a stored address changed behind our back gets no token', () async {
+  test('there is no consent until the user gives it', () async {
+    store.consent = null;
+    expect(await settings.consent(), isNull);
+    store.consent = 'damaged';
+    expect(await settings.consent(), isNull);
+  });
+
+  test('a consent for an address that was changed meanwhile is none', () async {
+    final shown = (await settings.address())!;
+    await settings.setAddress('http://other.local:11434/v1');
+    await settings.giveConsent(shown);
+    expect(await settings.consent(), isNull);
+  });
+
+  test('a stored address changed behind our back gets neither', () async {
     store.address = 'http://other.local:11434/v1';
+    expect(await settings.consent(), isNull);
     expect(await settings.token(), isNull);
     store.address = 'damaged';
     expect(await settings.address(), isNull);
@@ -86,13 +106,13 @@ void main() {
   });
 
   test(
-    'an empty token removes it, and removing the server removes both',
+    'an empty token removes it, and removing the server removes all',
     () async {
       await settings.setToken('');
       expect(store.token, isNull);
       await settings.setToken(_secret);
       await settings.remove();
-      expect((store.address, store.token), (null, null));
+      expect((store.address, store.token, store.consent), (null, null, null));
       await expectLater(
         settings.setToken(_secret),
         throwsA(failsWith(AiServerFailure.invalidAddress)),
@@ -134,5 +154,6 @@ void main() {
   test('no toString shows the token', () async {
     expect('${await settings.token()}', isNot(contains(_secret)));
     expect('$settings', isNot(contains(_secret)));
+    expect('${await settings.consent()}', isNot(contains('nas')));
   });
 }

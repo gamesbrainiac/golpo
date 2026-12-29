@@ -261,6 +261,10 @@ final class PositionMap {
     return lo;
   }
 
+  /// The last anchor at or before [ms]: the chapter's start or a correction
+  /// point. From there on the estimate can drift.
+  int anchorBefore(int ms) => ms <= 0 ? 0 : _anchorMs[_segmentOfMs(ms)];
+
   /// The counted word (1-based) at [positionMs], or 0 when there is no
   /// estimate. A position before the start gives word 1 and one past the end
   /// gives the last word. Allocation free.
