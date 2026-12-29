@@ -862,6 +862,7 @@ agents:
   opn-114: { model: sonnet, role: builder }
   txt-504: { model: opus, role: builder }
   lib-324: { model: opus, role: builder }
+  fnd-732: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -22065,4 +22066,16 @@ updated: 2026-12-29T13:43:42Z
 
 Log:
 - 2026-12-29T13:43:42Z lead: added by lead
+
+### FND-732 Every push to main adds its test APK to the GitHub releases page as a pre-release (security)
+status: doing
+agent: fnd-732
+lease: 2026-12-29T15:34:27Z
+group: bootstrap-foundation
+priority: high
+updated: 2026-12-29T14:49:27Z
+
+Log:
+- 2026-12-29T14:49:27Z lead: added by lead
+- 2026-12-29T14:49:27Z fnd-732: claimed
 
