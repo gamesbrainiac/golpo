@@ -1,16 +1,12 @@
 @locate-by-listening @widget
 Feature: What the Text tab shows
-  Quiet on a pause, a clear answer on a tap.
+  No button and no message: the text goes to the place.
 
-  Scenario: Listening and found
-    When the listener chooses "Find my place" and the place is found
-    Then the ear shows that it is listening and then the found state, the text goes to the place and no Undo is offered
-
-  Scenario: Not sure
+  Scenario: Found on pause
     Given the text is following the audio
-    When the listener chooses "Find my place" and the result is not sure
-    Then the ear shows the not found state and nothing has moved
+    When a pause finds the place
+    Then the text goes to the place, and no button and no Undo is offered
 
   Scenario: Quiet when nothing was found on pause
     When a pause starts a recognition that finds nothing
-    Then no message is shown, the ear is as it was and nothing has moved
+    Then no message is shown and nothing has moved

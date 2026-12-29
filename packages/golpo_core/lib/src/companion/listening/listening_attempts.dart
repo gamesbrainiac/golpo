@@ -47,7 +47,8 @@ final class ListeningFault {
   String toString() => system == null ? cause : '$cause ($system)';
 }
 
-/// One attempt. Automatic ones are here only when something was recognised.
+/// One attempt: something was recognised, or a [ListeningProblem] kept it from
+/// that. What Golpo leaves out to save work is none.
 final class ListeningAttempt {
   /// An attempt.
   ListeningAttempt({

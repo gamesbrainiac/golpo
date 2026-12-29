@@ -1,14 +1,15 @@
-// "Find my place" in the Text tab (locate-by-listening tasks 6.2 and 6.3).
+// Listening on play, pause and opening in the Text tab (locate-by-listening
+// tasks 6.2, 6.3 and 6.11).
 @Timeout(Duration(seconds: 60))
 library;
 
 import 'package:flutter/semantics.dart' show SemanticsAction;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/player/text/chrome/follow_indicator.dart';
 import 'package:golpo/features/player/text/chrome/passing_message.dart';
 import 'package:golpo/features/player/text/chrome/reader_top_row.dart';
 import 'package:golpo/features/player/text/listening/listening_bar.dart';
-import 'package:golpo/features/player/text/listening/listening_ear.dart';
 import 'package:golpo/features/player/text/listening/listening_text.dart';
 import 'package:golpo/features/settings/listening_controller.dart';
 import 'package:golpo/features/settings/listening_text.dart';
@@ -17,8 +18,6 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../support/auto_scroll_harness.dart';
-import '../../../../support/estimate_a11y_harness.dart'
-    show performCustomAction;
 import '../../../../support/fake_chapter_review_port.dart';
 import '../../../../support/listening_tab_harness.dart';
 import '../../../../support/real_font_harness.dart';
@@ -28,22 +27,23 @@ void main() {
 
   int global(int audio, int block) => listeningTab.follow.global(audio, block);
 
-  testWidgets('off: no ear, nothing asked; switched on and off while open', (
-    tester,
-  ) async {
+  testWidgets('off: nothing asked and play moves nothing; switched on and off '
+      'while open', (tester) async {
     final tab = await openListeningTab(tester, on: false);
     // Its place is kept while the matches are read, as ever.
     tab.positionButton.clear();
+    await tab.follow.userDrag(tester);
+    tab.mark(tester);
     await tab.pause(tester);
-    expect(find.byKey(findMyPlaceKey), findsNothing);
+    await tab.play(tester);
+    expect(tab.following, isFalse);
+    tab.expectNothingMoved(tester);
     expect(tab.recogniser.requests, isEmpty);
     expect(tab.positionButton, [true]);
     tab.setOn(true);
     await tab.settle(tester);
-    expect(find.byKey(findMyPlaceKey), findsOneWidget);
     tab.setOn(false);
     await tab.settle(tester);
-    expect(find.byKey(findMyPlaceKey), findsNothing);
     // One change each time, without a frame in between.
     expect(tab.positionButton, [true, false, true]);
   });
@@ -53,12 +53,10 @@ void main() {
     (tester) async {
       final tab = await openListeningTab(tester);
       expect(tab.markerAt, global(1, estimatedBlock));
-      expect(tab.ear(tester).state, EarState.none);
       tab.follow.rig.said.clear();
       await tab.pause(tester);
       expect(tab.recogniser.requests, hasLength(1));
       expect(tab.seen, isEmpty);
-      expect(tab.ear(tester).state, EarState.found);
       expect(tab.follow.rig.said, [placeFoundLabel]);
       expect(tab.markerAt, global(1, narratedBlock));
       expect(tab.follow.controller.location, isNot(tab.follow.marked));
@@ -83,7 +81,6 @@ void main() {
     expect(follow.markerBlock(tester), global(1, estimatedBlock + steps));
     tab.recogniser.complete(tab.hear(tab.recogniser.requests.single));
     await tab.settle(tester);
-    expect(tab.ear(tester).value, placeFoundLabel);
     expect(tab.markerAt, global(1, narratedBlock + steps));
     expect(follow.markerBlock(tester), tab.markerAt, reason: 'in view');
   });
@@ -99,42 +96,26 @@ void main() {
       final block = ms ~/ blockMs + 2;
       return block > last ? null : (audio, block);
     };
-    tab.follow.seekTo(saidMs - 40000);
+    tab.follow.seekTo(saidMs - 80000);
     await tab.settle(tester);
-    await tab.tap(tester, findMyPlaceKey);
+    await tab.pause(tester);
     expect(await tab.heard(tester, 1), hasLength(1));
+    await tab.play(tester);
     // Paused and still: only the new estimate can move the text. The fake
     // hears whole words of 400 ms: 200 ms later the last one is in its window.
+    tab.recogniser.answer = null;
     tab.follow
       ..seekTo(saidMs + 200)
       ..setPlaying(false);
     await tab.settle(tester);
-    expect(tab.markerAt, global(1, last - 1), reason: 'before listening');
-    await tab.tap(tester, findMyPlaceKey);
+    expect(tab.markerAt, global(1, last - 1), reason: 'no answer yet');
+    tab.recogniser.complete(tab.hear(tab.recogniser.requests.last));
+    await tab.settle(tester);
     final heard = await tab.heard(tester, 1);
     expect(heard, hasLength(2));
     expect(heard.last.wordOffset, listeningChapterMs ~/ 400, reason: 'all');
     expect(tab.markerAt, global(1, last));
     expect(tab.follow.markerBlock(tester), global(1, last), reason: 'in view');
-  });
-
-  testWidgets('"Find my place" turns following on and lands there once', (
-    tester,
-  ) async {
-    final tab = await openListeningTab(tester);
-    await tab.follow.userDrag(tester);
-    await tab.follow.controller.jumpTo(const TextLocation(chapterIndex: 4));
-    await tab.settle(tester);
-    expect(tab.following, isFalse);
-    tab.follow.rig.said.clear();
-    await tab.tap(tester, findMyPlaceKey);
-    expect(tab.following, isTrue);
-    expect(tab.follow.controller.location!.chapterIndex, 1);
-    expect(tab.markerAt, global(1, narratedBlock));
-    expect(
-      tab.follow.rig.said.where((s) => s == placeFoundLabel),
-      hasLength(1),
-    );
   });
 
   for (final on in [true, false]) {
@@ -164,7 +145,7 @@ void main() {
   }
 
   testWidgets('follows from the start; a scroll ends it, a pause moves the '
-      'mark and not the text, and the ear brings it back', (tester) async {
+      'mark and not the text, and play brings it back', (tester) async {
     final tab = await openListeningTab(tester, at: 1000);
     expect(tab.following, isTrue);
     tab.follow.seekTo(listeningPositionMs);
@@ -176,64 +157,91 @@ void main() {
     await tab.pause(tester);
     expect(tab.markerAt, global(1, narratedBlock));
     expect(tab.follow.controller.location, tab.follow.marked);
-    await tab.tap(tester, findMyPlaceKey);
+    await tab.play(tester);
     tab.expectBackAt(tester, 1, narratedBlock);
+    expect(tab.recogniser.requests, hasLength(1), reason: 'a point is near');
   });
 
-  group('the ear brings the text back', () {
-    /// Reading elsewhere, in text chapter 5.
+  group('play brings the text back', () {
+    /// Paused, and reading elsewhere, in text chapter 5.
     Future<ListeningTabRig> away(
       WidgetTester tester, {
       SpeechSupport support = SpeechSupport.ready,
     }) async {
       final tab = await openListeningTab(tester, support: support);
+      await tab.pauseUnheard(tester);
       await tab.follow.userDrag(tester);
       await tab.follow.controller.jumpTo(const TextLocation(chapterIndex: 4));
       await tab.settle(tester);
       expect(tab.following, isFalse);
+      tab.mark(tester);
       return tab;
     }
 
     testWidgets('at once, and it stays there without a place', (tester) async {
       final tab = await away(tester);
       tab.recogniser.answer = null;
-      await tab.tap(tester, findMyPlaceKey);
-      expect(tab.ear(tester).state, EarState.working);
+      tab.follow.rig.said.clear();
+      await tab.play(tester);
+      expect(tab.recogniser.isRunning, isTrue);
       tab.expectBackAt(tester, 1, estimatedBlock);
       tab.recogniser.complete(const SpeechWindowWords([]));
       await tab.settle(tester);
-      expect(tab.ear(tester).state, EarState.notFound);
       tab.expectBackAt(tester, 1, estimatedBlock);
       expect(tab.positionButton, [false]);
+      expect(tab.follow.rig.said.where((s) => s == followingAgain), [
+        followingAgain,
+      ]);
     });
 
-    testWidgets('also when it fails', (tester) async {
+    testWidgets('before the second that play has to last', (tester) async {
+      final tab = await away(tester);
+      tab.follow.setPlaying(true);
+      await tab.let(tester, const Duration(milliseconds: 700));
+      expect(tab.recogniser.requests, isEmpty);
+      expect(tab.following, isTrue);
+      expect(tab.follow.controller.location!.chapterIndex, 1);
+    });
+
+    testWidgets('and to the place that is found then', (tester) async {
+      final tab = await away(tester);
+      await tab.play(tester);
+      expect(tab.recogniser.requests, hasLength(1));
+      // Two scrolls are at least 2 seconds apart.
+      await tab.settle(tester);
+      tab.expectBackAt(tester, 1, narratedBlock);
+    });
+
+    testWidgets('also when listening fails', (tester) async {
       final tab = await away(tester);
       tab.recogniser.answer = (_) =>
           const SpeechWindowFailed(SpeechWindowFailure.audioUnreadable);
-      await tab.tap(tester, findMyPlaceKey);
-      expect(tab.ear(tester).state, EarState.notFound);
+      await tab.play(tester);
+      expect(tab.seen, isEmpty);
       tab.expectBackAt(tester, 1, estimatedBlock);
     });
 
     testWidgets('also when a seek cancels it', (tester) async {
       final tab = await away(tester);
       tab.recogniser.answer = null;
-      await tab.tap(tester, findMyPlaceKey);
+      await tab.play(tester);
       tab.follow.seekTo(listeningPositionMs + 10 * 16000);
       await tab.settle(tester);
       expect(tab.recogniser.cancelled, 1);
       tab.expectBackAt(tester, 1, estimatedBlock + 10);
     });
 
-    testWidgets('again with a second tap while it listens', (tester) async {
+    testWidgets('again after another scroll while it listens', (tester) async {
       final tab = await away(tester);
       tab.recogniser.answer = null;
-      await tab.tap(tester, findMyPlaceKey);
+      await tab.play(tester);
       await tab.follow.userDrag(tester, dy: 900);
       expect(tab.following, isFalse);
-      await tab.tap(tester, findMyPlaceKey);
+      await tab.pause(tester);
+      expect(tab.following, isFalse);
+      await tab.play(tester);
       expect(tab.recogniser.requests, hasLength(1));
+      expect(tab.recogniser.cancelled, 0);
       tab
         ..expectBackAt(tester, 1, estimatedBlock)
         ..recogniser.complete(tab.hear(tab.recogniser.requests.single));
@@ -241,70 +249,97 @@ void main() {
       tab.expectBackAt(tester, 1, narratedBlock);
     });
 
-    testWidgets('while a question waits; a scroll after the yes counts', (
-      tester,
-    ) async {
+    for (final (name, prepare) in [
+      (
+        'a hot device',
+        (ListeningTabRig tab) =>
+            tab.recogniser.loadNow = const DeviceLoad(hot: true),
+      ),
+      (
+        'low power mode',
+        (ListeningTabRig tab) =>
+            tab.recogniser.loadNow = const DeviceLoad(lowPower: true),
+      ),
+      (
+        'the sleep timer',
+        (ListeningTabRig tab) => tab.sleep = const SleepTimerState(
+          status: SleepTimerStatus.running,
+          counting: true,
+          remaining: Duration(seconds: 20),
+        ),
+      ),
+    ]) {
+      testWidgets('with $name too, without a recognition', (tester) async {
+        final tab = await away(tester);
+        prepare(tab);
+        await tab.play(tester);
+        expect(tab.recogniser.requests, isEmpty);
+        tab.expectBackAt(tester, 1, estimatedBlock);
+      });
+    }
+
+    testWidgets('not while the cover is showing', (tester) async {
+      final tab = await away(tester);
+      tab.follow.shownNotifier.value = false;
+      await tab.settle(tester);
+      tab.follow.rig.said.clear();
+      await tab.play(tester);
+      await tab.pause(tester);
+      expect(tab.recogniser.requests, isEmpty);
+      expect(tab.follow.rig.said, isEmpty);
+    });
+
+    testWidgets('while a question waits it does not: the position button is '
+        'there', (tester) async {
       final tab = await away(tester, support: SpeechSupport.needsDownload);
-      await tab.tap(tester, findMyPlaceKey);
       expect(find.byKey(languageDataYesKey), findsOneWidget);
-      expect(tab.positionButton, [false]);
-      tab
-        ..expectBackAt(tester, 1, estimatedBlock)
-        ..recogniser.answer = null;
-      await tester.tap(find.byKey(languageDataYesKey));
-      await tester.pump();
-      await tab.follow.userDrag(tester);
-      final at = tab.follow.controller.location;
-      await tab.settle(tester);
-      tab.recogniser.complete(tab.hear(tab.recogniser.requests.single));
-      await tab.settle(tester);
-      expect(tab.ear(tester).state, EarState.found);
+      expect(find.byKey(followIndicatorKey), findsOneWidget);
+      await tab.play(tester);
       expect(tab.following, isFalse);
-      expect(tab.follow.controller.location, at);
+      tab.expectNothingMoved(tester);
     });
 
-    testWidgets('by keyboard', (tester) async {
+    testWidgets('pause does not, also when it finds the place', (tester) async {
       final tab = await away(tester);
-      tab.recogniser.answer = null;
-      bool focused() =>
-          Focus.of(tester.element(find.byType(EarIcon))).hasPrimaryFocus;
-      for (var i = 0; i < 30 && !focused(); i++) {
-        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-        await tester.pump();
-      }
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tab.play(tester);
+      tab.follow.seekTo(listeningPositionMs + 2 * 60 * 1000);
       await tab.settle(tester);
-      expect(focused(), isTrue);
-      tab.expectBackAt(tester, 1, estimatedBlock);
-    });
-
-    testWidgets('but not a place found by itself', (tester) async {
-      final tab = await away(tester);
+      await tab.follow.userDrag(tester);
+      await tab.follow.controller.jumpTo(const TextLocation(chapterIndex: 4));
+      await tab.settle(tester);
       tab.follow.marked = tab.follow.controller.location;
       await tab.pause(tester);
-      expect(tab.ear(tester).state, EarState.found);
+      expect(await tab.heard(tester, 1), hasLength(2));
       expect(tab.following, isFalse);
       expect(tab.follow.controller.location, tab.follow.marked);
     });
   });
 
-  testWidgets('a text without words to search: the position button stays, and '
-      'the ear offers nothing it cannot do', (tester) async {
-    final handle = tester.ensureSemantics();
+  testWidgets('a pause that finds nothing says nothing and moves nothing', (
+    tester,
+  ) async {
+    final tab = await openListeningTab(tester);
+    tab.narrator = (_, _) => null;
+    tab.follow.rig.said.clear();
+    await tab.pause(tester);
+    expect(tab.recogniser.requests, hasLength(1));
+    expect(tab.seen, isEmpty);
+    expect(tab.follow.rig.said, isEmpty);
+    tab.expectNothingMoved(tester);
+  });
+
+  testWidgets('a text without words to search: the position button stays', (
+    tester,
+  ) async {
     final tab = await openListeningTab(tester, searchable: false);
-    expect(tab.ear(tester).state, EarState.unavailable);
     expect(followIndicatorText(tester), '$kFollowingLabel, on');
-    final ear = tester.getSemantics(find.byKey(findMyPlaceKey));
-    expect(ear.hint, isEmpty);
-    expect(
-      ear.getSemanticsData().customSemanticsActionIds ?? const <int>[],
-      isEmpty,
-    );
     await tab.follow.userDrag(tester);
     expect(tab.follow.rig.said.last, '$kEstimatedPositionLabel, off');
+    await tab.pause(tester);
+    await tab.play(tester);
+    expect(tab.following, isFalse);
     await tab.follow.tapIndicator(tester);
     expect(tab.following, isTrue);
-    handle.dispose();
   });
 
   testWidgets('the text stays with a listener who scrolls meanwhile', (
@@ -312,67 +347,48 @@ void main() {
   ) async {
     final tab = await openListeningTab(tester);
     tab.recogniser.answer = null;
-    await tab.tap(tester, findMyPlaceKey);
-    expect(tab.ear(tester).value, listeningNowLabel);
+    await tab.pause(tester);
     await tab.follow.userDrag(tester);
     final at = tab.follow.controller.location;
     tab.recogniser.complete(tab.hear(tab.recogniser.requests.single));
     await tab.settle(tester);
-    expect(tab.ear(tester).value, placeFoundLabel);
+    expect(await tab.heard(tester, 1), hasLength(1));
     expect(tab.following, isFalse);
     expect(tab.follow.controller.location, at);
   });
 
-  testWidgets('a second tap while it listens starts nothing', (tester) async {
-    final tab = await openListeningTab(tester);
-    tab.recogniser.answer = null;
-    await tab.tap(tester, findMyPlaceKey);
-    await tab.tap(tester, findMyPlaceKey);
-    expect(tab.recogniser.requests, hasLength(1));
-    expect(tab.recogniser.cancelled, 0);
-    expect(
-      tester.getSemantics(find.byKey(findMyPlaceKey)).value,
-      listeningNowLabel,
-    );
-    tab.recogniser.complete(const SpeechWindowWords([]));
-    await tab.settle(tester);
-    expect(tab.follow.rig.said, contains(placeNotSureLabel));
-  });
-
-  testWidgets('a file with an uncertain clock: silent on pause, then one '
-      'plain line without a second try', (tester) async {
+  testWidgets('a file with an uncertain clock: silent, without a second '
+      'try', (tester) async {
     final tab = await openListeningTab(tester);
     tab.recogniser.unreliableFiles.add('/books/0.mp3');
     tab.follow.rig.said.clear();
     await tab.pause(tester);
+    tab.follow.seekTo(listeningPositionMs + 60000);
+    await tab.play(tester);
     expect(tab.seen, isEmpty);
     expect(tab.follow.rig.said, isEmpty);
-    await tab.tap(tester, findMyPlaceKey);
-    final line = listeningProblemText(ListeningProblem.fileUnsuitable);
-    expect(tab.message(tester), line);
-    expect(line, isNot(contains('again')));
     expect(tab.recogniser.requests, hasLength(1));
+    expect(tab.attempts.map((a) => a.problem).toSet(), {
+      ListeningProblem.fileUnsuitable,
+    });
   });
 
-  testWidgets('Android without the permission: a reason, never a question', (
-    tester,
-  ) async {
+  testWidgets('Android without the permission: never a question, and the '
+      'position button', (tester) async {
     final tab = await openListeningTab(
       tester,
       android: true,
       support: SpeechSupport.needsPermission,
     );
     await tab.pause(tester);
-    expect(tab.seen, isEmpty, reason: 'silent on pause');
-    await tab.tap(tester, findMyPlaceKey);
-    expect(tab.message(tester), microphoneNeededLabel);
+    expect(tab.seen, isEmpty);
     expect(find.byKey(languageDataYesKey), findsNothing);
+    expect(find.byKey(followIndicatorKey), findsOneWidget);
     expect(tab.recogniser.prepared, isEmpty);
     expect(tab.recogniser.requests, isEmpty);
   });
 
-  testWidgets('Android: a safeguard on a pause is told although nobody asked, '
-      'once', (tester) async {
+  testWidgets('Android: a safeguard on a pause is told, once', (tester) async {
     final tab = await openListeningTab(tester, android: true);
     tab.recogniser.answer = (_) {
       tab.recogniser.supportNow = SpeechSupport.microphoneRisk;
@@ -389,25 +405,39 @@ void main() {
     );
   });
 
-  testWidgets('language data of the text: asked for, loaded after a yes, then '
-      'the place is found', (tester) async {
+  testWidgets('language data of the text: asked for once, loaded after a yes, '
+      'then the place is found', (tester) async {
     final tab = await openListeningTab(
       tester,
       support: SpeechSupport.needsDownload,
     );
+    final question = listeningDownloadQuestion('English');
+    expect(tab.message(tester), question);
+    expect(tab.recogniser.prepared, isEmpty);
     await tab.pause(tester);
-    expect(tab.seen, isEmpty, reason: 'silent on pause');
-    await tab.tap(tester, findMyPlaceKey);
-    expect(tab.message(tester), listeningDownloadQuestion('English'));
-    expect(tab.recogniser.prepared, isEmpty);
-    await tab.tap(tester, languageDataNoKey);
-    expect(tab.recogniser.prepared, isEmpty);
-    expect(find.byKey(languageDataYesKey), findsNothing);
-    await tab.tap(tester, findMyPlaceKey);
+    expect(tab.follow.rig.said.where((s) => s == question), hasLength(1));
     await tab.tap(tester, languageDataYesKey);
     expect(tab.recogniser.prepared, ['en']);
     expect(tab.recogniser.lastLanguagesInUse, contains('en'));
-    expect(tab.ear(tester).value, placeFoundLabel);
+    expect(await tab.heard(tester, 1), hasLength(1));
+    expect(tab.markerAt, global(1, narratedBlock));
+    expect(find.byKey(followIndicatorKey), findsNothing);
+  });
+
+  testWidgets('"Not now" to the language data: not asked again', (
+    tester,
+  ) async {
+    final tab = await openListeningTab(
+      tester,
+      support: SpeechSupport.needsDownload,
+    );
+    await tab.tap(tester, languageDataNoKey);
+    expect(tab.recogniser.prepared, isEmpty);
+    expect(find.byKey(languageDataYesKey), findsNothing);
+    await tab.pause(tester);
+    await tab.play(tester);
+    expect(find.byKey(languageDataYesKey), findsNothing);
+    expect(find.byKey(followIndicatorKey), findsOneWidget);
   });
 
   testWidgets('language data that does not come: the question stays', (
@@ -418,9 +448,24 @@ void main() {
       support: SpeechSupport.needsDownload,
     );
     tab.recogniser.supportAfterPrepare = SpeechSupport.needsDownload;
-    await tab.tap(tester, findMyPlaceKey);
     await tab.tap(tester, languageDataYesKey);
     expect(tab.message(tester), listeningDownloadQuestion('English'));
+    expect(tab.recogniser.requests, isEmpty);
+  });
+
+  testWidgets('a permission that is refused after a yes is explained', (
+    tester,
+  ) async {
+    final tab = await openListeningTab(
+      tester,
+      support: SpeechSupport.needsPermission,
+    );
+    tab.recogniser.supportAfterPrepare = SpeechSupport.permissionRefused;
+    await tab.tap(tester, languageDataYesKey);
+    expect(
+      tab.message(tester),
+      listeningProblemText(ListeningProblem.permissionRefused),
+    );
     expect(tab.recogniser.requests, isEmpty);
   });
 
@@ -429,7 +474,7 @@ void main() {
   ) async {
     final tab = await openListeningTab(tester, audio: 5);
     tab.narrator = (audio, ms) => (6, estimatedBlock);
-    await tab.tap(tester, findMyPlaceKey);
+    await tab.pause(tester);
     expect(find.text('This sounds like chapter 7, Title 6.'), findsOneWidget);
     expect(tab.review.calls, isEmpty);
     expect(await tab.heard(tester, 5), isEmpty);
@@ -450,7 +495,7 @@ void main() {
     tab
       ..narrator = ((audio, ms) => (6, estimatedBlock))
       ..review.editError = StateError('x');
-    await tab.tap(tester, findMyPlaceKey);
+    await tab.pause(tester);
     await tab.tap(tester, matchThisChapterKey);
     expect(
       find.text('That change could not be saved. Try again.'),
@@ -459,42 +504,31 @@ void main() {
     expect(find.byKey(chapterSuggestionKey), findsOneWidget);
   });
 
-  testWidgets('works by keyboard; the focus is never lost', (tester) async {
-    final tab = await openListeningTab(tester);
-    bool on(Key key) => Focus.of(
-      tester.element(
-        find.descendant(
-          of: find.byKey(key),
-          matching: find.byWidgetPredicate((w) => w is Text || w is EarIcon),
-        ),
-      ),
-    ).hasPrimaryFocus;
-    for (var i = 0; i < 30 && !on(findMyPlaceKey); i++) {
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pump();
-    }
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tab.settle(tester);
-    expect(tab.ear(tester).value, placeFoundLabel);
-    expect(on(findMyPlaceKey), isTrue);
+  testWidgets('the focus is not lost with the button that was used', (
+    tester,
+  ) async {
+    final tab = await openChapterSuggestion(tester);
+    await tab.tapText(tester, notNowLabel);
+    expect(find.byKey(chapterSuggestionKey), findsNothing);
+    expect(tab.contentsHasFocus(tester), isTrue);
   });
 
-  testWidgets('an unmatched audio chapter: quiet on pause; on request the '
-      'chapter is offered and can be matched', (tester) async {
+  testWidgets('an unmatched audio chapter: nothing listens and no chapter is '
+      'offered; play follows again', (tester) async {
     final tab = await openListeningTab(tester, audio: 5);
     tab
       ..narrator = ((audio, ms) => (6, estimatedBlock))
       ..follow.matches([0, 1, 2, 3, 4, null, 6, 7]);
     tab.review.rows = reviewRows(8, none: {5});
     await tab.settle(tester);
+    await tab.follow.userDrag(tester);
     await tab.pause(tester);
+    expect(tab.following, isFalse);
+    await tab.play(tester);
+    expect(tab.following, isTrue);
     expect(tab.seen, [kFollowNoMatchNote], reason: 'not about listening');
+    expect(tab.recogniser.requests, isEmpty);
     expect(find.byKey(chapterSuggestionKey), findsNothing);
-    await tab.tap(tester, findMyPlaceKey);
-    expect(find.text('This sounds like chapter 7, Title 6.'), findsOneWidget);
-    await tab.tap(tester, matchThisChapterKey);
-    expect(tab.review.calls, ['set:5:6']);
-    expect(await tab.heard(tester, 5), hasLength(1));
   });
 
   group('320 points, 200 % text: "Not now" begins below the edge and', () {
@@ -568,111 +602,23 @@ void main() {
     });
   });
 
-  testWidgets('what the ear shows holds while the chapter plays on, and ends '
-      'with a seek and with the chapter', (tester) async {
-    final tab = await openListeningTab(tester);
-    EarState ear() => tab.ear(tester).state;
-    Future<void> playOn(int seconds) async {
-      tab.follow.setPlaying(true);
-      for (var i = 0; i < seconds; i++) {
-        tab.follow.seekTo(tab.follow.positionMs + 1000);
-        await tab.let(tester, const Duration(seconds: 1));
-      }
-    }
-
-    await tab.tap(tester, findMyPlaceKey);
-    await playOn(40);
-    expect(ear(), EarState.found);
-    tab.follow.seekTo(tab.follow.positionMs + 30000);
-    await tab.settle(tester);
-    expect(ear(), EarState.none);
-
-    tab.narrator = (_, _) => null;
-    await tab.tap(tester, findMyPlaceKey);
-    await playOn(40);
-    expect(ear(), EarState.notFound);
-    // Tried again, also from the red ear.
-    tab.narrator = (audio, ms) => (audio, ms ~/ 16000 + 2);
-    await tab.tap(tester, findMyPlaceKey);
-    expect(ear(), EarState.found);
-    tab.follow.audio(2);
-    await tab.settle(tester);
-    expect(ear(), EarState.none);
-  });
-
-  testWidgets('a reason moves no line, goes by itself, and can be read again '
-      'by a long press, the keyboard and a screen reader', (tester) async {
-    final handle = tester.ensureSemantics();
-    final tab = await openListeningTab(tester);
-    tab.narrator = (_, _) => null;
-    final page = tester.getRect(find.byType(CustomScrollView));
-    await tab.tapText(tester, findMyPlaceLabel);
-    expect(tab.message(tester), placeNotSureLabel);
-    expect(tester.getRect(find.byType(CustomScrollView)), page);
-    tab.expectNothingMoved(tester);
-    await tab.letMessageGo(tester);
-    expect(tab.message(tester), isNull);
-
-    tab.follow.rig.said.clear();
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-    await tester.sendKeyEvent(LogicalKeyboardKey.f10);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-    await tester.pump();
-    expect(tab.message(tester), placeNotSureLabel);
-    expect(tab.follow.rig.said, [placeNotSureLabel]);
-    await tester.tap(find.text(placeNotSureLabel));
-    await tester.pump();
-    expect(tab.message(tester), isNull, reason: 'a tap takes it away');
-
-    performCustomAction(
-      tester.getSemantics(find.byKey(findMyPlaceKey)),
-      sayWhyLabel,
-    );
-    await tester.pump();
-    expect(tab.message(tester), placeNotSureLabel);
-    expect(tab.recogniser.requests, hasLength(1), reason: 'never a new try');
-    // Seen elsewhere, it is not waiting when the listener comes back.
-    tab.follow.shownNotifier.value = false;
-    await tester.pump();
-    expect(tab.message(tester), isNull);
-    handle.dispose();
-  });
-
-  testWidgets('the reason stays longer for a screen reader', (tester) async {
+  testWidgets('a message stays longer for a screen reader', (tester) async {
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures(accessibleNavigation: true);
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
-    final tab = await openListeningTab(tester);
-    tab.narrator = (_, _) => null;
-    await tab.tap(tester, findMyPlaceKey);
+    final tab = await openListeningTab(
+      tester,
+      support: SpeechSupport.needsPermission,
+    );
+    tab.recogniser.supportAfterPrepare = SpeechSupport.permissionRefused;
+    await tab.tap(tester, languageDataYesKey);
     await tab.letMessageGo(tester);
-    expect(tab.message(tester), placeNotSureLabel);
+    expect(
+      tab.message(tester),
+      listeningProblemText(ListeningProblem.permissionRefused),
+    );
     await tab.let(tester, passingMessageTimeAssisted);
     expect(tab.message(tester), isNull);
-  });
-
-  testWidgets('with reduced motion the ear stands still while it listens', (
-    tester,
-  ) async {
-    tester.platformDispatcher.accessibilityFeaturesTestValue =
-        const FakeAccessibilityFeatures(disableAnimations: true);
-    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
-    final tab = await openListeningTab(tester);
-    tab.recogniser.answer = null;
-    await tab.tap(tester, findMyPlaceKey);
-    expect(tab.ear(tester).state, EarState.working);
-    double turned() => tester
-        .widget<RotationTransition>(
-          find.descendant(
-            of: find.byKey(findMyPlaceKey),
-            matching: find.byType(RotationTransition),
-          ),
-        )
-        .turns
-        .value;
-    final before = turned();
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(turned(), before);
   });
 
   testWidgets('390 points: one row above the text and nothing under it, also '
@@ -681,8 +627,8 @@ void main() {
     double page() => tester.getSize(find.byType(CustomScrollView)).height;
     expect(page(), 640 - 48);
     expect(tester.getSize(find.byType(ReaderTopRow)).height, 48);
-    await tab.tap(tester, findMyPlaceKey);
-    expect(tab.ear(tester).state, EarState.found);
+    await tab.pause(tester);
+    expect(tab.markerAt, global(1, narratedBlock));
     expect(page(), 640 - 48);
   });
 
@@ -703,7 +649,6 @@ void main() {
                 child: ReaderTopRow(
                   title: 'CHAPTER FIVE: Zero. Zero. It is Not Gonna Happen.',
                   onFullTitle: () => asked++,
-                  ear: const SizedBox.square(dimension: 48),
                   position: const SizedBox.square(dimension: 48),
                   onContents: () {},
                   onAppearance: () {},
@@ -720,7 +665,7 @@ void main() {
     expect(tester.getSize(find.byType(ReaderTopRow)).height, 48);
     expect(
       tester.getRect(title).right,
-      lessThanOrEqualTo(tester.getRect(contents).left - 96),
+      lessThanOrEqualTo(tester.getRect(contents).left - 48),
     );
     await tester.tap(title);
     expect(asked, 1);
@@ -732,37 +677,15 @@ void main() {
     expect(tester.getRect(title).width, greaterThan(200));
   });
 
-  test('every state has its own words, and 3 to 1 against the page', () {
-    for (final theme in [GolpoTheme.dark(), GolpoTheme.light()]) {
-      final page = theme.scaffoldBackgroundColor.computeLuminance();
-      for (final state in EarState.values) {
-        final ink = ListeningEar.colorOf(
-          state,
-          theme.colorScheme,
-        ).computeLuminance();
-        final (light, dark) = ink > page ? (ink, page) : (page, ink);
-        expect(
-          (light + 0.05) / (dark + 0.05),
-          greaterThan(3),
-          reason: '$state',
-        );
-      }
-    }
-  });
-
   for (final dark in [true, false]) {
     final name = dark ? 'dark' : 'light';
     for (final (state, width, scale) in [
       ('ready', 390.0, 1.0),
-      ('working', 390.0, 1.0),
       ('found', 390.0, 1.0),
-      ('not_found', 390.0, 1.0),
-      ('not_found_later', 390.0, 1.0),
       ('unavailable', 390.0, 1.0),
       ('language', 390.0, 1.0),
       ('chapter', 390.0, 1.0),
       if (dark) ('found_text_200', 320.0, 2.0),
-      if (dark) ('not_found_text_200', 320.0, 2.0),
       if (dark) ('chapter_text_200', 320.0, 2.0),
       if (dark) ('language_text_200', 320.0, 2.0),
     ]) {
@@ -780,13 +703,10 @@ void main() {
               ? SpeechSupport.languageUnsupported
               : SpeechSupport.ready,
         );
-        if (state.startsWith('not_found')) tab.narrator = (_, _) => null;
-        if (state == 'working') tab.recogniser.answer = null;
         if (state.startsWith('chapter')) {
           tab.narrator = (_, _) => (6, estimatedBlock);
         }
-        if (state != 'ready') await tab.tap(tester, findMyPlaceKey);
-        if (state == 'not_found_later') await tab.letMessageGo(tester);
+        if (state != 'ready') await tab.pause(tester);
         await expectLater(
           find.byType(MaterialApp),
           matchesGoldenFile('../goldens/listening_${state}_$name.png'),

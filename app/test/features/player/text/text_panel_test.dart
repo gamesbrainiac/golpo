@@ -19,10 +19,10 @@ import 'package:golpo/features/player/chapter_list_sheet.dart';
 import 'package:golpo/features/player/frosted_panel.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
 import 'package:golpo/features/player/player_scrubber.dart';
+import 'package:golpo/features/player/text/chrome/follow_indicator.dart';
 import 'package:golpo/features/player/text/chrome/passing_message.dart';
 import 'package:golpo/features/player/text/cover_text_switch.dart';
 import 'package:golpo/features/player/text/listening/listening_bar.dart';
-import 'package:golpo/features/player/text/listening/listening_ear.dart';
 import 'package:golpo/features/player/text/reader/reader_highlight.dart';
 import 'package:golpo/features/player/text/reader/reader_limits.dart';
 import 'package:golpo/features/player/text/reader/reader_view.dart';
@@ -203,7 +203,6 @@ void main() {
         support: SpeechSupport.needsDownload,
       );
       await tab.pause(tester);
-      await tab.tap(tester, findMyPlaceKey);
       final question = tester.getRect(find.byKey(listeningQuestionKey));
       expect(question.bottom, lessThanOrEqualTo(640 - 160));
       final reader = tester.getRect(find.byType(ReaderView));
@@ -217,9 +216,7 @@ void main() {
     const covered = 58.0;
     const height = 256.0;
     for (final scale in [1.0, 2.0]) {
-      testWidgets('ear, question and text have room at ${scale}x', (
-        tester,
-      ) async {
+      testWidgets('question and text have room at ${scale}x', (tester) async {
         tester.view.padding = const FakeViewPadding(bottom: covered);
         final tab = await openListeningTab(
           tester,
@@ -228,8 +225,7 @@ void main() {
           textScale: scale,
         );
         await tab.pause(tester);
-        expect(find.byKey(findMyPlaceKey).hitTestable(), findsOneWidget);
-        await tab.tap(tester, findMyPlaceKey);
+        expect(find.byKey(followIndicatorKey).hitTestable(), findsOneWidget);
         final question = find.byKey(listeningQuestionKey);
         final box = find
             .ancestor(

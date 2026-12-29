@@ -350,7 +350,14 @@ final class ListeningRig {
   /// Pauses at [at], waits the second, and until the answer is there.
   Future<void> pauseAndWait([Duration? at]) async {
     pause(at);
-    clock.advance(ListeningPolicy.pauseDelay);
+    clock.advance(ListeningPolicy.pressDelay);
+    await service.settled;
+  }
+
+  /// Plays on at [at], waits the second, and until the answer is there.
+  Future<void> playAndWait([Duration? at]) async {
+    play(at);
+    clock.advance(ListeningPolicy.pressDelay);
     await service.settled;
   }
 

@@ -7,14 +7,14 @@ import 'speech_window_recogniser.dart';
 
 /// What asks for a recognition.
 enum ListeningTrigger {
-  /// Playback has been paused for [ListeningPolicy.pauseDelay].
+  /// Playback has been paused for [ListeningPolicy.pressDelay].
   pause,
+
+  /// Playback has gone on for [ListeningPolicy.pressDelay].
+  play,
 
   /// The Text tab was opened.
   textOpened,
-
-  /// The listener chose "Find my place".
-  request,
 }
 
 /// Why nothing is recognised.
@@ -34,15 +34,12 @@ enum ListeningSkip {
   /// No text is linked, or it cannot be searched yet.
   noText,
 
-  /// Playback went on before the pause was long enough.
-  notPaused,
+  /// Play or pause was pressed again before the first one counted.
+  pressedAgain,
 
   /// The sleep timer is about to pause the book, or has paused it: the
   /// listener is falling asleep.
   sleepTimer,
-
-  /// Another recognition is running.
-  busy,
 
   /// One long file without chapters, and the estimate over the whole book is
   /// off: a place could not be used.
@@ -58,8 +55,7 @@ enum ListeningSkip {
   /// Too few seconds since the start of the chapter or of the file.
   tooLittleAudio,
 
-  /// The same seconds were just tried, or the listener took back what was
-  /// found here.
+  /// The same seconds were just tried.
   alreadyTried,
 
   /// The device has no recognition of its own.
@@ -83,7 +79,7 @@ enum ListeningSkip {
   /// The audio chapter has no estimate that a place could correct.
   noEstimate,
 
-  /// A correction point of either kind is near.
+  /// A correction point of either kind is near: the place is sure already.
   pointNear,
 
   /// The device is in low power mode.
@@ -104,9 +100,8 @@ final class ListeningFacts {
     this.textShown = false,
     this.hasAudio = false,
     this.hasText = false,
-    this.playing = false,
+    this.playing,
     this.sleepTimer = false,
-    this.busy = false,
     this.wholeBookOff,
     this.onDevice = false,
     this.fileUnsuitable = false,
@@ -133,14 +128,12 @@ final class ListeningFacts {
   /// The linked text can be searched.
   final bool hasText;
 
-  /// Sound is wanted.
-  final bool playing;
+  /// Sound is wanted. Null once the recognition has begun: its seconds stay
+  /// true whatever is pressed then.
+  final bool? playing;
 
   /// The sleep timer fades the sound or has paused the book.
   final bool sleepTimer;
-
-  /// A recognition is running that this one may not replace.
-  final bool busy;
 
   /// See [ListeningSkip.wholeBookOff].
   final bool? wholeBookOff;
@@ -173,8 +166,9 @@ final class ListeningFacts {
 
 /// The rules.
 abstract final class ListeningPolicy {
-  /// How long a pause lasts before it counts: a double tap costs nothing.
-  static const pauseDelay = Duration(seconds: 1);
+  /// How long play or pause lasts before it counts: a double tap costs
+  /// nothing.
+  static const pressDelay = Duration(seconds: 1);
 
   /// A recognition that takes longer is cancelled.
   static const timeLimit = Duration(seconds: 10);
@@ -186,31 +180,28 @@ abstract final class ListeningPolicy {
   /// this limit; that counts as nothing.
   static const timeLimitAndroid = Duration(seconds: 25);
 
-  /// No automatic recognition with a correction point this near, in audio.
+  /// No recognition with a correction point this near, in audio.
   static const nearPoint = Duration(seconds: 60);
 
-  /// No second automatic recognition this near to one that was cancelled or
-  /// found nothing: most of its seconds would be the same.
+  /// No second recognition this near to one that was cancelled or found
+  /// nothing: most of its seconds would be the same.
   static const nearAttempt = SpeechWindowRequest.usualLength;
 
-  /// Even on request, fewer seconds than this hold too few words.
-  static const shortestOnRequest = Duration(seconds: 3);
-
   /// Why [trigger] starts nothing, or null when nothing in [facts] speaks
-  /// against it. "Find my place" passes over what only saves work.
+  /// against it.
   static ListeningSkip? skip(ListeningTrigger trigger, ListeningFacts facts) {
-    final automatic = trigger != ListeningTrigger.request;
     final f = facts;
     if (!f.enabled) return ListeningSkip.switchedOff;
     if (!f.foreground) return ListeningSkip.inBackground;
     if (!f.textShown) return ListeningSkip.textHidden;
     if (!f.hasAudio) return ListeningSkip.noAudio;
     if (!f.hasText) return ListeningSkip.noText;
-    if (trigger == ListeningTrigger.pause && f.playing) {
-      return ListeningSkip.notPaused;
+    if (f.playing case final playing?
+        when trigger != ListeningTrigger.textOpened &&
+            playing != (trigger == ListeningTrigger.play)) {
+      return ListeningSkip.pressedAgain;
     }
-    if (automatic && f.sleepTimer) return ListeningSkip.sleepTimer;
-    if (f.busy) return ListeningSkip.busy;
+    if (f.sleepTimer) return ListeningSkip.sleepTimer;
     // Before what is known only here and now: it holds for the whole book.
     switch (f.support) {
       case SpeechSupport.deviceUnsupported:
@@ -228,16 +219,21 @@ abstract final class ListeningPolicy {
       case SpeechSupport.ready || null:
     }
     if (f.wholeBookOff ?? false) return ListeningSkip.wholeBookOff;
+    if (!(f.hasEstimate ?? true)) return ListeningSkip.noEstimate;
+    // Before what speaks against recognising: a place that is sure needs none.
+    switch (f.pointNear) {
+      case true:
+        return ListeningSkip.pointNear;
+      case null:
+        return null;
+      case false:
+    }
     if (!f.onDevice) return ListeningSkip.audioNotOnDevice;
     if (f.fileUnsuitable) return ListeningSkip.fileUnsuitable;
-    final shortest = automatic
-        ? SpeechWindowRequest.shortestAutomatic
-        : shortestOnRequest;
-    if (f.windowLength < shortest) return ListeningSkip.tooLittleAudio;
-    if (!automatic) return null;
+    if (f.windowLength < SpeechWindowRequest.shortestAutomatic) {
+      return ListeningSkip.tooLittleAudio;
+    }
     if (f.triedHere) return ListeningSkip.alreadyTried;
-    if (!(f.hasEstimate ?? true)) return ListeningSkip.noEstimate;
-    if (f.pointNear ?? false) return ListeningSkip.pointNear;
     if (f.load?.lowPower ?? false) return ListeningSkip.lowPower;
     if (f.load?.hot ?? false) return ListeningSkip.hot;
     return null;

@@ -14,7 +14,7 @@ import './../../../steps/the_listener_looks_at_the_switch.dart';
 import './../../../steps/it_cannot_be_turned_on_and_the_text_says_that_this_device_or_system_version_cannot_do_it.dart';
 import './../../../steps/the_text_is_in_a_language_the_device_cannot_recognise.dart';
 import './../../../steps/the_listener_opens_the_text_tab_with_the_switch_on.dart';
-import './../../../steps/says_that_this_device_does_not_recognise_that_language_and_no_recognition_runs.dart';
+import './../../../steps/no_recognition_runs_and_nothing_about_listening_is_shown_or_said.dart';
 
 void main() {
   group('''The switch says what the device can do''', () {
@@ -42,10 +42,7 @@ void main() {
     testWidgets('''Language is not supported''', (tester) async {
       await theTextIsInALanguageTheDeviceCannotRecognise(tester);
       await theListenerOpensTheTextTabWithTheSwitchOn(tester);
-      await saysThatThisDeviceDoesNotRecogniseThatLanguageAndNoRecognitionRuns(
-        tester,
-        'Find my place',
-      );
+      await noRecognitionRunsAndNothingAboutListeningIsShownOrSaid(tester);
     });
   });
 }

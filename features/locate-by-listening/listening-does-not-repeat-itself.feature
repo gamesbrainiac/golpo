@@ -3,7 +3,7 @@ Feature: Listening does not repeat itself
   What was just tried, or cannot work, is not tried again by itself.
 
   Scenario: Paused again after a cancel
-    Given a recognition at 12:00 was cancelled because the listener played on
+    Given a recognition at 12:00 was cancelled because the listener left the app
     When the listener pauses at 12:05
     Then no recognition runs
 

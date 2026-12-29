@@ -12,9 +12,8 @@ ListeningFacts _facts({
   bool textShown = true,
   bool hasAudio = true,
   bool hasText = true,
-  bool playing = false,
+  bool? playing,
   bool sleepTimer = false,
-  bool busy = false,
   bool? wholeBookOff = false,
   bool onDevice = true,
   bool fileUnsuitable = false,
@@ -32,7 +31,6 @@ ListeningFacts _facts({
   hasText: hasText,
   playing: playing,
   sleepTimer: sleepTimer,
-  busy: busy,
   wholeBookOff: wholeBookOff,
   onDevice: onDevice,
   fileUnsuitable: fileUnsuitable,
@@ -51,13 +49,12 @@ void main() {
     }
   });
 
-  final always = <ListeningSkip, ListeningFacts>{
+  final reasons = <ListeningSkip, ListeningFacts>{
     ListeningSkip.switchedOff: _facts(enabled: false),
     ListeningSkip.inBackground: _facts(foreground: false),
     ListeningSkip.textHidden: _facts(textShown: false),
     ListeningSkip.noAudio: _facts(hasAudio: false),
     ListeningSkip.noText: _facts(hasText: false),
-    ListeningSkip.busy: _facts(busy: true),
     ListeningSkip.wholeBookOff: _facts(wholeBookOff: true),
     ListeningSkip.audioNotOnDevice: _facts(onDevice: false),
     ListeningSkip.fileUnsuitable: _facts(fileUnsuitable: true),
@@ -76,8 +73,6 @@ void main() {
       support: SpeechSupport.permissionRefused,
     ),
     ListeningSkip.microphoneRisk: _facts(support: SpeechSupport.microphoneRisk),
-  };
-  final savesWork = <ListeningSkip, ListeningFacts>{
     ListeningSkip.sleepTimer: _facts(sleepTimer: true),
     ListeningSkip.alreadyTried: _facts(triedHere: true),
     ListeningSkip.noEstimate: _facts(hasEstimate: false),
@@ -88,13 +83,12 @@ void main() {
 
   test('every reason is covered here', () {
     expect({
-      ...always.keys,
-      ...savesWork.keys,
-      ListeningSkip.notPaused,
+      ...reasons.keys,
+      ListeningSkip.pressedAgain,
     }, ListeningSkip.values.toSet());
   });
 
-  for (final MapEntry(key: reason, value: facts) in always.entries) {
+  for (final MapEntry(key: reason, value: facts) in reasons.entries) {
     test('${reason.name} stops everything', () {
       for (final trigger in ListeningTrigger.values) {
         expect(ListeningPolicy.skip(trigger, facts), reason);
@@ -102,33 +96,47 @@ void main() {
     });
   }
 
-  for (final MapEntry(key: reason, value: facts) in savesWork.entries) {
-    test('${reason.name} stops what starts by itself, not a request', () {
-      expect(ListeningPolicy.skip(ListeningTrigger.pause, facts), reason);
-      expect(ListeningPolicy.skip(ListeningTrigger.textOpened, facts), reason);
-      expect(ListeningPolicy.skip(ListeningTrigger.request, facts), isNull);
-    });
-  }
-
-  test('playing stops only what a pause started', () {
-    final facts = _facts(playing: true);
-    expect(
-      ListeningPolicy.skip(ListeningTrigger.pause, facts),
-      ListeningSkip.notPaused,
-    );
-    expect(ListeningPolicy.skip(ListeningTrigger.textOpened, facts), isNull);
-    expect(ListeningPolicy.skip(ListeningTrigger.request, facts), isNull);
+  test('play and pause count only while they still hold', () {
+    for (final playing in [true, false]) {
+      final facts = _facts(playing: playing);
+      expect(
+        ListeningPolicy.skip(ListeningTrigger.play, facts),
+        playing ? isNull : ListeningSkip.pressedAgain,
+      );
+      expect(
+        ListeningPolicy.skip(ListeningTrigger.pause, facts),
+        playing ? ListeningSkip.pressedAgain : isNull,
+      );
+      expect(ListeningPolicy.skip(ListeningTrigger.textOpened, facts), isNull);
+    }
   });
 
-  test('under 8 seconds nothing starts by itself, a request takes 3', () {
-    ListeningSkip? at(ListeningTrigger trigger, int ms) => ListeningPolicy.skip(
-      trigger,
+  test('under 8 seconds nothing is recognised', () {
+    ListeningSkip? at(int ms) => ListeningPolicy.skip(
+      ListeningTrigger.pause,
       _facts(windowLength: Duration(milliseconds: ms)),
     );
-    expect(at(ListeningTrigger.pause, 8000), isNull);
-    expect(at(ListeningTrigger.pause, 7999), ListeningSkip.tooLittleAudio);
-    expect(at(ListeningTrigger.request, 3000), isNull);
-    expect(at(ListeningTrigger.request, 2999), ListeningSkip.tooLittleAudio);
+    expect(at(8000), isNull);
+    expect(at(7999), ListeningSkip.tooLittleAudio);
+  });
+
+  test('a near point is sure also where nothing could be recognised, and '
+      'before that is known nothing else decides', () {
+    for (final (near, skip) in [
+      (true, ListeningSkip.pointNear),
+      (null, null),
+    ]) {
+      for (final facts in [
+        _facts(pointNear: near, onDevice: false),
+        _facts(pointNear: near, fileUnsuitable: true),
+        _facts(pointNear: near, windowLength: Duration.zero),
+        _facts(pointNear: near, triedHere: true),
+        _facts(pointNear: near, load: const DeviceLoad(lowPower: true)),
+        _facts(pointNear: near, load: const DeviceLoad(hot: true)),
+      ]) {
+        expect(ListeningPolicy.skip(ListeningTrigger.play, facts), skip);
+      }
+    }
   });
 
   test('what is not known yet does not decide', () {

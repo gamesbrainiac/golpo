@@ -1,4 +1,4 @@
-// Every state of "Find my place" and of the switch in Settings at a given
+// Every state of the listening Text tab and of the switch in Settings at a given
 // width and text size (locate-by-listening task 6.3, "Large text on a small
 // phone"): what cannot be read or reached is collected as text.
 import 'package:flutter/rendering.dart' show RenderParagraph;
@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/player/text/chrome/passing_message.dart';
 import 'package:golpo/features/player/text/chrome/reader_top_row.dart';
 import 'package:golpo/features/player/text/listening/listening_bar.dart';
-import 'package:golpo/features/player/text/listening/listening_ear.dart';
 import 'package:golpo/features/settings/listening_controller.dart';
 import 'package:golpo/features/settings/listening_section.dart';
 import 'package:golpo/theme/golpo_theme.dart';
@@ -59,36 +58,22 @@ final class LargeTextCheck {
 
     var tab = await open();
     await _check(tester, 'ready', _inTab);
-    tab.recogniser.answer = null;
-    await tab.tap(tester, findMyPlaceKey);
-    await _check(tester, 'listening', _inTab);
-    tab.recogniser.complete(tab.hear(tab.recogniser.requests.single));
-    await tab.settle(tester);
+    await tab.pause(tester);
     await _check(tester, 'found', _inTab);
-
-    tab = await open();
-    tab.narrator = (_, _) => null;
-    await tab.tap(tester, findMyPlaceKey);
-    await _check(tester, 'not sure', _inTab);
-
-    tab = await open();
-    tab.recogniser.unreliableFiles.add('/books/0.mp3');
-    await tab.tap(tester, findMyPlaceKey);
-    await _check(tester, 'unsuitable file', _inTab);
 
     for (final support in SpeechSupport.values) {
       if (support == SpeechSupport.ready) continue;
       tab = await open(support);
-      await tab.tap(tester, findMyPlaceKey);
+      await tab.pause(tester);
       await _check(tester, support.name, _inTab);
     }
     tab = await open(SpeechSupport.needsPermission, true);
-    await tab.tap(tester, findMyPlaceKey);
+    await tab.pause(tester);
     await _check(tester, 'Android, no permission', _inTab);
 
     tab = await open();
     tab.narrator = (_, _) => (6, estimatedBlock);
-    await tab.tap(tester, findMyPlaceKey);
+    await tab.pause(tester);
     await _check(tester, 'another chapter', _inTab);
     await tab.tap(tester, matchThisChapterKey);
     await _check(tester, 'matched', _inTab);

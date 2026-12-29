@@ -5,4 +5,4 @@ Feature: A sure result becomes an automatic correction point
   Scenario: Free reading is not disturbed
     Given the listener has scrolled away and the text no longer follows
     When a pause finds the place
-    Then the page does not move, and the text goes to the found place when following is turned on again
+    Then the page does not move, and the text goes to the found place when the listener plays

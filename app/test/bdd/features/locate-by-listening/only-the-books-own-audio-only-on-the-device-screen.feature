@@ -5,5 +5,5 @@ Feature: Only the book's own audio, only on the device
 
   Scenario: No recognition on the device means none
     Given the system could recognise the language only through a server
-    When the listener asks for "Find my place"
-    Then nothing is recognised and the listener reads that the device cannot do it
+    When the listener pauses with the Text tab showing
+    Then nothing is recognised, and the last attempts say that the device cannot do it

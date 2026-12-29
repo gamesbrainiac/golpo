@@ -5,7 +5,7 @@ library;
 
 import 'listening_policy.dart' show ListeningSkip;
 
-/// Why "Find my place" could not answer.
+/// Why listening could not answer.
 enum ListeningProblem {
   /// See [ListeningSkip.noAudio] and [ListeningSkip.noText].
   notReady,
@@ -87,7 +87,8 @@ enum ListeningDoubt {
   otherChapter,
 }
 
-/// What became of the last recognition.
+/// What came of the last time Golpo listened, or would have. A new object each
+/// time, also with the same content.
 sealed class ListeningStatus {
   const ListeningStatus();
 }
@@ -98,44 +99,21 @@ final class ListeningIdle extends ListeningStatus {
   const ListeningIdle();
 }
 
-/// "Find my place" is running. An automatic recognition is not announced.
-final class ListeningNow extends ListeningStatus {
-  /// The one value.
-  const ListeningNow();
-}
+/// The place is sure: found and stored just now, or known by a correction
+/// point nearby, so that nothing was recognised.
+final class ListeningPlaceSure extends ListeningStatus {
+  /// A sure place.
+  const ListeningPlaceSure({required this.pressed, required this.changed});
 
-/// Where the last word that was heard is in the text.
-typedef HeardPlace = ({
-  /// The text chapter's index in `WordIndex.chapters`.
-  int chapter,
+  /// Whether the listener pressed play or pause for it; false for an opened
+  /// Text tab.
+  final bool pressed;
 
-  /// The block of that chapter's full block list.
-  int block,
-
-  /// The counted word of the chapter, 1-based.
-  int word,
-});
-
-/// The place was found and is stored.
-final class ListeningPlaceFound extends ListeningStatus {
-  /// A place that was asked for ([requested]) or found by itself.
-  const ListeningPlaceFound({
-    required this.requested,
-    required this.changed,
-    required this.place,
-  });
-
-  /// Whether the listener asked with "Find my place".
-  final bool requested;
-
-  /// False when the place was already known: nothing has changed.
+  /// Whether a new point was stored, so that the estimate changes.
   final bool changed;
-
-  /// The place.
-  final HeardPlace place;
 }
 
-/// "Find my place" found no sure place.
+/// No sure place was found.
 final class ListeningNotSure extends ListeningStatus {
   /// Because of [doubt], when known.
   const ListeningNotSure([this.doubt]);
@@ -144,7 +122,7 @@ final class ListeningNotSure extends ListeningStatus {
   final ListeningDoubt? doubt;
 }
 
-/// "Find my place" could not run or not be used.
+/// Listening could not run, or its answer not be used.
 final class ListeningNotAvailable extends ListeningStatus {
   /// Because of [problem].
   const ListeningNotAvailable(this.problem);
@@ -193,15 +171,14 @@ final class ListeningState {
     this.blocked,
   });
 
-  /// The answer to show.
+  /// See [ListeningStatus].
   final ListeningStatus status;
 
   /// The line about another chapter; null when there is none.
   final ChapterSuggestion? suggestion;
 
-  /// Set when the device has answered that it can never listen to this text
-  /// ([ListeningProblem.deviceUnsupported],
-  /// [ListeningProblem.languageUnsupported] or
-  /// [ListeningProblem.microphoneRisk]).
+  /// Why the device does not listen to this text as things are, by its last
+  /// answer: what it cannot do, or a permission or language data that is
+  /// missing. Null when it can, and while nobody has asked it.
   final ListeningProblem? blocked;
 }

@@ -18,8 +18,9 @@ theLineGoesAwayAndDoesNotComeBackForThisChapterWhileThePlayerStaysOpen(
     ..setPlaying(true);
   tab.follow.shownNotifier.value = true;
   await tab.settle(tester);
-  await tab.tapText(tester, 'Find my place');
-  expect(tab.recogniser.requests.length, greaterThan(1));
+  tab.follow.seekTo(listeningPositionMs + 4 * 60 * 1000);
+  await tab.pause(tester);
+  expect(tab.recogniser.requests, hasLength(3));
   expect(find.byKey(chapterSuggestionKey), findsNothing);
   expect(tab.review.calls, isEmpty);
 }

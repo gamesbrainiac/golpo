@@ -31,7 +31,7 @@ abstract interface class WordIndexSource {
 
 /// A text that can be searched for words the device heard (locate-by-listening
 /// task 6.2). A separate interface, like [WordIndexSource]: a source without it
-/// has no "Find my place".
+/// cannot be searched by listening.
 abstract interface class ListeningSearchSource {
   /// The search over this text, whose words [index] counts.
   ListeningTextSearch listeningSearch(WordIndex index);

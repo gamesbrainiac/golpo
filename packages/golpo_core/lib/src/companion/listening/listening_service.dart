@@ -3,22 +3,20 @@
 ///
 /// One service per open Text tab. It is told what happens (the switch, the
 /// app's life cycle, the tab, playback, the text) and asks nothing by itself:
-/// there is no timer but the second after a pause and the time limit of a
+/// there is no timer but the second after play or pause and the time limit of a
 /// running recognition, and nothing at all while the switch is off.
 ///
-/// * **One at a time.** "Find my place" replaces an automatic recognition;
-///   an automatic one never replaces anything.
+/// * **One at a time.** While one runs none is started beside it: its answer is
+///   the answer to what is pressed meanwhile, because its seconds stay true.
 /// * **Cancel.** The switch, the background, a hidden tab, a seek, another
-///   book or text end any recognition; playing on ends one that a pause
-///   started. Whatever still comes back afterwards changes nothing, also when
-///   it was being stored.
+///   book or text end a recognition. Whatever still comes back afterwards
+///   changes nothing, also when it was being stored.
 /// * **Contradictions.** A point of the listener always wins, also one made
 ///   while the recognition ran ([HeardPointStore.add] looks inside its
-///   transaction). Of two recognitions the newer wins: no automatic one runs
-///   near an old point, so the listener has just asked for the newer one.
+///   transaction). Of two recognitions the newer wins.
 /// * **Twice at most.** A recognition that failed for a passing reason is tried
-///   once more, within the same time limit, never after a cancel, and an
-///   automatic one not when the device is hot or in low power mode.
+///   once more, within the same time limit, never after a cancel, and not when
+///   the device is hot or in low power mode.
 /// * **Privacy.** The recognised words live in one local variable until the
 ///   search has answered. Neither [ListeningState] nor a reported problem
 ///   holds one; of a failure the problem has only names and codes. The same is
@@ -125,9 +123,6 @@ final class ListeningService {
   /// A position that moved this much more than playing explains was a seek.
   static const _seekTolerance = Duration(seconds: 2);
 
-  /// An answer is taken away when the audio is this far from it.
-  static const _answerStays = Duration(seconds: 30);
-
   /// Another chapter is offered only for a hit this clear ...
   static const _clearHit = 0.8;
 
@@ -146,7 +141,7 @@ final class ListeningService {
   PlaybackState? _playback;
   DateTime? _playbackAt;
 
-  Timer? _pauseTimer;
+  Timer? _pressTimer;
   bool _openedPending = false;
   _Run? _run;
   Future<void> _last = Future.value();
@@ -157,16 +152,15 @@ final class ListeningService {
   // Where the last attempt was.
   ({int chapter, int ms})? _tried;
 
-  ({int chapter, int ms})? _answeredAt;
   final Set<int> _refused = {};
 
-  /// What the Text tab shows now.
+  /// What the Text tab is told now.
   ListeningState get state => _state;
 
   /// [state] on every change.
   Stream<ListeningState> get states => _states.stream;
 
-  /// Whether a recognition is running, asked for or automatic.
+  /// Whether a recognition is running.
   bool get isListening => _run != null;
 
   /// Completes when the recognition that is running has ended, and its last
@@ -204,7 +198,6 @@ final class ListeningService {
     } else {
       _openedPending = false;
       _cancel();
-      _clearAnswer();
     }
   }
 
@@ -249,37 +242,41 @@ final class ListeningService {
       final moved = next.position - before.position;
       final played = before.isPlaying ? passed * before.speed : Duration.zero;
       if (moved < -_seekTolerance || moved > played + _seekTolerance) {
-        _cancel();
-        _clearAnswer();
+        // Playing on after a longer pause goes back a few seconds first: the
+        // play that follows may listen there.
+        _cancel(tried: false);
       }
     }
-    if (next.isPlaying && !(before?.isPlaying ?? false)) {
-      _pauseTimer?.cancel();
-      _pauseTimer = null;
-      if (_run?.trigger == ListeningTrigger.pause) _cancel();
+    final played = before?.isPlaying ?? false;
+    if (next.isPlaying && !played) {
       final sleep = _sleepTimer();
       _wokenFrom = sleep.status == SleepTimerStatus.expired ? sleep : null;
-    } else if (next.status == PlaybackStatus.paused &&
-        (before?.isPlaying ?? false)) {
-      _paused();
+      // A book that plays already when it is first seen: nobody pressed.
+      if (before != null) _pressed(ListeningTrigger.play);
+    } else if (next.status == PlaybackStatus.paused && played) {
+      _pressed(ListeningTrigger.pause);
     }
-    _dropOldAnswer(next);
+    final offered = _state.suggestion;
+    if (offered != null && offered.audioChapter != next.chapterIndex) {
+      _emit(ListeningState(status: _state.status, blocked: _state.blocked));
+    }
     _tryOpened();
   }
 
-  void _paused() {
-    _pauseTimer?.cancel();
-    _pauseTimer = null;
-    if (ListeningPolicy.skip(
-          ListeningTrigger.pause,
-          _facts(ListeningTrigger.pause, _window()),
-        ) !=
-        null) {
+  /// Play or pause was pressed, here, on a headset or in the system's
+  /// controls.
+  void _pressed(ListeningTrigger trigger) {
+    _pressTimer?.cancel();
+    _pressTimer = null;
+    final run = _run;
+    if (run != null) {
+      if (!_sleepTimerActs()) run.pressed = true;
       return;
     }
-    _pauseTimer = _clock.schedule(ListeningPolicy.pauseDelay, () {
-      _pauseTimer = null;
-      _begin(ListeningTrigger.pause);
+    if (ListeningPolicy.skip(trigger, _facts(_window())) != null) return;
+    _pressTimer = _clock.schedule(ListeningPolicy.pressDelay, () {
+      _pressTimer = null;
+      _begin(trigger);
     });
   }
 
@@ -297,35 +294,27 @@ final class ListeningService {
 
   // ----------------------------------------------------------------- actions
 
-  /// "Find my place". Ends when there is an answer in [state], or when the
-  /// listener did something that ended it.
-  Future<void> findMyPlace() {
-    if (_disposed) return Future.value();
-    final run = _run;
-    if (run != null) {
-      if (run.trigger == ListeningTrigger.request) return run.done.future;
-      _cancel(replaced: true);
-    }
-    _pauseTimer?.cancel();
-    _pauseTimer = null;
-    return _begin(ListeningTrigger.request);
-  }
-
   /// Lets the system ask for its permission and load the language data of the
   /// text, whose language need not be the one the switch in Settings asked
-  /// about. Call it only after the listener agreed. False when the text still
-  /// cannot be listened to; "Find my place" then says why.
-  Future<bool> prepareLanguage() async {
+  /// about, and then looks for the place. Call it only after the listener
+  /// agreed. Null, or why the text still cannot be listened to.
+  Future<ListeningProblem?> prepareLanguage() async {
     final text = _text;
-    if (_disposed || !_enabled || text == null) return false;
+    if (_disposed || !_enabled || text == null) {
+      return ListeningProblem.notReady;
+    }
     final linked = await linkedTextLanguages(_database);
-    if (_disposed || !_enabled) return false;
+    if (_disposed || !_enabled) return ListeningProblem.notReady;
     final support = await _recogniser.prepare(
       text.language,
       languagesInUse: {text.language, ...linked},
     );
+    if (_disposed) return ListeningProblem.notReady;
     _noteBlocked(support);
-    return support == SpeechSupport.ready;
+    if (support == SpeechSupport.ready) {
+      unawaited(_begin(ListeningTrigger.textOpened));
+    }
+    return _problemOfSupport(support);
   }
 
   /// "Not now": the line goes and does not come back for this audio chapter.
@@ -371,8 +360,8 @@ final class ListeningService {
     return ListeningWindow.before(timeline, playback!.position);
   }
 
+  /// What is known now; for [_run] once there is one.
   ListeningFacts _facts(
-    ListeningTrigger trigger,
     ListeningWindow? window, {
     SpeechSupport? support,
     bool? wholeBookOff,
@@ -389,10 +378,8 @@ final class ListeningService {
       textShown: _textShown,
       hasAudio: window != null,
       hasText: _text != null,
-      playing: playback?.isPlaying ?? false,
+      playing: _run != null ? null : playback?.isPlaying ?? false,
       sleepTimer: _sleepTimerActs(),
-      // The run that asks does not stand in its own way.
-      busy: _run != null && _run!.trigger != trigger,
       wholeBookOff: wholeBookOff,
       onDevice:
           window != null &&
@@ -434,25 +421,19 @@ final class ListeningService {
   }
 
   Future<void> _begin(ListeningTrigger trigger) {
-    if (_run != null) return _last; // Only automatic ones come here then.
+    if (_run != null) return _last;
     final window = _window();
-    final skip = ListeningPolicy.skip(trigger, _facts(trigger, window));
-    if (skip != null) {
-      if (trigger == ListeningTrigger.request) {
-        final answer = _statusOf(skip);
-        _answer(answer);
-        _keepAttempt(null, answer, window?.duration ?? Duration.zero);
-      }
+    if (ListeningPolicy.skip(trigger, _facts(window)) != null) {
       return Future.value();
     }
     final run = _run = _Run(trigger, window!, _text!, _clock.now());
     run.limit = _clock.schedule(_timeLimit, () {
       const answer = ListeningNotAvailable(ListeningProblem.tooSlow);
       run.faults.add(ListeningFault('${run.step} too-slow'));
-      _keepAttempt(run, answer, run.window.duration);
-      _cancel(answer: answer);
+      _keepAttempt(run, answer);
+      _cancel();
+      _answer(answer);
     });
-    if (run.requested) _answer(const ListeningNow());
     unawaited(_guarded(run));
     return _last = run.done.future;
   }
@@ -474,11 +455,9 @@ final class ListeningService {
     }
     if (!run.over) {
       _end(run);
-      _keepAttempt(run, answer, run.window.duration);
-      if (answer is! ListeningPlaceFound) _rememberAttempt(run);
-      if (answer != null && (run.requested || answer is ListeningPlaceFound)) {
-        _answer(answer);
-      }
+      _keepAttempt(run, answer);
+      if (answer is! ListeningPlaceSure) _rememberAttempt(run);
+      if (answer != null) _answer(answer);
     }
     run.done.complete();
   }
@@ -493,8 +472,11 @@ final class ListeningService {
     final support = await _recogniser.support(text.language);
     if (run.over) return over;
     _noteBlocked(support);
-    var skip = _skipOf(run, _facts(run.trigger, window, support: support));
-    if (skip != null) return _statusOf(skip);
+    var skip = ListeningPolicy.skip(
+      run.trigger,
+      _facts(window, support: support),
+    );
+    if (skip != null) return _statusOf(run, skip);
 
     run.step = _Step.estimate;
     final whole = window.origin == AudioChapterOrigin.wholeBook;
@@ -509,14 +491,11 @@ final class ListeningService {
       textChapter: run.textChapter,
     );
     if (run.over) return over;
-    final near = run.requested ? null : await _pointNear(window);
+    final near = await _pointNear(window);
     if (run.over) return over;
-    final load = run.requested ? null : await _recogniser.load();
-    if (run.over) return over;
-    skip = _skipOf(
-      run,
+    ListeningSkip? skipWith(DeviceLoad? load) => ListeningPolicy.skip(
+      run.trigger,
       _facts(
-        run.trigger,
         window,
         support: support,
         wholeBookOff: wholeBookOff,
@@ -525,7 +504,12 @@ final class ListeningService {
         load: load,
       ),
     );
-    if (skip != null) return _statusOf(skip);
+    skip = skipWith(null);
+    if (skip != null) return _statusOf(run, skip);
+    final load = await _recogniser.load();
+    if (run.over) return over;
+    skip = skipWith(load);
+    if (skip != null) return _statusOf(run, skip);
 
     final location = _locationOf(window)!;
     run.step = _Step.recognise;
@@ -590,10 +574,8 @@ final class ListeningService {
     final first = await _ask(run, request);
     if (run.over || !await _mayPass(first, request.language)) return first;
     if (run.over) return first;
-    if (!run.requested) {
-      final load = await _recogniser.load();
-      if (run.over || load.lowPower || load.hot) return first;
-    }
+    final load = await _recogniser.load();
+    if (run.over || load.lowPower || load.hot) return first;
     return _ask(
       run,
       request.again(
@@ -675,39 +657,34 @@ final class ListeningService {
   }
 
   /// Keeps how an attempt ended ([answer] is null when another chapter was
-  /// offered). An automatic one that recognised nothing is not worth a line;
-  /// neither is one that was cancelled, which does not come here.
-  void _keepAttempt(_Run? run, ListeningStatus? answer, Duration window) {
+  /// offered). One that recognised nothing is worth a line only when something
+  /// kept it from that; one that was cancelled does not come here.
+  void _keepAttempt(_Run run, ListeningStatus? answer) {
     final log = _attempts;
-    if (log == null || answer is ListeningIdle) return;
-    if (run != null &&
-        !run.requested &&
-        run.step.index < _Step.recognise.index &&
-        run.faults.isEmpty) {
+    if (log == null || !run.hasRecognised && answer is! ListeningNotAvailable) {
       return;
     }
-    final now = _clock.now();
-    final at = run?.startedAt ?? now;
+    final at = run.startedAt;
     log.add(
       ListeningAttempt(
         at: at,
-        trigger: run?.trigger ?? ListeningTrigger.request,
+        trigger: run.trigger,
         result: switch (answer) {
           null => ListeningAttemptResult.otherChapter,
-          ListeningPlaceFound() => ListeningAttemptResult.found,
+          ListeningPlaceSure() => ListeningAttemptResult.found,
           ListeningNotSure() => ListeningAttemptResult.notSure,
           _ => ListeningAttemptResult.notAvailable,
         },
         problem: answer is ListeningNotAvailable ? answer.problem : null,
         doubt: answer is ListeningNotSure ? answer.doubt : null,
-        window: window,
-        took: now.difference(at),
-        faults: List.unmodifiable(run?.faults ?? const <ListeningFault>[]),
-        system: run?.system,
-        audio: run?.audio,
-        words: run?.words,
-        confidence: run?.confidence,
-        agreeing: run?.agreeing,
+        window: run.window.duration,
+        took: _clock.now().difference(at),
+        faults: List.unmodifiable(run.faults),
+        system: run.system,
+        audio: run.audio,
+        words: run.words,
+        confidence: run.confidence,
+        agreeing: run.agreeing,
       ),
     );
   }
@@ -734,11 +711,7 @@ final class ListeningService {
     }
     switch (out.status) {
       case HeardPointStatus.stored:
-        return ListeningPlaceFound(
-          requested: run.requested,
-          changed: undo != null,
-          place: (chapter: hit.chapter, block: hit.block, word: hit.wordOffset),
-        );
+        return ListeningPlaceSure(pressed: run.pressed, changed: undo != null);
       case HeardPointStatus.contradictsOwn:
         return const ListeningNotAvailable(ListeningProblem.ownPointStays);
       case HeardPointStatus.noText || HeardPointStatus.noEstimate:
@@ -771,9 +744,6 @@ final class ListeningService {
     );
   }
 
-  ListeningSkip? _skipOf(_Run run, ListeningFacts facts) =>
-      ListeningPolicy.skip(run.trigger, facts);
-
   Future<bool> _pointNear(ListeningWindow window) async {
     bool near(TextCorrectionPoint p) =>
         (p.audioMs - window.positionMs).abs() <=
@@ -804,35 +774,39 @@ final class ListeningService {
     SpeechWindowFailure.notStarted ||
     SpeechWindowFailure.failed => ListeningProblem.recognitionFailed,
     SpeechWindowFailure.otherRecording => ListeningProblem.otherRecording,
-    SpeechWindowFailure.notReady => switch (await _supportNow(language)) {
-      SpeechSupport.ready => ListeningProblem.recognitionFailed,
-      SpeechSupport.needsDownload => ListeningProblem.needsDownload,
-      SpeechSupport.needsPermission => ListeningProblem.needsPermission,
-      SpeechSupport.permissionRefused => ListeningProblem.permissionRefused,
-      SpeechSupport.languageUnsupported => ListeningProblem.languageUnsupported,
-      SpeechSupport.deviceUnsupported => ListeningProblem.deviceUnsupported,
-      SpeechSupport.microphoneRisk => ListeningProblem.microphoneRisk,
-    },
+    SpeechWindowFailure.notReady =>
+      await _problemNow(language) ?? ListeningProblem.recognitionFailed,
   };
 
-  /// What the device says after a recognition it was not ready for. That it
-  /// will not listen again is told also when nobody had asked.
-  Future<SpeechSupport> _supportNow(String language) async {
+  /// What the device says after a recognition it was not ready for.
+  Future<ListeningProblem?> _problemNow(String language) async {
     final support = await _recogniser.support(language);
-    if (support == SpeechSupport.microphoneRisk) _noteBlocked(support);
-    return support;
+    _noteBlocked(support);
+    return _problemOfSupport(support);
   }
 
-  /// Ends the running recognition and the wait after a pause. [answer] is for
-  /// the listener who asked; [replaced] means another one starts in its place.
-  void _cancel({ListeningStatus? answer, bool replaced = false}) {
-    _pauseTimer?.cancel();
-    _pauseTimer = null;
+  static ListeningProblem? _problemOfSupport(SpeechSupport support) =>
+      switch (support) {
+        SpeechSupport.ready => null,
+        SpeechSupport.needsDownload => ListeningProblem.needsDownload,
+        SpeechSupport.needsPermission => ListeningProblem.needsPermission,
+        SpeechSupport.permissionRefused => ListeningProblem.permissionRefused,
+        SpeechSupport.languageUnsupported =>
+          ListeningProblem.languageUnsupported,
+        SpeechSupport.deviceUnsupported => ListeningProblem.deviceUnsupported,
+        SpeechSupport.microphoneRisk => ListeningProblem.microphoneRisk,
+      };
+
+  /// Ends the running recognition and the wait after play or pause. With
+  /// [tried] its seconds are not tried again.
+  void _cancel({bool tried = true}) {
+    _pressTimer?.cancel();
+    _pressTimer = null;
     final run = _run;
     if (run == null) return;
     _end(run);
     run.cancelled.complete();
-    if (!replaced) _rememberAttempt(run);
+    if (tried) _rememberAttempt(run);
     if (run.recognising) {
       unawaited(
         _recogniser.cancel().catchError(
@@ -841,7 +815,6 @@ final class ListeningService {
         ),
       );
     }
-    if (run.requested) _answer(answer ?? const ListeningIdle());
   }
 
   void _end(_Run run) {
@@ -851,12 +824,18 @@ final class ListeningService {
     _run = null;
   }
 
-  void _rememberAttempt(_Run run) =>
-      _tried = (chapter: run.window.audioChapter, ms: run.window.positionMs);
+  void _rememberAttempt(_Run run) {
+    if (!run.hasRecognised) return;
+    _tried = (chapter: run.window.audioChapter, ms: run.window.positionMs);
+  }
 
   // ------------------------------------------------------------------ answers
 
-  ListeningStatus _statusOf(ListeningSkip skip) => switch (skip) {
+  ListeningStatus _statusOf(_Run run, ListeningSkip skip) => switch (skip) {
+    ListeningSkip.pointNear => ListeningPlaceSure(
+      pressed: run.pressed,
+      changed: false,
+    ),
     ListeningSkip.tooLittleAudio => const ListeningNotSure(
       ListeningDoubt.tooLittleAudio,
     ),
@@ -887,43 +866,30 @@ final class ListeningService {
     ListeningSkip.microphoneRisk => const ListeningNotAvailable(
       ListeningProblem.microphoneRisk,
     ),
-    ListeningSkip.noAudio || ListeningSkip.noText =>
-      const ListeningNotAvailable(ListeningProblem.notReady),
-    // Never the answer to "Find my place", or it cannot be seen.
+    // Left out on purpose: nothing to say.
     ListeningSkip.switchedOff ||
     ListeningSkip.inBackground ||
     ListeningSkip.textHidden ||
-    ListeningSkip.notPaused ||
+    ListeningSkip.noAudio ||
+    ListeningSkip.noText ||
+    ListeningSkip.pressedAgain ||
     ListeningSkip.sleepTimer ||
-    ListeningSkip.busy ||
     ListeningSkip.alreadyTried ||
     ListeningSkip.noEstimate ||
-    ListeningSkip.pointNear ||
     ListeningSkip.lowPower ||
     ListeningSkip.hot => const ListeningIdle(),
   };
 
-  void _answer(ListeningStatus status) {
-    final window = _window();
-    _answeredAt = window == null
-        ? null
-        : (chapter: window.audioChapter, ms: window.positionMs);
-    _emit(
-      ListeningState(
-        status: status,
-        suggestion: _state.suggestion,
-        blocked: _state.blocked,
-      ),
-    );
-  }
+  void _answer(ListeningStatus status) => _emit(
+    ListeningState(
+      status: status,
+      suggestion: _state.suggestion,
+      blocked: _state.blocked,
+    ),
+  );
 
   void _noteBlocked(SpeechSupport support) {
-    final blocked = switch (support) {
-      SpeechSupport.deviceUnsupported => ListeningProblem.deviceUnsupported,
-      SpeechSupport.languageUnsupported => ListeningProblem.languageUnsupported,
-      SpeechSupport.microphoneRisk => ListeningProblem.microphoneRisk,
-      _ => null,
-    };
+    final blocked = _problemOfSupport(support);
     if (blocked == _state.blocked) return;
     _emit(
       ListeningState(
@@ -931,31 +897,6 @@ final class ListeningService {
         suggestion: _state.suggestion,
         blocked: blocked,
       ),
-    );
-  }
-
-  /// The audio moved on: the answer and the line about another chapter are
-  /// about a place that is over.
-  void _dropOldAnswer(PlaybackState playback) {
-    final at = _answeredAt;
-    if (at != null &&
-        _state.status is! ListeningNow &&
-        (at.chapter != playback.chapterIndex ||
-            (playback.positionInChapter.inMilliseconds - at.ms).abs() >
-                _answerStays.inMilliseconds)) {
-      _clearAnswer();
-    }
-    final offered = _state.suggestion;
-    if (offered != null && offered.audioChapter != playback.chapterIndex) {
-      _emit(ListeningState(status: _state.status, blocked: _state.blocked));
-    }
-  }
-
-  void _clearAnswer() {
-    _answeredAt = null;
-    if (_state.status is ListeningIdle) return;
-    _emit(
-      ListeningState(suggestion: _state.suggestion, blocked: _state.blocked),
     );
   }
 
@@ -1010,13 +951,17 @@ final class _Run {
   /// The text chapter the audio chapter was matched to at the start.
   final int? textChapter;
 
+  /// Whether play or pause was pressed for it, or while it ran.
+  late bool pressed = trigger != ListeningTrigger.textOpened;
+
   final Completer<void> done = Completer();
   final Completer<void> cancelled = Completer();
   Timer? limit;
   bool recognising = false;
   bool over = false;
 
-  bool get requested => trigger == ListeningTrigger.request;
+  /// Whether it got as far as asking for a recognition.
+  bool get hasRecognised => step.index >= _Step.recognise.index;
 
   /// Whether a place found for [text] is still one for [now].
   bool fits(ListeningText? now) =>
