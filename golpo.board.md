@@ -847,6 +847,8 @@ agents:
   opn-419: { model: sonnet, role: builder }
   lib-323: { model: sonnet, role: builder }
   opn-411-review: { model: opus, role: reviewer }
+  ref-604: { model: opus, role: builder }
+  ply-716: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -5724,17 +5726,23 @@ Log:
 - 2026-12-17T15:58:49Z ply-715: done
 
 ### PLY-716 Extend `docs/playback-device-checklist.md` with output checks for wired, Bluetooth, AirPods, AirPlay, with Cast marked as simulated-receiver only, and update store privacy notes
-status: backlog
+status: doing
+agent: ply-716
+lease: 2026-12-29T05:35:08Z
 depends: PLY-711, PLY-712, PLY-713, PLY-714, PLY-715, PLY-717, PLY-718, PLY-720
 group: add-playback
 priority: low
 tags: model:haiku, audio output
+updated: 2026-12-29T04:50:08Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.16. Model tier: haiku.
 
 Acceptance:
 - [ ] `make check` passes (docs link check); owner-run: results for wired, Bluetooth, AirPods and AirPlay recorded for one iPhone and one Android phone, Cast marked as verified against the simulated receiver only
 - [ ] `make check` passes
+
+Log:
+- 2026-12-29T04:50:08Z ply-716: claimed
 
 ### PLY-717 Implement Cast discovery on iOS with the GoogleCast SDK behind the same `CastClient` channel and list devices in the picker
 status: done
@@ -12767,17 +12775,23 @@ Log:
 - 2026-12-24T22:17:18Z ref-603: done
 
 ### REF-604 Implement the mock-store journey steps on the Android emulator: install by link from the mock store accepting the unverified warnings, sign in, search, buy with a credit, download, decrypt, library and playback
-status: backlog
+status: doing
+agent: ref-604
+lease: 2026-12-29T05:35:07Z
 depends: REF-601, REF-602, REF-516, REF-414, PLG-702, SRD-402, REF-418, REF-419, REF-421
 group: add-reference-plugins
 priority: low
 tags: model:opus, end-to-end journeys in ci
+updated: 2026-12-29T04:50:07Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 6.4. Model tier: opus.
 
 Acceptance:
 - [ ] the e2e Android CI job runs the @e2e mock-store happy path green and the credit balance drops by 1
 - [ ] `make check` passes
+
+Log:
+- 2026-12-29T04:50:07Z ref-604: claimed
 
 ### REF-605 Implement the fault journeys with the admin interface: expired token refresh, 429 message, slow response, corrupt file rejected, insufficient credits
 status: backlog
@@ -17114,12 +17128,12 @@ Log:
 ### OPN-411 Implement withdrawal as `make release-withdraw` and `withdraw.yml`: return the release to draft, remove the source entry, keep the ledger entry, confirm latest points to the previous stable release (or none when there was no earlier one), idempotent
 status: doing
 agent: opn-411
-lease: 2026-12-29T05:28:07Z
+lease: 2026-12-29T05:35:08Z
 depends: OPN-409
 group: add-open-distribution
 priority: low
 tags: model:opus, release pipeline
-updated: 2026-12-29T04:43:07Z
+updated: 2026-12-29T04:50:08Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.11. Model tier: opus.
 
@@ -17135,6 +17149,7 @@ Log:
 - 2026-12-29T04:23:08Z opn-411: heartbeat
 - 2026-12-29T04:40:26Z opn-411: heartbeat
 - 2026-12-29T04:43:07Z opn-411: heartbeat
+- 2026-12-29T04:50:08Z opn-411: heartbeat
 
 ### OPN-412 Document and run the dry-run mode introduced in 4.5 against a pre-release tag, recording the plan
 status: done
@@ -21807,10 +21822,10 @@ Log:
 ### LIB-323 Higher library rows with bigger covers and full titles
 status: doing
 agent: lib-323
-lease: 2026-12-29T05:28:09Z
+lease: 2026-12-29T05:35:08Z
 group: add-library
 priority: high
-updated: 2026-12-29T04:43:09Z
+updated: 2026-12-29T04:50:08Z
 
 Log:
 - 2026-12-29T03:57:07Z lead: added by lead
@@ -21818,4 +21833,5 @@ Log:
 - 2026-12-29T04:07:57Z lib-323: heartbeat
 - 2026-12-29T04:23:10Z lib-323: heartbeat
 - 2026-12-29T04:43:09Z lib-323: heartbeat
+- 2026-12-29T04:50:08Z lib-323: heartbeat
 
