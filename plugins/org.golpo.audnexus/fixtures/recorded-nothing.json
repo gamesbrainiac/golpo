@@ -1,0 +1,35 @@
+{
+ "format": 1,
+ "fixtures": [
+  {
+   "request": {
+    "method": "GET",
+    "url": "https://api.audnex.us/books/search?q=zzzqx%20nosuchbook%20Nobody%20Atall&region=us"
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+     "json": []
+    }
+   }
+  },
+  {
+   "request": {
+    "method": "GET",
+    "url": "https://api.audnex.us/books/search?q=zzzqx%20nosuchbook&region=us"
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+     "json": []
+    }
+   }
+  }
+ ]
+}

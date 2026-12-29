@@ -22170,15 +22170,16 @@ Log:
 ### MET-202 Library keeps narrator, series, description, dates and where they came from (schema change)
 status: doing
 agent: met-202
-lease: 2026-12-29T19:55:24Z
+lease: 2026-12-29T19:58:54Z
 depends: MET-201
 group: complete-book-details
 priority: medium
-updated: 2026-12-29T19:10:24Z
+updated: 2026-12-29T19:13:54Z
 
 Log:
 - 2026-12-29T17:26:45Z lead: added by lead
 - 2026-12-29T19:10:24Z met-202: claimed
+- 2026-12-29T19:13:54Z met-202: heartbeat
 
 ### MET-203 Keep narrator, series and ISBN from the file's own tags
 status: backlog
@@ -22195,10 +22196,11 @@ status: backlog
 depends: MET-202
 group: complete-book-details
 priority: medium
-updated: 2026-12-29T17:26:46Z
+updated: 2026-12-29T19:15:27Z
 
 Log:
 - 2026-12-29T17:26:46Z lead: added by lead
+- 2026-12-29T19:15:27Z lead: A plugin's candidate has no ISBN field (host API 1.4), so an ISBN can only come from the user or the file. Audnexus returns up to ten editions with equal confidence: choose by length.
 
 ### MET-302 Find missing details for one book, several or the whole library
 status: backlog
@@ -22221,13 +22223,12 @@ Log:
 - 2026-12-29T17:26:46Z lead: added by lead
 
 ### MET-401 Hardcover plugin: sign-in and lookup
-status: doing
+status: done
 agent: met-401
-lease: 2026-12-29T19:29:56Z
 depends: MET-101
 group: complete-book-details
 priority: medium
-updated: 2026-12-29T18:44:56Z
+updated: 2026-12-29T19:15:27Z
 
 Log:
 - 2026-12-29T17:26:47Z lead: added by lead
@@ -22236,6 +22237,9 @@ Log:
 - 2026-12-29T18:04:56Z met-401: heartbeat
 - 2026-12-29T18:25:04Z met-401: heartbeat
 - 2026-12-29T18:44:56Z met-401: heartbeat
+- 2026-12-29T19:14:07Z met-401: heartbeat
+- 2026-12-29T19:15:26Z met-401: done
+- 2026-12-29T19:15:27Z lead: Merged 9e6d5cd8. The one failure of its full check (a test that counted the plugin folders) is fixed and passes alone; tools/test.sh now runs the plugin's tests.
 
 ### MET-402 Offer the Hardcover plugin in both editions, with docs
 status: backlog

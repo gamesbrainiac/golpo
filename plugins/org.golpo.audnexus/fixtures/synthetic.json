@@ -1,0 +1,90 @@
+{
+ "format": 1,
+ "fixtures": [
+  {
+   "request": {
+    "method": "GET",
+    "url": "https://api.audnex.us/books/search?q=Synthetic%20Sparse%20Record%20Test%20Author&region=us"
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+     "json": [
+      {
+       "asin": "B000000001",
+       "title": "Synthetic Sparse Record",
+       "authors": [
+        {
+         "name": "Test Author"
+        }
+       ],
+       "description": "",
+       "summary": "",
+       "formatType": "unknown",
+       "isAdult": false,
+       "isbn": "",
+       "language": "klingon",
+       "publisherName": "",
+       "region": "us",
+       "releaseDate": "",
+       "runtimeLengthMin": 0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "request": {
+    "method": "GET",
+    "url": "https://api.audnex.us/books/search?q=Synthetic%20Rate%20Limited%20Test%20Author&region=us"
+   },
+   "response": {
+    "status": 429,
+    "headers": {
+     "content-type": "application/json; charset=utf-8",
+     "retry-after": "42"
+    },
+    "body": {
+     "json": {
+      "error": {
+       "code": "RATE_LIMIT_EXCEEDED",
+       "message": "Rate limit reached. Please try again later.",
+       "details": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "request": {
+    "method": "GET",
+    "url": "https://api.audnex.us/books/search?q=Synthetic%20Server%20Error%20Test%20Author&region=us"
+   },
+   "response": {
+    "status": 500,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+     "json": {
+      "statusCode": 500,
+      "error": "Internal Server Error",
+      "message": "synthetic"
+     }
+    }
+   }
+  },
+  {
+   "request": {
+    "method": "GET",
+    "url": "https://api.audnex.us/books/search?q=Synthetic%20Offline%20Test%20Author&region=us"
+   },
+   "failure": {
+    "reason": "offline"
+   }
+  }
+ ]
+}

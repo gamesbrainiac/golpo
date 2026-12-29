@@ -1,0 +1,2541 @@
+{
+ "format": 1,
+ "fixtures": [
+  {
+   "request": {
+    "method": "GET",
+    "url": "https://api.audnex.us/books/search?q=Dracula%20Bram%20Stoker&region=us"
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+     "json": [
+      {
+       "asin": "B0H956N76W",
+       "title": "Bram Stoker's Dracula",
+       "authors": [
+        {
+         "name": "Bram Stoker"
+        },
+        {
+         "name": "Robyn Ahern - adaptation"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Jonathan Bailey"
+        },
+        {
+         "name": "Ella Purnell"
+        },
+        {
+         "name": "Aimee Lou Wood"
+        },
+        {
+         "name": "Louis Partridge"
+        }
+       ],
+       "runtimeLengthMin": 357,
+       "formatType": "original_recording",
+       "isbn": "",
+       "publisherName": "Audible Originals",
+       "language": "english",
+       "releaseDate": "2026-10-01T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-001.jpg",
+       "description": "Invented text 1, the beginning....",
+       "summary": "<p><b>Invented text 1.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0078PA1OA",
+       "title": "Dracula",
+       "authors": [
+        {
+         "name": "Bram Stoker"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Alan Cumming"
+        },
+        {
+         "name": "Tim Curry"
+        },
+        {
+         "name": "Simon Vance"
+        },
+        {
+         "name": "Katherine Kellgren"
+        }
+       ],
+       "runtimeLengthMin": 927,
+       "formatType": "unabridged",
+       "isbn": "9781603932660",
+       "publisherName": "Audible Studios",
+       "language": "english",
+       "releaseDate": "2012-02-20T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-002.jpg",
+       "description": "Invented text 2, the beginning....",
+       "summary": "<p><b>Invented text 2.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B002UZKUAS",
+       "title": "Dracula",
+       "authors": [
+        {
+         "name": "Bram Stoker"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Greg Wise"
+        }
+       ],
+       "runtimeLengthMin": 1104,
+       "formatType": "unabridged",
+       "isbn": "9781405607797",
+       "publisherName": "Audible Studios",
+       "language": "english",
+       "releaseDate": "2008-12-02T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-003.jpg",
+       "description": "Invented text 3, the beginning....",
+       "summary": "<p><b>Invented text 3.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0H9NCX6K5",
+       "title": "Drácula (Latin American Spanish Edition)",
+       "authors": [
+        {
+         "name": "Bram Stoker"
+        },
+        {
+         "name": "Robyn Ahern - adaptation"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "José María de Tavira"
+        },
+        {
+         "name": "Esmeralda Pimentel"
+        }
+       ],
+       "runtimeLengthMin": 357,
+       "formatType": "original_recording",
+       "isbn": "",
+       "publisherName": "Audible Originals",
+       "language": "spanish",
+       "releaseDate": "2026-10-01T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-004.jpg",
+       "description": "Invented text 4, the beginning....",
+       "summary": "<p><b>Invented text 4.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0HM38MJ8B",
+       "title": "Dracula",
+       "authors": [
+        {
+         "name": "BRAM STOKER"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Christopher Tester"
+        },
+        {
+         "name": "Pagan McGrath"
+        },
+        {
+         "name": "Jason Lasky"
+        },
+        {
+         "name": "Lucas Webley"
+        }
+       ],
+       "runtimeLengthMin": 1036,
+       "formatType": "unabridged",
+       "isbn": "",
+       "publisherName": "Elysian Nightfall Studios and Vellichor & Vein Press",
+       "language": "english",
+       "releaseDate": "2026-10-06T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-005.jpg",
+       "description": "Invented text 5, the beginning....",
+       "summary": "<p><b>Invented text 5.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0DZF1N3XM",
+       "title": "Dracula",
+       "subtitle": "A Deluxe Hardcover Collector’s Edition of the Bestselling Vampire Classic",
+       "authors": [
+        {
+         "name": "Bram Stoker"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Theo Solomon"
+        },
+        {
+         "name": "Shiromi Arserio"
+        },
+        {
+         "name": "Simon Vance"
+        },
+        {
+         "name": "Edoardo Ballerini"
+        }
+       ],
+       "runtimeLengthMin": 1006,
+       "formatType": "unabridged",
+       "isbn": "9798200927760",
+       "publisherName": "Blackstone Publishing",
+       "language": "english",
+       "releaseDate": "2025-10-07T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-006.jpg",
+       "description": "Invented text 6, the beginning....",
+       "summary": "<p><b>Invented text 6.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "0141993456",
+       "title": "Dracula",
+       "subtitle": "Penguin Classics",
+       "authors": [
+        {
+         "name": "Bram Stoker"
+        },
+        {
+         "name": "Ang Lee"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Mark Gatiss"
+        }
+       ],
+       "runtimeLengthMin": 1054,
+       "formatType": "unabridged",
+       "isbn": "9780141993454",
+       "publisherName": "Penguin",
+       "language": "english",
+       "releaseDate": "2020-06-25T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-007.jpg",
+       "description": "Invented text 7, the beginning....",
+       "summary": "<p><b>Invented text 7.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0HX8F9NJN",
+       "title": "Dracula (First Published 1897)",
+       "authors": [
+        {
+         "name": "Bram Stoker"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "AI Voice Inkbridge Archives"
+        }
+       ],
+       "runtimeLengthMin": 789,
+       "formatType": "unabridged",
+       "isbn": "9798179367017",
+       "publisherName": "Inkbridge Archives",
+       "language": "english",
+       "releaseDate": "2026-12-22T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-008.jpg",
+       "description": "Invented text 8, the beginning....",
+       "summary": "<p><b>Invented text 8.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B08QZ34655",
+       "title": "Drácula",
+       "authors": [
+        {
+         "name": "Bram Stoker"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "José Coronado"
+        },
+        {
+         "name": "Sol de la Barrera"
+        }
+       ],
+       "runtimeLengthMin": 1113,
+       "formatType": "unabridged",
+       "isbn": "",
+       "publisherName": "Audible Studios",
+       "language": "spanish",
+       "releaseDate": "2020-12-22T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-009.jpg",
+       "description": "Invented text 9, the beginning....",
+       "summary": "<p><b>Invented text 9.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B09JKXRT5V",
+       "title": "Dracula",
+       "authors": [
+        {
+         "name": "Bram Stoker"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Patricia Allison"
+        },
+        {
+         "name": "Rachel Atkins"
+        },
+        {
+         "name": "Daisy Edgar-Jones"
+        },
+        {
+         "name": "Jason Forbes"
+        }
+       ],
+       "runtimeLengthMin": 1105,
+       "formatType": "unabridged",
+       "isbn": "",
+       "publisherName": "Audible Studios",
+       "language": "english",
+       "releaseDate": "2021-10-21T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-010.jpg",
+       "description": "Invented text 10, the beginning....",
+       "summary": "<p><b>Invented text 10.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "request": {
+    "method": "GET",
+    "url": "https://api.audnex.us/books/search?q=Pride%20and%20Prejudice%20Jane%20Austen&region=us"
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+     "json": [
+      {
+       "asin": "B0FBS2CPR7",
+       "title": "Pride and Prejudice",
+       "authors": [
+        {
+         "name": "Jane Austen"
+        },
+        {
+         "name": "Lulu Raczka"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Marisa Abela"
+        },
+        {
+         "name": "Harris Dickinson"
+        },
+        {
+         "name": "Glenn Close"
+        },
+        {
+         "name": "Marianne Jean-Baptiste"
+        }
+       ],
+       "runtimeLengthMin": 274,
+       "formatType": "original_recording",
+       "isbn": "",
+       "publisherName": "Audible Originals",
+       "language": "english",
+       "releaseDate": "2025-09-09T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-011.jpg",
+       "description": "Invented text 11, the beginning....",
+       "summary": "<p><b>Invented text 11.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0036JWYQ0",
+       "title": "Pride and Prejudice [Audible Studios]",
+       "authors": [
+        {
+         "name": "Jane Austen"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Lindsay Duncan"
+        }
+       ],
+       "runtimeLengthMin": 723,
+       "formatType": "unabridged",
+       "isbn": "9781408402078",
+       "publisherName": "Audible Studios",
+       "language": "english",
+       "releaseDate": "2006-02-28T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-012.jpg",
+       "description": "Invented text 12, the beginning....",
+       "summary": "<p><b>Invented text 12.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B016LN23CC",
+       "title": "Pride and Prejudice",
+       "authors": [
+        {
+         "name": "Jane Austen"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Rosamund Pike"
+        }
+       ],
+       "runtimeLengthMin": 695,
+       "formatType": "unabridged",
+       "isbn": "9781603932493",
+       "publisherName": "Audible Studios",
+       "language": "english",
+       "releaseDate": "2015-12-08T00:00:00.000Z",
+       "region": "us",
+       "seriesPrimary": {
+        "name": "Jane Austen's Novels"
+       },
+       "image": "https://m.media-amazon.com/images/I/invented-013.jpg",
+       "description": "Invented text 13, the beginning....",
+       "summary": "<p><b>Invented text 13.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B003ACK4MO",
+       "title": "Pride and Prejudice",
+       "authors": [
+        {
+         "name": "Jane Austen"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Helen Lisanti"
+        }
+       ],
+       "runtimeLengthMin": 780,
+       "formatType": "unabridged",
+       "isbn": "9780984375950",
+       "publisherName": "Cherry Hill Publishing, LLC",
+       "language": "english",
+       "releaseDate": "2010-02-27T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-014.jpg",
+       "description": "Invented text 14, the beginning....",
+       "summary": "<p><b>Invented text 14.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "1781983755",
+       "title": "Pride and Prejudice",
+       "authors": [
+        {
+         "name": "Jane Austen"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Juliet Stevenson"
+        }
+       ],
+       "runtimeLengthMin": 842,
+       "formatType": "unabridged",
+       "isbn": "9781781983751",
+       "publisherName": "Naxos AudioBooks",
+       "language": "english",
+       "releaseDate": "2021-05-21T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-015.jpg",
+       "description": "Invented text 15, the beginning....",
+       "summary": "<p><b>Invented text 15.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "024145526X",
+       "title": "Pride and Prejudice",
+       "subtitle": "Penguin Classics",
+       "authors": [
+        {
+         "name": "Jane Austen"
+        },
+        {
+         "name": "Tony Tanner — Introduction"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Indira Varma"
+        },
+        {
+         "name": "Kristin Atherton"
+        }
+       ],
+       "runtimeLengthMin": 807,
+       "formatType": "unabridged",
+       "isbn": "9780241455265",
+       "publisherName": "Penguin Classics",
+       "language": "english",
+       "releaseDate": "2020-09-03T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-016.jpg",
+       "description": "Invented text 16, the beginning....",
+       "summary": "<p><b>Invented text 16.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0HWD36182",
+       "title": "Pride and Prejudice",
+       "authors": [
+        {
+         "name": "Jane Austen"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "AI Voice Charlie"
+        }
+       ],
+       "runtimeLengthMin": 707,
+       "formatType": "unabridged",
+       "isbn": "9798179357100",
+       "publisherName": "CartiAudio.eu",
+       "language": "english",
+       "releaseDate": "2026-12-16T00:00:00.000Z",
+       "region": "us",
+       "seriesPrimary": {
+        "name": "Jane Austen's Novels",
+        "position": "2"
+       },
+       "image": "https://m.media-amazon.com/images/I/invented-017.jpg",
+       "description": "Invented text 17, the beginning....",
+       "summary": "<p><b>Invented text 17.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0HXMPJJFZ",
+       "title": "Pride and Prejudice (Special Edition)",
+       "authors": [
+        {
+         "name": "Jane Austen"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Shiromi Arserio"
+        }
+       ],
+       "runtimeLengthMin": 714,
+       "formatType": "unabridged",
+       "isbn": "",
+       "publisherName": "Spoken Realms",
+       "language": "english",
+       "releaseDate": "2026-12-24T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-018.jpg",
+       "description": "Invented text 18, the beginning....",
+       "summary": "<p><b>Invented text 18.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0H5MJGP4X",
+       "title": "Pride and Prejudice",
+       "subtitle": "The Ultimate Classic Regency Romance - A Witty and Timeless Masterpiece of Love, Social Manners, and First Impressions",
+       "authors": [
+        {
+         "name": "Jane Austen"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Nicky Griffiths"
+        }
+       ],
+       "runtimeLengthMin": 779,
+       "formatType": "unabridged",
+       "isbn": "",
+       "publisherName": "Library of Alexandria",
+       "language": "english",
+       "releaseDate": "2026-06-17T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-019.jpg",
+       "description": "Invented text 19, the beginning....",
+       "summary": "<p><b>Invented text 19.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0HPJNCQD8",
+       "title": "Pride and Prejudice",
+       "authors": [
+        {
+         "name": "Jane Austen"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "AI Voice Alex Mercer"
+        }
+       ],
+       "runtimeLengthMin": 662,
+       "formatType": "unabridged",
+       "isbn": "9798179303633",
+       "publisherName": "Independently Published",
+       "language": "english",
+       "releaseDate": "2026-10-28T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-020.jpg",
+       "description": "Invented text 20, the beginning....",
+       "summary": "<p><b>Invented text 20.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "request": {
+    "method": "GET",
+    "url": "https://api.audnex.us/books/search?q=The%20Adventures%20of%20Sherlock%20Holmes%20Arthur%20Conan%20Doyle&region=us"
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+     "json": [
+      {
+       "asin": "B06WLMWF2S",
+       "title": "Sherlock Holmes: The Definitive Collection",
+       "authors": [
+        {
+         "name": "Arthur Conan Doyle"
+        },
+        {
+         "name": "Stephen Fry - introductions"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Stephen Fry"
+        }
+       ],
+       "runtimeLengthMin": 4317,
+       "formatType": "unabridged",
+       "isbn": "9781603932233",
+       "publisherName": "Audible Studios",
+       "language": "english",
+       "releaseDate": "2017-02-27T00:00:00.000Z",
+       "region": "us",
+       "seriesPrimary": {
+        "name": "Sherlock Holmes"
+       },
+       "image": "https://m.media-amazon.com/images/I/invented-021.jpg",
+       "description": "Invented text 21, the beginning....",
+       "summary": "<p><b>Invented text 21.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B00AJ36HIW",
+       "title": "Sherlock Holmes: The Adventure of the Blue Carbuncle",
+       "authors": [
+        {
+         "name": "Arthur Conan Doyle"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Alan Cumming"
+        }
+       ],
+       "runtimeLengthMin": 46,
+       "formatType": "unabridged",
+       "isbn": "9781603934985",
+       "publisherName": "Audible Studios",
+       "language": "english",
+       "releaseDate": "2012-12-06T00:00:00.000Z",
+       "region": "us",
+       "seriesPrimary": {
+        "name": "Sherlock Holmes"
+       },
+       "image": "https://m.media-amazon.com/images/I/invented-022.jpg",
+       "description": "Invented text 22, the beginning....",
+       "summary": "<p><b>Invented text 22.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0HX8FCPBB",
+       "title": "The Adventure of the Creeping Man",
+       "authors": [
+        {
+         "name": "Sir Arthur Conan Doyle"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "AI Voice Charlie"
+        }
+       ],
+       "runtimeLengthMin": 46,
+       "formatType": "unabridged",
+       "isbn": "9798179364740",
+       "publisherName": "CartiAudio.eu",
+       "language": "english",
+       "releaseDate": "2026-12-22T00:00:00.000Z",
+       "region": "us",
+       "seriesPrimary": {
+        "name": "Sherlock Holmes"
+       },
+       "image": "https://m.media-amazon.com/images/I/invented-023.jpg",
+       "description": "Invented text 23, the beginning....",
+       "summary": "<p><b>Invented text 23.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B00H86K5AE",
+       "title": "The Complete Stories of Sherlock Holmes",
+       "authors": [
+        {
+         "name": "Arthur Conan Doyle"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Charlton Griffin"
+        }
+       ],
+       "runtimeLengthMin": 4248,
+       "formatType": "unabridged",
+       "isbn": "9781603690874",
+       "publisherName": "Audio Connoisseur",
+       "language": "english",
+       "releaseDate": "2013-12-12T00:00:00.000Z",
+       "region": "us",
+       "seriesPrimary": {
+        "name": "Sherlock Holmes",
+        "position": "1-6"
+       },
+       "image": "https://m.media-amazon.com/images/I/invented-024.jpg",
+       "description": "Invented text 24, the beginning....",
+       "summary": "<p><b>Invented text 24.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B00FEFE4XK",
+       "title": "The Complete Sherlock Holmes",
+       "subtitle": "The Heirloom Collection",
+       "authors": [
+        {
+         "name": "Sir Arthur Conan Doyle"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Simon Vance"
+        }
+       ],
+       "runtimeLengthMin": 3484,
+       "formatType": "unabridged",
+       "isbn": "9781469211572",
+       "publisherName": "Brilliance Audio",
+       "language": "english",
+       "releaseDate": "2013-09-25T00:00:00.000Z",
+       "region": "us",
+       "seriesPrimary": {
+        "name": "Sherlock Holmes"
+       },
+       "image": "https://m.media-amazon.com/images/I/invented-025.jpg",
+       "description": "Invented text 25, the beginning....",
+       "summary": "<p><b>Invented text 25.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B002V1LRHG",
+       "title": "The Adventures of Sherlock Holmes",
+       "authors": [
+        {
+         "name": "Arthur Conan Doyle"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Derek Jacobi"
+        }
+       ],
+       "runtimeLengthMin": 664,
+       "formatType": "unabridged",
+       "isbn": "9781408446249",
+       "publisherName": "Audible Studios",
+       "language": "english",
+       "releaseDate": "2009-09-08T00:00:00.000Z",
+       "region": "us",
+       "seriesPrimary": {
+        "name": "Sherlock Holmes",
+        "position": "3"
+       },
+       "image": "https://m.media-amazon.com/images/I/invented-026.jpg",
+       "description": "Invented text 26, the beginning....",
+       "summary": "<p><b>Invented text 26.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0BYK981JZ",
+       "title": "Sherlock Holmes: The Complete BBC Collection",
+       "subtitle": "60 Full-Cast Dramatisations",
+       "authors": [
+        {
+         "name": "Arthur Conan Doyle"
+        },
+        {
+         "name": "Bert Coules"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Clive Merrison"
+        },
+        {
+         "name": "Michael Williams"
+        },
+        {
+         "name": "Brian Blessed"
+        },
+        {
+         "name": "Judi Dench"
+        }
+       ],
+       "runtimeLengthMin": 2913,
+       "formatType": "unabridged",
+       "isbn": "9781529902785",
+       "publisherName": "BBC Digital Audio",
+       "language": "english",
+       "releaseDate": "2023-09-07T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-027.jpg",
+       "description": "Invented text 27, the beginning....",
+       "summary": "<p><b>Invented text 27.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0FXF4J7ZD",
+       "title": "The Adventures of Sherlock Holmes",
+       "subtitle": "Adapted for Modern Readers",
+       "authors": [
+        {
+         "name": "Arthur Conan Doyle"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Virtual Voice"
+        }
+       ],
+       "runtimeLengthMin": 594,
+       "formatType": "unabridged",
+       "isbn": "",
+       "publisherName": "Lumo LLC",
+       "language": "english",
+       "releaseDate": "2025-11-09T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-028.jpg",
+       "description": "Invented text 28, the beginning....",
+       "summary": "<p><b>Invented text 28.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0H18JZZH9",
+       "title": "Sherlock Holmes",
+       "subtitle": "The Ultimate Collection",
+       "authors": [
+        {
+         "name": "Arthur Conan Doyle"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "AI Voice Arthur Lane"
+        }
+       ],
+       "runtimeLengthMin": 3906,
+       "formatType": "unabridged",
+       "isbn": "9798240146855",
+       "publisherName": "Gates of Imagination",
+       "language": "english",
+       "releaseDate": "2026-06-12T00:00:00.000Z",
+       "region": "us",
+       "seriesPrimary": {
+        "name": "Sherlock Holmes"
+       },
+       "image": "https://m.media-amazon.com/images/I/invented-029.jpg",
+       "description": "Invented text 29, the beginning....",
+       "summary": "<p><b>Invented text 29.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0HTY48M5Y",
+       "title": "The Adventure of the Copper Beeches",
+       "authors": [
+        {
+         "name": "Arthur Conan Doyle"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "AI Voice Alistair Ubermorgen"
+        }
+       ],
+       "runtimeLengthMin": 58,
+       "formatType": "unabridged",
+       "isbn": "9798179346456",
+       "publisherName": "Ubermorgen Publishing",
+       "language": "english",
+       "releaseDate": "2026-12-05T00:00:00.000Z",
+       "region": "us",
+       "seriesPrimary": {
+        "name": "The Adventures of Sherlock Holmes"
+       },
+       "image": "https://m.media-amazon.com/images/I/invented-030.jpg",
+       "description": "Invented text 30, the beginning....",
+       "summary": "<p><b>Invented text 30.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "request": {
+    "method": "GET",
+    "url": "https://api.audnex.us/books/search?q=The%20Wonderful%20Wizard%20of%20Oz%20L.%20Frank%20Baum&region=us"
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+     "json": [
+      {
+       "asin": "B086N47PZS",
+       "title": "The Wonderful Wizard of Oz",
+       "authors": [
+        {
+         "name": "L. Frank Baum"
+        },
+        {
+         "name": "Paul Magrs - adaption"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Jim Broadbent"
+        },
+        {
+         "name": "Lydia West"
+        }
+       ],
+       "runtimeLengthMin": 270,
+       "formatType": "original_recording",
+       "isbn": "",
+       "publisherName": "Audible Originals",
+       "language": "english",
+       "releaseDate": "2020-04-16T00:00:00.000Z",
+       "region": "us",
+       "seriesPrimary": {
+        "name": "Oz",
+        "position": "1"
+       },
+       "image": "https://m.media-amazon.com/images/I/invented-031.jpg",
+       "description": "Invented text 31, the beginning....",
+       "summary": "<p><b>Invented text 31.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B007BR5KZA",
+       "title": "The Wonderful Wizard of Oz",
+       "authors": [
+        {
+         "name": "L. Frank Baum"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Anne Hathaway"
+        }
+       ],
+       "runtimeLengthMin": 229,
+       "formatType": "unabridged",
+       "isbn": "9781603933193",
+       "publisherName": "Audible Studios",
+       "language": "english",
+       "releaseDate": "2012-03-08T00:00:00.000Z",
+       "region": "us",
+       "seriesPrimary": {
+        "name": "Oz",
+        "position": "1"
+       },
+       "image": "https://m.media-amazon.com/images/I/invented-032.jpg",
+       "description": "Invented text 32, the beginning....",
+       "summary": "<p><b>Invented text 32.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0HWWD1687",
+       "title": "The Wonderful Wizard of Oz",
+       "authors": [
+        {
+         "name": "L. Frank Baum"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "AI Voice Bella"
+        }
+       ],
+       "runtimeLengthMin": 217,
+       "formatType": "unabridged",
+       "isbn": "9798179362722",
+       "publisherName": "E-Bookarama Audio",
+       "language": "english",
+       "releaseDate": "2026-12-19T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-033.jpg",
+       "description": "Invented text 33, the beginning....",
+       "summary": "<p><b>Invented text 33.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B01MDS95S6",
+       "title": "The Wonderful Wizard of OZ - Unabridged and Dramatized - Legacy Edition",
+       "authors": [
+        {
+         "name": "L. Frank Baum"
+        },
+        {
+         "name": "Jon Koons"
+        },
+        {
+         "name": "Danielle Manente"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Jon Koons"
+        },
+        {
+         "name": "Danielle Manente"
+        }
+       ],
+       "runtimeLengthMin": 389,
+       "formatType": "unabridged",
+       "isbn": "",
+       "publisherName": "JestMaster Productions, inc.",
+       "language": "english",
+       "releaseDate": "2016-11-01T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-034.jpg",
+       "description": "Invented text 34, the beginning....",
+       "summary": "<p><b>Invented text 34.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0GNW75SG9",
+       "title": "The Wonderful Wizard of Oz: Adapted for Children",
+       "authors": [
+        {
+         "name": "L. Frank Baum"
+        },
+        {
+         "name": "Booktime Publishing"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Jason Winter"
+        }
+       ],
+       "runtimeLengthMin": 68,
+       "formatType": "unabridged",
+       "isbn": "",
+       "publisherName": "Booktime Publishing",
+       "language": "english",
+       "releaseDate": "2026-02-17T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-035.jpg",
+       "description": "Invented text 35, the beginning....",
+       "summary": "<p><b>Invented text 35.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0H8W3QJ26",
+       "title": "The Wonderful Wizard of OZ",
+       "authors": [
+        {
+         "name": "L. Frank Baum"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Annette Bening"
+        },
+        {
+         "name": "Phyllis Diller"
+        },
+        {
+         "name": "Robert Guillaume"
+        },
+        {
+         "name": "Mark Hamill"
+        }
+       ],
+       "runtimeLengthMin": 237,
+       "formatType": "unabridged",
+       "isbn": "9798236013178",
+       "publisherName": "Otherworld Media",
+       "language": "english",
+       "releaseDate": "2026-09-15T00:00:00.000Z",
+       "region": "us",
+       "seriesPrimary": {
+        "name": "Oz",
+        "position": "1"
+       },
+       "image": "https://m.media-amazon.com/images/I/invented-036.jpg",
+       "description": "Invented text 36, the beginning....",
+       "summary": "<p><b>Invented text 36.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0842R75B3",
+       "title": "The Wonderful Wizard of Oz and The Marvelous Land of Oz Bundle (Annotated)",
+       "authors": [
+        {
+         "name": "Lyman Frank Baum"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Whitney Gardner"
+        }
+       ],
+       "runtimeLengthMin": 490,
+       "formatType": "unabridged",
+       "isbn": "",
+       "publisherName": "Gardner Global Publishing",
+       "language": "english",
+       "releaseDate": "2020-01-21T00:00:00.000Z",
+       "region": "us",
+       "seriesPrimary": {
+        "name": "Oz",
+        "position": "1-2"
+       },
+       "image": "https://m.media-amazon.com/images/I/invented-037.jpg",
+       "description": "Invented text 37, the beginning....",
+       "summary": "<p><b>Invented text 37.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B00CZBGIZ8",
+       "title": "Bill Nighy reads The Wonderful Wizard of Oz (Famous Fiction)",
+       "authors": [
+        {
+         "name": "L. Frank Baum"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Bill Nighy"
+        }
+       ],
+       "runtimeLengthMin": 58,
+       "formatType": "abridged",
+       "isbn": "9781445891156",
+       "publisherName": "Audible Studios",
+       "language": "english",
+       "releaseDate": "2013-05-28T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-038.jpg",
+       "description": "Invented text 38, the beginning....",
+       "summary": "<p><b>Invented text 38.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B002V0GCOU",
+       "title": "The Wonderful Wizard of Oz",
+       "authors": [
+        {
+         "name": "L. Frank Baum"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Anna Fields"
+        }
+       ],
+       "runtimeLengthMin": 235,
+       "formatType": "unabridged",
+       "isbn": "9781483089065",
+       "publisherName": "Blackstone Audio, Inc.",
+       "language": "english",
+       "releaseDate": "2005-02-25T00:00:00.000Z",
+       "region": "us",
+       "seriesPrimary": {
+        "name": "Oz",
+        "position": "1"
+       },
+       "image": "https://m.media-amazon.com/images/I/invented-039.jpg",
+       "description": "Invented text 39, the beginning....",
+       "summary": "<p><b>Invented text 39.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0HWJX6WY6",
+       "title": "The Wonderful Wizard of Oz",
+       "authors": [
+        {
+         "name": "L. Frank Baum"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "AI Voice Kokoro TTS"
+        }
+       ],
+       "runtimeLengthMin": 245,
+       "formatType": "unabridged",
+       "isbn": "9798179358398",
+       "publisherName": "Independently Published",
+       "language": "english",
+       "releaseDate": "2026-12-17T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-040.jpg",
+       "description": "Invented text 40, the beginning....",
+       "summary": "<p><b>Invented text 40.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "request": {
+    "method": "GET",
+    "url": "https://api.audnex.us/books/search?q=The%20Secret%20Garden%20Frances%20Hodgson%20Burnett&region=us"
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+     "json": [
+      {
+       "asin": "B07SJH4SXZ",
+       "title": "The Secret Garden",
+       "authors": [
+        {
+         "name": "Frances Hodgson Burnett"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Carrie Hope Fletcher"
+        }
+       ],
+       "runtimeLengthMin": 458,
+       "formatType": "unabridged",
+       "isbn": "",
+       "publisherName": "Audible Studios",
+       "language": "english",
+       "releaseDate": "2019-07-18T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-041.jpg",
+       "description": "Invented text 41, the beginning....",
+       "summary": "<p><b>Invented text 41.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B002VA8TEG",
+       "title": "The Secret Garden",
+       "authors": [
+        {
+         "name": "Frances Hodgson Burnett"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Josephine Bailey"
+        }
+       ],
+       "runtimeLengthMin": 477,
+       "formatType": "unabridged",
+       "isbn": "9781400178445",
+       "publisherName": "Tantor Audio",
+       "language": "english",
+       "releaseDate": "2006-10-17T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-042.jpg",
+       "description": "Invented text 42, the beginning....",
+       "summary": "<p><b>Invented text 42.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B077ZH7VC1",
+       "title": "The Secret Garden",
+       "authors": [
+        {
+         "name": "Frances Hodgson Burnett"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Indira Varma"
+        }
+       ],
+       "runtimeLengthMin": 505,
+       "formatType": "unabridged",
+       "isbn": "9780241332634",
+       "publisherName": "Puffin Classics",
+       "language": "english",
+       "releaseDate": "2018-03-29T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-043.jpg",
+       "description": "Invented text 43, the beginning....",
+       "summary": "<p><b>Invented text 43.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B002V1O5MK",
+       "title": "The Secret Garden",
+       "authors": [
+        {
+         "name": "Frances Hodgson Burnett"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Helena Bonham Carter"
+        }
+       ],
+       "runtimeLengthMin": 170,
+       "formatType": "abridged",
+       "isbn": "9781598877144",
+       "publisherName": "Listening Library",
+       "language": "english",
+       "releaseDate": "2009-05-15T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-044.jpg",
+       "description": "Invented text 44, the beginning....",
+       "summary": "<p><b>Invented text 44.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B08ZCG2RPD",
+       "title": "The Frances Hodgson Burnett Collection: The Secret Garden, A Little Princess, Little Lord Fauntleroy",
+       "authors": [
+        {
+         "name": "Frances Hodgson Burnett"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Nelle Watters"
+        }
+       ],
+       "runtimeLengthMin": 1200,
+       "formatType": "unabridged",
+       "isbn": "",
+       "publisherName": "MuseumAudiobooks.com",
+       "language": "english",
+       "releaseDate": "2021-03-26T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-045.jpg",
+       "description": "Invented text 45, the beginning....",
+       "summary": "<p><b>Invented text 45.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0HWQ1QPSH",
+       "title": "The Secret Garden",
+       "subtitle": "The 1911 Classic Edition",
+       "authors": [
+        {
+         "name": "Frances Hodgson Burnett"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "AI Voice Heart"
+        }
+       ],
+       "runtimeLengthMin": 442,
+       "formatType": "unabridged",
+       "isbn": "9798179360575",
+       "publisherName": "Bauer Audio Books",
+       "language": "english",
+       "releaseDate": "2026-12-18T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-046.jpg",
+       "description": "Invented text 46, the beginning....",
+       "summary": "<p><b>Invented text 46.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0125LT39K",
+       "title": "The Secret Garden",
+       "authors": [
+        {
+         "name": "Frances Hodgson Burnett"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Susie Berneis"
+        }
+       ],
+       "runtimeLengthMin": 510,
+       "formatType": "unabridged",
+       "isbn": "9781666601824",
+       "publisherName": "Dreamscape Media, LLC",
+       "language": "english",
+       "releaseDate": "2015-07-22T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-047.jpg",
+       "description": "Invented text 47, the beginning....",
+       "summary": "<p><b>Invented text 47.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B074F36GRK",
+       "title": "The Secret Garden (AmazonClassics Edition)",
+       "authors": [
+        {
+         "name": "Frances Hodgson Burnett"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Susan Duerden"
+        }
+       ],
+       "runtimeLengthMin": 518,
+       "formatType": "unabridged",
+       "isbn": "9781543642018",
+       "publisherName": "Brilliance Audio",
+       "language": "english",
+       "releaseDate": "2017-08-08T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-048.jpg",
+       "description": "Invented text 48, the beginning....",
+       "summary": "<p><b>Invented text 48.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B06XKZXJ9V",
+       "title": "The Secret Garden",
+       "authors": [
+        {
+         "name": "Frances Hodgson Burnett"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Pearl Hewitt"
+        }
+       ],
+       "runtimeLengthMin": 492,
+       "formatType": "unabridged",
+       "isbn": "",
+       "publisherName": "Essential Audiobooks",
+       "language": "english",
+       "releaseDate": "2017-03-16T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-049.jpg",
+       "description": "Invented text 49, the beginning....",
+       "summary": "<p><b>Invented text 49.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "request": {
+    "method": "GET",
+    "url": "https://api.audnex.us/books/search?q=Moby%20Dick%20Herman%20Melville&region=us"
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+     "json": [
+      {
+       "asin": "B0038GOF7C",
+       "title": "Moby Dick",
+       "authors": [
+        {
+         "name": "Herman Melville"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "William Hootkins"
+        }
+       ],
+       "runtimeLengthMin": 1489,
+       "formatType": "unabridged",
+       "isbn": "9789629545574",
+       "publisherName": "Naxos AudioBooks",
+       "language": "english",
+       "releaseDate": "2004-12-26T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-050.jpg",
+       "description": "Invented text 50, the beginning....",
+       "summary": "<p><b>Invented text 50.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B00JQJ79PU",
+       "title": "Moby Dick",
+       "authors": [
+        {
+         "name": "Herman Melville"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "B. J. Harrison"
+        }
+       ],
+       "runtimeLengthMin": 1443,
+       "formatType": "unabridged",
+       "isbn": "9781937091859",
+       "publisherName": "B.J. Harrison",
+       "language": "english",
+       "releaseDate": "2014-04-17T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-051.jpg",
+       "description": "Invented text 51, the beginning....",
+       "summary": "<p><b>Invented text 51.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B002V8L3RI",
+       "title": "Moby-Dick",
+       "authors": [
+        {
+         "name": "Herman Melville"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Frank Muller"
+        }
+       ],
+       "runtimeLengthMin": 1271,
+       "formatType": "unabridged",
+       "isbn": "9781436100021",
+       "publisherName": "Recorded Books",
+       "language": "english",
+       "releaseDate": "2008-10-27T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-052.jpg",
+       "description": "Invented text 52, the beginning....",
+       "summary": "<p><b>Invented text 52.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0036N9OKA",
+       "title": "Moby Dick",
+       "authors": [
+        {
+         "name": "Herman Melville"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Anthony Heald"
+        }
+       ],
+       "runtimeLengthMin": 1432,
+       "formatType": "unabridged",
+       "isbn": "9781483089744",
+       "publisherName": "Blackstone Publishing",
+       "language": "english",
+       "releaseDate": "2009-01-27T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-053.jpg",
+       "description": "Invented text 53, the beginning....",
+       "summary": "<p><b>Invented text 53.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B00866MGFW",
+       "title": "Moby-Dick",
+       "authors": [
+        {
+         "name": "Herman Melville"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "James Conlan"
+        }
+       ],
+       "runtimeLengthMin": 1363,
+       "formatType": "unabridged",
+       "isbn": "9781937028527",
+       "publisherName": "Cherry Hill Publishing, LLC",
+       "language": "english",
+       "releaseDate": "2012-05-28T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-054.jpg",
+       "description": "Invented text 54, the beginning....",
+       "summary": "<p><b>Invented text 54.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B08K152W7W",
+       "title": "Moby Dick (Narración en Castellano) (Spanish Edition)",
+       "authors": [
+        {
+         "name": "Herman Melville"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Josep Maria Pou"
+        }
+       ],
+       "runtimeLengthMin": 1805,
+       "formatType": "unabridged",
+       "isbn": "",
+       "publisherName": "Audible Studios",
+       "language": "spanish",
+       "releaseDate": "2020-09-28T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-055.jpg",
+       "description": "Invented text 55, the beginning....",
+       "summary": "<p><b>Invented text 55.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B07G19PM5F",
+       "title": "Moby Dick",
+       "authors": [
+        {
+         "name": "Herman Melville"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Pete Cross"
+        }
+       ],
+       "runtimeLengthMin": 1421,
+       "formatType": "unabridged",
+       "isbn": "9781666597578",
+       "publisherName": "Dreamscape Media, LLC",
+       "language": "english",
+       "releaseDate": "2018-08-02T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-056.jpg",
+       "description": "Invented text 56, the beginning....",
+       "summary": "<p><b>Invented text 56.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0050K7Y5E",
+       "title": "Moby Dick: or the Whale",
+       "authors": [
+        {
+         "name": "Herman Melville"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Mark Nelson"
+        }
+       ],
+       "runtimeLengthMin": 1421,
+       "formatType": "unabridged",
+       "isbn": "9781927038031",
+       "publisherName": "Trout Lake Media",
+       "language": "english",
+       "releaseDate": "2011-05-16T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-057.jpg",
+       "description": "Invented text 57, the beginning....",
+       "summary": "<p><b>Invented text 57.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0HPJPZ9TK",
+       "title": "Moby-Dick",
+       "authors": [
+        {
+         "name": "Herman Melville"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "AI Voice Alex Mercer"
+        }
+       ],
+       "runtimeLengthMin": 1176,
+       "formatType": "unabridged",
+       "isbn": "9798179303640",
+       "publisherName": "Independently Published",
+       "language": "english",
+       "releaseDate": "2026-10-28T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-058.jpg",
+       "description": "Invented text 58, the beginning....",
+       "summary": "<p><b>Invented text 58.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B01M4LVAQI",
+       "title": "Moby Dick",
+       "authors": [
+        {
+         "name": "Herman Melville"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Philippe Duquenoy"
+        }
+       ],
+       "runtimeLengthMin": 1311,
+       "formatType": "unabridged",
+       "isbn": "",
+       "publisherName": "A.R.N. Publications",
+       "language": "english",
+       "releaseDate": "2016-10-24T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-059.jpg",
+       "description": "Invented text 59, the beginning....",
+       "summary": "<p><b>Invented text 59.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "request": {
+    "method": "GET",
+    "url": "https://api.audnex.us/books/search?q=A%20Princess%20of%20Mars%20Edgar%20Rice%20Burroughs&region=us"
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+     "json": [
+      {
+       "asin": "B0F4F57CNH",
+       "title": "A Princess of Mars",
+       "subtitle": "Edgar Rice Burroughs Authorized Library / Barsoom Saga 1",
+       "authors": [
+        {
+         "name": "Edgar Rice Burroughs"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "John McLain"
+        }
+       ],
+       "runtimeLengthMin": 632,
+       "formatType": "unabridged",
+       "isbn": "9798895640425",
+       "publisherName": "Oasis Audio",
+       "language": "english",
+       "releaseDate": "2025-04-10T00:00:00.000Z",
+       "region": "us",
+       "seriesPrimary": {
+        "name": "Barsoom",
+        "position": "1"
+       },
+       "image": "https://m.media-amazon.com/images/I/invented-060.jpg",
+       "description": "Invented text 60, the beginning....",
+       "summary": "<p><b>Invented text 60.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0HDQCXY3X",
+       "title": "The Ultimate Barsoom Collection",
+       "subtitle": "The First Seven Novels of Mars",
+       "authors": [
+        {
+         "name": "Edgar Rice Burroughs"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Virtual Voice"
+        }
+       ],
+       "runtimeLengthMin": 2723,
+       "formatType": "unabridged",
+       "isbn": "",
+       "publisherName": "Independently Published",
+       "language": "english",
+       "releaseDate": "2026-08-10T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-061.jpg",
+       "description": "Invented text 61, the beginning....",
+       "summary": "<p><b>Invented text 61.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0079M463Y",
+       "title": "John Carter in 'A Princess of Mars'",
+       "subtitle": "Barsoom Series, Book 1",
+       "authors": [
+        {
+         "name": "Edgar Rice Burroughs"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Scott Brick"
+        }
+       ],
+       "runtimeLengthMin": 404,
+       "formatType": "unabridged",
+       "isbn": "9781452676784",
+       "publisherName": "Tantor Audio",
+       "language": "english",
+       "releaseDate": "2012-02-16T00:00:00.000Z",
+       "region": "us",
+       "seriesPrimary": {
+        "name": "Barsoom",
+        "position": "1"
+       },
+       "image": "https://m.media-amazon.com/images/I/invented-062.jpg",
+       "description": "Invented text 62, the beginning....",
+       "summary": "<p><b>Invented text 62.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B01BLLBY6U",
+       "title": "A Princess of Mars",
+       "authors": [
+        {
+         "name": "Edgar Rice Burroughs"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Macleod Andrews"
+        }
+       ],
+       "runtimeLengthMin": 413,
+       "formatType": "unabridged",
+       "isbn": "9781603936774",
+       "publisherName": "Audible Studios",
+       "language": "english",
+       "releaseDate": "2016-02-10T00:00:00.000Z",
+       "region": "us",
+       "seriesPrimary": {
+        "name": "Barsoom",
+        "position": "1"
+       },
+       "image": "https://m.media-amazon.com/images/I/invented-063.jpg",
+       "description": "Invented text 63, the beginning....",
+       "summary": "<p><b>Invented text 63.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B008DFUGCQ",
+       "title": "A Princess of Mars",
+       "authors": [
+        {
+         "name": "Edgar Rice Burroughs"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Bob Thomley"
+        }
+       ],
+       "runtimeLengthMin": 415,
+       "formatType": "unabridged",
+       "isbn": "9781927038604",
+       "publisherName": "Trout Lake Media",
+       "language": "english",
+       "releaseDate": "2012-06-23T00:00:00.000Z",
+       "region": "us",
+       "seriesPrimary": {
+        "name": "Barsoom",
+        "position": "1"
+       },
+       "image": "https://m.media-amazon.com/images/I/invented-064.jpg",
+       "description": "Invented text 64, the beginning....",
+       "summary": "<p><b>Invented text 64.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B09RTPPTGC",
+       "title": "A Princess of Mars",
+       "authors": [
+        {
+         "name": "Edgar Rice Burroughs"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Harry Shaw"
+        }
+       ],
+       "runtimeLengthMin": 439,
+       "formatType": "unabridged",
+       "isbn": "",
+       "publisherName": "Spoken Realms",
+       "language": "english",
+       "releaseDate": "2022-02-08T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-065.jpg",
+       "description": "Invented text 65, the beginning....",
+       "summary": "<p><b>Invented text 65.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0H76XD6CQ",
+       "title": "A Princess of Mars",
+       "authors": [
+        {
+         "name": "Edgar Rice Burroughs"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Josh Greenwood"
+        }
+       ],
+       "runtimeLengthMin": 411,
+       "formatType": "unabridged",
+       "isbn": "9788368887389",
+       "publisherName": "Lantern Audio LLC",
+       "language": "english",
+       "releaseDate": "2026-07-01T00:00:00.000Z",
+       "region": "us",
+       "seriesPrimary": {
+        "name": "Barsoom",
+        "position": "1"
+       },
+       "image": "https://m.media-amazon.com/images/I/invented-066.jpg",
+       "description": "Invented text 66, the beginning....",
+       "summary": "<p><b>Invented text 66.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0048F5X8C",
+       "title": "A Princess of Mars",
+       "authors": [
+        {
+         "name": "Edgar Rice Burroughs"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "William Dufris"
+        }
+       ],
+       "runtimeLengthMin": 441,
+       "formatType": "unabridged",
+       "isbn": "9781481569217",
+       "publisherName": "Blackstone Publishing",
+       "language": "english",
+       "releaseDate": "2010-10-22T00:00:00.000Z",
+       "region": "us",
+       "seriesPrimary": {
+        "name": "Barsoom",
+        "position": "1"
+       },
+       "image": "https://m.media-amazon.com/images/I/invented-067.jpg",
+       "description": "Invented text 67, the beginning....",
+       "summary": "<p><b>Invented text 67.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0HDHJ9W5S",
+       "title": "A Princess of Mars",
+       "authors": [
+        {
+         "name": "Edgar Rice Burroughs"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Brady Smith"
+        }
+       ],
+       "runtimeLengthMin": 347,
+       "formatType": "unabridged",
+       "isbn": "9798182603294",
+       "publisherName": "Another World Audiobooks",
+       "language": "english",
+       "releaseDate": "2026-08-08T00:00:00.000Z",
+       "region": "us",
+       "seriesPrimary": {
+        "name": "Barsoom",
+        "position": "1"
+       },
+       "image": "https://m.media-amazon.com/images/I/invented-068.jpg",
+       "description": "Invented text 68, the beginning....",
+       "summary": "<p><b>Invented text 68.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B00SKRI912",
+       "title": "The John Carter Trilogy of Edgar Rice Burroughs",
+       "subtitle": "A Princess of Mars; The Gods of Mars; A Warlord of Mars",
+       "authors": [
+        {
+         "name": "Finn J.D. John"
+        },
+        {
+         "name": "Edgar Rice Burroughs"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Finn J.D. John"
+        }
+       ],
+       "runtimeLengthMin": 1164,
+       "formatType": "unabridged",
+       "isbn": "",
+       "publisherName": "Pulp-Lit Press",
+       "language": "english",
+       "releaseDate": "2015-01-22T00:00:00.000Z",
+       "region": "us",
+       "seriesPrimary": {
+        "name": "Barsoom",
+        "position": "1-3"
+       },
+       "image": "https://m.media-amazon.com/images/I/invented-069.jpg",
+       "description": "Invented text 69, the beginning....",
+       "summary": "<p><b>Invented text 69.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "request": {
+    "method": "GET",
+    "url": "https://api.audnex.us/books/search?q=The%20Time%20Machine%20H.%20G.%20Wells&region=us"
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+     "json": [
+      {
+       "asin": "B002V5CX0M",
+       "title": "The Time Machine",
+       "authors": [
+        {
+         "name": "H. G. Wells"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Scott Brick"
+        }
+       ],
+       "runtimeLengthMin": 234,
+       "formatType": "unabridged",
+       "isbn": "9781400179091",
+       "publisherName": "Tantor Audio",
+       "language": "english",
+       "releaseDate": "2006-11-08T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-070.jpg",
+       "description": "Invented text 70, the beginning....",
+       "summary": "<p><b>Invented text 70.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B007RPQWCG",
+       "title": "The Time Machine",
+       "authors": [
+        {
+         "name": "H. G. Wells"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Alan Munro"
+        }
+       ],
+       "runtimeLengthMin": 247,
+       "formatType": "unabridged",
+       "isbn": "9781927038338",
+       "publisherName": "Trout Lake Media",
+       "language": "english",
+       "releaseDate": "2012-04-06T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-071.jpg",
+       "description": "Invented text 71, the beginning....",
+       "summary": "<p><b>Invented text 71.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B005JELTQ6",
+       "title": "The Time Machine",
+       "authors": [
+        {
+         "name": "H. G. Wells"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "David McAlistair"
+        }
+       ],
+       "runtimeLengthMin": 207,
+       "formatType": "unabridged",
+       "isbn": "9781937028671",
+       "publisherName": "Cherry Hill Publishing, LLC",
+       "language": "english",
+       "releaseDate": "2011-08-31T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-072.jpg",
+       "description": "Invented text 72, the beginning....",
+       "summary": "<p><b>Invented text 72.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0FM8B5MXM",
+       "title": "The Time Machine",
+       "subtitle": "Adapted for Modern Readers",
+       "authors": [
+        {
+         "name": "H. G. Wells"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Virtual Voice"
+        }
+       ],
+       "runtimeLengthMin": 176,
+       "formatType": "unabridged",
+       "isbn": "",
+       "publisherName": "Lumo LLC",
+       "language": "english",
+       "releaseDate": "2025-12-03T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-073.jpg",
+       "description": "Invented text 73, the beginning....",
+       "summary": "<p><b>Invented text 73.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B075G1RZ12",
+       "title": "The Time Machine (AmazonClassics Edition)",
+       "authors": [
+        {
+         "name": "H. G. Wells"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Simon Vance"
+        }
+       ],
+       "runtimeLengthMin": 199,
+       "formatType": "unabridged",
+       "isbn": "9781543643794",
+       "publisherName": "Brilliance Audio",
+       "language": "english",
+       "releaseDate": "2017-10-29T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-074.jpg",
+       "description": "Invented text 74, the beginning....",
+       "summary": "<p><b>Invented text 74.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B007HCAQ4O",
+       "title": "The Invisible Man and The Time Machine",
+       "authors": [
+        {
+         "name": "H. G. Wells"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "B. J. Harrison"
+        }
+       ],
+       "runtimeLengthMin": 537,
+       "formatType": "unabridged",
+       "isbn": "9781937091262",
+       "publisherName": "B.J. Harrison",
+       "language": "english",
+       "releaseDate": "2012-03-06T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-075.jpg",
+       "description": "Invented text 75, the beginning....",
+       "summary": "<p><b>Invented text 75.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0HTCQZXKM",
+       "title": "The Time Machine",
+       "authors": [
+        {
+         "name": "H.G. Wells"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Kerry Gor"
+        }
+       ],
+       "runtimeLengthMin": 209,
+       "formatType": "unabridged",
+       "isbn": "",
+       "publisherName": "Henry Holt and Company",
+       "language": "english",
+       "releaseDate": "2026-12-01T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-076.jpg",
+       "description": "Invented text 76, the beginning....",
+       "summary": "<p><b>Invented text 76.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B002V1OTUI",
+       "title": "The Time Machine",
+       "authors": [
+        {
+         "name": "H. G. Wells"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Michael York"
+        },
+        {
+         "name": "Dave Davies"
+        },
+        {
+         "name": "Ian Kerr"
+        }
+       ],
+       "runtimeLengthMin": 116,
+       "formatType": "original_recording",
+       "isbn": "",
+       "publisherName": "Star Quest Entertainment",
+       "language": "english",
+       "releaseDate": "2000-07-31T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-077.jpg",
+       "description": "Invented text 77, the beginning....",
+       "summary": "<p><b>Invented text 77.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B08777CBXH",
+       "title": "H.G. Wells Fiction Collection",
+       "subtitle": "The Invisible Man, The Time Machine and The War of the Worlds",
+       "authors": [
+        {
+         "name": "H. G. Wells"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Roberto Scarlato"
+        },
+        {
+         "name": "Charles King - Introduction"
+        }
+       ],
+       "runtimeLengthMin": 1000,
+       "formatType": "unabridged",
+       "isbn": "",
+       "publisherName": "CSA Publishing",
+       "language": "english",
+       "releaseDate": "2020-04-21T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-078.jpg",
+       "description": "Invented text 78, the beginning....",
+       "summary": "<p><b>Invented text 78.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B081PSWMTG",
+       "title": "The Time Machine",
+       "authors": [
+        {
+         "name": "H. G. Wells"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Stuart Gauffi"
+        }
+       ],
+       "runtimeLengthMin": 209,
+       "formatType": "unabridged",
+       "isbn": "",
+       "publisherName": "Spoken Realms",
+       "language": "english",
+       "releaseDate": "2019-12-11T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-079.jpg",
+       "description": "Invented text 79, the beginning....",
+       "summary": "<p><b>Invented text 79.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "request": {
+    "method": "GET",
+    "url": "https://api.audnex.us/books/search?q=Crime%20and%20Punishment%20Fyodor%20Dostoevsky&region=us"
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+     "json": [
+      {
+       "asin": "B085F3BNKD",
+       "title": "Crime and Punishment",
+       "authors": [
+        {
+         "name": "Fyodor Dostoyevsky"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Will Poulter"
+        }
+       ],
+       "runtimeLengthMin": 1347,
+       "formatType": "unabridged",
+       "isbn": "",
+       "publisherName": "Audible Studios",
+       "language": "english",
+       "releaseDate": "2020-09-21T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-080.jpg",
+       "description": "Invented text 80, the beginning....",
+       "summary": "<p><b>Invented text 80.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0DTB4QJMW",
+       "title": "Crime and Punishment",
+       "subtitle": "The New Translation by Richard Pevear and Larissa Volokhonsky",
+       "authors": [
+        {
+         "name": "Fyodor Dostoevsky"
+        },
+        {
+         "name": "Richard Pevear - translator"
+        },
+        {
+         "name": "Larissa Volokhonsky - translator"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Bill Homewood"
+        }
+       ],
+       "runtimeLengthMin": 1684,
+       "formatType": "unabridged",
+       "isbn": "9781666691122",
+       "publisherName": "Echo Point Books & Media, LLC",
+       "language": "english",
+       "releaseDate": "2025-02-20T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-081.jpg",
+       "description": "Invented text 81, the beginning....",
+       "summary": "<p><b>Invented text 81.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B002V9ZF3K",
+       "title": "Crime and Punishment",
+       "authors": [
+        {
+         "name": "Fyodor Dostoevsky"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Anthony Heald"
+        }
+       ],
+       "runtimeLengthMin": 1228,
+       "formatType": "unabridged",
+       "isbn": "9781483089485",
+       "publisherName": "Blackstone Publishing",
+       "language": "english",
+       "releaseDate": "2007-12-03T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-082.jpg",
+       "description": "Invented text 82, the beginning....",
+       "summary": "<p><b>Invented text 82.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B006C570EQ",
+       "title": "Crime and Punishment [Russian Edition]",
+       "authors": [
+        {
+         "name": "Fyodor Dostoyevsky"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Vyacheslav Gerasimov"
+        }
+       ],
+       "runtimeLengthMin": 1426,
+       "formatType": "unabridged",
+       "isbn": "",
+       "publisherName": "New Internet Technologies",
+       "language": "russian",
+       "releaseDate": "2011-11-22T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-083.jpg",
+       "description": "Invented text 83, the beginning....",
+       "summary": "<p><b>Invented text 83.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0B91ZHG5T",
+       "title": "Crime and Punishment",
+       "authors": [
+        {
+         "name": "Fyodor Dostoevsky"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Mary J."
+        }
+       ],
+       "runtimeLengthMin": 1265,
+       "formatType": "unabridged",
+       "isbn": "",
+       "publisherName": "Hexagon Tech",
+       "language": "english",
+       "releaseDate": "2022-08-08T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-084.jpg",
+       "description": "Invented text 84, the beginning....",
+       "summary": "<p><b>Invented text 84.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0HS3KLB18",
+       "title": "Crime and Punishment",
+       "authors": [
+        {
+         "name": "Fyodor Dostoevsky"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "AI Voice Charlie"
+        }
+       ],
+       "runtimeLengthMin": 1215,
+       "formatType": "unabridged",
+       "isbn": "9798179329091",
+       "publisherName": "Independently Published",
+       "language": "english",
+       "releaseDate": "2026-11-18T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-085.jpg",
+       "description": "Invented text 85, the beginning....",
+       "summary": "<p><b>Invented text 85.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "0241429528",
+       "title": "Crime and Punishment",
+       "subtitle": "Penguin Classics",
+       "authors": [
+        {
+         "name": "Fyodor Dostoyevsky"
+        },
+        {
+         "name": "Oliver Ready - translator"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Don Warrington"
+        }
+       ],
+       "runtimeLengthMin": 1502,
+       "formatType": "unabridged",
+       "isbn": "9780241429525",
+       "publisherName": "Penguin Classics",
+       "language": "english",
+       "releaseDate": "2020-04-23T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-086.jpg",
+       "description": "Invented text 86, the beginning....",
+       "summary": "<p><b>Invented text 86.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0HWD5KWH3",
+       "title": "Crime and Punishment",
+       "authors": [
+        {
+         "name": "Fyodor Dostoevsky"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "AI Voice Kokoro TTS"
+        }
+       ],
+       "runtimeLengthMin": 1365,
+       "formatType": "unabridged",
+       "isbn": "9798179356523",
+       "publisherName": "Independently Published",
+       "language": "english",
+       "releaseDate": "2026-12-16T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-087.jpg",
+       "description": "Invented text 87, the beginning....",
+       "summary": "<p><b>Invented text 87.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B002V5GTWA",
+       "title": "Crime and Punishment (Recorded Books Edition)",
+       "authors": [
+        {
+         "name": "Fyodor Dostoevsky"
+        },
+        {
+         "name": "Constance Garnett - translator"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "George Guidall"
+        }
+       ],
+       "runtimeLengthMin": 1501,
+       "formatType": "unabridged",
+       "isbn": "9781436100007",
+       "publisherName": "Recorded Books",
+       "language": "english",
+       "releaseDate": "2000-10-17T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-088.jpg",
+       "description": "Invented text 88, the beginning....",
+       "summary": "<p><b>Invented text 88.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0CPMLBV5M",
+       "title": "The Fyodor Dostoyevsky Complete Collection",
+       "subtitle": "The Brothers Karamazov; Crime and Punishment; The Idiot; Notes from the Underground; The Demons; Novellas; Complete Short Stories; Essays; and Letters",
+       "authors": [
+        {
+         "name": "Fyodor Dostoyevsky"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "David Rintoul"
+        },
+        {
+         "name": "Jonathan Keeble"
+        },
+        {
+         "name": "Malk Williams"
+        },
+        {
+         "name": "Emma Gregory"
+        }
+       ],
+       "runtimeLengthMin": 15964,
+       "formatType": "unabridged",
+       "isbn": "9781914230868",
+       "publisherName": "SNR Audio",
+       "language": "english",
+       "releaseDate": "2024-03-28T00:00:00.000Z",
+       "region": "us",
+       "image": "https://m.media-amazon.com/images/I/invented-089.jpg",
+       "description": "Invented text 89, the beginning....",
+       "summary": "<p><b>Invented text 89.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

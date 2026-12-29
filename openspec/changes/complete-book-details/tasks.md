@@ -18,6 +18,6 @@
 
 ## 4. Audnexus plugin
 
-- [ ] 4.1 `plugins/org.golpo.audnexus` after D6 and D7: lookup, confidence, cache, waiting after a 429, region setting, recorded answers (verify: its `npm test` with conformance; model: opus; depends: 1.1)
+- [x] 4.1 `plugins/org.golpo.audnexus` after D6 and D7: lookup, confidence, cache, waiting after a 429, region setting, recorded answers (verify: its `npm test` with conformance; model: opus; depends: 1.1)
 - [ ] 4.2 After the owner's yes (D8), offer it in both editions like the other plugins, and update the metadata guide, the docs and the landing page picture (verify: `make bundle-plugins`; the documentation gates; model: sonnet; depends: 3.2, 4.1)
 - [ ] 4.3 Lead: look up a real library on the tablet and the iPhone simulator (verify: a dated note in docs/device-tests.md; model: opus; depends: 4.2)
