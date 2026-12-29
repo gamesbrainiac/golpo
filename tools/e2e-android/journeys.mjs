@@ -6,6 +6,7 @@ export const JOURNEYS = [
   { name: 'playback', minutes: 5 },
   { name: 'estimate', minutes: 10 },
   { name: 'text-reader-perf', minutes: 10 },
+  { name: 'text-scroll', minutes: 3, profile: true, skip: { ios: 'the frames of a simulator say nothing about an iPhone' } },
   { name: 'incoming-files', minutes: 3 },
   { name: 'ios-link', minutes: 5, skip: { android: 'it links files through the bookmarks of iOS; Android links through its own document access' } },
   { name: 'ios-linked-playback', minutes: 5, skip: { android: 'it plays files linked through the bookmarks of iOS; Android plays through its own document access' } },

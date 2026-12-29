@@ -6,14 +6,6 @@ import 'package:material_ui/material_ui.dart';
 // The panel the player controls stand on while the text of the book goes on
 // under it (add-companion-texts task 2.33).
 
-/// Whether the panel blurs what is behind it. Built with
-/// `--dart-define=GOLPO_PANEL_BLUR=false` it is solid, to compare the frame
-/// times of scrolling with and without the blur.
-const bool frostedPanelBlur = bool.fromEnvironment(
-  'GOLPO_PANEL_BLUR',
-  defaultValue: true,
-);
-
 /// How strong the blur is, in logical pixels.
 const double frostedPanelSigma = 14;
 
@@ -44,7 +36,7 @@ class FrostedPanel extends StatelessWidget {
     final palette =
         Theme.of(context).extension<GolpoPalette>() ?? GolpoPalette.dark;
     final highContrast = MediaQuery.highContrastOf(context);
-    final blurred = frostedPanelBlur && !highContrast;
+    final blurred = !highContrast;
     const corners = BorderRadius.vertical(top: Radius.circular(_cornerRadius));
     return RepaintBoundary(
       child: ClipRRect(

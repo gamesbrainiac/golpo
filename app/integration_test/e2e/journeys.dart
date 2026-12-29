@@ -19,6 +19,7 @@ import '../plugin_sandbox_test.dart' as plugin_sandbox;
 import '../search_download_play_test.dart' as search_download_play;
 import '../sign_in_web_view_test.dart' as sign_in_web_view;
 import '../text_reader_perf_test.dart' as text_reader_perf;
+import '../text_scroll_test.dart' as text_scroll;
 
 /// One journey: the `main` that declares its tests, and how time runs.
 final class Journey {
@@ -37,6 +38,7 @@ const journeys = <String, Journey>{
   'playback': Journey(playback.main),
   'estimate': Journey(estimate.main, simulatedTime: true),
   'text-reader-perf': Journey(text_reader_perf.main, simulatedTime: true),
+  'text-scroll': Journey(text_scroll.main),
   'incoming-files': Journey(incoming_files.main),
   'ios-link': Journey(ios_link.main),
   'ios-linked-playback': Journey(ios_linked_playback.main),

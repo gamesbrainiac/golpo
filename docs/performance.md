@@ -108,10 +108,9 @@ reference device is the same Samsung Galaxy Tab S8 as above.
   one frame per 240 pixels. The number of paragraphs built never passes 40 (the chapter holds
   2,000), which proves the list is lazy, and the frame times (build, layout and paint, after
   30 warm-up frames) have a median budget of 16.7 ms, a 90th percentile budget of 50 ms, and no frame may stall over 250 ms (the 99th percentile and the maximum are printed only: on a shared machine they swing from 6 to 76 ms and from 18 to 147 ms on identical code). The percentiles are printed (`PERF scroll`).
-  The text scrolls under the frosted panel the player's controls stand on. Its blur costs the
-  raster thread: a device prints those times too (`PERF raster`), a host test has none. Build
-  with `--dart-define=GOLPO_PANEL_BLUR=false`, or change the default of `frostedPanelBlur` in
-  `app/lib/features/player/frosted_panel.dart`, to compare with a solid panel.
+  The text scrolls under the frosted panel the player's controls stand on. What its blur costs
+  the raster thread shows on a display only: the journey `text-scroll` of `make e2e-android`
+  (`MODE=profile ONLY=text-scroll`) scrolls under the frosted and under a solid panel in turn.
 - **Two chapters.** Jumps over the book and a scroll over three chapter boundaries never show
   more than two resident chapters in the reader's own accounting
   (`ReaderController.residentChapters`). Whole-process memory is not asserted.

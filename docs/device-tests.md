@@ -29,7 +29,7 @@ refused to run and 130 after Ctrl-C.
 | `DEVICE=<serial>` | which device, when several are attached (`adb devices` lists them) |
 | `ONLY=playback,estimate` | only these journeys |
 | `KEEP=1` | leave the test copy installed, to look at it afterwards |
-| `MODE=profile` | a profile build instead of a debug build, for the journeys that measure (only `plugin-isolation` so far) |
+| `MODE=profile` | a profile build instead of a debug build, for the journeys that measure (`plugin-isolation` and `text-scroll`) |
 
 It runs on your own machine only and refuses to start where `CI` is set. **Never use** `flutter test
 integration_test/...`, `flutter drive` or `flutter run` for these files with your device attached: they install under the
@@ -104,6 +104,7 @@ work with the iOS side of the app, not how fast or how long they run on a phone.
 | `playback` | import a book, play, next chapter, sleep timer, bookmark, restart, resume | screens on the display, import, tag reading, files, database | the sound and its clock, the file picker |
 | `estimate` | the reading position follows an hour of audio, corrections, backup and restore | text conversion, database, files | sound, audio focus and media controls, time (simulated), the display |
 | `text-reader-perf` | a 5 MB book and a 100,000 word chapter within loosened budgets | text conversion, files, layout and paint work on this processor | the display; it is a debug build, so the numbers show a stall, not a slow frame |
+| `text-scroll` (Android only) | a long text scrolls under the player's frosted panel and under a solid one, twice each; the frosted one may not drop clearly more pictures | frames on the display, the reader, the blur; run it with `MODE=profile` | the controls on the panel (an empty panel of the same height) |
 | `incoming-files` | the channel for shared files answers | the Android side of the channel | the share itself |
 | `ios-link` (iOS only) | a file and a folder are added without a copy, found again after a restart, a rename and a move, and reported missing when deleted | bookmarks, the Swift side, import, tag reading, files, database, screens | the system's file picker (the journey starts right below it) |
 | `ios-linked-playback` (iOS only) | a linked file and a linked folder play, also across a change of file and after a rename and a move; a deleted file is reported missing and found again with position, bookmark and chapters; a deleted book leaves the file alone; access is given back each time | the same as `ios-link`, and **sound**: the files are opened and played where they are, at volume zero | the system's file picker, audio focus and media notification, the screen lock, iCloud Drive |

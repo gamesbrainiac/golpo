@@ -53,7 +53,6 @@ library;
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
-import 'dart:ui' show FrameTiming;
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
@@ -263,7 +262,8 @@ Future<ReaderController> _show(
       theme: GolpoTheme.dark(),
       home: Scaffold(
         // As the player shows it in portrait: the text goes on under the
-        // frosted panel (task 2.33), 150 points high.
+        // frosted panel (task 2.33), 150 points high. What its blur costs on
+        // a display is measured by the journey text-scroll.
         extendBody: underPanel,
         bottomNavigationBar: underPanel
             ? const FrostedPanel(child: SizedBox(height: 150))
@@ -454,13 +454,6 @@ void main() {
           ],
         ),
       ]);
-      // The blur over the text costs the raster thread, which the times of
-      // [_frame] do not show. A device reports it; a host test does not.
-      final raster = <Duration>[];
-      void onTimings(List<FrameTiming> timings) =>
-          raster.addAll([for (final t in timings) t.rasterDuration]);
-      tester.binding.addTimingsCallback(onTimings);
-      addTearDown(() => tester.binding.removeTimingsCallback(onTimings));
       await _show(tester, source, underPanel: true);
       for (var i = 0; i < 6; i++) {
         await tester.pump(const Duration(milliseconds: 50));
@@ -495,16 +488,6 @@ void main() {
           '$mostBuilt of 2000';
       // ignore: avoid_print
       print('PERF scroll: $line');
-      final drawn = raster.skip(30).toList()..sort();
-      if (drawn.isNotEmpty) {
-        // ignore: avoid_print
-        print(
-          'PERF raster (panel ${frostedPanelBlur ? 'blurred' : 'solid'}): '
-          'frames ${drawn.length}, p50 ${_ms(_percentile(drawn, .5))} ms, '
-          'p90 ${_ms(_percentile(drawn, .9))} ms, '
-          'p99 ${_ms(_percentile(drawn, .99))} ms, max ${_ms(drawn.last)} ms',
-        );
-      }
       expect(
         mostBuilt,
         lessThanOrEqualTo(_maxBuiltParagraphs),
