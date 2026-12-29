@@ -160,6 +160,31 @@ describe('a plugin that throws a string fails the error taxonomy', () => {
     expect(text(byId(fault.report, 'search.error-taxonomy'))).toContain('code "plugin-fault": that code is the host\'s own');
   });
 
+  it('keeps good item tags and warns with the reason of each dropped one; below API 1.4 the whole list goes', async () => {
+    const search = `async function search(q, page) { return { items: [{ id: 'b1', title: 'A Book', authors: ['An Author'], availability: 'free', tags: ['M4B', 'Owned', '$5', 'm4b', 'A tag that is too long'] }] }; }`;
+    const run = async (apiVersion: string): Promise<CheckResult> => {
+      const dir = writeProject({
+        inputs: false,
+        bundle: searchPlugin({ search }),
+        manifest: (m) => {
+          asCapabilities('search')(m);
+          m['apiVersion'] = apiVersion;
+        },
+      });
+      return byId((await conformance(dir, '--json')).report, 'search.result-shape');
+    };
+    const now = await run('1.4');
+    expect(now.status).toBe('pass');
+    const warnings = now.warnings.join('\n');
+    for (const [i, reason] of ['reserved-tag', 'price-tag', 'duplicate-tag', 'too-long'].entries()) {
+      expect(warnings).toContain(`field-dropped items[0].tags[${i + 1}] ${reason}`);
+    }
+    expect(warnings).not.toContain('tags[0]');
+    const before = await run('1.3');
+    expect(before.status).toBe('pass');
+    expect(before.warnings.join('\n')).toContain('field-dropped items[0].tags needs-newer-api');
+  });
+
   it('a PluginError with an allowed code is not a fault; the result cannot be judged, and a dropped reason warns', async () => {
     const { report } = await variant(
       searchPlugin({ search: "async function search() { throw host.PluginError('rate-limited', 'slow', { reason: 'busy', retryAfterSeconds: 5 }); }" }),

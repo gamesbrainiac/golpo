@@ -2,7 +2,7 @@
 
 An owner-run check of the LibriVox download routes through TorBox and Premiumize. It needs the tablet, and it needs your own provider accounts. The lead helps over adb. Nothing here is automatic: you do each step and write what you saw.
 
-The checks come from design D14 of the change `add-librivox-debrid`. The plugin is LibriVox version 0.2.9. Section I (steps 22 to 29) checks the preparing state of LibriVox 0.2.5 and app builds that have it.
+The checks come from design D14 of the change `add-librivox-debrid`. The plugin is LibriVox version 0.2.10. Section I (steps 22 to 29) checks the preparing state of LibriVox 0.2.5 and app builds that have it.
 
 ## Before you start
 
@@ -132,12 +132,12 @@ The app must never write your key into a log or a backup. You check this on the 
     - Expect: an offline message while it is off, and no crash. When you are back online and download again, the provider's dashboard (TorBox or Premiumize) shows **one** item for the book, not two.
     - Result: ______________________
 
-### H. The update to 0.2.9 and a download from any server
+### H. The update to 0.2.10 and a download from any server
 
 21. **Update an installed 0.2.7.** Use a tablet that has LibriVox 0.2.7 with "Download from" set to TorBox and the key "Set". Install the new app over the old one and open it. Open Plugins.
-    - Expect: no sheet opens by itself. The LibriVox row says "Update available". Its screen has a card "Updates" with "Version 0.2.9 is available" and an Update button.
-    - Tap Update. Expect the title "Update LibriVox to 0.2.9?", then "New access" and "New: can contact any website" with an explanation that names the keys. Tap Cancel first: nothing changes, and the update is still offered. Then tap Update again and approve.
-    - Expect: "Updated LibriVox to 0.2.9". "Download from" still says TorBox, and the key row still says "Set".
+    - Expect: no sheet opens by itself. The LibriVox row says "Update available". Its screen has a card "Updates" with "Version 0.2.10 is available" and an Update button.
+    - Tap Update. Expect the title "Update LibriVox to 0.2.10?", then "New access" and "New: can contact any website" with an explanation that names the keys. Tap Cancel first: nothing changes, and the update is still offered. Then tap Update again and approve.
+    - Expect: "Updated LibriVox to 0.2.10". "Download from" still says TorBox, and the key row still says "Set".
     - Result: ______________________
 
 21a. **A small download through each provider.** Use a short LibriVox recording (the whole item under 200 MB) with TorBox, then another one with Premiumize.

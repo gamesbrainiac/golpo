@@ -69,7 +69,7 @@ describe('contract validators agree with the app (shared vectors contracts.json)
     const run = RUNS[c['contract'] as string];
     if (run === undefined) throw new Error(`${c.name}: unknown contract ${String(c['contract'])}`);
     const options = (c['options'] ?? {}) as Record<string, unknown>;
-    const context: ContractContext = { allowlist, now, coverUrlsMustBeAllowlisted: options['coverUrlsMustBeAllowlisted'] === true };
+    const context: ContractContext = { allowlist, now, coverUrlsMustBeAllowlisted: options['coverUrlsMustBeAllowlisted'] === true, itemTagsAllowed: options['itemTagsAllowed'] === true };
     const result = run(expand(c['input']), context, options);
     consumed++;
     expect(JSON.parse(JSON.stringify(verdict(result)))).toEqual(c['expected']);

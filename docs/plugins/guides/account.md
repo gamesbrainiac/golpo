@@ -1,13 +1,13 @@
 ---
 title: Account guide
-targets: "1.3"
+targets: "1.4"
 ---
 
 # Account guide
 
 This guide shows you how to write a [plugin](glossary.md#plugin) with the `account` [capability](glossary.md#capability). The [manifest](glossary.md#manifest) declares the capability. The capability needs four [entry points](glossary.md#entry-point): `signIn`, `signOut`, `getAccount` and `acquire`.
 
-The guide targets [host API](glossary.md#host-api) 1.3. It builds one small plugin, included from `examples/account/`, and explains each part. If you have not made a plugin yet, do [getting-started.md](getting-started.md) first. Read [security.md](security.md) too, because an account plugin holds the user's tokens and spends their [credits](glossary.md#credit).
+The guide targets [host API](glossary.md#host-api) 1.4. It builds one small plugin, included from `examples/account/`, and explains each part. If you have not made a plugin yet, do [getting-started.md](getting-started.md) first. Read [security.md](security.md) too, because an account plugin holds the user's tokens and spends their [credits](glossary.md#credit).
 
 The tables below cover the fields you must get right. For every field and limit, see [entry-points.md](../reference/entry-points.md), [errors.md](../reference/errors.md), [host-api.md](../reference/host-api.md) and [limits.md](../reference/limits.md).
 

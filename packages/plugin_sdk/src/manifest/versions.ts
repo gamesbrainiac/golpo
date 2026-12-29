@@ -56,7 +56,7 @@ export function formatApiVersion(v: ApiVersion): string {
 }
 
 /** The API version the SDK targets (the host API this SDK's types describe). */
-export const HOST_API: ApiVersion = { major: 1n, minor: 3n };
+export const HOST_API: ApiVersion = { major: 1n, minor: 4n };
 
 export type ApiCompatibility = { readonly ok: true } | { readonly ok: false; readonly error: PackageError };
 

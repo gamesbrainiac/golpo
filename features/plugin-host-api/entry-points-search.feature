@@ -22,6 +22,23 @@ Feature: Search contract
     And the dropped item is logged to the plugin log
     And the host displays no price
 
+  Scenario: Item tags are kept
+    Given a plugin for API "1.4" whose search returns an item with the tags "M4B, Unabridged"
+    When the host searches for the text "dracula" on the first page
+    Then the host keeps the item with the tags "M4B, Unabridged"
+
+  Scenario: Bad item tag is dropped
+    Given a plugin for API "1.4" whose search returns an item with the tags "Owned, $5, Longer than sixteen, M4B"
+    When the host searches for the text "dracula" on the first page
+    Then the host keeps the item with the tags "M4B"
+    And one plugin log entry gives the reasons "reserved-tag, price-tag, too-long"
+
+  Scenario: Item tags need API 1.4
+    Given a plugin for API "1.3" whose search returns an item with the tags "M4B"
+    When the host searches for the text "dracula" on the first page
+    Then the host keeps the item with the tags ""
+    And one plugin log entry gives the reasons "needs-newer-api"
+
   Scenario: Stable ids
     Given a plugin whose search returns the book "Dracula" with the id "B001"
     When the host repeats the same search

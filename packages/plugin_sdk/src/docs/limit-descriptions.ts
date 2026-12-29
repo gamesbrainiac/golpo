@@ -244,6 +244,8 @@ export const GROUPS: Readonly<Record<string, GroupDescription>> = {
       maxChapters: ['count', 'Most chapters in one details result.'],
       maxPeople: ['count', 'Most authors, and most narrators, per item.'],
       maxAcquireMethods: ['count', 'Most acquire methods read from a details result.'],
+      maxItemTags: 'Most `tags` kept of one item (API 1.4). Further ones are cut.',
+      itemTagMaxLength: 'Longest tag of an item. A longer one is dropped, not cut.',
       idMaxLength: 'Longest id of an item or a book. Ids are opaque but must be usable as keys.',
       pageTokenMaxLength: 'Longest page token.',
       titleMaxLength: 'Longest title.',

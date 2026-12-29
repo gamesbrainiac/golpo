@@ -1,6 +1,6 @@
 ---
 title: Manifest reference
-targets: "1.3"
+targets: "1.4"
 ---
 
 # Manifest reference

@@ -4,6 +4,23 @@ All notable changes to `@golpoaudio/plugin-sdk`. The package version and the hos
 
 ## Unreleased
 
+This release will target host API 1.4.
+
+### New: tags on a search result
+
+A plugin may now give an item short tags of its own, such as `M4B` or `MP3`. The app shows them beside its own badges, in another style, and a screen reader reads them.
+
+To use it, set `"apiVersion": "1.4"` in `manifest.json` and return `tags` on the items of `search`: `tags: ['M4B']`.
+
+- At most 3 tags for each item and at most 16 characters in each, one line of plain text.
+- A tag that is empty, too long or a repeat (ignoring case) is dropped. So is one that reads like a badge of the app (`Play`, `Owned`, `In library`, `In your library`, `Free`, `Free text`, anything with `credit`) or names a price or a currency. A tag is never cut, and the item always stays.
+- The activity log says why a tag was dropped, in one warning for the whole answer. `golpo-plugin test --conformance` warns with the same reasons. The new reasons are `reserved-tag`, `price-tag`, `duplicate-tag` and `needs-newer-api`.
+- `BookItem` in the types has the optional `tags`. The new limits are `maxItemTags` (3) and `itemTagMaxLength` (16).
+- `tags` is optional. A plugin that declares `1.3` or lower keeps working unchanged, and its `tags`, if it sends any, are dropped.
+- An app that supports only host API 1.3 or older refuses a plugin that declares `1.4`. Raise `apiVersion` only when you use tags.
+
+The search guide has the new section "Tags on an item".
+
 ### Changed for every plugin: no sign-in during a purchase
 
 This is a security fix. It applies to every plugin with the `account` capability, whatever `apiVersion` it declares. Older versions of the app still open the sheet.

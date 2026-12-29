@@ -5,7 +5,7 @@ the `search` and `source` capabilities and has no account. Version 0.2.0 (API 1.
 route through a debrid provider (TorBox or Premiumize). Without a key, nothing changes: downloads come from
 archive.org as before.
 
-## Download route and keys (version 0.2.0, archive check 0.2.1, failure detail lines 0.2.2, unfinished recordings 0.2.3, preparing detail 0.2.4, no progress figure before the files are fetched 0.2.5, search by part of a title and "Almost ready" 0.2.6, "Almost ready" after any earlier figure 0.2.7, download links on any public server 0.2.8, a fetch that stops part way 0.2.9)
+## Download route and keys (version 0.2.0, archive check 0.2.1, failure detail lines 0.2.2, unfinished recordings 0.2.3, preparing detail 0.2.4, no progress figure before the files are fetched 0.2.5, search by part of a title and "Almost ready" 0.2.6, "Almost ready" after any earlier figure 0.2.7, download links on any public server 0.2.8, a fetch that stops part way 0.2.9, the format tag of a search result 0.2.10)
 
 Three settings, shown on the plugin's detail screen:
 
@@ -125,13 +125,19 @@ archive.org request leaves no entry and the next search asks archive.org again (
 reused for up to 10 minutes). A failing feed request behaves as before. No fixed spacing between the requests of one
 call is added; load is limited by the cap and the cache.
 
+## The format tag (0.2.10, API 1.4)
+
+A search result has the tag `MP3` when its catalogue record names an MP3 file for every section (`listen_url`). These are
+the files that `getDownload` hands out. The plugin makes no request to find the format out and does not guess: a record
+without sections has no tag, and neither has a result that came from archive.org's search, which names no files.
+
 ## Debrid hosts (`add-librivox-debrid`, design D8)
 
 The manifest names the hosts the plugin uses itself: `librivox.org`, archive.org and its servers, `api.torbox.app` and
 `www.premiumize.me`. It also names the usual file servers: `*.energycdn.com` (Premiumize) and `*.<region>.tb-cdn.st` for
 the TorBox regions `weur`, `neur`, `ceur`, `nord` and `seur` (read from TorBox's public list on 2026-12-24).
 
-**Any website, only for the download links (0.2.8, API 1.3; owner decision of 2026-12-27).** TorBox and Premiumize hand out
+**Any website, only for the download links (0.2.8, since API 1.3; owner decision of 2026-12-27).** TorBox and Premiumize hand out
 links on servers that nobody can list in advance. The manifest therefore also has `"*"`, and the app shows "Can contact any
 website". The plugin's own code is stricter than that permission. One function, `usableHost` in `src/hosts.ts`, decides:
 

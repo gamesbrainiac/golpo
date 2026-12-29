@@ -25,6 +25,7 @@ final class SearchResultVm {
     this.formats = const [],
     this.formatOffers = const [],
     this.language,
+    this.tags = const [],
   });
 
   /// From a validated text item: the "Free text" badge, the offered formats
@@ -60,6 +61,7 @@ final class SearchResultVm {
     durationSeconds: item.durationSeconds,
     coverUrl: item.coverUrl,
     badge: badgeForAvailability(item.availability),
+    tags: List.unmodifiable(item.tags),
   );
 
   /// From a library book; its badge is "Play".
@@ -105,6 +107,11 @@ final class SearchResultVm {
   /// always null on a non-text row. Say it with [SearchStrings.languageName].
   final String? language;
 
+  /// The plugin's own tags ("M4B"), already bounded and checked by the
+  /// validator; empty on a library or text row. They are the plugin's words:
+  /// never shown in the style of [badge].
+  final List<String> tags;
+
   /// Whether this row is a text result.
   bool get isText => source.kind == SearchSourceKind.text;
 
@@ -141,11 +148,13 @@ final class SearchResultVm {
     formats: formats,
     formatOffers: formatOffers,
     language: language,
+    tags: tags,
   );
 
-  /// The row's accessibility label: title, authors, source and badge, each
-  /// part left out when empty, for example
-  /// "Dracula, Bram Stoker, Mock Store, 1 credit".
+  /// The row's accessibility label: title, authors, source, badge and the
+  /// plugin's tags, each part left out when empty, for example
+  /// "Dracula, Bram Stoker, Mock Store, 1 credit, M4B". The tags come after
+  /// everything the app says itself.
   String get spokenLabel => [
     title,
     if (authors.isNotEmpty) SearchStrings.people(authors),
@@ -154,6 +163,7 @@ final class SearchResultVm {
     if (formats.isNotEmpty) SearchStrings.people(formats),
     if (libraryMatch == LibraryMatchKind.possible)
       SearchStrings.possiblyInLibrarySpoken,
+    ...tags,
   ].join(SearchStrings.spokenSeparator);
 
   @override
@@ -172,7 +182,8 @@ final class SearchResultVm {
       _same(other.formatOffers, formatOffers) &&
       other.libraryBookId == libraryBookId &&
       other.libraryMatch == libraryMatch &&
-      other.language == language;
+      other.language == language &&
+      _same(other.tags, tags);
 
   @override
   int get hashCode => Object.hash(
@@ -190,6 +201,7 @@ final class SearchResultVm {
     libraryBookId,
     libraryMatch,
     language,
+    Object.hashAll(tags),
   );
 
   @override

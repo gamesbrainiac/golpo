@@ -4,14 +4,14 @@ Feature: API version negotiation
   newer than the host's.
 
   Scenario: Older minor is compatible
-    Given the host supports API "1.3"
+    Given the host supports API "1.4"
     And a plugin declares apiVersion "1.1"
     When compatibility is checked
     Then the plugin is compatible and receives API "1.1" behaviour
 
   Scenario: Newer minor is incompatible
-    Given the host supports API "1.3"
-    And a plugin declares apiVersion "1.4"
+    Given the host supports API "1.4"
+    And a plugin declares apiVersion "1.5"
     When compatibility is checked
     Then the check fails with error "package.api-too-new" stating that an app update is required
 

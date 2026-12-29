@@ -1,4 +1,4 @@
-// The data shapes a plugin's entry points return, host API 1.0 (host-api-v1.md section 4).
+// The data shapes a plugin's entry points return, host API 1.0 and later (host-api-v1.md section 4).
 //
 // The host validates every result (`packages/golpo_core/lib/src/plugins/contracts/`): an invalid
 // required field rejects the whole result with `plugin-fault` reason `invalid-output` (or
@@ -42,6 +42,14 @@ export interface BookItem {
   coverUrl?: Optional<string>;
   /** What the title costs the user. */
   availability: Availability;
+  /**
+   * Since API 1.4. Your own short tags for the title, such as `M4B` or `MP3`, shown beside the app's badges. At most 3
+   * (`maxItemTags`) of at most 16 code points (`itemTagMaxLength`), one line of plain text each. A bad tag is dropped,
+   * never cut, and the item stays: an empty or longer one, a repeat (ignoring case), one that reads like a badge of the
+   * app (`Play`, `Owned`, `In library`, `In your library`, `Free`, `Free text`, anything with `credit`), and one that
+   * names a price or a currency. The app drops the whole list when the manifest declares an earlier `apiVersion`.
+   */
+  tags?: Optional<readonly string[]>;
 }
 
 /** What `search` resolves to. At most 100 valid items are kept. */

@@ -50,7 +50,19 @@ enum ContractReason {
   contentKeyNotAllowed('content-key-not-allowed'),
 
   /// A text descriptor whose `format` differs from the requested one.
-  formatMismatch('format-mismatch');
+  formatMismatch('format-mismatch'),
+
+  /// A field of a later host API minor than the plugin declares.
+  needsNewerApi('needs-newer-api'),
+
+  /// An item tag that repeats one of the app's own badges, or names credits.
+  reservedTag('reserved-tag'),
+
+  /// An item tag that names a price or a currency.
+  priceTag('price-tag'),
+
+  /// An item tag the item already has, ignoring case.
+  duplicateTag('duplicate-tag');
 
   const ContractReason(this.code);
 

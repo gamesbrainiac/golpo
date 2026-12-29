@@ -1,13 +1,13 @@
 ---
 title: Source guide
-targets: "1.3"
+targets: "1.4"
 ---
 
 # Source guide
 
 This guide shows you how to write a [plugin](glossary.md#plugin) with the `source` [capability](glossary.md#capability). The [manifest](glossary.md#manifest) declares the capability. The capability needs one [entry point](glossary.md#entry-point): `getDownload`.
 
-The guide targets [host API](glossary.md#host-api) 1.3, and marks the parts that need a later version than 1.0. It builds one small plugin, included from `examples/source/`, and explains each part. The example follows two plugins in the repository. `plugins/org.golpo.librivox/` comes with the app and serves free files with no protection. `plugins/org.golpo.mockstore/` is a development-only plugin for a test store, and serves protected files. If you have not made a plugin yet, do [getting-started.md](getting-started.md) first.
+The guide targets [host API](glossary.md#host-api) 1.4, and marks the parts that need a later version than 1.0. It builds one small plugin, included from `examples/source/`, and explains each part. The example follows two plugins in the repository. `plugins/org.golpo.librivox/` comes with the app and serves free files with no protection. `plugins/org.golpo.mockstore/` is a development-only plugin for a test store, and serves protected files. If you have not made a plugin yet, do [getting-started.md](getting-started.md) first.
 
 The tables below cover the fields you must get right. For every field and limit, see [entry-points.md](../reference/entry-points.md), [errors.md](../reference/errors.md) and [limits.md](../reference/limits.md).
 

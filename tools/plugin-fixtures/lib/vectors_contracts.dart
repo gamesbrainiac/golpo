@@ -28,6 +28,8 @@ const contractLimits = <String, int>{
   'maxChapters': ContractLimits.maxChapters,
   'maxPeople': ContractLimits.maxPeople,
   'maxAcquireMethods': ContractLimits.maxAcquireMethods,
+  'maxItemTags': ContractLimits.maxItemTags,
+  'itemTagMaxLength': ContractLimits.itemTagMaxLength,
   'idMaxLength': ContractLimits.idMaxLength,
   'pageTokenMaxLength': ContractLimits.pageTokenMaxLength,
   'titleMaxLength': ContractLimits.titleMaxLength,
@@ -89,6 +91,7 @@ Map<String, Object?> _item(PluginBookItem i) => {
   'durationSeconds': ?i.durationSeconds,
   'coverUrl': ?i.coverUrl?.toString(),
   'availability': _availability(i.availability),
+  if (i.tags.isNotEmpty) 'tags': i.tags,
 };
 
 Map<String, Object?> _details(PluginBookDetails d) => {
@@ -1051,6 +1054,118 @@ List<_Case> _cases() {
       ],
     },
   );
+  void tags(
+    String name,
+    String description,
+    Object? tags, {
+    String contract = 'search',
+    bool allowed = true,
+  }) => add(contract, 'tags-$name', description, switch (contract) {
+    'search' => {
+      'items': [
+        _book({'tags': tags}),
+      ],
+    },
+    'metadata' => [
+      _book({'tags': tags, 'confidence': 0.5}),
+    ],
+    _ => _book({'tags': tags}),
+  }, allowed ? {'itemTagsAllowed': true} : {});
+  tags('kept', 'three tags are kept in the order given', [
+    'M4B',
+    '64 kbps',
+    'Full cast',
+  ]);
+  tags('details', 'details keep the tags of the item', [
+    'M4B',
+  ], contract: 'details');
+  tags('metadata', 'a metadata candidate keeps the tags of the item', [
+    'MP3',
+  ], contract: 'metadata');
+  tags('older-api', 'below API 1.4 the field is dropped and the item kept', [
+    'M4B',
+  ], allowed: false);
+  tags('null', 'null is absent', null);
+  tags(
+    'null-older-api',
+    'null is absent below API 1.4 too',
+    null,
+    allowed: false,
+  );
+  tags('empty-list', 'an empty list is no tag', <Object?>[]);
+  tags('not-a-list', 'a string is not a list', 'M4B');
+  tags('four', 'the fourth good tag is cut', ['A1', 'B2', 'C3', 'D4', 'E5']);
+  tags('bad-ones-do-not-count', 'dropped tags leave room for good ones', [
+    '',
+    'Owned',
+    r'$5',
+    7,
+    'M4B',
+    'MP3',
+    'Unabridged',
+  ]);
+  tags('sixteen', '16 code points are kept', ['1234567890123456']);
+  tags('seventeen', '17 code points are dropped, not cut', [
+    '12345678901234567',
+    'M4B',
+  ]);
+  tags('sixteen-emoji', 'length counts code points', [_rep('\u{1f3a7}', 16)]);
+  tags('huge', 'a huge tag is dropped unread', [_rep('a', 100000)]);
+  tags('cleaned', 'line breaks, bidi and zero-width characters go', [
+    ' M4B\n',
+    '\u202eMP3\u200b',
+    'Full\tcast\u0007',
+  ]);
+  tags('only-invisible', 'a tag of invisible characters is empty', [
+    '\u200b\u202e',
+    '   ',
+  ]);
+  tags('duplicates', 'duplicates go, ignoring case and full width', [
+    'M4B',
+    'm4b',
+    'Ｍ４Ｂ',
+    'ÉTÉ',
+    'été',
+  ]);
+  tags('wrong-types', 'only strings are tags', [
+    1,
+    null,
+    true,
+    ['M4B'],
+    {'text': 'M4B'},
+    'MP3',
+  ]);
+  for (final (name, words) in [
+    ('play', ['Play', 'PLAY', 'play!']),
+    (
+      'owned',
+      ['Owned', 'owned', '✓ Owned', 'Ｏｗｎｅｄ', 'Ow\u200bned', 'Owne\u0301d'],
+    ),
+    ('library', ['In library', 'In  your-library', 'in your library']),
+    ('free', ['Free', 'Free text', 'FREE-TEXT']),
+    ('credits', ['1 credit', '2 Credits', '3credits', 'Credit']),
+  ]) {
+    tags('reserved-$name', 'a tag of the app itself is dropped', words);
+  }
+  tags('reserved-inside', 'the words of the app inside a longer tag are kept', [
+    'Free verse',
+    'Radio play',
+    'Library copy',
+  ]);
+  for (final (name, words) in [
+    ('signs', [r'$5', '5 €', '£', '৳ 200', '＄5', '₿1']),
+    ('words', ['5 dollars', 'Half price', 'Euro 5', '99 cents']),
+    ('codes', ['USD 5', '5eur', 'GBP']),
+    ('beside-digit', ['99 kr', 'Rs. 99', '20 zł', '99Kč']),
+    ('amounts', ['9.99', '4,50', '１.００']),
+  ]) {
+    tags('price-$name', 'a tag that names a price is dropped', words);
+  }
+  tags('price-lookalikes', 'numbers and words that are no price are kept', [
+    '5.1',
+    'All ages',
+    'KR',
+  ]);
   add('search', 'cover-number', 'a numeric cover is wrong-type', {
     'items': [
       _book({'coverUrl': 5}),
@@ -2852,6 +2967,7 @@ Map<String, Object?> contractVectors() {
       allowlist: allowlist,
       now: _now,
       coverUrlsMustBeAllowlisted: options['coverUrlsMustBeAllowlisted'] == true,
+      itemTagsAllowed: options['itemTagsAllowed'] == true,
     );
     final input = _expand(c.input);
     final expected = c.contract == 'sign-in'

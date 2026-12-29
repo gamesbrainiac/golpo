@@ -426,6 +426,7 @@ Future<void> showSearchItem(
   int? durationSeconds,
   Uri? coverUrl,
   PluginAvailability availability = const FreeAvailability(),
+  List<String> tags = const [],
 }) => showSearchItems(tester, [
   PluginBookItem(
     id: id,
@@ -435,6 +436,7 @@ Future<void> showSearchItem(
     durationSeconds: durationSeconds,
     coverUrl: coverUrl,
     availability: availability,
+    tags: tags,
   ),
 ], source: source);
 

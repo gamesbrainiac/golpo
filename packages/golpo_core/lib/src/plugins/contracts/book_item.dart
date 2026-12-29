@@ -3,7 +3,7 @@
 /// ```text
 /// search result  { items: [item], nextPage?: string }
 /// item           { id, title, authors: [string], narrators?: [string],
-///                  durationSeconds?, coverUrl?, availability }
+///                  durationSeconds?, coverUrl?, availability, tags? }
 /// availability   "owned" | "free" | { credits: 1..1000 }
 /// ```
 ///
@@ -22,6 +22,7 @@ import 'contract_limits.dart';
 import 'contract_reader.dart';
 import 'contract_result.dart';
 import 'contract_text.dart';
+import 'item_tags.dart';
 
 /// How a title can be obtained. Prices are not supported by design.
 sealed class PluginAvailability {
@@ -83,6 +84,7 @@ final class PluginBookItem {
     this.narrators = const [],
     this.durationSeconds,
     this.coverUrl,
+    this.tags = const [],
   });
 
   final String id;
@@ -93,6 +95,10 @@ final class PluginBookItem {
   final Uri? coverUrl;
   final PluginAvailability availability;
 
+  /// The plugin's own tags, such as "M4B": at most
+  /// `ContractLimits.maxItemTags`, never a price or a badge of the app.
+  final List<String> tags;
+
   @override
   bool operator ==(Object other) =>
       other is PluginBookItem &&
@@ -102,7 +108,8 @@ final class PluginBookItem {
       listsEqual(other.narrators, narrators) &&
       other.durationSeconds == durationSeconds &&
       other.coverUrl == coverUrl &&
-      other.availability == availability;
+      other.availability == availability &&
+      listsEqual(other.tags, tags);
 
   @override
   int get hashCode => Object.hash(
@@ -113,6 +120,7 @@ final class PluginBookItem {
     durationSeconds,
     coverUrl,
     availability,
+    Object.hashAll(tags),
   );
 
   @override
@@ -286,6 +294,7 @@ PluginBookItem? readBookItem(ObjectReader r, ContractContext context) {
     allowlist: context.coverUrlsMustBeAllowlisted ? context.allowlist : null,
   );
   final availability = _availability(r);
+  final tags = readItemTags(r, allowed: context.itemTagsAllowed);
   if (r.fatal != null ||
       id == null ||
       title == null ||
@@ -301,6 +310,7 @@ PluginBookItem? readBookItem(ObjectReader r, ContractContext context) {
     durationSeconds: duration,
     coverUrl: cover,
     availability: availability,
+    tags: tags,
   );
 }
 

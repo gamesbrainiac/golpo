@@ -245,7 +245,7 @@ ordered by normalised title then id. `limit` is 1 to 50 (default 20). `nextPage`
 exist) is an opaque token (at most 512 characters) bound to the same `q` and marketplace and passed back
 as `pageToken`; anything else is 400 `invalid-page-token`. Body: `{ marketplace, total, items, nextPage? }`.
 Item: `id, title, authors, narrators, language, releaseDate, durationSeconds, series?, creditEligible,
-marketplaces, coverPath, samplePath`. Unknown query names are refused.
+audioMimeType (`audio/mpeg`), marketplaces, coverPath, samplePath`. Unknown query names are refused.
 
 **Details** `GET /v1/titles/:id[?marketplace=]` adds `description`, `publicDomain`, `sampleSeconds`,
 `sizeBytes` (total, standard quality), `qualities` and `chapters[] = { index, title, durationSeconds,

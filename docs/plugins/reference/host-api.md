@@ -1,13 +1,13 @@
 ---
 title: Host API reference
-targets: "1.3"
+targets: "1.4"
 ---
 
 # Host API reference
 
 > This page is generated from `packages/plugin_sdk/types/host.d.ts` by `npm run docs:gen:host`. Do not edit it by hand: change the source and run the command again.
 
-The `host` object is how a plugin reaches the network, its storage, its settings, the log and the sign-in sheet. This page lists every member of `host` in host API 1.3: its signature, what grants it, its limits and its errors.
+The `host` object is how a plugin reaches the network, its storage, its settings, the log and the sign-in sheet. This page lists every member of `host` in host API 1.4: its signature, what grants it, its limits and its errors.
 
 A member that your manifest does not grant is missing from `host` at run time, and using it is a compile error. The signatures below are the declarations you compile against. The limits come from `policy/limits.json`. For what the host does when a call fails, see the [error code reference](errors.md#run-time-error-codes).
 
@@ -538,6 +538,7 @@ For each API minor the SDK knows, the minors whose members it includes (itself a
 - `readonly '1.1': '1.0' | '1.1'`
 - `readonly '1.2': '1.0' | '1.1' | '1.2'`
 - `readonly '1.3': '1.0' | '1.1' | '1.2' | '1.3'`
+- `readonly '1.4': '1.0' | '1.1' | '1.2' | '1.3' | '1.4'`
 
 ### `ApiVersion`
 

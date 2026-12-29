@@ -1,12 +1,12 @@
 {
   "id": "org.golpo.librivox",
   "name": "LibriVox",
-  "version": "0.2.9",
+  "version": "0.2.10",
   "author": {
     "name": "Golpo"
   },
   "description": "Free public-domain audiobooks from the LibriVox catalogue: search, details and per-chapter downloads. No account.",
-  "apiVersion": "1.3",
+  "apiVersion": "1.4",
   "capabilities": [
     "search",
     "source"

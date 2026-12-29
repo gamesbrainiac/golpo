@@ -17,10 +17,10 @@ Status markers used below:
 
 ## 1. Overview and versioning
 
-The host supports API 1.0, 1.1, 1.2 and 1.3. This page is written for
+The host supports API 1.0, 1.1, 1.2, 1.3 and 1.4. This page is written for
 1.0, and the parts added later are marked "Added in API 1.1", "Added in
-API 1.2" or "Added in API 1.3". The host constant is
-`hostSupportedApi` (major 1, minor 3) in
+API 1.2", "Added in API 1.3" or "Added in API 1.4". The host constant is
+`hostSupportedApi` (major 1, minor 4) in
 `packages/golpo_core/lib/src/plugins/api_compatibility.dart`.
 
 ### Declaring the version
@@ -39,12 +39,12 @@ parser accepts only this pattern (`ApiVersion.tryParse` in
 The host calls `checkApiCompatibility` with the declared version
 (`api_compatibility.dart`):
 
-| Declared version compared with the host (1.3) | Result |
+| Declared version compared with the host (1.4) | Result |
 | --- | --- |
-| Major 1, minor 0 to 3 (`1.0`, `1.1`, `1.2`, `1.3`) | Compatible |
+| Major 1, minor 0 to 4 (`1.0`, `1.1`, `1.2`, `1.3`, `1.4`) | Compatible |
 | Major less than 1 | `package.api-unsupported` (a retired major; the plugin must be updated) |
 | Major greater than 1 | `package.api-too-new` (the app must be updated) |
-| Major 1, minor greater than 3 | `package.api-too-new` (the app must be updated) |
+| Major 1, minor greater than 4 | `package.api-too-new` (the app must be updated) |
 
 The plugin then runs with the version it declared. `host.apiVersion`
 is that declared version as a string, so a plugin declaring `"1.0"`
@@ -64,7 +64,9 @@ These rules come from the spec ("Host API surface and versioning"):
   of a `rate-limited` error (5.1), which the host drops from a plugin
   that declares an earlier minor. API 1.3 adds no member either: it adds
   the network permission `"*"` (7.1), which is refused in a manifest that
-  declares an earlier minor.
+  declares an earlier minor. API 1.4 adds the optional `tags` of an item
+  (4.2), which the host drops from a plugin that declares an earlier
+  minor.
 - A security fix may refuse something that was possible before, for every
   minor at once. So far there are two: `host.auth.openSignIn` during
   `acquire` (section 3.6), and what a redirect to another host carries
@@ -1207,6 +1209,7 @@ metadata candidates (section 4.4).
 | `durationSeconds` | integer | No | 0 to 31536000 (`maxDurationSeconds`) | Dropped, item kept |
 | `coverUrl` | string (URL) | No | HTTPS, printable ASCII, at most 2048 characters (`urlMaxLength`), no user info, default port, a public-looking host | Dropped, item kept |
 | `availability` | see below | Yes | See below | Item dropped |
+| `tags` | list of strings | No | Added in API 1.4, see below. At most 3 tags (`maxItemTags`) of at most 16 code points (`itemTagMaxLength`) | A bad tag is dropped alone. Tags beyond 3 are cut and logged. The item is always kept |
 
 `availability` is one of:
 
@@ -1220,6 +1223,27 @@ A price is refused. Any object with a `price` key gives the item
 drops the item.
 
 The host does not require a cover URL to be on the allowlist.
+
+#### Added in API 1.4: `tags`
+
+The plugin's own words about the title, such as `M4B`
+(`packages/golpo_core/lib/src/plugins/contracts/item_tags.dart`). They
+are cleaned like every display text and shown beside the host's badges
+in another style. A tag is dropped, never cut, with one of these
+reasons:
+
+- `wrong-type`, `empty` or `too-long`.
+- `price-tag`: it has a currency sign, a currency name or code, the word
+  `price`, or is a bare amount such as `9.99`.
+- `reserved-tag`: it reads `Play`, `Owned`, `In library`,
+  `In your library`, `Free` or `Free text`, or has the word `credit` or
+  `credits`. Case, punctuation, combining marks and full-width letters
+  do not matter.
+- `duplicate-tag`: the item already has it, ignoring case.
+
+From a plugin that declares an `apiVersion` below `1.4` the whole field
+is dropped with `needs-newer-api`. The tags of details and metadata
+candidates pass the same check and are not shown.
 
 **Example** (copied from the fixture):
 
@@ -1483,7 +1507,8 @@ Rejection and issue reasons:
 `unsupported-availability`, `invalid-date`, `invalid-language`,
 `future-timestamp`, `too-many`, `truncated`, `invalid-encoding`,
 `forbidden-header`, `unexpected-field`, `content-key-not-allowed`,
-`format-mismatch`.
+`format-mismatch`, `needs-newer-api`, `reserved-tag`, `price-tag`,
+`duplicate-tag`.
 
 Issue kinds: `item-dropped`, `field-dropped`, `truncated`.
 

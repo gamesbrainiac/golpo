@@ -34,7 +34,11 @@ export type ContractReason =
   | 'forbidden-header'
   | 'unexpected-field'
   | 'content-key-not-allowed'
-  | 'format-mismatch';
+  | 'format-mismatch'
+  | 'needs-newer-api'
+  | 'reserved-tag'
+  | 'price-tag'
+  | 'duplicate-tag';
 
 export type FaultReason = typeof INVALID_OUTPUT | typeof INVALID_DESCRIPTOR | typeof UNSUPPORTED_CIPHER;
 

@@ -10,7 +10,7 @@ const ctx: ProviderContext = { fetch: (url, options) => host.fetch(url, options 
 
 export default definePlugin(
   {
-    apiVersion: '1.3',
+    apiVersion: '1.4',
     capabilities: ['search', 'source'],
     permissions: { network: ['api.torbox.app', 'archive.org'], secureStorage: false },
   },

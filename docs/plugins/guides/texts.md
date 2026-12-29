@@ -1,13 +1,13 @@
 ---
 title: Texts guide
-targets: "1.3"
+targets: "1.4"
 ---
 
 # Texts guide
 
 This guide shows you how to write a [plugin](glossary.md#plugin) with the `texts` [capability](glossary.md#capability). The [manifest](glossary.md#manifest) declares the capability. The capability needs two [entry points](glossary.md#entry-point): `searchTexts` and `getTextDownload`.
 
-The guide targets [host API](glossary.md#host-api) 1.3. Its worked example is the Project Gutenberg plugin. The code on this page is the plugin's real source, from `plugins/org.golpo.gutenberg/` in the [Golpo repository](https://github.com/gamesbrainiac/golpo). If you have not made a plugin yet, do [getting-started.md](getting-started.md) first.
+The guide targets [host API](glossary.md#host-api) 1.4. Its worked example is the Project Gutenberg plugin. The code on this page is the plugin's real source, from `plugins/org.golpo.gutenberg/` in the [Golpo repository](https://github.com/gamesbrainiac/golpo). If you have not made a plugin yet, do [getting-started.md](getting-started.md) first.
 
 The tables below cover the fields you must get right. For every field and limit, see [entry-points.md](../reference/entry-points.md), [errors.md](../reference/errors.md) and [limits.md](../reference/limits.md).
 

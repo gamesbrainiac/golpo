@@ -498,7 +498,7 @@ void main() {
 
     test('is refused for needs-update and damaged plugins, leaving the '
         'switch alone', () async {
-      final newer = await install(api: '1.4'); // host supports 1.0
+      final newer = await install(api: '1.5'); // host supports 1.0
       final damaged = await install();
       File(damaged.bundleFile(layout).path).writeAsStringSync('// tampered');
       await service.reconcile();
@@ -516,7 +516,7 @@ void main() {
   group('needs update', () {
     test('a plugin that declares a newer API is not registered, is refused '
         'with its own reason and keeps its data', () async {
-      final plugin = await install(api: '1.4');
+      final plugin = await install(api: '1.5');
       await db.customStatement(
         'INSERT INTO plugin_kv (plugin_id, key, value, size_bytes) '
         "VALUES ('${plugin.pluginId}', 'k', '1', 1)",
@@ -559,7 +559,7 @@ void main() {
     });
 
     test('becomes enabled again when the host supports the version', () async {
-      final plugin = await install(api: '1.4');
+      final plugin = await install(api: '1.5');
       await service.reconcile();
       expect(service.stateOf(plugin.pluginId), isA<PluginNeedsUpdate>());
 
@@ -567,7 +567,7 @@ void main() {
       extraSchedulers.add(s2);
       final newerApp = newService(
         s2,
-        host: const HostApiSupport(major: 1, minor: 4),
+        host: const HostApiSupport(major: 1, minor: 5),
       );
       final report = await newerApp.reconcile();
       expect(report[plugin.pluginId], isA<PluginEnabled>());
@@ -578,7 +578,7 @@ void main() {
     test('becomes enabled when a compatible version is installed and '
         'refreshed', () async {
       const id = 'test.state.upd';
-      await install(id: id, api: '1.4', version: '1.0.0');
+      await install(id: id, api: '1.5', version: '1.0.0');
       await service.reconcile();
       expect(service.stateOf(id), isA<PluginNeedsUpdate>());
       final changes = <PluginStateChange>[];
@@ -603,7 +603,7 @@ void main() {
     });
 
     test('preserves the user choice separately', () async {
-      final plugin = await install(api: '1.4');
+      final plugin = await install(api: '1.5');
       await service.reconcile();
       final id = plugin.pluginId;
       expect(await service.disable(id), isA<Disabled>());
@@ -619,7 +619,7 @@ void main() {
       extraSchedulers.add(s2);
       final newerApp = newService(
         s2,
-        host: const HostApiSupport(major: 1, minor: 4),
+        host: const HostApiSupport(major: 1, minor: 5),
       );
       final report = await newerApp.reconcile();
       expect(report[id], isA<PluginDisabledByUser>());
@@ -633,8 +633,8 @@ void main() {
   group('state model', () {
     test('precedence: damaged, then needs update, then the user switch, '
         'then enabled', () async {
-      final both = await install(api: '1.4');
-      final off = await install(api: '1.4');
+      final both = await install(api: '1.5');
+      final off = await install(api: '1.5');
       final plain = await install();
       await service.reconcile();
       await service.disable(off.pluginId);
@@ -674,7 +674,7 @@ void main() {
         'rest', () async {
       final ok = await install();
       final off = await install();
-      final newer = await install(api: '1.4');
+      final newer = await install(api: '1.5');
       final broken = await install();
       await store.setEnabled(off.pluginId, enabled: false);
       File(broken.bundleFile(layout).path).deleteSync();

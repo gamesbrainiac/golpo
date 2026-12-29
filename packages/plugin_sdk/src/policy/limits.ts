@@ -79,6 +79,8 @@ export const LIMIT_KEYS = {
     'maxChapters',
     'maxPeople',
     'maxAcquireMethods',
+    'maxItemTags',
+    'itemTagMaxLength',
     'idMaxLength',
     'pageTokenMaxLength',
     'titleMaxLength',

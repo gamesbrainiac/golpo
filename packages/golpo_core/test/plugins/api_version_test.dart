@@ -2,14 +2,14 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
 void main() {
-  const host = HostApiSupport(major: 1, minor: 3);
+  const host = HostApiSupport(major: 1, minor: 4);
 
   // (declared version, label, compatible, expected code when incompatible)
   final cases = <(String, String, bool, String?)>[
-    ('1.3', 'equal version is compatible', true, null),
+    ('1.4', 'equal version is compatible', true, null),
     ('1.0', 'minor 0 is compatible', true, null),
     ('1.1', 'older minor is compatible', true, null),
-    ('1.4', 'minor one above is too new', false, 'package.api-too-new'),
+    ('1.5', 'minor one above is too new', false, 'package.api-too-new'),
     ('1.9', 'minor well above is too new', false, 'package.api-too-new'),
     ('2.0', 'major one above is too new', false, 'package.api-too-new'),
     ('0.3', 'major one below is unsupported', false, 'package.api-unsupported'),
@@ -50,7 +50,7 @@ void main() {
         checkApiCompatibility(const ApiVersion(1, 0)),
         isA<ApiCompatible>(),
       );
-      expect(hostSupportedApi.minor, 3);
+      expect(hostSupportedApi.minor, 4);
       expect(
         checkApiCompatibility(const ApiVersion(1, 1)),
         isA<ApiCompatible>(),
@@ -60,10 +60,10 @@ void main() {
         isA<ApiCompatible>(),
       );
       expect(
-        checkApiCompatibility(const ApiVersion(1, 3)),
+        checkApiCompatibility(const ApiVersion(1, 4)),
         isA<ApiCompatible>(),
       );
-      final tooNew = checkApiCompatibility(const ApiVersion(1, 4));
+      final tooNew = checkApiCompatibility(const ApiVersion(1, 5));
       expect(tooNew, isA<ApiIncompatible>());
       expect(
         (tooNew as ApiIncompatible).error.code,

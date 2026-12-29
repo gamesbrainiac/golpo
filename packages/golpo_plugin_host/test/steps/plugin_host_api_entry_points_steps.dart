@@ -268,6 +268,7 @@ Future<_Ep> _world(ScenarioContext ctx) async {
       pluginId: ep.id,
       capabilities: capabilities,
       allowlist: DomainAllowlist.parse(domains),
+      apiVersion: (ctx['ep.api'] as ApiVersion?) ?? const ApiVersion(1, 0),
     ),
   );
   return ep;
@@ -428,6 +429,34 @@ void registerPluginHostApiEntryPointSteps(StepRegistry registry) {
             'return { items: [item(${jsonEncode(args[1])}, ${jsonEncode(args[0])})] };';
       },
     )
+    ..given(
+      'a plugin for API {string} whose search returns an item with the tags {string}',
+      (ctx, args) {
+        ctx['ep.api'] = ApiVersion.tryParse(args[0]! as String)!;
+        final tags = jsonEncode((args[1]! as String).split(', '));
+        _bodies(ctx)['search'] =
+            'var i = item("b1", "Dracula"); i.tags = $tags; return { items: [i] };';
+      },
+    )
+    ..then('the host keeps the item with the tags {string}', (ctx, args) {
+      final item = _value<PluginSearchPage>(ctx).items.single;
+      expect(item.id, 'b1');
+      expect(item.tags.join(', '), args[0]);
+    })
+    ..then('one plugin log entry gives the reasons {string}', (
+      ctx,
+      args,
+    ) async {
+      final ep = await _world(ctx);
+      final warnings = [
+        for (final l in await ep.logs.export(ep.id))
+          if (l.fromHost && l.level == PluginLogLevel.warn) l,
+      ];
+      expect(warnings, hasLength(1));
+      for (final reason in (args[0]! as String).split(', ')) {
+        expect('${warnings.single.fieldsJson}', contains(reason));
+      }
+    })
     ..when('the host searches for the text {string} on the first page', (
       ctx,
       args,

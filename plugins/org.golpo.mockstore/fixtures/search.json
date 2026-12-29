@@ -30,6 +30,7 @@
                 "releaseDate": "1843",
                 "durationSeconds": 21,
                 "creditEligible": false,
+                "audioMimeType": "audio/mpeg",
                 "marketplaces": [
                   "us",
                   "uk",
@@ -55,6 +56,7 @@
                   "position": 1
                 },
                 "creditEligible": true,
+                "audioMimeType": "audio/mpeg",
                 "marketplaces": [
                   "us",
                   "uk",
@@ -76,6 +78,7 @@
                 "releaseDate": "1897",
                 "durationSeconds": 30,
                 "creditEligible": true,
+                "audioMimeType": "audio/mpeg",
                 "marketplaces": [
                   "us",
                   "uk",
@@ -97,6 +100,7 @@
                 "releaseDate": "1818",
                 "durationSeconds": 26,
                 "creditEligible": true,
+                "audioMimeType": "audio/mpeg",
                 "marketplaces": [
                   "us",
                   "uk"
@@ -117,6 +121,7 @@
                 "releaseDate": "1861",
                 "durationSeconds": 36,
                 "creditEligible": true,
+                "audioMimeType": "audio/mpeg",
                 "marketplaces": [
                   "us",
                   "uk",
@@ -138,6 +143,7 @@
                 "releaseDate": "1847",
                 "durationSeconds": 44,
                 "creditEligible": true,
+                "audioMimeType": "audio/mpeg",
                 "marketplaces": [
                   "us",
                   "uk"
@@ -158,6 +164,7 @@
                 "releaseDate": "1851",
                 "durationSeconds": 34,
                 "creditEligible": true,
+                "audioMimeType": "audio/mpeg",
                 "marketplaces": [
                   "us"
                 ],
@@ -177,6 +184,7 @@
                 "releaseDate": "1813",
                 "durationSeconds": 36,
                 "creditEligible": true,
+                "audioMimeType": "audio/mpeg",
                 "marketplaces": [
                   "us",
                   "uk",
@@ -202,6 +210,7 @@
                   "position": 1
                 },
                 "creditEligible": true,
+                "audioMimeType": "audio/mpeg",
                 "marketplaces": [
                   "us",
                   "de"
@@ -222,6 +231,7 @@
                 "releaseDate": "1847",
                 "durationSeconds": 34,
                 "creditEligible": true,
+                "audioMimeType": "audio/mpeg",
                 "marketplaces": [
                   "us",
                   "uk",
@@ -264,6 +274,7 @@
                 "releaseDate": "1897",
                 "durationSeconds": 30,
                 "creditEligible": true,
+                "audioMimeType": "audio/mpeg",
                 "marketplaces": [
                   "us",
                   "uk",
@@ -326,6 +337,7 @@
                 "releaseDate": "1843",
                 "durationSeconds": 21,
                 "creditEligible": false,
+                "audioMimeType": "audio/mpeg",
                 "marketplaces": [
                   "us",
                   "uk",
@@ -351,6 +363,7 @@
                   "position": 1
                 },
                 "creditEligible": true,
+                "audioMimeType": "audio/mpeg",
                 "marketplaces": [
                   "us",
                   "uk",
@@ -372,6 +385,7 @@
                 "releaseDate": "1897",
                 "durationSeconds": 30,
                 "creditEligible": true,
+                "audioMimeType": "audio/mpeg",
                 "marketplaces": [
                   "us",
                   "uk",
@@ -393,6 +407,7 @@
                 "releaseDate": "1818",
                 "durationSeconds": 26,
                 "creditEligible": true,
+                "audioMimeType": "audio/mpeg",
                 "marketplaces": [
                   "us",
                   "uk"
@@ -413,6 +428,7 @@
                 "releaseDate": "1861",
                 "durationSeconds": 36,
                 "creditEligible": true,
+                "audioMimeType": "audio/mpeg",
                 "marketplaces": [
                   "us",
                   "uk",
@@ -434,6 +450,7 @@
                 "releaseDate": "1847",
                 "durationSeconds": 44,
                 "creditEligible": true,
+                "audioMimeType": "audio/mpeg",
                 "marketplaces": [
                   "us",
                   "uk"
@@ -455,6 +472,7 @@
                 "releaseDate": "1812",
                 "durationSeconds": 26,
                 "creditEligible": true,
+                "audioMimeType": "audio/mpeg",
                 "marketplaces": [
                   "uk",
                   "de"
@@ -475,6 +493,7 @@
                 "releaseDate": "1857",
                 "durationSeconds": 26,
                 "creditEligible": true,
+                "audioMimeType": "audio/mpeg",
                 "marketplaces": [
                   "uk",
                   "de"
@@ -495,6 +514,7 @@
                 "releaseDate": "1813",
                 "durationSeconds": 36,
                 "creditEligible": true,
+                "audioMimeType": "audio/mpeg",
                 "marketplaces": [
                   "us",
                   "uk",
@@ -516,6 +536,7 @@
                 "releaseDate": "1890",
                 "durationSeconds": 26,
                 "creditEligible": true,
+                "audioMimeType": "audio/mpeg",
                 "marketplaces": [
                   "uk",
                   "de"
@@ -540,6 +561,7 @@
                   "position": 2
                 },
                 "creditEligible": true,
+                "audioMimeType": "audio/mpeg",
                 "marketplaces": [
                   "uk"
                 ],
@@ -559,6 +581,7 @@
                 "releaseDate": "1847",
                 "durationSeconds": 34,
                 "creditEligible": true,
+                "audioMimeType": "audio/mpeg",
                 "marketplaces": [
                   "us",
                   "uk",

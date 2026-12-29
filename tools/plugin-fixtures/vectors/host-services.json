@@ -303,9 +303,9 @@
     },
     {
       "name": "a newer minor than the host",
-      "description": "Section 1: a plugin declaring API 1.4 is refused by a 1.3 host, so it has no host object at all.",
+      "description": "Section 1: a plugin declaring API 1.5 is refused by a 1.4 host, so it has no host object at all.",
       "manifest": {
-        "apiVersion": "1.4",
+        "apiVersion": "1.5",
         "capabilities": [
           "search"
         ],

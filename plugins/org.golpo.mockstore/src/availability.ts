@@ -45,3 +45,8 @@ export async function ownedIds(): Promise<Set<string>> {
 export function availabilityOf(owned: boolean, creditEligible: unknown): Availability | undefined {
   return owned ? 'owned' : creditEligible === true ? { credits: 1 } : undefined;
 }
+
+/** The tag for the audio format the store states for a title (`audioMimeType`); a format it does not state or we do not know gets none. */
+export function formatTags(audioMimeType: unknown): string[] | undefined {
+  return audioMimeType === 'audio/mpeg' ? ['MP3'] : undefined;
+}

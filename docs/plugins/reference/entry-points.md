@@ -1,13 +1,13 @@
 ---
 title: Entry points reference
-targets: "1.3"
+targets: "1.4"
 ---
 
 # Entry points reference
 
 > This page is generated from `packages/plugin_sdk/types/entry-points.d.ts` by `npm run docs:gen:entry-points`. Do not edit it by hand: change the source and run the command again.
 
-An entry point is an exported async function that the host calls. This page lists every entry point of host API 1.3: the capability that requires it, its arguments and result, the errors it should throw, its deadline and its limits. It then lists the data shapes the arguments and results use, field by field.
+An entry point is an exported async function that the host calls. This page lists every entry point of host API 1.4: the capability that requires it, its arguments and result, the errors it should throw, its deadline and its limits. It then lists the data shapes the arguments and results use, field by field.
 
 You export an entry point from `definePlugin`. The types require every entry point of a capability you declare, and refuse an entry point of a capability you did not declare. The signatures below are the declarations you compile against. The limits come from `policy/limits.json`.
 
@@ -41,7 +41,7 @@ A plugin declares capabilities in its manifest. A capability requires the entry 
 | `progress-sync` | [`pushProgress`](#pushprogress), [`pullProgress`](#pullprogress) | none |
 | `texts` | [`searchTexts`](#searchtexts), [`getTextDownload`](#gettextdownload) | none |
 
-Host API 1.3 adds no optional entry points beyond these.
+Host API 1.4 adds no optional entry points beyond these.
 
 ## Errors
 
@@ -460,6 +460,7 @@ One title in a search result; also the base of details and metadata candidates.
 | `durationSeconds` | `number` | optional | An integer from 0 to 31536000 (`maxDurationSeconds`). | `maxDurationSeconds`: 31536000 seconds |
 | `coverUrl` | `string` | optional | HTTPS, printable ASCII, at most 2048 characters, no user info, default port. |  |
 | `availability` | [`Availability`](#availability) | required | What the title costs the user. |  |
+| `tags` | `readonly string[]` | optional | Since API 1.4. Your own short tags for the title, such as `M4B` or `MP3`, shown beside the app's badges. At most 3 (`maxItemTags`) of at most 16 code points (`itemTagMaxLength`), one line of plain text each. A bad tag is dropped, never cut, and the item stays: an empty or longer one, a repeat (ignoring case), one that reads like a badge of the app (`Play`, `Owned`, `In library`, `In your library`, `Free`, `Free text`, anything with `credit`), and one that names a price or a currency. The app drops the whole list when the manifest declares an earlier `apiVersion`. | `maxItemTags`: 3; `itemTagMaxLength`: 16 |
 
 Limits named above, from `policy/limits.json`:
 
@@ -467,6 +468,8 @@ Limits named above, from `policy/limits.json`:
 - `maxPeople`: 20
 - `personNameMaxLength`: 200
 - `maxDurationSeconds`: 31536000 seconds
+- `maxItemTags`: 3
+- `itemTagMaxLength`: 16
 
 ### `SearchPage`
 

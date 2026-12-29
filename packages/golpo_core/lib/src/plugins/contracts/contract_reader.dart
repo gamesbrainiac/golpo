@@ -17,6 +17,7 @@ final class ContractContext {
     required this.allowlist,
     this.now,
     this.coverUrlsMustBeAllowlisted = false,
+    this.itemTagsAllowed = false,
   });
 
   /// The plugin's network allowlist (sample and file URLs must match it).
@@ -29,6 +30,10 @@ final class ContractContext {
   /// The spec asks only for an HTTPS cover URL; set this to also require the
   /// allowlist.
   final bool coverUrlsMustBeAllowlisted;
+
+  /// Whether the plugin declares a host API that has item tags
+  /// (`itemTagsAllowedFor`). Without it the `tags` of an item are dropped.
+  final bool itemTagsAllowed;
 }
 
 /// Collects issues for one result, capped at

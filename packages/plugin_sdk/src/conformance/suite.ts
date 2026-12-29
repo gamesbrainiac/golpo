@@ -3,7 +3,7 @@
 // capability the way the app's gateway does, and judges what comes back with the app's own rules (the contract
 // validators of src/contracts, the error taxonomy of host-api-v1.md section 5, the sandbox limits). Capabilities
 // the manifest does not declare are not touched.
-import { type ContractContext } from '../contracts/index.js';
+import { type ContractContext, itemTagsAllowed } from '../contracts/index.js';
 import { type HarnessEngine, PluginFault } from '../harness/engine.js';
 import type { Fixture } from '../harness/fixtures.js';
 import { type LiveOptions, liveSignInCallback, liveTransport } from '../harness/live-transport.js';
@@ -134,7 +134,7 @@ export async function runConformance(plugin: PluginUnderTest, options: Conforman
         engine,
         config,
         get contract(): ContractContext {
-          return { allowlist: DomainAllowlist.parse(manifest.permissions.network, true), now: host.clock.now() };
+          return { allowlist: DomainAllowlist.parse(manifest.permissions.network, true), now: host.clock.now(), itemTagsAllowed: itemTagsAllowed(manifest.apiVersion) };
         },
         present: loaded.present,
         records,

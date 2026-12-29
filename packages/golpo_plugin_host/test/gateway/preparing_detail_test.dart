@@ -236,7 +236,7 @@ void main() {
       ) as Map<String, Object?>;
       final manifest = (parseManifestJson(json) as ManifestParsed).manifest;
       final plugin = GatewayPlugin.fromManifest(manifest);
-      expect(plugin.apiVersion, const ApiVersion(1, 3));
+      expect(plugin.apiVersion, const ApiVersion(1, 4));
       expect(plugin.enumOptionLabels, _labels);
       expect(
         plugin.enumOptionLabels,

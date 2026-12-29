@@ -127,6 +127,8 @@ void main() {
                     narrators: ['Alan Smith'],
                     durationSeconds: 41400,
                     availability: CreditAvailability(1),
+                    // The widest tags the contract lets through.
+                    tags: ['M4B', 'WWWWWWWWWWWWWWWW', 'Full cast'],
                   ),
                   PluginBookItem(
                     id: 'plain',

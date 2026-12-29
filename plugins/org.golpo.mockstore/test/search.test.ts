@@ -82,6 +82,20 @@ const SIGNED_IN = { access: 'access-mixed', refresh: 'refresh-mixed' };
 const hasPrice = (v: unknown) => /price|usd|gbp|eur|\$|£|€/i.test(JSON.stringify(v));
 
 describe('search', () => {
+  it('tags a title MP3 when the store says so, and gives no tag for a format it does not state or we do not know', async () => {
+    const items = [
+      { ...title('stated', true), audioMimeType: 'audio/mpeg' },
+      title('silent', true),
+      { ...title('other', true), audioMimeType: 'audio/x-unknown' },
+    ];
+    const t = await start({ fixtures: inline([{ url: '/v1/titles?marketplace=us', status: 200, body: { items } }]) });
+    const page = (await t.engine.call('search', [{ text: '' }, null])) as { items: { id: string; tags?: string[] }[] };
+    expect(page.items.map((i) => [i.id, i.tags])).toEqual([['stated', ['MP3']], ['silent', undefined], ['other', undefined]]);
+    const r = await start();
+    const recordedPage = (await r.engine.call('search', [{ text: '' }, null])) as { items: { tags?: string[] }[] };
+    expect(recordedPage.items.every((i) => i.tags?.join() === 'MP3')).toBe(true);
+  });
+
   it('signed out: a plain request, credit availability for credit-eligible titles, the others omitted, no price', async () => {
     const t = await start();
     const page = (await t.engine.call('search', [{ text: '' }, null])) as Page;

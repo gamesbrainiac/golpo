@@ -27,6 +27,7 @@ export 'contract_text.dart'
         TextShape;
 export 'contract_url.dart' show checkContractUrl;
 export 'download_descriptor.dart';
+export 'item_tags.dart' show itemTagsAllowedFor, itemTagsSince;
 export 'progress_entry.dart';
 export 'text_download_descriptor.dart';
 export 'text_item.dart';

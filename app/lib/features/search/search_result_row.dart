@@ -17,14 +17,21 @@ ValueKey<String> searchResultCoverKey(String sourceId, String itemId) =>
 ValueKey<String> searchResultBadgeKey(String sourceId, String itemId) =>
     ValueKey('search-badge:$sourceId:$itemId');
 
+/// Key of the plugin's tag number [index] in a row.
+ValueKey<String> searchResultTagKey(
+  String sourceId,
+  String itemId,
+  int index,
+) => ValueKey('search-tag:$sourceId:$itemId:$index');
+
 /// Cover side of a row, in logical pixels.
 const double searchRowCoverSize = 52;
 
 /// One search result: cover or placeholder, title, authors and source,
 /// optional narrators and duration (left out without a gap), the badge the
-/// core computed and the duplicate hint.
+/// core computed, the duplicate hint and the plugin's own tags.
 ///
-/// Every string of the plugin (title, authors, narrators, source name) is a
+/// Every string of the plugin (title, authors, narrators, source name, tags) is a
 /// plain [Text] with a line limit: never parsed, never linked, truncated with
 /// an ellipsis.
 class SearchResultRow extends ConsumerWidget {
@@ -105,7 +112,9 @@ class SearchResultRow extends ConsumerWidget {
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodySmall,
                         ),
-                      if (badge != null || hint != null)
+                      if (badge != null ||
+                          hint != null ||
+                          result.tags.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.only(top: 4),
                           child: Wrap(
@@ -123,6 +132,16 @@ class SearchResultRow extends ConsumerWidget {
                                 ),
                               if (hint != null)
                                 Text(hint, style: theme.textTheme.bodySmall),
+                              // After everything the app says itself.
+                              for (final (i, tag) in result.tags.indexed)
+                                _PluginTag(
+                                  key: searchResultTagKey(
+                                    source.id,
+                                    result.itemId,
+                                    i,
+                                  ),
+                                  label: tag,
+                                ),
                             ],
                           ),
                         ),
@@ -155,6 +174,32 @@ class _Badge extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         child: Text(label, style: theme.textTheme.labelSmall),
+      ),
+    );
+  }
+}
+
+/// A word of the plugin, such as "M4B". It must not pass for a [_Badge]: no
+/// outline and no rounded corners, but a quiet filled box in the secondary text
+/// colour.
+class _PluginTag extends StatelessWidget {
+  const _PluginTag({required this.label, super.key});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ColoredBox(
+      color: theme.colorScheme.surfaceContainerHighest,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        child: Text(
+          label,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
       ),
     );
   }
