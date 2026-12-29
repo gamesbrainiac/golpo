@@ -1,0 +1,37 @@
+# Tasks
+
+## 1. Groundwork
+
+- [ ] 1.1 Lead: try larger models as a home server would run them (12B to 30B) on two public-domain novels, set the bar for a good summary, settle the instructions, and write which models we recommend into design.md (verify: the result is in design.md; model: opus; depends: none)
+- [ ] 1.2 Write the feature files for every scenario of this change and add the capability to `tools/trace/in-progress.txt` (verify: `make trace`; model: sonnet; depends: none)
+
+## 2. Your own AI server
+
+- [ ] 2.1 Address rule and client after D1 to D3: private addresses only for plain HTTP, checked on the connected address, no redirects, limits on time and size, no token or text in errors and logs, guard test that no other part may use it (verify: `cd packages/golpo_core && fvm dart test -x fuzz test/summaries`; model: opus; depends: 1.2)
+- [ ] 2.2 Settings: address, token, model from the server's list, context size, test button, consent, remove; token in secure storage and not in backups (verify: `cd app && fvm flutter test test/features/settings`, goldens looked at; model: opus; depends: 2.1)
+- [ ] 2.3 Local network permission on iOS and Android with an explanation first, and a clear message when it was refused (verify: `cd app && fvm flutter test test/features/settings`; `make build-check`; model: opus; depends: 2.2)
+
+## 3. Summaries
+
+- [ ] 3.1 Text up to the furthest place heard, chapter by chapter, and the passages for a name, after D5 and D6 (verify: `cd packages/golpo_core && fvm dart test -x fuzz test/summaries`; model: opus; depends: 1.2)
+- [ ] 3.2 Store summaries after D8, with a migration from schema version 10 (verify: `cd packages/golpo_core && fvm dart test -x fuzz test/library`; model: opus; depends: 1.2, complete-book-details/2.2)
+- [ ] 3.3 Make the four summaries: parts and joining, context size, cut-off check, stop, reuse (verify: `cd packages/golpo_core && fvm dart test -x fuzz test/summaries`; model: opus; depends: 1.1, 2.1, 3.1, 3.2)
+- [ ] 3.4 Lead: mockups for the owner to choose from: where the summaries are found and how they look (verify: the choice is in design.md; model: opus; depends: none)
+- [ ] 3.5 Screens after the chosen mockup, also from a marked name in the text, with the label of D9 (verify: `cd app && fvm flutter test test/features/player`, goldens looked at; model: opus; depends: 2.2, 3.3, 3.4)
+- [ ] 3.6 Lead: try it with a real server from the tablet and the iPhone simulator (verify: a dated note in docs/device-tests.md; model: opus; depends: 2.3, 3.5)
+
+## 4. Aloud and ahead of time
+
+- [ ] 4.1 Read a summary aloud with the voice of the system on Android and iOS after D10 (verify: `cd app && fvm flutter test test/features/player`; `make build-check`; model: opus; depends: 3.5)
+- [ ] 4.2 Summaries ahead of time after D11 (verify: `cd app && fvm flutter test test/features/player`; model: opus; depends: 3.5)
+- [ ] 4.3 User guide: setting up Ollama and LM Studio, what is sent, which models we recommend; the landing page if the owner wants it (verify: `make check-docs`; model: sonnet; depends: 3.6)
+
+## 5. AI companies
+
+- [ ] 5.1 Presets for OpenAI and other companies with a compatible API: only a key and a model, HTTPS only (verify: `cd app && fvm flutter test test/features/settings`; model: sonnet; depends: 3.5)
+- [ ] 5.2 Anthropic with an API key through its own Messages API (verify: `cd packages/golpo_core && fvm dart test -x fuzz test/summaries`; model: opus; depends: 3.5)
+- [ ] 5.3 Lead: find out whether "Sign in with ChatGPT" works in a phone app, and ask the owner (verify: the result is in design.md; model: opus; depends: none)
+
+## 6. A model on the device
+
+- [ ] 6.1 Lead: measure Gemma 4 on the tablet and the iPhone (quality against the bar, speed, memory, heat) and ask the owner whether to build it (verify: the result is in design.md; model: opus; depends: 1.1, 3.6)

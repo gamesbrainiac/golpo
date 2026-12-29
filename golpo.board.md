@@ -868,6 +868,7 @@ agents:
   met-201: { model: sonnet, role: builder }
   met-401: { model: opus, role: builder }
   met-202: { model: opus, role: builder }
+  sum-102: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -22170,16 +22171,18 @@ Log:
 ### MET-202 Library keeps narrator, series, description, dates and where they came from (schema change)
 status: doing
 agent: met-202
-lease: 2026-12-29T19:58:54Z
+lease: 2026-12-29T20:05:27Z
 depends: MET-201
 group: complete-book-details
 priority: medium
-updated: 2026-12-29T19:13:54Z
+updated: 2026-12-29T19:20:27Z
 
 Log:
 - 2026-12-29T17:26:45Z lead: added by lead
 - 2026-12-29T19:10:24Z met-202: claimed
 - 2026-12-29T19:13:54Z met-202: heartbeat
+- 2026-12-29T19:18:59Z met-202: heartbeat
+- 2026-12-29T19:20:27Z met-202: heartbeat
 
 ### MET-203 Keep narrator, series and ISBN from the file's own tags
 status: backlog
@@ -22260,4 +22263,183 @@ updated: 2026-12-29T17:26:47Z
 
 Log:
 - 2026-12-29T17:26:47Z lead: added by lead
+
+### SUM-101 Lead: try larger models, set the bar for a good summary
+status: ready
+group: add-book-summaries
+priority: medium
+updated: 2026-12-29T19:20:22Z
+
+Log:
+- 2026-12-29T19:20:22Z lead: added by lead
+
+### SUM-102 Feature files for AI summaries
+status: doing
+agent: sum-102
+lease: 2026-12-29T20:05:27Z
+group: add-book-summaries
+priority: medium
+updated: 2026-12-29T19:20:27Z
+
+Log:
+- 2026-12-29T19:20:22Z lead: added by lead
+- 2026-12-29T19:20:27Z sum-102: claimed
+
+### SUM-201 AI server client: address rule, token, limits
+status: backlog
+depends: SUM-102
+group: add-book-summaries
+priority: medium
+updated: 2026-12-29T19:20:22Z
+
+Log:
+- 2026-12-29T19:20:22Z lead: added by lead
+
+### SUM-202 Settings: address, token, model, test, consent
+status: backlog
+depends: SUM-201
+group: add-book-summaries
+priority: medium
+updated: 2026-12-29T19:20:22Z
+
+Log:
+- 2026-12-29T19:20:22Z lead: added by lead
+
+### SUM-203 Local network permission on iOS and Android
+status: backlog
+depends: SUM-202
+group: add-book-summaries
+priority: medium
+updated: 2026-12-29T19:20:23Z
+
+Log:
+- 2026-12-29T19:20:23Z lead: added by lead
+
+### SUM-301 Text up to the furthest place heard, passages for a name
+status: backlog
+depends: SUM-102
+group: add-book-summaries
+priority: medium
+updated: 2026-12-29T19:20:23Z
+
+Log:
+- 2026-12-29T19:20:23Z lead: added by lead
+
+### SUM-302 Store summaries (schema after version 10)
+status: backlog
+depends: SUM-102,MET-202
+group: add-book-summaries
+priority: medium
+updated: 2026-12-29T19:20:23Z
+
+Log:
+- 2026-12-29T19:20:23Z lead: added by lead
+
+### SUM-303 Make the four summaries
+status: backlog
+depends: SUM-101,SUM-201,SUM-301,SUM-302
+group: add-book-summaries
+priority: medium
+updated: 2026-12-29T19:20:24Z
+
+Log:
+- 2026-12-29T19:20:24Z lead: added by lead
+
+### SUM-304 Lead: mockups of the summaries for the owner
+status: ready
+group: add-book-summaries
+priority: medium
+updated: 2026-12-29T19:20:24Z
+
+Log:
+- 2026-12-29T19:20:24Z lead: added by lead
+
+### SUM-305 Summary screens after the chosen mockup
+status: backlog
+depends: SUM-202,SUM-303,SUM-304
+group: add-book-summaries
+priority: medium
+updated: 2026-12-29T19:20:24Z
+
+Log:
+- 2026-12-29T19:20:24Z lead: added by lead
+
+### SUM-306 Lead: try summaries with a real server on devices
+status: backlog
+depends: SUM-203,SUM-305
+group: add-book-summaries
+priority: medium
+updated: 2026-12-29T19:20:24Z
+
+Log:
+- 2026-12-29T19:20:24Z lead: added by lead
+
+### SUM-401 Read a summary aloud with the system voice
+status: backlog
+depends: SUM-305
+group: add-book-summaries
+priority: medium
+updated: 2026-12-29T19:20:25Z
+
+Log:
+- 2026-12-29T19:20:25Z lead: added by lead
+
+### SUM-402 Summaries ahead of time while charging
+status: backlog
+depends: SUM-305
+group: add-book-summaries
+priority: medium
+updated: 2026-12-29T19:20:25Z
+
+Log:
+- 2026-12-29T19:20:25Z lead: added by lead
+
+### SUM-403 Guide: Ollama and LM Studio, what is sent
+status: backlog
+depends: SUM-306
+group: add-book-summaries
+priority: medium
+updated: 2026-12-29T19:20:25Z
+
+Log:
+- 2026-12-29T19:20:25Z lead: added by lead
+
+### SUM-501 Presets for AI companies with an own key
+status: backlog
+depends: SUM-305
+group: add-book-summaries
+priority: low
+updated: 2026-12-29T19:20:26Z
+
+Log:
+- 2026-12-29T19:20:26Z lead: added by lead
+
+### SUM-502 Anthropic with an API key
+status: backlog
+depends: SUM-305
+group: add-book-summaries
+priority: low
+updated: 2026-12-29T19:20:26Z
+
+Log:
+- 2026-12-29T19:20:26Z lead: added by lead
+
+### SUM-503 Lead: can a phone app use Sign in with ChatGPT?
+status: ready
+group: add-book-summaries
+priority: low
+updated: 2026-12-29T19:20:26Z
+
+Log:
+- 2026-12-29T19:20:26Z lead: added by lead
+
+### SUM-601 Lead: measure a model on tablet and iPhone
+status: backlog
+depends: SUM-101,SUM-306
+group: add-book-summaries
+priority: low
+updated: 2026-12-29T19:20:26Z
+
+Log:
+- 2026-12-29T19:20:26Z lead: added by lead
 
