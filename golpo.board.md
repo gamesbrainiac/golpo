@@ -865,6 +865,8 @@ agents:
   fnd-732: { model: opus, role: builder }
   txt-235: { model: opus, role: builder }
   lib-325: { model: opus, role: builder }
+  met-201: { model: sonnet, role: builder }
+  met-401: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -22137,22 +22139,29 @@ Log:
 - 2026-12-29T16:55:19Z lib-325: done
 
 ### MET-101 Check Hardcover as a source of book details with a real account
-status: backlog
+status: done
+agent: lead
 group: complete-book-details
 priority: high
-updated: 2026-12-29T17:26:30Z
+updated: 2026-12-29T17:55:01Z
 
 Log:
 - 2026-12-29T17:26:30Z lead: added by lead
+- 2026-12-29T17:55:00Z lead: claimed
+- 2026-12-29T17:55:01Z lead: Owner chose Audnexus (2026-12-29); tried with ten titles, result in design.md. The Hardcover check is not needed. MET-401 and MET-402 mean the Audnexus plugin now, see tasks.md.
+- 2026-12-29T17:55:01Z lead: done
 
 ### MET-201 Feature files for keeping and finding book details
-status: backlog
+status: doing
+agent: met-201
+lease: 2026-12-29T18:40:02Z
 group: complete-book-details
 priority: medium
-updated: 2026-12-29T17:26:45Z
+updated: 2026-12-29T17:55:02Z
 
 Log:
 - 2026-12-29T17:26:45Z lead: added by lead
+- 2026-12-29T17:55:02Z met-201: claimed
 
 ### MET-202 Library keeps narrator, series, description, dates and where they came from (schema change)
 status: backlog
@@ -22205,14 +22214,18 @@ Log:
 - 2026-12-29T17:26:46Z lead: added by lead
 
 ### MET-401 Hardcover plugin: sign-in and lookup
-status: backlog
+status: doing
+agent: met-401
+lease: 2026-12-29T18:40:02Z
 depends: MET-101
 group: complete-book-details
 priority: medium
-updated: 2026-12-29T17:26:47Z
+updated: 2026-12-29T17:55:02Z
 
 Log:
 - 2026-12-29T17:26:47Z lead: added by lead
+- 2026-12-29T17:55:02Z met-401: claimed
+- 2026-12-29T17:55:02Z lead: The source is Audnexus, not Hardcover: tasks.md 4.1 and design D6/D7 are valid.
 
 ### MET-402 Offer the Hardcover plugin in both editions, with docs
 status: backlog
