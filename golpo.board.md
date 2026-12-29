@@ -860,6 +860,7 @@ agents:
   opn-501: { model: sonnet, role: builder }
   ref-608: { model: haiku, role: builder }
   opn-114: { model: sonnet, role: builder }
+  txt-504: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -15729,20 +15730,19 @@ Log:
 - 2026-12-29T09:11:58Z lead: Journey PASS on the iOS simulator 2026-12-29 (56 s) and on the tablet 2026-12-28 (45 s), both on the developer's Mac, not in CI (tasks.md 5.2). No code changed; make bdd green, full gate comes with the next lead gate.
 
 ### TXT-503 Add fault-injection tests: process kill during a text download, converted cache deleted, plugin removed mid-download, corrupt file replacing a good link, and audio uninterrupted throughout
-status: doing
+status: done
 agent: txt-503
-lease: 2026-12-29T13:14:43Z
 depends: TXT-502
 group: add-companion-texts
 priority: low
 tags: model:opus, end-to-end integration
-updated: 2026-12-29T12:29:43Z
+updated: 2026-12-29T13:21:59Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 5.3. Model tier: opus.
 
 Acceptance:
-- [ ] cd app && flutter test integration_test/companion_text_faults_test.dart passes
-- [ ] `make check` passes
+- [x] cd app && flutter test integration_test/companion_text_faults_test.dart passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-29T10:41:51Z txt-503: claimed
@@ -15752,19 +15752,32 @@ Log:
 - 2026-12-29T11:51:51Z txt-503: heartbeat
 - 2026-12-29T12:09:43Z txt-503: heartbeat
 - 2026-12-29T12:29:43Z txt-503: heartbeat
+- 2026-12-29T12:49:44Z txt-503: heartbeat
+- 2026-12-29T13:09:43Z txt-503: heartbeat
+- 2026-12-29T13:21:57Z txt-503: checked acceptance item 1
+- 2026-12-29T13:21:57Z txt-503: checked acceptance item 2
+- 2026-12-29T13:21:58Z txt-503: done
+- 2026-12-29T13:21:59Z lead: companion-text-faults PASS on the iOS simulator (155 s) and on the tablet (118 s, a gap in the sound would be seen); two app bugs fixed.
 
 ### TXT-504 Add the cross-capability security regression: every hostile corpus case is tagged, the reader makes no network requests, and a text descriptor with a content key never reaches the download manager
-status: backlog
+status: doing
+agent: txt-504
+lease: 2026-12-29T14:07:00Z
 depends: TXT-503, TXT-109, TXT-220
 group: add-companion-texts
 priority: low
 tags: model:opus, end-to-end integration
+updated: 2026-12-29T13:22:00Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 5.4. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_core && dart test --tags security passes and the tag list matches the spec scenarios
 - [ ] `make check` passes
+
+Log:
+- 2026-12-29T13:22:00Z lead: moved to ready
+- 2026-12-29T13:22:00Z txt-504: claimed
 
 ### TXT-505 Run the device checklist on one iOS and one Android device (rotation, large books, screen reader, offline, background audio while reading) and record results in `docs/companion-texts.md`
 status: backlog
@@ -16111,26 +16124,31 @@ Log:
 - 2026-12-25T04:24:51Z opn-115: done
 
 ### OPN-114 Remove the `@wip 1.14` tags from the @build-flavours scenarios whose steps the earlier tasks made pass and finish the remaining step definitions
-status: doing
+status: done
 agent: opn-114
-lease: 2026-12-29T13:14:44Z
 depends: OPN-108, OPN-109, OPN-110, OPN-112, OPN-115, OPN-116, OPN-117
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
-updated: 2026-12-29T12:29:44Z
+updated: 2026-12-29T13:21:59Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.14. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make bdd` shows no @build-flavours scenario failing or deferred except `@owner-run`
-- [ ] `make check` passes
+- [x] `make bdd` shows no @build-flavours scenario failing or deferred except `@owner-run`
+- [x] `make check` passes
 
 Log:
 - 2026-12-29T11:57:39Z lead: moved to ready
 - 2026-12-29T11:57:39Z opn-114: claimed
 - 2026-12-29T12:09:44Z opn-114: heartbeat
 - 2026-12-29T12:29:44Z opn-114: heartbeat
+- 2026-12-29T12:49:43Z opn-114: heartbeat
+- 2026-12-29T13:09:43Z opn-114: heartbeat
+- 2026-12-29T13:21:57Z opn-114: checked acceptance item 1
+- 2026-12-29T13:21:58Z opn-114: checked acceptance item 2
+- 2026-12-29T13:21:58Z opn-114: done
+- 2026-12-29T13:21:59Z lead: 14 scenarios live; 6 that need real builds or the double run are @owner-run: make build-check runs them before every push.
 
 ### OPN-115 Add the sentence that flavours keep separate data to the library backup export and import screens
 status: done
