@@ -188,8 +188,8 @@ function walkFiles(dir, base = dir, out = []) {
   return out;
 }
 
-/** Checks an unsigned simulator `.app` of the store flavour. The downloads extension (PlugIns/*.appex) may be absent. */
-export function verifyIos({ app, root, defaultIcons = FLUTTER_DEFAULT_ICON_HASHES }) {
+/** Checks an unsigned simulator `.app` of one flavour (store by default). The downloads extension (PlugIns/*.appex) may be absent. */
+export function verifyIos({ app, root, flavour = 'store', defaultIcons = FLUTTER_DEFAULT_ICON_HASHES }) {
   const problems = [];
   const notes = [];
   if (!existsSync(app)) return { problems: [`the build left no app at ${app}`], notes, bytes: 0 };
@@ -198,14 +198,15 @@ export function verifyIos({ app, root, defaultIcons = FLUTTER_DEFAULT_ICON_HASHE
   const v = readVersions(root);
   const info = plist(join(app, 'Info.plist'));
   if (!info) return { problems: ['Info.plist cannot be read (plutil failed)'], notes, bytes };
+  const appId = flavour === 'open' ? v.APP_ID_OPEN : v.APP_ID;
 
-  if (info.CFBundleIdentifier !== v.APP_ID) problems.push(`bundle id is ${info.CFBundleIdentifier}; the store flavour's is ${v.APP_ID}`);
+  if (info.CFBundleIdentifier !== appId) problems.push(`bundle id is ${info.CFBundleIdentifier}; the ${flavour} flavour's is ${appId}`);
   if (String(info.CFBundleIdentifier ?? '').endsWith('.e2e')) problems.push('the app is the device-test copy (.e2e)');
   const label = info.CFBundleDisplayName ?? info.CFBundleName;
-  if (label !== LABELS.store) problems.push(`label is "${label}"; the store flavour's is "${LABELS.store}"`);
+  if (label !== LABELS[flavour]) problems.push(`label is "${label}"; the ${flavour} flavour's is "${LABELS[flavour]}"`);
   if (label === TEST_LABEL) problems.push(`the label is "${TEST_LABEL}"`);
   if (info.MinimumOSVersion !== v.IOS_MIN_VERSION) problems.push(`MinimumOSVersion is ${info.MinimumOSVersion}; the pin is ${v.IOS_MIN_VERSION}`);
-  if (info.CFBundleIdentifier === v.APP_ID && label === LABELS.store && info.MinimumOSVersion === v.IOS_MIN_VERSION) {
+  if (info.CFBundleIdentifier === appId && label === LABELS[flavour] && info.MinimumOSVersion === v.IOS_MIN_VERSION) {
     notes.push(`bundle id ${info.CFBundleIdentifier}, label "${label}", minimum iOS ${info.MinimumOSVersion}`);
   }
 
@@ -236,7 +237,7 @@ export function verifyIos({ app, root, defaultIcons = FLUTTER_DEFAULT_ICON_HASHE
       problems.push(`PlugIns/${name}: Info.plist cannot be read`);
       continue;
     }
-    if (!String(ext.CFBundleIdentifier ?? '').startsWith(`${v.APP_ID}.`)) problems.push(`PlugIns/${name}: bundle id ${ext.CFBundleIdentifier} is not inside ${v.APP_ID}`);
+    if (!String(ext.CFBundleIdentifier ?? '').startsWith(`${appId}.`)) problems.push(`PlugIns/${name}: bundle id ${ext.CFBundleIdentifier} is not inside ${appId}`);
     if (String(ext.CFBundleIdentifier ?? '').endsWith('.e2e')) problems.push(`PlugIns/${name}: a test copy (.e2e)`);
     if (ext.MinimumOSVersion !== v.IOS_MIN_VERSION) problems.push(`PlugIns/${name}: MinimumOSVersion is ${ext.MinimumOSVersion}; the pin is ${v.IOS_MIN_VERSION}`);
     notes.push(`extension ${name}: ${ext.CFBundleIdentifier}`);

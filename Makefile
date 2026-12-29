@@ -73,7 +73,8 @@ build-ios-%:
 	tools/ios/build.sh "$*"
 
 # bootstrap-foundation 7.4 (FND-704): the builds that matter for what changed since BASE, built with the targets above and
-# checked (ids, labels, bundled plugins, development trust, icons, iOS version and extension). Run before a push, on this Mac.
+# checked (ids, labels, bundled plugins, development trust, icons, iOS version and extension), for both flavours, then
+# guard-flavours and flavour-parity (add-open-distribution 1.12). Run before a push, on this Mac.
 # BASE=<ref> (default origin/main), ALL=1 builds everything, SKIP_IOS=1 on a machine without Xcode (reported as NOT CHECKED).
 .PHONY: build-check test-tools-build-check
 build-check: ## Build and check what changed since BASE (default origin/main); ALL=1 everything, SKIP_IOS=1 without Xcode; run before a push

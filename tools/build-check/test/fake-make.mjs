@@ -55,7 +55,9 @@ if (target.startsWith('build-android-')) {
     console.error(z.stderr);
     process.exit(3);
   }
-} else if (target === 'build-ios-store') {
+} else if (target === 'build-ios-store' || target === 'build-ios-open') {
+  const open = target === 'build-ios-open';
+  const appId = open ? versions.APP_ID_OPEN : versions.APP_ID;
   const app = join(cwd, versions.IOS_SIM_APP_PATH);
   rmSync(app, { recursive: true, force: true });
   mkdirSync(app, { recursive: true });
@@ -63,7 +65,7 @@ if (target.startsWith('build-android-')) {
     `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict>` +
     `<key>CFBundleIdentifier</key><string>${id}</string><key>CFBundleDisplayName</key><string>${name}</string>` +
     `<key>MinimumOSVersion</key><string>${minOs}</string></dict></plist>\n`;
-  writeFileSync(join(app, 'Info.plist'), plist(spec.bundleId ?? versions.APP_ID, spec.minOs ?? versions.IOS_MIN_VERSION, spec.label ?? 'Golpo'));
+  writeFileSync(join(app, 'Info.plist'), plist(spec.bundleId ?? appId, spec.minOs ?? versions.IOS_MIN_VERSION, spec.label ?? (open ? 'Golpo Open' : 'Golpo')));
   writeFileSync(join(app, 'Assets.car'), 'car');
   writeFileSync(join(app, 'AppIcon60x60@2x.png'), icon());
   writeFileSync(join(app, 'Runner.debug.dylib'), spec.devSubject ? 'Golpo Development CA' : 'dylib');
@@ -71,8 +73,10 @@ if (target.startsWith('build-android-')) {
   if (spec.extension) {
     const ext = join(app, 'PlugIns/Downloads.appex');
     mkdirSync(ext, { recursive: true });
-    writeFileSync(join(ext, 'Info.plist'), plist(spec.extension === 'wrongId' ? 'com.example.other' : `${versions.APP_ID}.Downloads`, spec.extMinOs ?? versions.IOS_MIN_VERSION, 'Downloads'));
+    writeFileSync(join(ext, 'Info.plist'), plist(spec.extension === 'wrongId' ? 'com.example.other' : `${appId}.Downloads`, spec.extMinOs ?? versions.IOS_MIN_VERSION, 'Downloads'));
   }
+} else if (target === 'guard-flavours' || target === 'flavour-parity') {
+  // judged by exit status only: nothing is built here
 } else {
   console.error(`unknown target ${target}`);
   process.exit(2);

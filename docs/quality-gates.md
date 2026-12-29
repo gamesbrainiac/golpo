@@ -88,8 +88,8 @@ result. `make audit` is not part of `make check`. Details: [tools/audit/README.m
 
 ### `make build-check`: builds before a push
 
-Builds the Android debug APKs and the unsigned iOS simulator app, but only what a changed path can reach, and prints
-`PASS`, `FAIL`, `SKIP` or `NOT CHECKED` for each. Without Xcode the iPhone build is never passed silently. Details:
+Builds the store and the open Android debug APKs and the unsigned iOS simulator apps, but only what a changed path can
+reach, runs `make guard-flavours` and `make flavour-parity`, and prints `PASS`, `FAIL`, `SKIP` or `NOT CHECKED` for each. Without Xcode the iPhone build is never passed silently. Details:
 [ci.md](ci.md#the-build-check).
 
 ```sh no-check
