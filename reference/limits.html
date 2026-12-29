@@ -71,7 +71,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="top">
 <a class="brand" href="../README.html"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#F7AE33"/><rect x="136" y="112" width="250" height="304" rx="34" fill="#0E6B5E"/><path d="M166 372 H386 V398 a18 18 0 0 1 -18 18 H166 a22 22 0 0 1 0 -44 Z" fill="#FFF4DC"/><path d="M318 372 V446 L340 428 L362 446 V372 Z" fill="#F0785A"/><path d="M112 258 C112 140 176 76 261 76 C346 76 410 140 410 258" fill="none" stroke="#1B2233" stroke-width="26" stroke-linecap="round"/><rect x="80" y="206" width="62" height="112" rx="31" fill="#F0785A"/><rect x="380" y="206" width="62" height="112" rx="31" fill="#F0785A"/><g fill="#FFF4DC"><circle cx="216" cy="234" r="17"/><circle cx="306" cy="234" r="17"/></g><path d="M231 272 q30 30 60 0" fill="none" stroke="#FFF4DC" stroke-width="14" stroke-linecap="round"/><g fill="#F0785A" opacity=".8"><ellipse cx="186" cy="274" rx="18" ry="12"/><ellipse cx="336" cy="274" rx="18" ry="12"/></g></svg>Golpo plugin docs</a>
-<p class="banner">For host API <strong>1.3</strong></p>
+<p class="banner">For host API <strong>1.4</strong></p>
 <a class="site-link" href="../index.html">Golpo home</a>
 </header>
 <div class="layout">
@@ -131,7 +131,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 </blockquote>
 <p>This page lists what the host limits, what a manifest can ask for, and how Golpo trusts a plugin. The limits come from <code>policy/limits.json</code>. The permission rules come from the SDK types and the shared test vectors. The trust levels come from the package vectors and a short hand-written section on what the user sees.</p>
 <h2 id="limits">Limits</h2>
-<p>The host enforces 231 limits on plugins and on what it exchanges with them. Each is named as in <code>policy/limits.json</code>, the file that the app and this SDK share. Sizes and times are shown in a readable unit, with the exact value in brackets. A count has no unit. The sections below follow the groups of the file.</p>
+<p>The host enforces 233 limits on plugins and on what it exchanges with them. Each is named as in <code>policy/limits.json</code>, the file that the app and this SDK share. Sizes and times are shown in a readable unit, with the exact value in brackets. A count has no unit. The sections below follow the groups of the file.</p>
 <p>A limit name is also an anchor: every limit has a heading with that name in lower case. A name that two groups share, such as <code>idMaxLength</code>, carries its group in the heading.</p>
 <div class="table-wrap" tabindex="0"><table>
 <thead>
@@ -194,7 +194,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 </tr>
 <tr>
 <td><a href="#results-and-descriptors">Results and descriptors</a></td>
-<td>39</td>
+<td>41</td>
 <td>The bounds the host applies to everything a plugin returns: search pages, details, progress, download descriptors and text descriptors.</td>
 </tr>
 <tr>
@@ -562,6 +562,10 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <p>Value: 20. Most authors, and most narrators, per item.</p>
 <h4 id="maxacquiremethods"><code>maxAcquireMethods</code></h4>
 <p>Value: 16. Most acquire methods read from a details result.</p>
+<h4 id="maxitemtags"><code>maxItemTags</code></h4>
+<p>Value: 3. Most <code>tags</code> kept of one item (API 1.4). Further ones are cut.</p>
+<h4 id="itemtagmaxlength"><code>itemTagMaxLength</code></h4>
+<p>Value: 16 characters. Longest tag of an item. A longer one is dropped, not cut.</p>
 <h4 id="idmaxlength-contracts"><code>idMaxLength</code> (contracts)</h4>
 <p>Value: 256 characters. Longest id of an item or a book. Ids are opaque but must be usable as keys.</p>
 <h4 id="pagetokenmaxlength"><code>pageTokenMaxLength</code></h4>

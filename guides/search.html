@@ -71,7 +71,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="top">
 <a class="brand" href="../README.html"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#F7AE33"/><rect x="136" y="112" width="250" height="304" rx="34" fill="#0E6B5E"/><path d="M166 372 H386 V398 a18 18 0 0 1 -18 18 H166 a22 22 0 0 1 0 -44 Z" fill="#FFF4DC"/><path d="M318 372 V446 L340 428 L362 446 V372 Z" fill="#F0785A"/><path d="M112 258 C112 140 176 76 261 76 C346 76 410 140 410 258" fill="none" stroke="#1B2233" stroke-width="26" stroke-linecap="round"/><rect x="80" y="206" width="62" height="112" rx="31" fill="#F0785A"/><rect x="380" y="206" width="62" height="112" rx="31" fill="#F0785A"/><g fill="#FFF4DC"><circle cx="216" cy="234" r="17"/><circle cx="306" cy="234" r="17"/></g><path d="M231 272 q30 30 60 0" fill="none" stroke="#FFF4DC" stroke-width="14" stroke-linecap="round"/><g fill="#F0785A" opacity=".8"><ellipse cx="186" cy="274" rx="18" ry="12"/><ellipse cx="336" cy="274" rx="18" ry="12"/></g></svg>Golpo plugin docs</a>
-<p class="banner">For host API <strong>1.3</strong></p>
+<p class="banner">For host API <strong>1.4</strong></p>
 <a class="site-link" href="../index.html">Golpo home</a>
 </header>
 <div class="layout">
@@ -127,7 +127,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <main id="content">
 <h1 id="search-guide">Search guide</h1>
 <p>This guide shows you how to write a <a href="glossary.html#plugin">plugin</a> with the <code>search</code> <a href="glossary.html#capability">capability</a>. The <a href="glossary.html#manifest">manifest</a> declares the capability. The capability needs two <a href="glossary.html#entry-point">entry points</a>: <code>search</code> and <code>getDetails</code>.</p>
-<p>The guide targets <a href="glossary.html#host-api">host API</a> 1.3. It builds one small plugin, included from <code>examples/search/</code>, and explains each part. If you have not made a plugin yet, do <a href="getting-started.html">Getting started</a> first.</p>
+<p>The guide targets <a href="glossary.html#host-api">host API</a> 1.4. It builds one small plugin, included from <code>examples/search/</code>, and explains each part. If you have not made a plugin yet, do <a href="getting-started.html">Getting started</a> first.</p>
 <p>The tables below cover the fields you must get right. For every field and limit, see <a href="../reference/entry-points.html">Entry points reference</a>, <a href="../reference/errors.html">Error code reference</a> and <a href="../reference/host-api.html">Host API reference</a>.</p>
 <h2 id="when-to-use-search">When to use search</h2>
 <p>Use <code>search</code> when your plugin lets the user find titles in a catalogue. The catalogue can be a store, a library or a public feed.</p>
@@ -239,11 +239,33 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <td>see below</td>
 <td>Required. What the title costs the user.</td>
 </tr>
+<tr>
+<td><code>tags</code></td>
+<td>list of strings</td>
+<td>Optional, since API 1.4. Your own short words, such as <code>M4B</code>. See <a href="#tags-on-an-item">Tags on an item</a>.</td>
+</tr>
 </tbody>
 </table>
 </div>
 <p><code>availability</code> is <code>'free'</code>, <code>'owned'</code>, or <code>{ credits: n }</code> where <code>n</code> is a whole number from 1 to 1000. A <a href="glossary.html#credit">credit</a> is the unit that a title can cost. A price in money is not supported: an object with a <code>price</code> key drops the item.</p>
 <p>The host drops an item that has a bad required field. It logs one warning for the whole page, and it does not count as a fault. A bad optional field is dropped alone, and the item stays. The <code>null</code> value counts as a field that is left out.</p>
+<h3 id="tags-on-an-item">Tags on an item</h3>
+<p>A tag is a short word about the title that your plugin knows, such as the file format <code>M4B</code> or <code>MP3</code>. The app shows your tags beside its own badges, in another style. A screen reader reads them after the title, the authors, the source and the app's own badge.</p>
+<p>Set <code>apiVersion</code> to <code>1.4</code> in the manifest to use tags. Then return them on the item:</p>
+<pre tabindex="0"><code class="language-json">{ &quot;id&quot;: &quot;dune&quot;, &quot;title&quot;: &quot;Dune&quot;, &quot;authors&quot;: [&quot;Frank Herbert&quot;], &quot;availability&quot;: &quot;free&quot;, &quot;tags&quot;: [&quot;M4B&quot;, &quot;Unabridged&quot;] }</code></pre>
+<p>The rules for <code>tags</code>:</p>
+<ul>
+<li>At most 3 tags for each item. The app keeps the first 3 good ones, in your order.</li>
+<li>At most 16 characters in each tag.</li>
+<li>Plain text on one line. The app removes control, bidi and zero-width characters, as in a title.</li>
+<li>No tag that reads like a badge of the app: <code>Play</code>, <code>Owned</code>, <code>In library</code>, <code>In your library</code>, <code>Free</code>, <code>Free text</code>, or any tag with the word <code>credit</code> or <code>credits</code>. Case, punctuation and accents added to a letter do not matter.</li>
+<li>No price: no currency sign, no currency name or code such as <code>USD</code>, no word <code>price</code>, and no bare amount such as <code>9.99</code>.</li>
+<li>No tag twice. Case does not matter.</li>
+</ul>
+<p>A tag that breaks a rule is dropped. It is never cut, and the item always stays. The activity log of the plugin holds one warning for the whole answer, with the reasons. They are <code>empty</code>, <code>too-long</code>, <code>wrong-type</code>, <code>reserved-tag</code>, <code>price-tag</code>, <code>duplicate-tag</code>, and <code>too-many</code> for tags after the third. <code>golpo-plugin test --conformance</code> shows the same reasons as warnings.</p>
+<p>Send a tag only when the source tells you the fact. Do not guess a format, and do not make a request for each item to find it out. Leave <code>tags</code> out when you do not know.</p>
+<p><strong>Older versions.</strong> With an <code>apiVersion</code> below <code>1.4</code> the app drops the whole list with the reason <code>needs-newer-api</code> and keeps the item. An app that supports only API 1.3 does not know tags and refuses a plugin that declares <code>1.4</code>. If tags are not worth that to you, keep the lower <code>apiVersion</code> and leave them out.</p>
+<p>The app also keeps the tags of an item in its 10-minute memory of search results. When two plugins find the same book, each result keeps its own tags. The details screen does not show tags.</p>
 <h3 id="getdetailsid"><code>getDetails(id)</code></h3>
 <p>The host sends the <code>id</code> of an item from one of your search pages. You return the item fields from the table above, with an <code>id</code> equal to the one you were asked for. A different <code>id</code> rejects the whole result with <code>id-mismatch</code>. The host counts a rejected result as a plugin fault.</p>
 <p>These optional fields come on top of the item fields. A bad value drops that field alone:</p>

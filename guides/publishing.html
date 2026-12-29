@@ -71,7 +71,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="top">
 <a class="brand" href="../README.html"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#F7AE33"/><rect x="136" y="112" width="250" height="304" rx="34" fill="#0E6B5E"/><path d="M166 372 H386 V398 a18 18 0 0 1 -18 18 H166 a22 22 0 0 1 0 -44 Z" fill="#FFF4DC"/><path d="M318 372 V446 L340 428 L362 446 V372 Z" fill="#F0785A"/><path d="M112 258 C112 140 176 76 261 76 C346 76 410 140 410 258" fill="none" stroke="#1B2233" stroke-width="26" stroke-linecap="round"/><rect x="80" y="206" width="62" height="112" rx="31" fill="#F0785A"/><rect x="380" y="206" width="62" height="112" rx="31" fill="#F0785A"/><g fill="#FFF4DC"><circle cx="216" cy="234" r="17"/><circle cx="306" cy="234" r="17"/></g><path d="M231 272 q30 30 60 0" fill="none" stroke="#FFF4DC" stroke-width="14" stroke-linecap="round"/><g fill="#F0785A" opacity=".8"><ellipse cx="186" cy="274" rx="18" ry="12"/><ellipse cx="336" cy="274" rx="18" ry="12"/></g></svg>Golpo plugin docs</a>
-<p class="banner">For host API <strong>1.3</strong></p>
+<p class="banner">For host API <strong>1.4</strong></p>
 <a class="site-link" href="../index.html">Golpo home</a>
 </header>
 <div class="layout">
@@ -171,18 +171,19 @@ golpo-plugin pack --sign --key publisher.key</code></pre>
 <h2 id="api-version-compatibility">API version compatibility</h2>
 <p>This section says which versions of the app run your plugin, and how that can change.</p>
 <h3 id="what-the-app-supports-today">What the app supports today</h3>
-<p>The app supports <a href="glossary.html#host-api">host API</a> 1.0, 1.1, 1.2 and 1.3. This SDK targets 1.3. <code>apiVersion</code> in <code>manifest.json</code> names the version that your plugin needs, as <code>major.minor</code>. The app runs a plugin when both of these are true:</p>
+<p>The app supports <a href="glossary.html#host-api">host API</a> 1.0, 1.1, 1.2, 1.3 and 1.4. This SDK targets 1.4. <code>apiVersion</code> in <code>manifest.json</code> names the version that your plugin needs, as <code>major.minor</code>. The app runs a plugin when both of these are true:</p>
 <ul>
 <li>Its major number equals the app's major number.</li>
 <li>Its minor number is not higher than the app's minor number.</li>
 </ul>
-<p>The plugin gets the version it declares. A plugin that declares <code>1.0</code> still reads <code>1.0</code> in <code>host.apiVersion</code> on an app that supports 1.3. Declare the lowest version that has everything you use. Then more versions of the app can run your plugin.</p>
+<p>The plugin gets the version it declares. A plugin that declares <code>1.0</code> still reads <code>1.0</code> in <code>host.apiVersion</code> on an app that supports 1.4. Declare the lowest version that has everything you use. Then more versions of the app can run your plugin.</p>
 <h3 id="what-a-new-minor-version-changes">What a new minor version changes</h3>
 <p>A new minor version only adds optional things. It does not remove or change what is there. A plugin that declares an earlier minor does not see the additions.</p>
 <ul>
 <li>API 1.1 added the <code>secret</code> setting type and <code>host.settings.secret</code>.</li>
 <li>API 1.2 added the <code>preparing</code> detail of a <code>rate-limited</code> answer from <code>getDownload</code>.</li>
 <li>API 1.3 added the entry <code>&quot;*&quot;</code> of <code>permissions.network</code>, which allows any public website. See <a href="security.html#contact-any-website">Contact any website</a>. It needs SDK version 0.2.0 or later. Version 0.1.0 targets 1.2.</li>
+<li>API 1.4 added the optional <code>tags</code> of an item. See <a href="search.html#tags-on-an-item">Tags on an item</a>. SDK version 0.3.0 targets it.</li>
 </ul>
 <p>Two rules became stricter for every plugin, whatever version it declares. Both are security fixes.</p>
 <ul>
@@ -210,7 +211,7 @@ golpo-plugin pack --sign --key publisher.key</code></pre>
 <p>The <a href="glossary.html#sandbox">sandbox</a>, the limits and the permissions are the same as for a first-party plugin. <a href="../reference/limits.html#trust-levels">Limits, permissions and trust levels</a> has the full wording.</p>
 <h3 id="check-the-version-before-a-release">Check the version before a release</h3>
 <p><code>golpo-plugin validate</code> prints a warning, and still exits 0, when <code>apiVersion</code> is a newer minor than the SDK targets: &quot;types for API version 1.9 are unavailable&quot;. <code>pack</code> and <code>verify</code> do not check <code>apiVersion</code> against the host.</p>
-<p>The conformance suite does. <code>golpo-plugin test --conformance</code> stops with exit code 2 when the plugin declares a newer API. The message is &quot;plugin declares API 2.0, which is newer; host supports API 1.3&quot;. Run it before every release.</p>
+<p>The conformance suite does. <code>golpo-plugin test --conformance</code> stops with exit code 2 when the plugin declares a newer API. The message is &quot;plugin declares API 2.0, which is newer; host supports API 1.4&quot;. Run it before every release.</p>
 <p>The <a href="glossary.html#entry-point">entry points</a> and host members are in the <a href="../reference/host-api.html">host API reference</a> and the <a href="../reference/entry-points.html">entry point reference</a>.</p>
 <h2 id="updating-a-plugin">Updating a plugin</h2>
 <p>An update is a package with the same <code>id</code> and a higher <code>version</code>, signed by the same key. The app treats every install of an <code>id</code> that is already installed as an update, whatever the source. It never treats it as a new install that inherits data.</p>

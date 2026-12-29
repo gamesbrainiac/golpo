@@ -71,7 +71,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="top">
 <a class="brand" href="../README.html"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#F7AE33"/><rect x="136" y="112" width="250" height="304" rx="34" fill="#0E6B5E"/><path d="M166 372 H386 V398 a18 18 0 0 1 -18 18 H166 a22 22 0 0 1 0 -44 Z" fill="#FFF4DC"/><path d="M318 372 V446 L340 428 L362 446 V372 Z" fill="#F0785A"/><path d="M112 258 C112 140 176 76 261 76 C346 76 410 140 410 258" fill="none" stroke="#1B2233" stroke-width="26" stroke-linecap="round"/><rect x="80" y="206" width="62" height="112" rx="31" fill="#F0785A"/><rect x="380" y="206" width="62" height="112" rx="31" fill="#F0785A"/><g fill="#FFF4DC"><circle cx="216" cy="234" r="17"/><circle cx="306" cy="234" r="17"/></g><path d="M231 272 q30 30 60 0" fill="none" stroke="#FFF4DC" stroke-width="14" stroke-linecap="round"/><g fill="#F0785A" opacity=".8"><ellipse cx="186" cy="274" rx="18" ry="12"/><ellipse cx="336" cy="274" rx="18" ry="12"/></g></svg>Golpo plugin docs</a>
-<p class="banner">For host API <strong>1.3</strong></p>
+<p class="banner">For host API <strong>1.4</strong></p>
 <a class="site-link" href="../index.html">Golpo home</a>
 </header>
 <div class="layout">
@@ -127,7 +127,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <main id="content">
 <h1 id="combined-capabilities-guide">Combined capabilities guide</h1>
 <p>This guide shows you how to write a store-style <a href="glossary.html#plugin">plugin</a>: one plugin that declares the <code>search</code>, <code>account</code> and <code>source</code> <a href="glossary.html#capability">capabilities</a> together. The three capability guides explain each part alone. This guide follows one title from the search result to the downloaded file, and shows how the parts share a sign-in.</p>
-<p>The guide targets <a href="glossary.html#host-api">host API</a> 1.3. Its worked example is the mock store plugin. The code on this page is the plugin's real source, from <code>plugins/org.golpo.mockstore/</code> in the <a href="https://github.com/gamesbrainiac/golpo">Golpo repository</a>. Read <a href="search.html">Search guide</a>, <a href="account.html">Account guide</a> and <a href="source.html">Source guide</a> first. They hold the field tables that this guide does not repeat. For every field and limit, see <a href="../reference/entry-points.html">Entry points reference</a>, <a href="../reference/errors.html">Error code reference</a> and <a href="../reference/limits.html">Limits, permissions and trust levels</a>.</p>
+<p>The guide targets <a href="glossary.html#host-api">host API</a> 1.4. Its worked example is the mock store plugin. The code on this page is the plugin's real source, from <code>plugins/org.golpo.mockstore/</code> in the <a href="https://github.com/gamesbrainiac/golpo">Golpo repository</a>. Read <a href="search.html">Search guide</a>, <a href="account.html">Account guide</a> and <a href="source.html">Source guide</a> first. They hold the field tables that this guide does not repeat. For every field and limit, see <a href="../reference/entry-points.html">Entry points reference</a>, <a href="../reference/errors.html">Error code reference</a> and <a href="../reference/limits.html">Limits, permissions and trust levels</a>.</p>
 <h2 id="when-to-use-all-three">When to use all three</h2>
 <p>A store sells or lends audiobooks to a signed-in user. The user finds a title, gets it with <a href="glossary.html#credit">credits</a> and downloads the files. One capability covers each step:</p>
 <div class="table-wrap" tabindex="0"><table>
@@ -167,12 +167,12 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <pre tabindex="0"><code class="language-json">{
   &quot;id&quot;: &quot;org.golpo.mockstore&quot;,
   &quot;name&quot;: &quot;Mock Store&quot;,
-  &quot;version&quot;: &quot;0.1.0&quot;,
+  &quot;version&quot;: &quot;0.2.0&quot;,
   &quot;author&quot;: {
     &quot;name&quot;: &quot;Golpo&quot;
   },
   &quot;description&quot;: &quot;Reference plugin for the repository&#39;s test store. Works only against mock-store.golpo.test; development builds only.&quot;,
-  &quot;apiVersion&quot;: &quot;1.0&quot;,
+  &quot;apiVersion&quot;: &quot;1.4&quot;,
   &quot;capabilities&quot;: [
     &quot;account&quot;,
     &quot;search&quot;,
@@ -241,7 +241,7 @@ import type { AccountSummary } from &#39;@golpoaudio/plugin-sdk&#39;;
 
 export default definePlugin(
   {
-    apiVersion: &#39;1.0&#39;,
+    apiVersion: &#39;1.4&#39;,
     capabilities: [&#39;account&#39;, &#39;search&#39;, &#39;source&#39;],
     permissions: {
       network: [&#39;mock-store.golpo.test&#39;],
@@ -640,7 +640,7 @@ export async function readAccountAfterExpiry(): Promise&lt;unknown&gt; {
 // Paging: the store&#39;s own opaque nextPage token (at most 512 characters) is passed through as nextPage and sent back
 // as pageToken. A token the store rejects (400) is network with no reason, as every status this entry point does not
 // handle (see status.ts); there is no other plugin error for it.
-import { availabilityOf, ownedIds, query, signedIn } from &#39;./availability.js&#39;;
+import { availabilityOf, formatTags, ownedIds, query, signedIn } from &#39;./availability.js&#39;;
 import { STORE_ORIGIN } from &#39;./keys.js&#39;;
 import { marketplace } from &#39;./settings.js&#39;;
 import { throwOnFault, unusable } from &#39;./status.js&#39;;
@@ -654,6 +654,7 @@ interface StoreTitle {
   durationSeconds?: unknown;
   creditEligible?: unknown;
   coverPath?: unknown;
+  audioMimeType?: unknown;
 }
 
 const isStrings = (v: unknown): v is string[] =&gt; Array.isArray(v) &amp;&amp; v.every((x) =&gt; typeof x === &#39;string&#39;);
@@ -681,6 +682,8 @@ export async function search(q: SearchQuery, page: PageToken): Promise&lt;Search
     if (isStrings(raw.narrators)) item.narrators = raw.narrators;
     if (typeof raw.durationSeconds === &#39;number&#39; &amp;&amp; Number.isInteger(raw.durationSeconds) &amp;&amp; raw.durationSeconds &gt;= 0) item.durationSeconds = raw.durationSeconds;
     if (typeof raw.coverPath === &#39;string&#39; &amp;&amp; raw.coverPath.startsWith(&#39;/&#39;)) item.coverUrl = STORE_ORIGIN + raw.coverPath;
+    const tags = formatTags(raw.audioMimeType);
+    if (tags !== undefined) item.tags = tags;
     items.push(item);
   }
   const result: SearchPage = { items };
