@@ -22280,12 +22280,11 @@ Log:
 - 2026-12-29T19:20:22Z lead: added by lead
 
 ### SUM-102 Feature files for AI summaries
-status: doing
+status: done
 agent: sum-102
-lease: 2026-12-29T20:50:00Z
 group: add-book-summaries
 priority: medium
-updated: 2026-12-29T20:05:00Z
+updated: 2026-12-29T20:21:15Z
 
 Log:
 - 2026-12-29T19:20:22Z lead: added by lead
@@ -22294,6 +22293,8 @@ Log:
 - 2026-12-29T19:28:31Z sum-102: heartbeat
 - 2026-12-29T19:44:56Z sum-102: heartbeat
 - 2026-12-29T20:05:00Z sum-102: heartbeat
+- 2026-12-29T20:21:15Z sum-102: done
+- 2026-12-29T20:21:15Z lead: Merged. 15 scenarios (the report said 18). Open details settled in design D14.
 
 ### SUM-201 AI server client: address rule, token, limits
 status: backlog

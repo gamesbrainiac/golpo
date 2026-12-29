@@ -3,7 +3,7 @@
 ## 1. Groundwork
 
 - [ ] 1.1 Lead: try larger models as a home server would run them (12B to 30B) on two public-domain novels, set the bar for a good summary, settle the instructions, and write which models we recommend into design.md (verify: the result is in design.md; model: opus; depends: none)
-- [ ] 1.2 Write the feature files for every scenario of this change and add the capability to `tools/trace/in-progress.txt` (verify: `make trace`; model: sonnet; depends: none)
+- [x] 1.2 Write the feature files for every scenario of this change and add the capability to `tools/trace/in-progress.txt` (verify: `make trace`; model: sonnet; depends: none)
 
 ## 2. Your own AI server
 
