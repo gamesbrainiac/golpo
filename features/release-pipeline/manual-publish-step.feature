@@ -10,7 +10,6 @@ Feature: Manual publish step
     When the owner never starts the publish run
     Then nothing is published
 
-  @wip @OPN-409
   Scenario: Other actor refused
     When an account other than the owner's starts the publish run
     Then the run fails before reading any secret

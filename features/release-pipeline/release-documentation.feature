@@ -2,7 +2,7 @@
 Feature: Release documentation
   Mirrors the requirement "Release documentation" of the release-pipeline spec.
 
-  @wip @OPN-413
+  @wip @OPN-502
   Scenario: Documented dry run
     When the documented dry-run commands are executed
     Then they succeed

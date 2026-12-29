@@ -6,7 +6,6 @@ Feature: Store and open artefacts are built
     When the build steps finish
     Then the release run holds store and open artefacts for both platforms
 
-  @wip @OPN-409
   Scenario: Store artefact not public
     When the publish step runs
     Then only open-flavour files are attached to the public release

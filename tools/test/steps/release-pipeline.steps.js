@@ -10,7 +10,11 @@ import { UNLISTED, apkNames, ipaName } from '../../release/assets.mjs';
 import { expectedFiles } from '../../release/build-step.mjs';
 import { IDENTITY_NAME, parseIdentity } from '../../release/provenance.mjs';
 import { verifyCommand } from '../../release/release-signature.mjs';
+import { allowedAssets, latestOf } from '../../release/release-structure.mjs';
 import { createReadyFixture, RUN, TAG as SIGN_TAG, VERSION as SIGN_VERSION } from '../../release/test/provenance-fixture.mjs';
+import { keyNeedles, leaksIn } from '../../release/test/sign-apk-fixture.mjs';
+import { validateSource } from '../../release/schema/validate.mjs';
+import { SOURCE, at, listedVersions, names, publishSituation, view, withdraw, withdrawalSituation } from '../support/release-publish.js';
 import { ALL_GATES, STAGES, createRelease, node, snapshot } from '../support/release-run.js';
 
 // Steps of the @release-pipeline @tooling scenarios. OPN-401 wrote them as stubs; OPN-414 made the steps of every
@@ -23,6 +27,7 @@ import { ALL_GATES, STAGES, createRelease, node, snapshot } from '../support/rel
 // each text is registered once.
 
 const SLOW = { timeout: 180_000 };
+const R = '/repos/gamesbrainiac/golpo-releases';
 const here = import.meta.dirname;
 const realRoot = join(here, '..', '..', '..');
 const toolsDir = join(here, '..', '..');
@@ -488,35 +493,184 @@ Then('it explains what loss of the signing key means for existing installs and w
   assert.match(s, /\*\*Only the signing key is lost:\*\* replace it/);
 });
 
+// ----------------------------------------------------------------------------------------------- The publish run
+
+When('the publish step runs', SLOW, async function () {
+  Object.assign(this, await publishSituation(this));
+  this.pub = await this.f.run(this.g);
+});
+Then('only open-flavour files are attached to the public release', function () {
+  assert.equal(this.pub.error, null, this.pub.out);
+  const made = this.g.state.releases.find((r) => r.tag_name === 'v1.4.0');
+  assert.equal(made.draft, false);
+  assert.deepEqual(names(made), [...allowedAssets('1.4.0')].sort());
+  assert.deepEqual(names(made).filter((n) => /store|\.aab$|\.xcarchive/i.test(n)), [], 'no store file is attached');
+  // the store files were built and are in the build result: they were left out, not missing
+  assert.ok(existsSync(join(this.f.result, 'android-store', 'golpo-store-1.4.0.aab')));
+  assert.ok(existsSync(join(this.f.result, 'ios-store', 'golpo-store-1.4.0.xcarchive')));
+});
+
+When("a downloaded asset's hash differs from the file", SLOW, async function () {
+  Object.assign(this, await publishSituation(this));
+  this.before = view(this.g);
+  this.g.fault(at('GET', '/releases/assets/\\d+'), (state) => { state.releases.at(-1).assets[2].served = Buffer.from('other bytes'); });
+  this.pub = await this.f.run(this.g);
+});
+Then('the publish run fails and the release stays unpublished', function () {
+  assert.match(this.pub.error?.message ?? 'no failure', /what GitHub gives back is not what was uploaded/);
+  assert.deepEqual(view(this.g), this.before, 'nothing that people see has changed');
+  assert.deepEqual(this.g.state.releases.filter((r) => r.draft), [], 'the draft is deleted too');
+  assert.deepEqual(this.f.leftovers(), [], 'no signed file is left');
+  assert.ok(this.g.requests.some((q) => q.line.startsWith('DELETE ')));
+});
+
+When("an account other than the owner's starts the publish run", SLOW, async function () {
+  Object.assign(this, await publishSituation(this));
+  // key files that do not exist: a run that got as far as the keys would say so
+  this.pub = await this.f.run(this.g, { account: async () => 'somebody-else', keystore: '/nowhere/a', signingKey: '/nowhere/b' });
+});
+Then('the run fails before reading any secret', function () {
+  assert.match(this.pub.error?.message ?? 'no failure', /the GitHub account of this Mac is somebody-else\. Only gamesbrainiac may run this/);
+  assert.deepEqual(this.pub.asked, [], 'no plan code, no tag, no token and no key was asked for');
+  assert.deepEqual(this.g.requests, [], 'the token was never used');
+  assert.deepEqual(this.f.leftovers(), []);
+});
+
+When('the logs of a release and a publish run are scanned', SLOW, async function () {
+  Object.assign(this, await publishSituation(this));
+  this.pub = await this.f.run(this.g);
+  const rr = await release(this);
+  this.prepared = await rr.run();
+});
+Then('no secret value appears', function () {
+  assert.equal(this.pub.error, null, this.pub.out);
+  assert.equal(this.prepared.ok, true, this.prepared.text);
+  const f = this.f;
+  const needles = [['token', Buffer.from(f.token)], ['password', Buffer.from(f.key.password)], ...keyNeedles(f.key), ...f.signingKey.needles];
+  const scan = (text) => needles.filter(([, needle]) => Buffer.from(text).includes(needle)).map(([what]) => what);
+  assert.deepEqual(scan(this.pub.out), [], 'the log of the publish run');
+  assert.deepEqual(scan(this.prepared.text), [], 'the log of the release run');
+  assert.deepEqual(leaksIn(f.base, needles), [], 'no file and no argument or environment of the signing commands');
+  // the scan is not blind
+  assert.deepEqual(scan(`${this.pub.out}\nleaked: ${f.token} and ${f.key.password}`), ['token', 'password']);
+  assert.match(this.pub.out, /PASS: v1\.4\.0 is public/);
+});
+
+When('every step succeeds', SLOW, async function () {
+  Object.assign(this, await publishSituation(this));
+  this.pub = await this.f.run(this.g);
+});
+Then('the release is public with all assets and the source lists the new version', function () {
+  assert.equal(this.pub.error, null, this.pub.out);
+  const [old, made] = this.g.state.releases;
+  assert.equal(old.tag_name, 'v1.3.2');
+  assert.deepEqual([made.tag_name, made.draft, made.latest], ['v1.4.0', false, true]);
+  assert.deepEqual(names(made), [...allowedAssets('1.4.0')].sort(), 'all assets');
+  assert.deepEqual(listedVersions(this.g), ['1.4.0', '1.3.2']);
+  assert.deepEqual(validateSource(JSON.parse(this.g.state.files[SOURCE])), []);
+  const lines = this.g.requests.map((q) => q.line);
+  assert.ok(lines.lastIndexOf(`PATCH ${R}/releases/${made.id}`) < lines.lastIndexOf(`POST ${R}/git/trees`), 'the source comes after the publication');
+  assert.equal(lines.at(-1), `PATCH ${R}/git/refs/heads/main`, 'and is the last request');
+});
+
+When('one asset upload fails', SLOW, async function () {
+  Object.assign(this, await publishSituation(this));
+  this.before = view(this.g);
+  this.g.fault(at('POST', '/releases/\\d+/assets'), 500);
+  this.pub = await this.f.run(this.g);
+});
+Then('the draft is deleted and neither release nor source changes', function () {
+  assert.match(this.pub.error?.message ?? 'no failure', /GitHub answered 500 to POST/);
+  assert.deepEqual(this.g.state.releases.filter((r) => r.draft), [], 'the draft is deleted');
+  assert.deepEqual(view(this.g), this.before, 'no release and no file changed');
+  assert.equal(this.g.state.commits.length, 1, 'no commit was made');
+  assert.ok(this.g.requests.some((q) => q.line.startsWith('DELETE ')));
+  assert.deepEqual(this.f.leftovers(), []);
+});
+
+When('the source commit fails after the release is published', SLOW, async function () {
+  Object.assign(this, await publishSituation(this));
+  this.before = view(this.g);
+  this.g.fault(at('PATCH', '/git/refs/heads/main'), 422);
+  this.pub = await this.f.run(this.g);
+});
+Then('the release is returned to draft and the source is left unchanged', function () {
+  assert.match(this.pub.error?.message ?? 'no failure', /GitHub answered 422 to PATCH/);
+  assert.deepEqual(this.g.state.releases.filter((r) => r.draft).map((r) => r.tag_name), ['v1.4.0'], 'the release is a draft again');
+  assert.deepEqual(view(this.g), this.before, 'what people see is as before: the source and the files too');
+  assert.deepEqual(listedVersions(this.g), ['1.3.2']);
+  assert.match(this.pub.out, /v1\.4\.0 is a draft again.*\n.*altstore\/source\.json and checksums\/ are unchanged/);
+  assert.deepEqual(this.f.leftovers(), []);
+});
+
+// ----------------------------------------------------------------------------------------------- Withdrawal
+
+const newestListed = (g) => JSON.parse(g.state.files[SOURCE]).apps[0].versions[0]?.version;
+
+When('the owner withdraws version 1.4.0', SLOW, async function () {
+  Object.assign(this, await withdrawalSituation(this));
+  this.run1 = await withdraw(this, this.g, { token: this.token });
+});
+Then("the repository's latest release is 1.3.2 and the source's newest entry is 1.3.2", async function () {
+  assert.equal(this.run1.error, null, this.run1.out);
+  assert.match(this.run1.out, /PASS: v1\.4\.0 is withdrawn/);
+  assert.equal(await this.latest(), 'v1.3.2');
+  assert.equal(newestListed(this.g), '1.3.2');
+  assert.deepEqual(this.g.state.releases.map((r) => [r.tag_name, r.draft]), [['v1.3.2', false], ['v1.4.0', true]], 'back to draft, not deleted');
+  assert.match(this.run1.out, /A phone with an old copy still shows 1\.4\.0/, 'installed copies are not removed, and it says so');
+});
+
+When('the owner withdraws the only published release', SLOW, async function () {
+  Object.assign(this, await withdrawalSituation(this, ['1.4.0']));
+  this.run1 = await withdraw(this, this.g, { token: this.token });
+});
+Then('the repository has no latest release, the source lists no versions and the app announces nothing', async function () {
+  assert.equal(this.run1.error, null, this.run1.out);
+  assert.equal(await this.latest(), 404, 'GitHub has no latest release: what the app reads as "no release"');
+  assert.equal(latestOf(this.g.state.releases) ?? null, null);
+  assert.deepEqual(listedVersions(this.g), []);
+  assert.match(this.run1.out, /The latest release is none/);
+});
+
+When('withdrawal runs twice', SLOW, async function () {
+  Object.assign(this, await withdrawalSituation(this));
+  this.run1 = await withdraw(this, this.g, { token: this.token });
+  assert.equal(this.run1.error, null, this.run1.out);
+  this.afterFirst = JSON.stringify([this.g.state.files, this.g.state.commits, this.g.state.releases]);
+  this.requestsAfterFirst = this.g.requests.length;
+  this.run2 = await withdraw(this, this.g, { token: this.token });
+});
+Then('the second run changes nothing and reports success', function () {
+  assert.equal(this.run2.error, null, this.run2.out);
+  assert.match(this.run2.out, /PASS: .* is withdrawn/);
+  assert.match(this.run2.out, /is withdrawn already, and nothing had to be changed/);
+  assert.equal(JSON.stringify([this.g.state.files, this.g.state.commits, this.g.state.releases]), this.afterFirst);
+  assert.ok(this.g.requests.slice(this.requestsAfterFirst).every((q) => /^(?:GET|HEAD) /.test(q.line)), 'it only looked');
+});
+
+When('the app checks after withdrawal', SLOW, async function () {
+  Object.assign(this, await withdrawalSituation(this));
+  const apk = (tag) => `${this.g.url}/web/gamesbrainiac/golpo-releases/releases/download/${tag}/golpo-open-${tag.slice(1)}-arm64-v8a.apk`;
+  assert.equal((await fetch(apk('v1.4.0'))).status, 200, 'it could be downloaded before');
+  this.run1 = await withdraw(this, this.g, { token: this.token });
+  this.apk = apk;
+});
+Then('it does not announce version 1.4.0', async function () {
+  assert.equal(this.run1.error, null, this.run1.out);
+  // the update check reads the latest release (updater_compat_test.dart): it is now 1.3.2, which no installed copy needs
+  assert.equal(await this.latest(), 'v1.3.2');
+  assert.notEqual(await this.latest(), 'v1.4.0');
+  assert.equal((await fetch(this.apk('v1.4.0'))).status, 404, 'and no file of 1.4.0 can be downloaded');
+  assert.equal((await fetch(this.apk('v1.3.2'))).status, 200);
+});
+
 // ----------------------------------------------------------------------------------------------- Deferred: the steps still pending
 
-// make release-publish (task 4.9, OPN-409): the publish run, the refusals, atomic publication, the post-upload check.
-stub('OPN-409', 'the publish step runs');
-stub('OPN-409', 'only open-flavour files are attached to the public release');
-stub('OPN-409', "a downloaded asset's hash differs from the file");
-stub('OPN-409', 'the publish run fails and the release stays unpublished');
-stub('OPN-409', "an account other than the owner's starts the publish run");
-stub('OPN-409', 'the run fails before reading any secret');
-stub('OPN-409', 'the logs of a release and a publish run are scanned');
-stub('OPN-409', 'no secret value appears');
-stub('OPN-409', 'every step succeeds');
-stub('OPN-409', 'the release is public with all assets and the source lists the new version');
-stub('OPN-409', 'one asset upload fails');
-stub('OPN-409', 'the draft is deleted and neither release nor source changes');
-stub('OPN-409', 'the source commit fails after the release is published');
-stub('OPN-409', 'the release is returned to draft and the source is left unchanged');
-// the token of the releases repository (task 5.2, OPN-502): GitHub, not a tool of this repository, refuses it elsewhere.
+// The token of the releases repository (task 5.2, OPN-502): it is GitHub that refuses it elsewhere, and only a real
+// fine-grained token the owner makes can show it; the fake GitHub here only plays what GitHub does.
 stub('OPN-502', 'the token is used on the code repository');
 stub('OPN-502', 'the request is refused');
-// make release-withdraw (task 4.11, OPN-411).
-stub('OPN-411', 'the owner withdraws version 1.4.0');
-stub('OPN-411', "the repository's latest release is 1.3.2 and the source's newest entry is 1.3.2");
-stub('OPN-411', 'the owner withdraws the only published release');
-stub('OPN-411', "the repository has no latest release, the source lists no versions and the app announces nothing");
-stub('OPN-411', 'withdrawal runs twice');
-stub('OPN-411', 'the second run changes nothing and reports success');
-stub('OPN-411', 'the app checks after withdrawal');
-stub('OPN-411', 'it does not announce version 1.4.0');
-// the documented dry run (task 4.13, OPN-413).
-stub('OPN-413', 'the documented dry-run commands are executed');
-stub('OPN-413', 'they succeed');
+// The documented dry run (task 5.2, OPN-502): the real command stops at the build step on a Mac without the Android
+// command-line tools (docs/releasing.md, "The dry run"); the real dry run is made with the first release.
+stub('OPN-502', 'the documented dry-run commands are executed');
+stub('OPN-502', 'they succeed');

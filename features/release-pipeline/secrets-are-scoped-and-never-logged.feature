@@ -11,7 +11,6 @@ Feature: Secrets are scoped and never logged
     When the token is used on the code repository
     Then the request is refused
 
-  @wip @OPN-409
   Scenario: Secret scan of logs
     When the logs of a release and a publish run are scanned
     Then no secret value appears
