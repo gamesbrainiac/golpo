@@ -27,7 +27,7 @@ refused to run and 130 after Ctrl-C.
 
 | Setting | Meaning |
 |---|---|
-| `TARGET=emulator` | the [mock-store journey on an emulator](#on-an-android-emulator); without it the command refuses an emulator |
+| `TARGET=emulator` | the [mock-store journeys on an emulator](#on-an-android-emulator); without it the command refuses an emulator |
 | `DEVICE=<serial>` | which device, when several are attached (`adb devices` lists them) |
 | `ONLY=playback,estimate` | only these journeys |
 | `KEEP=1` | leave the test copy installed, to look at it afterwards |
@@ -80,7 +80,7 @@ make e2e-android TARGET=emulator
 make e2e-android-clean TARGET=emulator   # removes a test copy that a killed run left
 ```
 
-It runs the journey `mock-store`, and no other: the reference store plugin against the real
+It runs the journey `mock-store` and the six [`mock-store-…` journeys](#reading-mock-store-) with a fault each, and no other: the reference store plugin against the real
 [mock store](https://github.com/nafiulis/golpo/tree/main/tools/mock-store), from the link install to the sound. It installs
 the same "Golpo test" and removes it, and never touches another app, as on a tablet. Only an emulator that is already
 running is used; a tablet that is plugged in as well is passed over.
@@ -110,7 +110,7 @@ other site.
   Run `make mock-store-emulator-down` and `make e2e-android-clean TARGET=emulator`.
 - **A store that is not healthy stops the run**, before the build and once more before anything is installed: its log is
   printed and no journey runs. The log of every run is `build/e2e-android/store-service.log` (`mock-store.log` beside it is
-  the journey's).
+  the journey's own, and `mock-store.store.log` the store's part of that journey; the others have the same two).
 - **This test copy trusts the mock store.** Golpo's own connections use the development CA of `tools/mock-store/pki/` for the
   store's name only, at the emulator's address of this computer. Android's debug network configuration is wider: there the
   whole test copy trusts that CA, the sign-in page's web view included, for every site. The limit is in the CA itself: its
@@ -118,7 +118,7 @@ other site.
   it cannot vouch for a real site. Only a debug build can, so `MODE=profile` is refused, and no other build of
   the test copy does.
 
-Without a device the same journey runs in the gate (`app/test/e2e/mock_store_journey_test.dart`), against the real store
+Without a device the same journeys run in the gate (`app/test/e2e/mock_store_*_test.dart`), against the real store
 on loopback. That does not prove what only Android has: its name lookup, port 443, the web view, the download engine and
 the player.
 
@@ -171,6 +171,7 @@ work with the iOS side of the app, not how fast or how long they run on a phone.
 | `companion-text` | search "dracula", choose the audiobook, download and link the text, 27 of 27 chapters matched, Read, the text follows the audio, "Listen from this chapter" | the Gutenberg plugin (which only development builds have) with its frozen index, the download manager, EPUB check and conversion, chapter matching, the reader, **sound** at volume zero | the internet and the EPUB (below); the audiobook: 27 silent files of 8 seconds, put into the library without the importer; the background engine; audio focus and media notification |
 | `listening` | on Android first the app as installed: the switch in Settings is off (before Android 13 there is none), no "Find my place", and a pause asks nobody for anything. Then on both the switch in Settings, Read, then: a pause listens and playing on ends it; a pause finds the place and the text goes there; after a scroll the ear brings the text back even without a place, with no position button; "Find my place", with the sentence that was heard highlighted for 3 seconds; a paragraph the listener marked stays. After that what the real speech recognition says it can do | screens, conversion and chapter matching of the text, the search, the points, database, **sound** at volume zero: a voice of the Mac | in these steps, speech recognition: a stand-in answers with the words that are said in the asked seconds; before Android 13 the switch, which the journey shows for this part; the importer; the text's file picker |
 | `mock-store` (Android emulator only) | the store's plugin is installed by its link past both warnings; sign in, search, spend one credit, download; the book is in the library with its chapters and plays; the store then says 2 credits, 3 before | the store (a service on this computer), link install, name lookup and HTTPS on port 443, the sign-in page in the system web view, purchase and licence, Android's download engine, decryption, secure storage, library, **sound** at volume zero | fingers on the sign-in page (a script fills it in); audio focus and media notification; what the store sells is silence |
+| `mock-store-…` (six; Android emulator only) | [the store has a problem](#reading-mock-store-): what the screen says, that no book and no file of one is left, and that a credit is spent once or not at all | as `mock-store`; the faults are the store's own | as `mock-store` |
 | `plugin-isolation` | a book plays and the Library scrolls while plugins run away: endless loop, unbounded memory, two floods of host calls, a worker that must be killed | **sound** at volume zero with the player's own count of empty outputs, frames on the display, installer, native sandbox with its normal limits | the wedged worker (a test seam); runs are compared with a control (below) |
 
 **Not covered yet: a background download that completes.** The background engine accepts only HTTPS on port 443 of a
@@ -301,6 +302,25 @@ that failed; a line `gave up waiting:` names what did not come, and `plugin-jour
 removal it looks for the plugin's id in every table of the library, in the app's files and in the secure storage.
 
 The test copy is the open edition, because its plugins are installed at the first start and the journey needs them there. Both editions can install a plugin from a file.
+
+### Reading `mock-store-…`
+
+Each takes up to two minutes and has its own `PASS` or `FAIL` line. Every one begins with a test copy that was never
+opened (the command installs it again) and a store with its first credits.
+
+| Journey | The fault | What must be seen |
+|---|---|---|
+| `mock-store-expired-token` | the sign-in token is refused right after "Confirm" | the token is renewed unseen, nobody is asked to sign in, one credit is spent, the book arrives |
+| `mock-store-rate-limit` | "too many requests, wait 10 seconds", to a search and to a purchase | "Try again in 10 seconds" with the button off until then; "Nothing was spent: …"; later it works, for one credit |
+| `mock-store-slow` | answers after 3 seconds, then after 20 | "Searching" and then the result; "Nothing was spent: …" and "Mock Store could not be searched", each with "Try again" |
+| `mock-store-corrupt-file` | one file arrives damaged | the download is refused with "Retry", nothing is in the library; "Retry" brings the book, the credit is spent once |
+| `mock-store-no-credits` | none: the account `empty` | "You have 0 credits" and nothing to tap |
+| `mock-store-refused` | the store refuses the credit at the last moment | the store's reason; 3 credits are left |
+
+A journey asks for its fault by name, in a file in its output folder; the command finds it there, tells the store's admin
+interface and answers (`tools/e2e-android/store-faults.mjs`). The app never gets the token of that interface. After each
+journey, also a failed one, the command clears every fault. `<journey>.log` has one line starting with `JOURNEY` for each
+step that was reached, and `gave up waiting; on the screen:` says what stood there instead.
 
 ### Reading `plugin-isolation`
 

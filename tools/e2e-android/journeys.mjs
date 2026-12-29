@@ -3,6 +3,11 @@
 // `profile` marks those that also run in a profile build (MODE=profile, Android). `skip` names the platform a
 // journey cannot run on, with the reason, which the command prints: nothing is left out silently. `emulator` marks those
 // that need the mock store on this computer: they run with TARGET=emulator only, and nothing else does.
+const NEEDS_STORE = {
+  android: 'it needs the mock store on this computer, which an emulator reaches: make e2e-android TARGET=emulator',
+  ios: 'on a simulator it comes with add-reference-plugins task 6.7',
+};
+
 export const JOURNEYS = [
   { name: 'playback', minutes: 5 },
   { name: 'estimate', minutes: 10 },
@@ -24,11 +29,14 @@ export const JOURNEYS = [
     name: 'mock-store',
     minutes: 6,
     emulator: true,
-    skip: {
-      android: 'it needs the mock store on this computer, which an emulator reaches: make e2e-android TARGET=emulator',
-      ios: 'on a simulator it comes with add-reference-plugins task 6.7',
-    },
+    skip: NEEDS_STORE,
   },
+  { name: 'mock-store-expired-token', minutes: 6, emulator: true, skip: NEEDS_STORE },
+  { name: 'mock-store-rate-limit', minutes: 6, emulator: true, skip: NEEDS_STORE },
+  { name: 'mock-store-slow', minutes: 6, emulator: true, skip: NEEDS_STORE },
+  { name: 'mock-store-corrupt-file', minutes: 6, emulator: true, skip: NEEDS_STORE },
+  { name: 'mock-store-no-credits', minutes: 6, emulator: true, skip: NEEDS_STORE },
+  { name: 'mock-store-refused', minutes: 6, emulator: true, skip: NEEDS_STORE },
   {
     name: 'plugin-isolation',
     minutes: 12,

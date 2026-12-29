@@ -21,6 +21,9 @@ export const LISTENER_IDS = ['me.nafiulis.golpo', 'me.nafiulis.golpo.open'];
 const ACTIVITY = `${TEST_ID}/me.nafiulis.golpo.MainActivity`;
 const FOLDER = 'files/e2e';
 const OUTPUT_FILE = /^[a-z0-9]+(-[a-z0-9]+)*\.(json|log|png)$/;
+/** What a journey reads after it asked for a fault of the mock store (store-faults.mjs): its number and how that went. */
+const answer = (n, ok) => `run-as ${TEST_ID} sh -c 'echo ${n} ${ok ? 'ok' : 'failed'} > ${FOLDER}/fault-answer'`;
+const MAX_ASKS = 99;
 const NOTIFICATIONS = 'android.permission.POST_NOTIFICATIONS';
 
 /** The kinds of device a run can be for: TARGET. */
@@ -53,6 +56,7 @@ const SHELL = new Set([
   `am start -W -n ${ACTIVITY}`,
   `pidof ${TEST_ID}`,
   ...JOURNEYS.map((j) => prepare(j.name)),
+  ...Array.from({ length: MAX_ASKS }, (_, i) => [answer(i + 1, true), answer(i + 1, false)]).flat(),
 ]);
 
 /** Whether `args` (without the leading `-s <serial>`) is a call this tool may make. */
@@ -261,6 +265,12 @@ export class Device {
   async read(file) {
     const { status, bytes } = await this.#run(['shell', `run-as ${TEST_ID} cat ${FOLDER}/${file}`]);
     return status === 0 ? bytes : null;
+  }
+
+  /** Tells the journey that its request number `n` for a fault was carried out, or was not. */
+  async answer(n, ok) {
+    const r = await this.#run(['shell', answer(n, ok)]);
+    if (r.status !== 0) throw new E2eError(`the test copy could not be answered: ${r.text} ${r.stderr}`.trim());
   }
 
   /** The device log lines of the process `pid`, which was the test copy's. */

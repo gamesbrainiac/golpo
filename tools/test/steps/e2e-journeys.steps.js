@@ -7,18 +7,20 @@ import assert from 'node:assert/strict';
 import { hostJourney, JOURNEY_TIMEOUT_MS } from '../support/host-journey.js';
 import { repoRoot } from '../support/mock-store.js';
 
-// The @e2e journey scenarios of the mock store plugin (task REF-601). The happy path runs the journey of
+// The @e2e journey scenarios of the mock store plugin (task REF-601). The happy path and the faults run the journeys of
 // `make e2e-android TARGET=emulator` on the host; the health check runs that command itself against a pretend adb.
-const journey = hostJourney('test/e2e/mock_store_journey_test.dart', ['GOLPO_DEV_HOSTS=true']);
+const journeyOf = (name) => hostJourney(`test/e2e/mock_store_${name}journey_test.dart`, ['GOLPO_DEV_HOSTS=true']);
+const journey = journeyOf('');
+const corruptFile = journeyOf('corrupt_file_');
+const noCredits = journeyOf('no_credits_');
 
-// The faults are stubs that fail when executed; they are deferred (@wip @REF-605).
-const pending = (task, what) => {
-  throw new Error(`pending (${task}): ${what}`);
+const passes = (which) => {
+  const { passed, output } = which.run();
+  assert.ok(passed, `the journey failed:\n${output.slice(-6000)}`);
 };
 
 When(/^the job runs the journey with the seeded user$/, { timeout: JOURNEY_TIMEOUT_MS }, function () {
-  const { passed, output } = journey.run();
-  assert.ok(passed, `the journey failed:\n${output.slice(-6000)}`);
+  passes(journey);
 });
 
 Then(/^the credit balance drops by 1, the decrypted book appears in the library with its chapters and playback starts$/, function () {
@@ -29,20 +31,21 @@ Then(/^the credit balance drops by 1, the decrypted book appears in the library 
   assert.equal(journey.saw('balance'), '2 credits');
 });
 
-When(/^the corrupt-file fault is enabled before the download$/, function () {
-  pending('REF-605', 'enable the corrupt-file fault through the admin interface, then download');
+When(/^the corrupt-file fault is enabled before the download$/, { timeout: JOURNEY_TIMEOUT_MS }, function () {
+  passes(corruptFile);
 });
 
 Then(/^the download is rejected on digest mismatch, no book is added to the library and the user sees a retry option$/, function () {
-  pending('REF-605', 'assert the digest-mismatch rejection, an unchanged library and a visible retry option');
+  assert.equal(corruptFile.saw('damaged'), 'refused by its digest, no book, "Retry" is offered');
+  assert.equal(corruptFile.saw('end'), 'one book, 2 credits left');
 });
 
-When(/^the seeded user with no credits taps Get on a credit title$/, function () {
-  pending('REF-605', 'tap Get on a credit title as the seeded user with no credits');
+When(/^the seeded user with no credits taps Get on a credit title$/, { timeout: JOURNEY_TIMEOUT_MS }, function () {
+  passes(noCredits);
 });
 
 Then(/^the app offers an explanation and no title is added$/, function () {
-  pending('REF-605', 'assert the explanation is shown and the library is unchanged');
+  assert.equal(noCredits.saw('no credits'), '"You have 0 credits", nothing to tap, no title added');
 });
 
 When(/^the mock store fails its health check$/, { timeout: 180_000 }, function () {

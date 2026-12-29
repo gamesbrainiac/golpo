@@ -1,12 +1,16 @@
 // The mock store of a run with TARGET=emulator: started before the build, checked again before anything is installed,
 // stopped at the end. The scripts are those of `make mock-store-emulator-up`; both services listen on all interfaces and
-// drop what does not come from this computer, and the store's admin interface has a random token for each run (node.sh). A store that is not healthy ends the run with its log.
+// drop what does not come from this computer. The store's admin interface has a random token for each run, made here,
+// where the faults are switched (store-faults.mjs); it goes to the store and nowhere else. A store that is not healthy ends the run with its log.
 //
-// For the tests: E2E_STORE and E2E_DNS (scripts in place of node.sh and dns.sh), E2E_STORE_PORT, MOCK_STORE_RUN_DIR.
-import { copyFileSync, existsSync, readFileSync } from 'node:fs';
+// For the tests: E2E_STORE and E2E_DNS (scripts in place of node.sh and dns.sh), E2E_STORE_PORT, E2E_STORE_CA,
+// MOCK_STORE_RUN_DIR.
+import { randomBytes } from 'node:crypto';
+import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { repoRoot } from './fixtures.mjs';
 import { E2eError, run, say } from './runner.mjs';
+import { StoreFaults } from './store-faults.mjs';
 
 const env = process.env;
 const STORE = env.E2E_STORE ?? join(repoRoot, 'tools/mock-store/node.sh');
@@ -20,7 +24,7 @@ const LOGS = [
 // The app connects to port 443 only, and macOS gives an ordinary process that port on all interfaces only.
 const STORE_ENV = { ...env, MOCK_STORE_BIND: '0.0.0.0', MOCK_STORE_PORT: env.E2E_STORE_PORT ?? '443' };
 // Never the caller's: the token has to be a new one, and only this computer may connect.
-delete STORE_ENV.MOCK_STORE_CONTROL_TOKEN;
+STORE_ENV.MOCK_STORE_CONTROL_TOKEN = randomBytes(32).toString('hex');
 delete STORE_ENV.MOCK_STORE_ALLOW_NETWORK;
 
 export class MockStore {
@@ -28,6 +32,13 @@ export class MockStore {
   #out;
   /** What this run started, and so has to stop: never a store that ran before. */
   #started = [];
+  /** How much of the store's log belongs to the journeys before this one. */
+  #logged = 0;
+  #faults = new StoreFaults({
+    port: Number(STORE_ENV.MOCK_STORE_PORT),
+    caFile: env.E2E_STORE_CA ?? join(repoRoot, 'tools/mock-store/pki/ca.pem'),
+    token: STORE_ENV.MOCK_STORE_CONTROL_TOKEN,
+  });
 
   constructor({ signal, out }) {
     this.#signal = signal;
@@ -63,6 +74,31 @@ export class MockStore {
     if (r.status === 0) return;
     say(r.text);
     throw new E2eError('the mock store is not healthy (its log is above); no journey was run');
+  }
+
+  /**
+   * What `runJourneys` does around each journey: the store starts anew (accounts, credits, no fault) and so does the
+   * test copy (`renew`, but for the first journey, which finds a new one); the faults a journey asks for are
+   * switched; afterwards every fault is cleared, whatever happened, and the journey's part of the log is kept.
+   */
+  around(target, renew) {
+    return {
+      before: async (_, index) => {
+        this.#logged = this.#log().length;
+        await this.#faults.reset();
+        if (index > 0) await renew();
+      },
+      during: (name) => this.#faults.serve(target, name),
+      after: async (name) => {
+        writeFileSync(join(this.#out, `${name}.store.log`), this.#log().subarray(this.#logged));
+        await this.#faults.clear();
+      },
+    };
+  }
+
+  #log() {
+    const { log } = LOGS[0];
+    return existsSync(log) ? readFileSync(log) : Buffer.alloc(0);
   }
 
   /** Keeps the log and stops what this run started; answers the problems. Never throws. */

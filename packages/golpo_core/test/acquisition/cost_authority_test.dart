@@ -117,6 +117,46 @@ void main() {
           UnavailableReason.noValidMethod,
         ),
       ),
+      // A store may leave `credit` out while the account cannot pay with it
+      // (the mock store's plugin does: its spec, "No credits left").
+      'a credit title without a method, no credits: explains': (
+        _derive(
+          _credit(1, methods: const []),
+          account: const AcquisitionAccount.signedIn(balance: 0),
+        ),
+        isA<NotEnoughCreditsAction>().having(
+          (a) => a.label,
+          'label',
+          'You have 0 credits',
+        ),
+      ),
+      'a credit title without a method, signed out: asks to sign in': (
+        _derive(
+          _credit(1, methods: const []),
+          account: const AcquisitionAccount.signedOut(),
+        ),
+        isA<SignInAction>(),
+      ),
+      for (final (name, account) in [
+        ('enough credits', const AcquisitionAccount.signedIn(balance: 1)),
+        ('an unknown balance', const AcquisitionAccount.signedIn()),
+        ('no account', const AcquisitionAccount.none()),
+      ])
+        'a credit title without a method, $name: no spend is offered': (
+          _derive(_credit(1, methods: const []), account: account),
+          isA<UnavailableAction>().having(
+            (a) => a.reason,
+            'reason',
+            UnavailableReason.noValidMethod,
+          ),
+        ),
+      'an invalid cost without a method is not explained by the balance': (
+        _derive(
+          _credit(-1, methods: const []),
+          account: const AcquisitionAccount.signedIn(balance: 0),
+        ),
+        isA<UnavailableAction>(),
+      ),
       'only unknown methods': (
         _derive(const AcquisitionDetails(methods: ['barter', 'purchase'])),
         isA<UnavailableAction>().having(

@@ -4,6 +4,7 @@
 library;
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart' show debugPrint;
 
@@ -25,6 +26,10 @@ Future<void> picture(String name) async => takePicture?.call(name);
 /// Takes the lines of [report], set by the device runner; nothing on the host
 /// outside of it.
 void Function(String line)? takeReport;
+
+/// The journey that runs and its output folder, which the test command reads
+/// while it runs; set by the device runner.
+({String name, Directory folder})? runningJourney;
 
 /// Prints [line], which the test command also shows under the journey's
 /// result: for what a PASS alone does not tell, such as a part that could not
