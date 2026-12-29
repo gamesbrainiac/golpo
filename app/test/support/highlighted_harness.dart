@@ -73,17 +73,3 @@ Finder tileControl(String title, Key key) => find.descendant(
   ),
   matching: find.byKey(key),
 );
-
-/// Drags the tile [from] by its handle onto the tile [to].
-Future<void> dragTileOnto(WidgetTester tester, String from, String to) async {
-  final start = tester.getCenter(tileControl(from, rowDragHandleKey));
-  final end = tester.getCenter(bookRowFinder(to));
-  final gesture = await tester.startGesture(start);
-  await tester.pump(const Duration(milliseconds: 100));
-  for (var i = 1; i <= 8; i++) {
-    await gesture.moveTo(Offset.lerp(start, end, i / 8)!);
-    await tester.pump(const Duration(milliseconds: 50));
-  }
-  await gesture.up();
-  await tester.pumpAndSettle();
-}

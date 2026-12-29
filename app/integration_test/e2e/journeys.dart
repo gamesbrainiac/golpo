@@ -8,6 +8,7 @@ import '../companion_text_faults_test.dart' as companion_text_faults;
 import '../companion_text_journey_test.dart' as companion_text;
 import '../download_faults_test.dart' as download_faults;
 import '../estimate_test.dart' as estimate;
+import '../grouping_journey_test.dart' as grouping;
 import '../incoming_files_test.dart' as incoming_files;
 import '../ios_keyboard_test.dart' as ios_keyboard;
 import '../ios_link_test.dart' as ios_link;
@@ -42,6 +43,7 @@ const journeys = <String, Journey>{
   'estimate': Journey(estimate.main, simulatedTime: true),
   'text-reader-perf': Journey(text_reader_perf.main, simulatedTime: true),
   'text-scroll': Journey(text_scroll.main),
+  'grouping': Journey(grouping.main),
   'incoming-files': Journey(incoming_files.main),
   'ios-link': Journey(ios_link.main),
   'ios-linked-playback': Journey(ios_linked_playback.main),

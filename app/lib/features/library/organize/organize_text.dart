@@ -55,3 +55,49 @@ String moveNameConflictText(String title) =>
 const moveMissingText = 'That item is no longer in your library.';
 const moveFailedText = 'Could not move it. Nothing was changed.';
 const reorderFailedText = 'Could not change the order. Nothing was changed.';
+
+/// The name of a folder made by dropping one tile on another; a number
+/// follows when it is taken.
+const newFolderText = 'New folder';
+
+/// What dropping the lifted tile on a book does, on that book.
+const groupHintText = 'Group these two';
+
+/// What dropping the lifted tile on the folder [title] does, on that folder.
+String addToFolderHint(String title) => 'Add to $title';
+
+/// Why dropping on the folder [title] does nothing.
+String alreadyInFolderHint(String title) => 'Already in $title';
+
+/// Confirmation after two tiles were grouped.
+String groupedText(String dragged, String target) =>
+    '$dragged and $target grouped';
+
+/// Takes back what the message says.
+const undoText = 'Undo';
+
+/// After a move was taken back, or could not be.
+const undoneText = 'Everything is back in its place';
+const undoFailedText = 'Could not undo. Nothing was changed.';
+const undoOutdatedText =
+    'Could not undo: the library has changed since. Nothing was changed.';
+
+/// The line under "New folder" in the list of folders, for [count] items.
+String newFolderHintText(int count) => count == 1
+    ? 'Name it, and the item moves in'
+    : 'Name it, and the $count items move in';
+
+/// Confirmation after [count] items (or the one called [title]) went into the
+/// new folder [folder].
+String movedToNewFolderText(int count, String title, String folder) =>
+    count == 1
+    ? 'Moved "$title" to the new folder "$folder"'
+    : 'Moved $count items to the new folder "$folder"';
+
+/// The dialog that asks for the name of a new folder.
+const newFolderFieldLabel = 'Folder name';
+const newFolderCreateText = 'Create';
+const newFolderEmptyText = 'Enter a name.';
+const newFolderTooLongText = 'That name is too long.';
+const newFolderTakenText =
+    'A folder with this name already exists here. Choose a different one.';

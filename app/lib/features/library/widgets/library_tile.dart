@@ -133,7 +133,9 @@ class _LibraryTileState extends State<LibraryTile> {
               child: ExcludeSemantics(
                 child: InkWell(
                   onTap: w.onTap,
-                  onLongPress: w.onLongPress,
+                  // Where a hold lifts the tile, letting go without moving is
+                  // the long press.
+                  onLongPress: scope?.liftable ?? false ? null : w.onLongPress,
                   borderRadius: radius,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,

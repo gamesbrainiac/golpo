@@ -54,6 +54,23 @@ First schema version ships with this change. No prior data exists. Rollback is n
 
 - Exact thresholds (duplicate partial-hash window, watched-folder stability time) can be tuned during implementation without changing specs.
 
+## Grouping (task 3.25, 2026-12-29)
+
+The owner chose row B of three mockups: drag one tile onto another. The rules and the sizes of the zones are in the spec
+("Group by dragging"). Choices made while building it:
+
+- **The finger decides, not the lifted cover.** The zone is computed from where the finger is and from where the tiles are, not with
+  drop targets, because the gaps belong to no tile and because the shelf scrolls under a finger that does not move. The lifted cover
+  is held at its lower right, so the words at the foot of the tile under the finger show.
+- **Undo needs no schema change.** The move answers what it changed (former parents, former order of every folder it
+  touched, the folder it made); the message holds that in memory. After a restart there is no Undo. Items that came to one of these
+  folders since stay, after the others; a new folder that holds something else by then stays too.
+- **The highlighted book of another folder** has no place at the root, so the new folder takes the place of the dragged
+  tile. It is made at the root, where the user is looking, and not in the folder of the book. "New folder" in "Move to" follows
+  the same rule: the folder is made on the shelf on screen, and from a search result in the folder of the item.
+- **A folder tile** reads its first four children with one short query of its own and decodes their covers small; the tile is there
+  before them.
+
 ## Link-in-place imports and the Android folder entry point (owner decisions of 2026-12-15)
 
 Binding source: `openspec/config.yaml`, "Local imports link in place" and "Folder import gets its Android entry point now". This section replaces, for picked files and folders, the copy stage of decision 3 and the "always removes the files" rule of decision 14. Tasks: 1.20 to 1.22, 2.19 to 2.31 and 3.20.

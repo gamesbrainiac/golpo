@@ -7,6 +7,7 @@ import 'package:golpo/features/library/delete_flow.dart';
 import 'package:golpo/features/library/library_availability_providers.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/library/organize/move_sheet.dart';
+import 'package:golpo/features/library/organize/new_folder_dialog.dart';
 import 'package:golpo/features/library/organize/organize_actions.dart';
 import 'package:golpo/features/library/progress_actions.dart';
 import 'package:golpo/features/library/selection/selection_state.dart';
@@ -170,7 +171,8 @@ Future<void> bulkMarkFinished(
 }
 
 /// Asks for a folder and moves every selected item into it, one `repo.move`
-/// each (the single move: cycle and name-conflict rules included).
+/// each (the single move: cycle and name-conflict rules included), or all of
+/// them at once into a new folder.
 Future<void> bulkMove(
   BuildContext context,
   WidgetRef ref,
@@ -180,6 +182,17 @@ Future<void> bulkMove(
   if (items.isEmpty) return;
   final picked = await pickBulkMoveTarget(context, ref, items);
   if (picked == null || !context.mounted) return;
+  if (picked.isNewFolder) {
+    // One transaction: all of them go, or the selection stays as it is.
+    final moved = await moveIntoNamedFolder(
+      context,
+      ref,
+      items,
+      parentId: selection.parentId,
+    );
+    if (moved) selection.exit();
+    return;
+  }
   final repo = await ref.read(libraryRepositoryProvider.future);
   final failures = <BulkFailure>[];
   for (final item in items) {

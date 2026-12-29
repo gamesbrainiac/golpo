@@ -16,7 +16,7 @@ import './../../../steps/the_folder_holds_and_was_played_last.dart';
 import './../../../steps/the_user_opens_the_folder.dart';
 import './../../../steps/the_user_types_into_the_search_field.dart';
 import './../../../steps/the_user_starts_selection_mode_with.dart';
-import './../../../steps/the_user_drags_the_tile_of_onto_the_tile_of.dart';
+import './../../../steps/the_user_drags_the_tile_of_into_the_gap_before_the_tile_of.dart';
 import './../../../steps/the_stored_order_is.dart';
 import './../../../steps/the_mini_player_is_visible_and_playing.dart';
 import './../../../steps/the_highlighted_tile_shows_the_sound_symbol.dart';
@@ -91,7 +91,11 @@ void main() {
         'Anna, Dune, Emma, Ulysses',
         'Dune',
       );
-      await theUserDragsTheTileOfOntoTheTileOf(tester, 'Ulysses', 'Anna');
+      await theUserDragsTheTileOfIntoTheGapBeforeTheTileOf(
+        tester,
+        'Ulysses',
+        'Anna',
+      );
       await theTilesAreInThisOrder(tester, 'Dune, Ulysses, Anna, Emma');
       await theStoredOrderIs(tester, 'Ulysses, Anna, Dune, Emma');
     });
