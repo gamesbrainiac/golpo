@@ -138,7 +138,14 @@ void main() {
       expect(
         find.descendant(
           of: folderRowFinder('Sherlock'),
-          matching: find.text('Folder · 2 books · 50% played'),
+          matching: find.text('Folder · 2 books'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: folderRowFinder('Sherlock'),
+          matching: find.text('50%'),
         ),
         findsOneWidget,
       );
@@ -641,11 +648,11 @@ void main() {
       expectRowsLaidOutCleanly(tester);
     });
 
-    testWidgets('a tablet in portrait lists three columns', (tester) async {
+    testWidgets('a tablet in portrait lists four columns', (tester) async {
       useDevice(tester, tablet);
       await testLibrary.addBooks(12);
       await pumpGolpoApp(tester);
-      expect(columnLefts(tester), hasLength(3));
+      expect(columnLefts(tester), hasLength(4));
     });
 
     for (final (name, model, landscape) in [

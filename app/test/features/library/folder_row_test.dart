@@ -1,6 +1,7 @@
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/library/widgets/folder_row.dart';
+import 'package:golpo/features/library/widgets/library_tile.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/font_loader.dart';
@@ -24,14 +25,18 @@ void main() {
     await pumpRow(tester, child: _folder());
 
     expect(find.text('Sherlock Holmes'), findsOneWidget);
-    expect(find.text('Folder · 4 books · 28% played'), findsOneWidget);
+    expect(find.text('Folder · 4 books'), findsOneWidget);
+    // The share played stands at the end of the bar.
+    expect(find.text('28%'), findsOneWidget);
+    expect(find.byType(ProgressBar), findsOneWidget);
     expect(find.byIcon(Icons.folder), findsOneWidget);
   });
 
   testWidgets('uses the singular for one book', (tester) async {
     await pumpRow(tester, child: _folder(bookCount: 1, playedFraction: 0));
 
-    expect(find.text('Folder · 1 book · 0% played'), findsOneWidget);
+    expect(find.text('Folder · 1 book'), findsOneWidget);
+    expect(find.text('0%'), findsOneWidget);
   });
 
   testWidgets('has one button semantics node with the spoken label', (

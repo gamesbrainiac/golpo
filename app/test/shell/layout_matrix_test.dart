@@ -46,7 +46,7 @@ const _cases = <_Case>[
     model: tablet,
     landscape: false,
     rail: false,
-    columns: 3,
+    columns: 4,
   ),
 ];
 

@@ -89,7 +89,8 @@ class AdaptiveColumnList extends StatelessWidget {
     final titleRoom = textWidthOf(context, 'abcdef', titleStyle);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final width = constraints.maxWidth - 2 * GolpoSpacing.screenPadding;
+        // The screen pads the list like its heading; the shelf adds none.
+        final width = constraints.maxWidth;
         final columns = shelfColumnsFor(
           width,
           textGrowth: growth,
@@ -102,11 +103,9 @@ class AdaptiveColumnList extends StatelessWidget {
           slivers: [
             if (header != null) SliverToBoxAdapter(child: header),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(
-                GolpoSpacing.screenPadding,
-                GolpoSpacing.md,
-                GolpoSpacing.screenPadding,
-                GolpoSpacing.xxl,
+              padding: const EdgeInsets.only(
+                top: GolpoSpacing.md,
+                bottom: GolpoSpacing.xxl,
               ),
               sliver: SliverList.builder(
                 itemCount: lines,

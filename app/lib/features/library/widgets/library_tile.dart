@@ -19,6 +19,10 @@ const libraryTileTitleLines = 6;
 /// How many lines the author and source line may take.
 const libraryTileSubtitleLines = 3;
 
+/// The width of the column at the end of a tile that holds the menu (and the
+/// drag handle above it).
+const libraryTileMenuWidth = 48.0;
+
 /// The height of the progress bar of a tile.
 const libraryTileBarHeight = 4.0;
 
@@ -100,56 +104,73 @@ class _LibraryTileState extends State<LibraryTile> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final size = constraints.maxWidth;
-                      return SizedBox(
-                        width: size,
-                        height: size,
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            w.coverBuilder(context, size),
-                            if (w.selected ?? false)
-                              IgnorePointer(
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    borderRadius: radius,
-                                    border: Border.all(
-                                      color: palette.accent,
-                                      width: 3,
-                                    ),
-                                  ),
+                  Stack(
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              final size = constraints.maxWidth;
+                              return SizedBox(
+                                width: size,
+                                height: size,
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    w.coverBuilder(context, size),
+                                    if (w.selected ?? false)
+                                      IgnorePointer(
+                                        child: DecoratedBox(
+                                          decoration: BoxDecoration(
+                                            borderRadius: radius,
+                                            border: Border.all(
+                                              color: palette.accent,
+                                              width: 3,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    if (scope?.checkbox case final checkbox?)
+                                      PositionedDirectional(
+                                        top: GolpoSpacing.xs,
+                                        start: GolpoSpacing.xs,
+                                        child: DecoratedBox(
+                                          decoration: BoxDecoration(
+                                            color: palette.ground.withValues(
+                                              alpha: 0.7,
+                                            ),
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: checkbox,
+                                        ),
+                                      ),
+                                  ],
                                 ),
-                              ),
-                            if (scope?.checkbox case final checkbox?)
-                              PositionedDirectional(
-                                top: GolpoSpacing.xs,
-                                start: GolpoSpacing.xs,
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    color: palette.ground.withValues(
-                                      alpha: 0.7,
-                                    ),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: checkbox,
-                                ),
-                              ),
-                            if (scope?.handle case final handle?)
-                              PositionedDirectional(
-                                top: GolpoSpacing.xs,
-                                end: GolpoSpacing.xs,
-                                child: handle,
-                              ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(top: GolpoSpacing.md),
-                    child: w.status,
+                              );
+                            },
+                          ),
+                          Padding(
+                            // The end of the line is the handle's, in the
+                            // column of the menu below it.
+                            padding: EdgeInsetsDirectional.only(
+                              top: GolpoSpacing.md,
+                              end: scope?.handle == null
+                                  ? 0
+                                  : libraryTileMenuWidth,
+                            ),
+                            child: w.status,
+                          ),
+                        ],
+                      ),
+                      // The handle stands in the column of the menu below it,
+                      // at the end of the progress line; its target reaches
+                      // up over the lower edge of the cover without showing
+                      // there.
+                      if (scope?.handle case final handle?)
+                        PositionedDirectional(bottom: 0, end: 0, child: handle),
+                    ],
                   ),
                   Padding(
                     padding: const EdgeInsets.only(top: GolpoSpacing.xs),
@@ -185,7 +206,10 @@ class _LibraryTileState extends State<LibraryTile> {
                         if (menu != null)
                           CompositedTransformTarget(
                             link: _menuLink,
-                            child: const SizedBox(width: 48, height: 48),
+                            child: const SizedBox(
+                              width: libraryTileMenuWidth,
+                              height: 48,
+                            ),
                           ),
                       ],
                     ),
@@ -202,7 +226,11 @@ class _LibraryTileState extends State<LibraryTile> {
                 alignment: AlignmentDirectional.topStart,
                 widthFactor: 1,
                 heightFactor: 1,
-                child: SizedBox(width: 48, height: 48, child: menu),
+                child: SizedBox(
+                  width: libraryTileMenuWidth,
+                  height: 48,
+                  child: menu,
+                ),
               ),
             ),
         ],
@@ -229,24 +257,38 @@ class LibraryTileStatus extends StatelessWidget {
       fontWeight: FontWeight.w600,
       color: palette.textSecondary,
     );
+    final text = this.text;
     // As high as a line of status text, with or without the text, so the
     // titles of tiles side by side start at the same height.
     return ConstrainedBox(
       constraints: BoxConstraints(minHeight: lineHeightOf(context, style)),
-      child: Row(
-        children: [
-          if (fraction != null)
-            Expanded(
-              child: ProgressBar(
-                fraction: fraction,
-                track: palette.raised,
-                color: palette.accent,
+      child: LayoutBuilder(
+        builder: (context, constraints) => Row(
+          children: [
+            if (fraction != null)
+              Expanded(
+                child: ProgressBar(
+                  fraction: fraction,
+                  track: palette.raised,
+                  color: palette.accent,
+                ),
               ),
-            ),
-          if (fraction != null && text != null)
-            const SizedBox(width: GolpoSpacing.md),
-          if (text != null) Flexible(child: Text(text!, style: style)),
-        ],
+            if (fraction != null && text != null)
+              const SizedBox(width: GolpoSpacing.md),
+            // The text takes the width it needs (up to most of the line) and
+            // stands at the end; the bar has all the rest.
+            if (text != null)
+              if (fraction == null)
+                Flexible(child: Text(text, style: style))
+              else
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: constraints.maxWidth * 0.6,
+                  ),
+                  child: Text(text, style: style),
+                ),
+          ],
+        ),
       ),
     );
   }

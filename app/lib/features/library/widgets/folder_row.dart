@@ -4,8 +4,8 @@ import 'package:golpo/theme/golpo_palette.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// One folder in the Library shelf: a tile with the folder picture as large
-/// as a cover, a bar with the share played, the name in full and
-/// `Folder · N books · P% played`. A single tappable semantic node.
+/// as a cover, a bar with the share played and its percentage, the name in
+/// full and `Folder · N books`. A single tappable semantic node.
 class FolderRow extends StatelessWidget {
   const FolderRow({
     super.key,
@@ -62,9 +62,9 @@ class FolderRow extends StatelessWidget {
         ),
         child: Icon(Icons.folder, size: size * 0.42, color: palette.accent),
       ),
-      status: LibraryTileStatus(fraction: playedFraction, text: null),
+      status: LibraryTileStatus(fraction: playedFraction, text: '$percent%'),
       title: title,
-      subtitle: 'Folder · $books · $percent% played',
+      subtitle: 'Folder · $books',
     );
   }
 }

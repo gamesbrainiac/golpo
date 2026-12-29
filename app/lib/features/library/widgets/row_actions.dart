@@ -480,25 +480,16 @@ class RowDragHandle extends StatelessWidget {
           ),
         ),
       ),
-      // A 44 point target with a smaller disc, so little of the cover shows
-      // under it.
+      // A plain icon, no disc: the target is 48 wide (the menu's column)
+      // and 44 high, and the icon sits at its foot, on the progress line.
       child: ExcludeSemantics(
         child: SizedBox(
           key: rowDragHandleKey,
-          width: 44,
+          width: 48,
           height: 44,
-          child: Center(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: palette.ground.withValues(alpha: 0.6),
-                shape: BoxShape.circle,
-              ),
-              child: SizedBox(
-                width: 30,
-                height: 30,
-                child: Icon(Icons.drag_handle, size: 20, color: palette.text),
-              ),
-            ),
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: Icon(Icons.drag_handle, size: 22, color: palette.muted),
           ),
         ),
       ),

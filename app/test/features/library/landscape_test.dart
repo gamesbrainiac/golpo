@@ -155,10 +155,10 @@ void main() {
           // wider tiles (LIB-321).
           if (scale == 1) {
             if (size.width == 1280) expect(columns, 5);
-            if (size.width == 800 && size.height == 1280) expect(columns, 3);
+            if (size.width == 800 && size.height == 1280) expect(columns, 4);
             if (size.width == 360) expect(columns, 2);
           } else {
-            expect(columns, lessThanOrEqualTo(size.width == 1280 ? 5 : 3));
+            expect(columns, lessThanOrEqualTo(size.width == 1280 ? 5 : 4));
           }
           expectRowsLaidOutCleanly(tester);
 

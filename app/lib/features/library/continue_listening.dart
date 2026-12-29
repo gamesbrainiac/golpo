@@ -68,12 +68,7 @@ class ContinueListening extends ConsumerWidget {
     // The card is the first thing inside the library's scroll view, so large
     // text or a short window scrolls it away with the books.
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        GolpoSpacing.screenPadding,
-        0,
-        GolpoSpacing.screenPadding,
-        GolpoSpacing.xl,
-      ),
+      padding: const EdgeInsets.only(bottom: GolpoSpacing.xl),
       child: ContinueCard(
         title: book.title,
         author: book.author,
