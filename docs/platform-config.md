@@ -183,6 +183,34 @@ Apple's page on required reason APIs and the Play Console help were read by the 
 
 Beside it, `app/test/platform/ios/listening_sources_test.dart` checks the Swift code (no microphone, no audio session, no file, no log, no network, the old way only on the device and asking only in `prepare`), and `ListeningSourcesTest.kt` the Kotlin code (only the recogniser on the device, no recorder, no file, no log, no network).
 
+## Privacy declarations for the audio outputs (add-playback)
+
+What each output means for privacy, as the code does it today (`app/lib/features/audio_output/`, `app/lib/platform/audio/`, `app/android/app/src/main/kotlin/me/nafiulis/golpo/` and `packages/golpo_core/lib/playback/output/`; the rules are in `openspec/changes/add-playback`, specs `audio-output` and `playback-background`).
+
+| Output | Permission or local network use | Leaves the phone |
+|---|---|---|
+| Phone speaker, wired headphones | None. | Nothing. |
+| Bluetooth and AirPods on Android | Android asks for `BLUETOOTH_CONNECT` and `BLUETOOTH_SCAN` (`neverForLocation`), only when "Play on" first opens and after Golpo explains why. Without them the system output switcher still works. Bluetooth is never used to find a location. | Nothing. Device names stay on the phone. |
+| Bluetooth and AirPods on iPhone | None from Golpo. The "AirPlay and Bluetooth" button opens the system route picker, which is the system's own screen. Golpo adds no Bluetooth usage text. | Nothing from Golpo. |
+| AirPlay on iPhone | None from Golpo. The system route picker sends the audio to the speaker, as the system does for any app. No local network text, no Bonjour service in Golpo's plist. | Nothing from Golpo. |
+| Cast, Android only | No new permission is declared in the app's manifest for it. The phone serves the one file being played over its own Wi-Fi address, to the speaker chosen, under a random address for that session. The address ends when the session ends. | The book file goes from the phone to the speaker on the local network only. No Golpo server is used. The speaker loads Google's Default Media Receiver page from the internet. |
+
+What this means in short:
+
+- No audio goes to a server of Golpo, for any output.
+- The phone is the only server, and it runs only while a Cast session serves a file, on the local Wi-Fi.
+- Device names and the list of outputs are not sent anywhere.
+
+Suggested answers for the stores (to be confirmed by the owner; these are suggestions, not declarations):
+
+| Where | Suggested answer | Why |
+|---|---|---|
+| App Store Connect, App Privacy | No change. Do not declare any data for AirPlay, Bluetooth or the route picker. | Nothing from these leaves the phone. |
+| Google Play Console, Data safety | No change for the outputs. Do not declare device names or the output list as collected. | Nothing from them leaves the phone. |
+| Store review notes (both stores) | If asked: "Golpo plays audio on the outputs the phone already offers. The Android Bluetooth permission is asked only when the listener opens the output list. Cast sends the book file from the phone to the listener's own speaker on the local network. Golpo has no server for audio." | A reviewer who sees Bluetooth or local network use needs the reason. |
+
+Open point before the store answers are final: `LocalNetworkChannel.kt` says it needs `ACCESS_NETWORK_STATE`, but the app's own `AndroidManifest.xml` does not declare it. A plugin may add it to the merged manifest. The owner should check the merged manifest of the release build, and whether the Android version in use asks for a local network permission for Cast, before the Data safety form is filled in.
+
 ## Deliberately absent
 
 `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, `MANAGE_EXTERNAL_STORAGE` (use the system file picker), any location permission, `SYSTEM_ALERT_WINDOW`. No Bluetooth or local-network iOS usage strings, and no `NSBonjourServices`: there is no Cast on iOS (owner decision of 2026-12-26), so iOS never asks for local network access; `app/test/platform/ios/no_cast_on_ios_test.dart` checks it.
