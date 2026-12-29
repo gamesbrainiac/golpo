@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:golpo/theme/golpo_palette.dart';
+import 'package:golpo/widgets/covered_scroll.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -50,8 +51,7 @@ class EmptyState extends StatelessWidget {
     // Centred when it fits; scrolls instead of overflowing when the window is
     // short or the text is large.
     return LayoutBuilder(
-      builder: (context, constraints) => SingleChildScrollView(
-        padding: EdgeInsets.only(bottom: covered),
+      builder: (context, constraints) => CoveredScrollView.box(
         child: ConstrainedBox(
           constraints: BoxConstraints(
             minHeight: math.max(0, constraints.maxHeight - covered),

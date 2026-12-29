@@ -13,21 +13,32 @@ import 'dart:async';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:golpo/features/companion_text/link/link_text_route.dart';
 import 'package:golpo/features/downloads/downloads_storage_footer.dart';
 import 'package:golpo/features/library/widgets/book_row.dart';
 import 'package:golpo/features/player/frosted_panel.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
 import 'package:golpo/features/player/mini_player.dart';
+import 'package:golpo/features/player/playback_settings_screen.dart';
 import 'package:golpo/features/player/text/cover_text_switch.dart';
 import 'package:golpo/features/player/text/reader_text_styles.dart'
     show contrastRatio;
+import 'package:golpo/features/plugins/detail/plugin_detail_screen.dart';
+import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
+import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
 import 'package:golpo/features/search/search_result_row.dart';
 import 'package:golpo/features/settings/about/about_section.dart';
+import 'package:golpo/features/settings/acquisition_history_screen.dart';
+import 'package:golpo/features/settings/listening_attempts_screen.dart';
+import 'package:golpo/features/settings/unlinked_texts_screen.dart';
 import 'package:golpo/shell/destinations.dart';
+import 'package:golpo/shell/placeholder_screen.dart';
 import 'package:golpo/shell/short_window_scroll.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo/theme/golpo_theme.dart';
 import 'package:golpo/widgets/covered_scroll.dart';
+import 'package:golpo_plugin_host/golpo_plugin_host.dart'
+    show PluginHostUnavailable;
 import 'package:material_ui/material_ui.dart';
 
 import '../../landing/landing_fixtures.dart';
@@ -37,6 +48,7 @@ import '../../support/library_harness.dart';
 import '../../support/library_reveal.dart';
 import '../../support/player_text_layout_harness.dart';
 import '../../support/player_ui_harness.dart';
+import '../../support/plugin_ui_harness.dart';
 import '../../support/shell_harness.dart';
 import '../../support/text_panel_checks.dart';
 import '../../theme/font_loader.dart';
@@ -48,6 +60,36 @@ const _windows = <(String, Size)>[
   ('small phone on its side', Size(568, 320)),
   ('tablet', Size(800, 1280)),
   ('tablet on its side', Size(1280, 800)),
+];
+
+/// The pages that show the mini player, by the id of a book in the library.
+final _pages = <(String, String Function(String book))>[
+  ('library', (_) => AppRoutes.library),
+  ('storage', (_) => AppRoutes.libraryStorage),
+  ('book', (id) => '${AppRoutes.library}/book/$id'),
+  ('link a text', (id) => '${AppRoutes.library}/book/$id/$linkTextRoutePath'),
+  ('search', (_) => AppRoutes.search),
+  ('downloads', (_) => AppRoutes.downloads),
+  ('settings', (_) => AppRoutes.settings),
+  ('playback', (_) => playbackSettingsLocation),
+  ('unlinked texts', (_) => unlinkedTextsLocation),
+  (
+    'listening attempts',
+    (_) => '${AppRoutes.settings}/$listeningAttemptsRoutePath',
+  ),
+  (
+    'acquisition history',
+    (_) => '${AppRoutes.settings}/$acquisitionHistoryRoutePath',
+  ),
+  ('plugins', (_) => pluginsLocation),
+  ('add a plugin', (_) => addPluginLocation),
+  ('a plugin', (_) => pluginDetailLocation(pluginScenario.plugin('Store').id)),
+  ('a plugin log', (_) => pluginLogLocation(pluginScenario.plugin('Store').id)),
+  ('an unknown plugin', (_) => '$pluginsLocation/no-such-plugin'),
+  // With a host that did not start: what the pages say then.
+  ('plugins failed', (_) => pluginsLocation),
+  ('add a plugin failed', (_) => addPluginLocation),
+  ('a plugin failed', (_) => '$pluginsLocation/no-such-plugin'),
 ];
 
 final _mini = find.byKey(miniPlayerKey);
@@ -488,6 +530,146 @@ void main() {
       tester.renderObject(tile).showOnScreen();
       await tester.pump();
       expect(tester.getRect(tile).bottom, lessThanOrEqualTo(mini + 0.5));
+    });
+
+    // Every page of the shell: what gets the keyboard focus or a screen
+    // reader's focus ends above the glass, not under it.
+    for (final (name, size) in _windows.take(3)) {
+      for (final (page, open) in _pages) {
+        testWidgets('$page, $name: a control that gets the focus is brought '
+            'above the glass', (tester) async {
+          setWindow(tester, size, scale: 2);
+          final book = await testLibrary.addBook('Emma');
+          await pumpGolpoApp(
+            tester,
+            overrides: page.endsWith('failed')
+                ? [
+                    pluginHostProvider.overrideWith(
+                      (ref) async => const PluginHostUnavailable('No keys'),
+                    ),
+                  ]
+                : pluginScenario.overrides(),
+          );
+          await ensureBookLoaded(tester);
+          GoRouter.of(tester.element(find.byType(Scaffold).last))
+              .go(open(book.id));
+          await tester.pumpAndSettle();
+          final mini = tester.getRect(_mini).top;
+          expect(_page, findsWidgets);
+
+          // No scroll view under the glass that knows nothing of it.
+          for (final e
+              in find
+                  .descendant(
+                    of: find.byType(PlaceholderScreen),
+                    matching: find.byWidgetPredicate(
+                      (w) =>
+                          (w is SingleChildScrollView &&
+                              w.scrollDirection == Axis.vertical) ||
+                          (w is ScrollView &&
+                              w.scrollDirection == Axis.vertical),
+                    ),
+                  )
+                  .hitTestable()
+                  .evaluate()) {
+            if (e.widget is CoveredListView || e.widget is CoveredScrollView) {
+              continue;
+            }
+            expect(
+              tester.getRect(find.byWidget(e.widget)).bottom,
+              lessThanOrEqualTo(mini + 0.5),
+              reason: '${e.widget.runtimeType} goes on under the glass',
+            );
+          }
+
+          void expectAbove(RenderBox box, String what) {
+            // Taller than the room there is: its start is shown.
+            if (box.size.height > mini - 200) return;
+            expect(
+              box.localToGlobal(Offset(0, box.size.height)).dy,
+              lessThanOrEqualTo(mini + 0.5),
+              reason: what,
+            );
+          }
+
+          bool inPage(BuildContext context) {
+            var found = false;
+            context.visitAncestorElements((e) {
+              found =
+                  e.widget is CoveredListView || e.widget is CoveredScrollView;
+              return !found;
+            });
+            return found;
+          }
+
+          // The keyboard, moving on as the Tab key does.
+          final nodes = [
+            for (final n
+                in FocusManager.instance.rootScope.traversalDescendants)
+              if (n.context case final c? when c.mounted && inPage(c)) n,
+          ];
+          for (final node in nodes) {
+            if (!(node.context?.mounted ?? false)) continue;
+            FocusTraversalPolicy.defaultTraversalRequestFocusCallback(
+              node,
+              alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+            );
+            await tester.pumpAndSettle();
+            if (!node.hasPrimaryFocus) continue;
+            expectAbove(
+              node.context!.findRenderObject()! as RenderBox,
+              'keyboard: $node',
+            );
+          }
+
+          // A screen reader.
+          final controls = find
+              .descendant(
+                of: _page,
+                matching: find.byWidgetPredicate(
+                  (w) => w is InkResponse || w is Switch || w is EditableText,
+                ),
+              )
+              .evaluate()
+              .toList();
+          for (final control in controls) {
+            if (!control.mounted) continue;
+            control.renderObject!.showOnScreen();
+            await tester.pumpAndSettle();
+            if (!control.mounted) continue;
+            expectAbove(
+              control.renderObject! as RenderBox,
+              'screen reader: ${control.widget}',
+            );
+          }
+        });
+      }
+    }
+
+    testWidgets('a screen reader knows a long page in full', (tester) async {
+      final semantics = tester.ensureSemantics();
+      setWindow(tester, const Size(320, 568));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: CoveredScrollView.box(
+            child: Column(
+              children: [
+                const SizedBox(height: 5000),
+                Semantics(
+                  label: 'far away',
+                  container: true,
+                  child: const SizedBox(height: 48, width: 200),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('far away')).rect.height,
+        48,
+      );
+      semantics.dispose();
     });
 
     testWidgets('a tap on the glass never reaches the tile under it', (

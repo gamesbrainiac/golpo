@@ -301,9 +301,8 @@ class _LoadError extends ConsumerWidget {
     final theme = Theme.of(context);
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
     final unavailable = pluginHostUnavailableReason(error);
-    return SingleChildScrollView(
+    return CoveredScrollView.box(
       key: addPluginErrorKey,
-      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: GolpoSpacing.huge),
         child: Column(

@@ -33,9 +33,17 @@ class CoveredScrollView extends CustomScrollView with _Covered {
     super.slivers,
   });
 
-  /// One [child], all of it built.
+  /// One [child], all of it built, for a page that is not a list. As with a
+  /// `SingleChildScrollView` a screen reader knows all of it in full, not only
+  /// what is near the window: a viewport cuts off what lies further away.
   CoveredScrollView.box({super.key, required Widget child})
-    : super(slivers: [SliverToBoxAdapter(child: child)]);
+    : super(
+        slivers: [SliverToBoxAdapter(child: child)],
+        scrollCacheExtent: const ScrollCacheExtent.pixels(_wholePage),
+      );
+
+  /// Longer than any page.
+  static const double _wholePage = 100000;
 
   @override
   List<Widget> buildSlivers(BuildContext context) => [
@@ -58,6 +66,7 @@ mixin _Covered on ScrollView {
     axisDirection: axisDirection,
     offset: offset,
     slivers: slivers,
+    scrollCacheExtent: scrollCacheExtent,
     clipBehavior: clipBehavior,
   );
 }
@@ -68,6 +77,7 @@ class _CoveredViewport extends Viewport {
     required super.offset,
     super.axisDirection,
     super.slivers,
+    super.scrollCacheExtent,
     super.clipBehavior,
   });
 
@@ -83,6 +93,7 @@ class _CoveredViewport extends Viewport {
           axisDirection,
         ),
         offset: offset,
+        scrollCacheExtent: scrollCacheExtent,
         clipBehavior: clipBehavior,
       );
 
@@ -99,6 +110,7 @@ class _RenderCoveredViewport extends RenderViewport {
     required super.crossAxisDirection,
     required super.offset,
     super.axisDirection,
+    super.scrollCacheExtent,
     super.clipBehavior,
   });
 

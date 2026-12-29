@@ -262,9 +262,8 @@ class _Unknown extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
-    return SingleChildScrollView(
+    return CoveredScrollView.box(
       key: detailUnknownKey,
-      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: GolpoSpacing.huge),
         child: Column(
@@ -318,9 +317,8 @@ class _LoadError extends StatelessWidget {
     final theme = Theme.of(context);
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
     final unavailable = pluginHostUnavailableReason(error);
-    return SingleChildScrollView(
+    return CoveredScrollView.box(
       key: detailErrorKey,
-      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: GolpoSpacing.huge),
         child: Column(

@@ -191,9 +191,8 @@ class _LoadError extends StatelessWidget {
         ? pluginsCouldNotStartTitle
         : "Couldn't load plugins";
     final message = unavailable ?? 'Something went wrong reading your plugins.';
-    return SingleChildScrollView(
+    return CoveredScrollView.box(
       key: pluginListErrorKey,
-      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: GolpoSpacing.huge),
         child: Column(
@@ -389,9 +388,8 @@ class _EmptyPluginsState extends ConsumerState<_EmptyPlugins> {
     final offered = ref.watch(bundledPluginsOfferedProvider)
         ? ref.watch(builtInPluginsProvider).value ?? const []
         : null;
-    return SingleChildScrollView(
+    return CoveredScrollView.box(
       key: pluginListEmptyKey,
-      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: GolpoSpacing.huge),
         child: Column(
