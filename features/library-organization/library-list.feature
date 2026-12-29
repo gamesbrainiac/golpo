@@ -11,7 +11,6 @@ Feature: Library list of books and folders
     And the row of "Dune" shows the text "local"
     And the row of "Dune" shows the text "42%"
 
-  @wip @LIB-323
   Scenario: A long title is shown in full
     Given the library has the book "Around the World in Eighty Days" in a column too narrow for its title on one line
     When the library is shown

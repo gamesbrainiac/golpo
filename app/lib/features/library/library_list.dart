@@ -255,8 +255,6 @@ class _LibraryItemsListState extends ConsumerState<LibraryItemsList> {
             controller: _controller,
             key: parentId == null ? libraryListKey : libraryFolderListKey,
             itemCount: count,
-            rowHeight: libraryRowHeight,
-            contentHeight: libraryRowContentHeight,
             itemBuilder: (context, i) => LibraryRow(
               key: ValueKey(items[i].id),
               item: items[i],

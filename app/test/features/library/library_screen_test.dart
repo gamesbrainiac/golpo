@@ -532,7 +532,14 @@ void main() {
     testWidgets('a short library needs no further pages', (tester) async {
       await testLibrary.addBooks(10);
       await pumpGolpoApp(tester);
-      expect(find.byType(BookRow), findsNWidgets(10));
+      // Only the rows in view are built (they are 105 points high or more).
+      expect(find.byType(BookRow), findsAtLeastNWidgets(4));
+      await tester.scrollUntilVisible(
+        bookRowFinder('Book 10'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(bookRowFinder('Book 10'), findsOneWidget);
     });
   });
 

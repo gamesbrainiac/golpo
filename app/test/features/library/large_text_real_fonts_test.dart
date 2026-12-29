@@ -17,6 +17,7 @@ import 'package:golpo/features/library/widgets/book_row.dart';
 import 'package:golpo/features/library/widgets/library_search_field.dart';
 import 'package:golpo/features/player/mini_player.dart';
 import 'package:golpo/shell/destinations.dart';
+import 'package:golpo/widgets/adaptive_columns.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -229,7 +230,7 @@ void main() {
             await LibrarySortPreference(DriftSettingsStore(testLibrary.db))
                 .write(LibrarySort.title);
             await _open(tester, size, scale, brightness);
-            expect(find.byType(GridView), findsOneWidget);
+            expect(find.byType(EqualHeightLine), findsWidgets);
             if (size.width < 400 && scale == 2.0) {
               expect(
                 _titleCharacters(tester, _longTitle),

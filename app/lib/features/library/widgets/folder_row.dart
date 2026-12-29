@@ -1,6 +1,11 @@
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:golpo/features/library/widgets/book_row.dart'
-    show libraryRowLineGap;
+    show
+        LibraryRowFrame,
+        libraryRowCoverSizeFor,
+        libraryRowLineGap,
+        libraryRowSubtitleLines,
+        libraryRowTitleLines;
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -60,65 +65,57 @@ class FolderRow extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           onLongPress: onLongPress,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minHeight: GolpoSizes.listRowHeight,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: GolpoSpacing.screenPadding,
-                    vertical: GolpoSpacing.md,
+          child: LibraryRowFrame(
+            builder: (context, rowWidth) {
+              final size = libraryRowCoverSizeFor(
+                context,
+                rowWidth,
+                trailingWidth: 18 + GolpoSpacing.xl,
+              );
+              return Row(
+                children: [
+                  Container(
+                    width: size,
+                    height: size,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: palette.surface,
+                      borderRadius: BorderRadius.circular(GolpoRadii.sm),
+                      border: Border.all(color: palette.outline),
+                    ),
+                    child: Icon(
+                      Icons.folder,
+                      size: size * 0.46,
+                      color: palette.accent,
+                    ),
                   ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 52,
-                        height: 52,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: palette.surface,
-                          borderRadius: BorderRadius.circular(GolpoRadii.sm),
-                          border: Border.all(color: palette.outline),
+                  const SizedBox(width: GolpoSpacing.xl),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: libraryRowTitleLines,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall,
                         ),
-                        child: Icon(
-                          Icons.folder,
-                          size: 24,
-                          color: palette.accent,
+                        const SizedBox(height: libraryRowLineGap),
+                        Text(
+                          'Folder · $books · $percent% played',
+                          maxLines: libraryRowSubtitleLines,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall,
                         ),
-                      ),
-                      const SizedBox(width: GolpoSpacing.xl),
-                      Expanded(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.titleSmall,
-                            ),
-                            const SizedBox(height: libraryRowLineGap),
-                            Text(
-                              'Folder · $books · $percent% played',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodySmall,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: GolpoSpacing.xl),
-                      Icon(Icons.chevron_right, size: 18, color: palette.muted),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ),
-              Container(height: 1, color: palette.divider),
-            ],
+                  const SizedBox(width: GolpoSpacing.xl),
+                  Icon(Icons.chevron_right, size: 18, color: palette.muted),
+                ],
+              );
+            },
           ),
         ),
       ),

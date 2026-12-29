@@ -81,7 +81,7 @@ Future<void> _reveal(WidgetTester tester, String title) async {
   if (row.evaluate().isEmpty) {
     await tester.scrollUntilVisible(
       row,
-      -100,
+      100,
       scrollable: find
           .descendant(
             of: find.byWidgetPredicate(
@@ -156,6 +156,7 @@ void main() {
           expectRowsLaidOutCleanly(tester);
 
           // Rows stay readable and tappable: a book row is a 44 point target.
+          await _reveal(tester, 'Dune');
           final row = tester.getRect(bookRowFinder('Dune'));
           expect(row.height, greaterThanOrEqualTo(44));
           await tester.tap(find.byKey(importAddButtonKey), warnIfMissed: true);

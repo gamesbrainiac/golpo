@@ -175,7 +175,19 @@ class _RowWithActionsState extends State<RowWithActions> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    // In a line of columns the row is given the height of the highest cell:
+    // its content fills it (the divider sits at the bottom), while the
+    // checkbox, handle and menu stay centred.
+    builder: (context, constraints) => _buildRow(
+      context,
+      constraints.hasTightHeight
+          ? SizedBox(height: constraints.maxHeight, child: widget.child)
+          : widget.child,
+    ),
+  );
+
+  Widget _buildRow(BuildContext context, Widget child) {
     final title = widget.title;
     final onDelete = widget.onDelete;
     final onDetails = widget.onDetails;
@@ -191,7 +203,6 @@ class _RowWithActionsState extends State<RowWithActions> {
     final organize = widget.organize;
     final onSelect = widget.onSelect;
     final onToggleSelected = widget.onToggleSelected;
-    final child = widget.child;
     if (widget.selected case final isSelected?) {
       return Row(
         crossAxisAlignment: CrossAxisAlignment.center,
