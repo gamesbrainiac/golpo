@@ -476,6 +476,29 @@ void main() {
       }
     });
 
+    test(
+      'the store\'s wait is carried on, for a refusal and a balance read',
+      () {
+        final rejected = acquireAnswerForGatewayError(
+          const GatewayError(
+            code: GatewayErrorCode.rateLimited,
+            pluginId: 'p',
+            retryAfterSeconds: 40,
+          ),
+        ) as AcquireRejected;
+        expect(rejected.retryAfterSeconds, 40);
+        final notSent = acquireAnswerForGatewayError(
+          const GatewayError(
+            code: GatewayErrorCode.unavailable,
+            pluginId: 'p',
+            reason: 'balance-unavailable',
+            retryAfterSeconds: 12,
+          ),
+        ) as AcquireNotSent;
+        expect(notSent.retryAfterSeconds, 12);
+      },
+    );
+
     test('host refusals that never sent anything are not sent', () {
       for (final (code, reason) in [
         (GatewayErrorCode.rateLimited, 'queue-full'),

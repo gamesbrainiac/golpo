@@ -24,6 +24,7 @@
 /.github/                @gamesbrainiac  # what runs on GitHub, and with which permissions
 /tools/ci/               @gamesbrainiac  # the toolchain install and the rule that no torrent or debrid test runs on hosted CI
 /tools/guardrails/       @gamesbrainiac  # the guard scripts, their exceptions and the test-removal detector
+/Makefile                @gamesbrainiac  # what every make command starts, the gate and the release commands too
 /tools/check.sh          @gamesbrainiac  # the local gate: which steps make check runs
 /tools/build-check/      @gamesbrainiac  # the build check before a push
 /tools/release/guard/    @gamesbrainiac  # the guard that keeps the open edition's code and addresses out of store builds, and its marker list
@@ -55,6 +56,18 @@
 /tools/release/sign-release.mjs @gamesbrainiac  # that signing step: it receives the passphrase and opens the release signing key
 /tools/release/release-key.mjs @gamesbrainiac  # how the release signing key is made and encrypted
 /tools/release/release-signature.mjs @gamesbrainiac  # the signature format and the check of a signature
+/tools/release/release-publish.sh @gamesbrainiac  # the start of the publish step: what the process that holds the token inherits
+/tools/release/release-publish.mjs @gamesbrainiac  # the publish step: what is refused, signed, uploaded and taken back
+/tools/release/release-withdraw.sh @gamesbrainiac  # the start of the withdrawal: what the process that holds the token inherits
+/tools/release/release-withdraw.mjs @gamesbrainiac  # the withdrawal: what is refused, in which order a release is taken back, and what is said about it
+/tools/release/owner-run.mjs @gamesbrainiac  # who may publish and withdraw, and how the releases token is asked for
+/tools/release/releases-api.mjs @gamesbrainiac  # where the releases token is sent
+/tools/release/no-binaries.mjs @gamesbrainiac  # which address counts as GitHub, and how text from outside is made safe to print
+/tools/release/plan-step.mjs @gamesbrainiac  # what the plan of a release shows, and its plan code
+/tools/release/altstore.mjs @gamesbrainiac  # which repository the releases are in, and the entry that AltStore reads
+/tools/release/art-publish.mjs @gamesbrainiac  # which pictures a release puts on the AltStore page, and the refusal of placeholders
+/tools/release/altstore/placeholders.sha256 @gamesbrainiac  # which pictures count as placeholders
+/tools/release/release-structure.mjs @gamesbrainiac  # which files a release must hold so that updaters work
 /tools/release/secrets-policy.mjs @gamesbrainiac  # which files may read a secret of a release, each with its reason
 /tools/release/provenance.mjs @gamesbrainiac  # what the provenance says, and the check of a whole release folder
 /tools/release/golpo-release.pub @gamesbrainiac  # [not yet] which key counts as the release signing key; the owner writes it once

@@ -12,8 +12,10 @@
 ARG NODE_IMAGE=docker.io/library/node:24.8.0-alpine@sha256:3e843c608bb5232f39ecb2b25e41214b958b0795914707374c8acc28487dea17
 FROM ${NODE_IMAGE}
 
+# MOCK_STORE_ALLOW_NETWORK: inside the container every peer comes from podman's network. Publish the port on 127.0.0.1 only.
 ENV NODE_ENV=production \
     MOCK_STORE_HOST=0.0.0.0 \
+    MOCK_STORE_ALLOW_NETWORK=1 \
     MOCK_STORE_PORT=8443 \
     MOCK_STORE_SEED_DIR=/app/seed \
     MOCK_STORE_PLUGIN_DIR=/app/plugin-dist

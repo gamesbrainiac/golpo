@@ -12,6 +12,8 @@ import '../ios_keyboard_test.dart' as ios_keyboard;
 import '../ios_link_test.dart' as ios_link;
 import '../ios_linked_playback_test.dart' as ios_linked_playback;
 import '../listening_journey_test.dart' as listening;
+import '../mock_store_faults_test.dart' as mock_store_faults;
+import '../mock_store_journey_test.dart' as mock_store;
 import '../playback_journey_test.dart' as playback;
 import '../plugin_isolation_playback_test.dart' as plugin_isolation;
 import '../plugin_journey_test.dart' as plugin_journey;
@@ -51,5 +53,12 @@ const journeys = <String, Journey>{
   'background-engine': Journey(background_engine.main),
   'companion-text': Journey(companion_text.main),
   'listening': Journey(listening.main),
+  'mock-store': Journey(mock_store.main),
+  'mock-store-expired-token': Journey(mock_store_faults.expiredToken),
+  'mock-store-rate-limit': Journey(mock_store_faults.rateLimit),
+  'mock-store-slow': Journey(mock_store_faults.slowStore),
+  'mock-store-corrupt-file': Journey(mock_store_faults.corruptFile),
+  'mock-store-no-credits': Journey(mock_store_faults.noCredits),
+  'mock-store-refused': Journey(mock_store_faults.refusedCredit),
   'plugin-isolation': Journey(plugin_isolation.main),
 };

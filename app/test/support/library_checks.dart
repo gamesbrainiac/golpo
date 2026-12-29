@@ -3,6 +3,8 @@ import 'package:golpo/features/library/book_launcher_provider.dart';
 import 'package:golpo/features/library/import/import_widgets.dart';
 import 'package:golpo/features/library/selection/selection_bar.dart';
 import 'package:golpo/features/library/widgets/book_row.dart';
+import 'package:golpo/features/library/widgets/compact_book_row.dart';
+import 'package:golpo/features/library/widgets/compact_folder_row.dart';
 import 'package:golpo/features/library/widgets/folder_row.dart';
 import 'package:golpo/features/library/widgets/library_search_field.dart';
 import 'package:golpo/features/library/widgets/library_sort_button.dart';
@@ -11,16 +13,27 @@ import 'library_harness.dart';
 import 'shell_harness.dart';
 
 /// The row of the book titled [title].
-Finder bookRowFinder(String title) =>
-    find.byWidgetPredicate((w) => w is BookRow && w.title == title);
+Finder bookRowFinder(String title) => find.byWidgetPredicate(
+  (w) =>
+      (w is BookRow && w.title == title) ||
+      (w is CompactBookRow && w.title == title),
+);
 
 /// The row of the folder named [name].
-Finder folderRowFinder(String name) =>
-    find.byWidgetPredicate((w) => w is FolderRow && w.title == name);
+Finder folderRowFinder(String name) => find.byWidgetPredicate(
+  (w) =>
+      (w is FolderRow && w.title == name) ||
+      (w is CompactFolderRow && w.title == name),
+);
 
 /// Every book and folder row on screen.
-Finder get anyLibraryRow =>
-    find.byWidgetPredicate((w) => w is BookRow || w is FolderRow);
+Finder get anyLibraryRow => find.byWidgetPredicate(
+  (w) =>
+      w is BookRow ||
+      w is FolderRow ||
+      w is CompactBookRow ||
+      w is CompactFolderRow,
+);
 
 /// Expects the rows on screen to lie inside the window, not overlap one
 /// another, and no layout overflow to have been reported.

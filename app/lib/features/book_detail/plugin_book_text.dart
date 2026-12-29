@@ -2,6 +2,21 @@
 /// is never put through these: it is shown as plain [Text] by the screen.
 library;
 
+import 'package:golpo_core/golpo_core.dart';
+
+/// How long a store or plugin asked to wait before "Try again" (a failed
+/// details load or a refused spend), or null when it asked nothing or its
+/// answer was not believable ([saneRetryAfterSeconds]).
+int? pluginBookWait(AcquisitionState s) => switch (s) {
+  AcquisitionFailed(:final failure)
+      when failure.reason == AcquisitionFailureReason.rateLimited =>
+    saneRetryAfterSeconds(failure.retryAfterSeconds),
+  AcquisitionRefused(:final retryAfterSeconds) => saneRetryAfterSeconds(
+    retryAfterSeconds,
+  ),
+  _ => null,
+};
+
 abstract final class PluginBookText {
   static const back = 'Back';
   static const loading = 'Loading details';

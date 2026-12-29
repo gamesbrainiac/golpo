@@ -118,7 +118,12 @@ final class AcquireAccepted extends AcquireAnswer {
 /// `auth-required` or `rate-limited`): the store refused, nothing was
 /// spent by this call.
 final class AcquireRejected extends AcquireAnswer {
-  const AcquireRejected(this.code, {this.reason, this.message});
+  const AcquireRejected(
+    this.code, {
+    this.reason,
+    this.message,
+    this.retryAfterSeconds,
+  });
 
   /// The taxonomy code.
   final String code;
@@ -129,6 +134,10 @@ final class AcquireRejected extends AcquireAnswer {
   /// The plugin's own message, already redacted by the host adapter.
   /// Plugin-controlled: shown only as plain, truncated text.
   final String? message;
+
+  /// For `rate-limited`: how long the store asked to wait. Untrusted: the
+  /// controller keeps it only when it is sane.
+  final int? retryAfterSeconds;
 }
 
 /// Nothing reached the plugin: the runtime refused the call before sending
@@ -136,10 +145,14 @@ final class AcquireRejected extends AcquireAnswer {
 /// call queue full, the balance read before the spend failed). Never
 /// uncertain.
 final class AcquireNotSent extends AcquireAnswer {
-  const AcquireNotSent(this.code, {this.reason});
+  const AcquireNotSent(this.code, {this.reason, this.retryAfterSeconds});
 
   final String code;
   final String? reason;
+
+  /// When the balance read before the spend was told to wait: for how long.
+  /// Untrusted: the controller keeps it only when it is sane.
+  final int? retryAfterSeconds;
 }
 
 /// The call was sent and no clear answer came back (deadline exceeded,

@@ -1,5 +1,6 @@
 import dgram from 'node:dgram';
 import { readFileSync } from 'node:fs';
+import { networkInterfaces } from 'node:os';
 import { describe, expect, it } from 'vitest';
 import type { Reply } from '../dns/responder.ts';
 import { DEV_NAMES, handlePacket, parseAddress } from '../dns/responder.ts';
@@ -184,6 +185,46 @@ describe('handlePacket', () => {
 });
 
 describe('socket', () => {
+  // A datagram to this computer's own network address comes from that address, as from another computer.
+  const own = Object.values(networkInterfaces())
+    .flat()
+    .find((n) => n?.family === 'IPv4' && !n.internal)?.address;
+
+  it.skipIf(own === undefined)('on all interfaces it drops a query that is not from loopback and logs the address', async () => {
+    const { spawn } = await import('node:child_process');
+    const port = 20000 + Math.floor(Math.random() * 20000);
+    const child = spawn(process.execPath, [new URL('../dns/main.ts', import.meta.url).pathname], {
+      env: { ...process.env, MOCK_STORE_DNS_BIND: '0.0.0.0', MOCK_STORE_DNS_PORT: String(port), MOCK_STORE_ALLOW_NETWORK: '' },
+      stdio: ['ignore', 'pipe', 'inherit'],
+    });
+    const socket = dgram.createSocket('udp4');
+    try {
+      let log = '';
+      const refused = new Promise<void>((resolve) =>
+        child.stdout.on('data', (d: Buffer) => {
+          log += d.toString();
+          if (log.includes('answering ') && !log.includes('refused')) socket.send(query('mock-store.golpo.test'), port, own);
+          if (log.includes('refused')) resolve();
+        }),
+      );
+      let answers = 0;
+      socket.on('message', () => (answers += 1));
+      await refused;
+      // An answer to a loopback query comes after anything it would have sent for the first one.
+      const loopback = dgram.createSocket('udp4');
+      await new Promise<void>((resolve) => {
+        loopback.on('message', () => resolve());
+        loopback.send(query('mock-store.golpo.test'), port, '127.0.0.1');
+      });
+      loopback.close();
+      expect(answers).toBe(0);
+      expect(log).toMatch(new RegExp(` refused peer ${own?.replaceAll('.', '\\.')}$`, 'm'));
+    } finally {
+      socket.close();
+      child.kill();
+    }
+  });
+
   it('answers over UDP on a high loopback port', async () => {
     const { spawn } = await import('node:child_process');
     const port = 20000 + Math.floor(Math.random() * 20000);

@@ -2,15 +2,17 @@
 // matters most, checked over the calls of ALL runs in this file: nothing but a version query ever names the
 // listener's own Golpo. No device, no build.
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:https';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { after, test } from 'node:test';
+import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { isAllowed, LISTENER_IDS, TEST_ID } from '../adb.mjs';
 import { collectFixtures, repoRoot } from '../fixtures.mjs';
 import { JOURNEYS } from '../journeys.mjs';
+import { FAULTS } from '../store-faults.mjs';
 import { draculaShortened, HEADINGS } from '../../../packages/golpo_core/test/fixtures/companion/make-dracula-shortened.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -24,7 +26,45 @@ const program = (path, text) => (writeFileSync(path, text), chmodSync(path, 0o75
 program(join(sdk, 'platform-tools/adb'), `#!/bin/sh\nexec "${process.execPath}" "${join(here, 'fake-adb.mjs')}" "$@"\n`);
 // The pretend APK is a text file holding its application id.
 program(join(sdk, 'build-tools/36.0.0/aapt2'), `#!/bin/sh\nfor f; do :; done\nif grep -q unreadable "$f"; then exit 1; fi\necho "package: name='$(cat "$f")' versionCode='1'"\n`);
-program(join(root, 'build.sh'), '#!/bin/sh\necho "pretend build ${MODE:-unset}"\necho "made: $E2E_MADE_FIXTURES"\nexit "${FAKE_BUILD_STATUS:-0}"\n');
+program(join(root, 'build.sh'), '#!/bin/sh\necho "pretend build ${MODE:-unset}"\necho "made: $E2E_MADE_FIXTURES"\necho "store build: ${E2E_MOCK_STORE:-no}"\nexit "${FAKE_BUILD_STATUS:-0}"\n');
+
+// Pretend scripts of the mock store and its DNS responder: they record their calls beside those of adb.
+for (const service of ['store', 'dns']) {
+  program(
+    join(root, `${service}.sh`),
+    `echo "[\\"${service}\\",\\"$1\\"]" >> "$FAKE_STATE/calls"
+log="$MOCK_STORE_RUN_DIR/mock-store-${service === 'store' ? 'node' : 'dns'}.log"
+[ "$1" = start ] && echo "log of the ${service}, token \${MOCK_STORE_CONTROL_TOKEN:-new}, network \${MOCK_STORE_ALLOW_NETWORK:-no}" > "$log"
+[ "$1" = start ] && [ -n "$FAKE_PEER" ] && echo "2026-12-29T00:00:00.000Z refused peer $FAKE_PEER" >> "$log"
+case " $FAKE_SERVICES " in
+  *" ${service}-$1-fails "*) echo "${service}: not healthy; the log of the ${service} follows" >&2; exit 1 ;;
+  *" ${service}-$1-hangs "*) : > "$FAKE_STATE/hanging"; sleep 60 ;;
+  *" ${service}-$1-runs "*) echo "${service}: already running as process 7" >&2; exit 1 ;;
+esac
+`,
+  );
+}
+
+// The admin interface of the pretend store: over the store's own kind of TLS, it records what it is told. `adminRefuses`:
+// the start of the requests ("POST /admin/faults") that it answers with 500.
+const pki = join(root, 'pki');
+const admin = { requests: [], refuses: null };
+let adminServer;
+before(async () => {
+  execFileSync('sh', [join(repoRoot, 'tools/mock-store/pki/gen.sh'), '--out', pki]);
+  adminServer = createServer({ key: readFileSync(join(pki, 'server.key')), cert: readFileSync(join(pki, 'server.pem')) }, (req, res) => {
+    let body = '';
+    req.on('data', (d) => (body += d));
+    req.on('end', () => {
+      const what = `${req.method} ${req.url}`;
+      admin.requests.push({ what, body, token: req.headers['x-control-token'] });
+      res.statusCode = admin.refuses && what.startsWith(admin.refuses) ? 500 : what === 'POST /admin/faults' ? 201 : 200;
+      res.end('{}');
+    });
+  });
+  await new Promise((resolve) => adminServer.listen(0, '127.0.0.1', resolve));
+});
+after(() => adminServer.close());
 
 program(join(root, 'say'), '#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = -o ] && printf RIFF > "$2"; shift; done\n');
 
@@ -36,11 +76,12 @@ async function e2e(name, { apkId = TEST_ID, fake = {}, env = {}, args = [], left
   const state = join(root, `run-${++runs}`);
   const out = join(state, 'out');
   mkdirSync(state);
+  admin.requests = [];
   writeFileSync(join(state, 'calls'), '');
   writeFileSync(join(state, 'app.apk'), apkId);
   if (left) writeFileSync(join(state, 'installed'), '');
   const base = { ...process.env };
-  for (const key of ['CI', 'DEVICE', 'ONLY', 'KEEP', 'MODE', 'SPEECH_DATA', 'ANDROID_SERIAL', 'ANDROID_SDK_ROOT']) delete base[key];
+  for (const key of ['CI', 'DEVICE', 'ONLY', 'KEEP', 'MODE', 'SPEECH_DATA', 'TARGET', 'ANDROID_SERIAL', 'ANDROID_SDK_ROOT']) delete base[key];
   const child = spawn(process.execPath, [join(here, '../run.mjs'), ...args], {
     env: {
       ...base,
@@ -50,6 +91,11 @@ async function e2e(name, { apkId = TEST_ID, fake = {}, env = {}, args = [], left
       E2E_APK: join(state, 'app.apk'),
       E2E_OUT: out,
       E2E_POLL_MS: '5',
+      E2E_STORE: join(root, 'store.sh'),
+      E2E_DNS: join(root, 'dns.sh'),
+      E2E_STORE_PORT: String(adminServer.address().port),
+      E2E_STORE_CA: join(pki, 'ca.pem'),
+      MOCK_STORE_RUN_DIR: state,
       ONLY: 'playback,estimate',
       FAKE_STATE: state,
       FAKE: JSON.stringify(fake),
@@ -70,8 +116,9 @@ async function e2e(name, { apkId = TEST_ID, fake = {}, env = {}, args = [], left
   const calls = readFileSync(join(state, 'calls'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
   everyRun.push({ name, calls });
   assert.ok(!output.includes('SERIAL'), `a serial number was printed:\n${output}`);
+  for (const { token } of admin.requests) assert.ok(token?.length === 64 && !output.includes(token), `the control token was printed:\n${output}`);
   const has = (verb) => calls.some((c) => c.includes(verb));
-  return { status, output, calls, has, installed: existsSync(join(state, 'installed')), files: existsSync(out) ? readdirSync(out).sort() : [] };
+  return { status, output, calls, has, out, installed: existsSync(join(state, 'installed')), files: existsSync(out) ? readdirSync(out).sort() : [] };
 }
 
 test('a good run: one PASS line per journey, logs and pictures, the test copy removed', async () => {
@@ -212,8 +259,222 @@ test('--clean only removes the test copy', async () => {
   const r = await e2e('clean', { args: ['--clean'], left: true });
   assert.equal(r.status, 0, r.output);
   assert.equal(r.installed, false);
-  assert.deepEqual([...new Set(r.calls.slice(1).map((c) => c.slice(2).join(' ')))], [`shell dumpsys package ${TEST_ID}`, `uninstall ${TEST_ID}`]);
+  assert.deepEqual([...new Set(r.calls.slice(1).map((c) => c.slice(2).join(' ')))], [
+    ...['ro.boot.qemu', 'ro.kernel.qemu', 'ro.hardware'].map((p) => `shell getprop ${p}`),
+    `shell dumpsys package ${TEST_ID}`,
+    `uninstall ${TEST_ID}`,
+  ]);
   assert.match((await e2e('clean with nothing', { args: ['--clean'] })).output, /nothing to remove/);
+});
+
+// ------------------------------------------------------------ the emulator
+
+const EMULATOR = {
+  devices: 'emulator-5554\tdevice\n',
+  props: { 'ro.boot.qemu': '1' },
+  settings: { private_dns_mode: 'off', captive_portal_mode: '0' },
+  storeAddress: '10.0.2.2',
+};
+const onEmulator = (name, { fake = {}, env = {}, ...rest } = {}) =>
+  e2e(name, { fake: { ...EMULATOR, ...fake }, env: { TARGET: 'emulator', ONLY: '', ...env }, ...rest });
+const services = (r) => r.calls.filter((c) => ['store', 'dns'].includes(c[0])).map((c) => c.join(' '));
+const STORE_JOURNEYS = JOURNEYS.filter((j) => j.emulator).map((j) => j.name);
+const everyService = ['store start', 'dns start', 'store health', 'dns stop', 'store stop'];
+
+test('TARGET=emulator: the store runs around its journeys, its log is kept, the test copy is removed', async () => {
+  const r = await onEmulator('emulator');
+  assert.equal(r.status, 0, r.output);
+  assert.deepEqual([...r.output.matchAll(/^PASS (\S+)/gm)].map((m) => m[1]), STORE_JOURNEYS);
+  assert.match(r.output, /store build: 1/);
+  assert.deepEqual(services(r), everyService);
+  assert.ok(r.files.includes('store-service.log') && r.files.includes('store-dns.log') && r.files.includes('golpo-test.apk'));
+  assert.equal(r.installed, false);
+  assert.match(r.output, /after: me\.nafiulis\.golpo\.open: unchanged/);
+  assert.ok(r.calls.every((c) => ['devices', 'store', 'dns'].includes(c[0]) || (c[0] === '-s' && c[1] === 'emulator-5554')));
+  assert.ok(!r.calls.some((c) => c.join(' ').includes('settings put')));
+});
+
+test('TARGET=emulator: every journey gets a new store and a new test copy, and leaves no fault, also after a failure', async () => {
+  assert.deepEqual(STORE_JOURNEYS, ['mock-store', ...['expired-token', 'rate-limit', 'slow', 'corrupt-file', 'no-credits', 'refused'].map((n) => `mock-store-${n}`)]);
+  const r = await onEmulator('fresh for each', { fake: { results: { 'mock-store-slow': 'fail', 'mock-store-rate-limit': 'crash' } } });
+  assert.equal(r.status, 1, r.output);
+  assert.deepEqual([...r.output.matchAll(/^(PASS|FAIL) (\S+)/gm)].map((m) => m[2]), STORE_JOURNEYS);
+  assert.match(r.output, /2 of 7 journeys failed/);
+  assert.deepEqual(admin.requests.map((q) => q.what), STORE_JOURNEYS.flatMap(() => ['POST /admin/reset', 'DELETE /admin/faults']));
+  const steps = r.calls.map((c) => c.slice(2).join(' ')).filter((l) => /^(install|uninstall|shell (am start|pm grant))/.test(l)).map((l) => l.replace(/^shell /, '').split(' ')[0]);
+  const once = ['install', 'pm', 'am', 'uninstall'];
+  assert.deepEqual(steps, STORE_JOURNEYS.flatMap(() => once));
+  for (const name of STORE_JOURNEYS) assert.ok(r.files.includes(`${name}.store.log`), name);
+  assert.equal(r.installed, false);
+});
+
+test('a journey asks for a fault by name, and the store is told; the token is new for each run', async () => {
+  const only = { ONLY: 'mock-store-corrupt-file' };
+  const r = await onEmulator('faults', { env: only, fake: { asks: { 'mock-store-corrupt-file': ['corrupt-file', 'none', 'too-slow'] } } });
+  assert.equal(r.status, 0, r.output);
+  assert.deepEqual(admin.requests.map((q) => q.what), ['POST /admin/reset', 'POST /admin/faults', 'DELETE /admin/faults', 'POST /admin/faults', 'DELETE /admin/faults']);
+  assert.deepEqual(admin.requests.filter((q) => q.body).map((q) => JSON.parse(q.body)), [FAULTS['corrupt-file'], FAULTS['too-slow']]);
+  const [token] = new Set(admin.requests.map((q) => q.token));
+  assert.ok(!r.calls.some((c) => c.join(' ').includes(token)), 'the device is never told the token');
+  await onEmulator('faults again', { env: only });
+  assert.notEqual(admin.requests[0].token, token);
+});
+
+test('a fault that cannot be switched fails its journey, which is told, and the faults are cleared', async (t) => {
+  const only = { ONLY: 'mock-store-slow' };
+  for (const [name, refuses, asks, message, told] of [
+    ['the store refuses', 'POST /admin/faults', ['slow'], /the mock store did not take POST \/admin\/faults: status 500/, true],
+    ['an unknown fault', null, ['burn-everything'], /no fault is named "burn-everything"/, true],
+    ['the faults cannot be cleared', 'DELETE /admin/faults', [], /the mock store did not take DELETE \/admin\/faults: status 500/, false],
+  ]) {
+    await t.test(name, async () => {
+      admin.refuses = refuses;
+      const r = await onEmulator(name, { env: only, fake: { asks: { 'mock-store-slow': asks } } });
+      admin.refuses = null;
+      assert.equal(r.status, 1, r.output);
+      assert.match(r.output, /^FAIL mock-store-slow /m);
+      assert.match(r.output, message);
+      assert.equal(r.calls.some((c) => c.join(' ').includes("echo 1 failed > files/e2e/fault-answer")), told);
+      assert.equal(admin.requests.at(-1).what, 'DELETE /admin/faults');
+      assert.equal(r.installed, false);
+    });
+  }
+});
+
+test('TARGET=emulator passes over a tablet that is plugged in as well', async () => {
+  const r = await onEmulator('emulator beside a tablet', { fake: { devices: 'SERIAL-ONE\tdevice\nemulator-5554\tdevice\n' } });
+  assert.equal(r.status, 0, r.output);
+  assert.ok(!r.calls.some((c) => c[1] === 'SERIAL-ONE'));
+});
+
+test('nothing is installed on the wrong kind of device', async (t) => {
+  for (const [name, options, message] of [
+    ['a tablet with TARGET=emulator', { env: { TARGET: 'emulator', ONLY: '' } }, /no emulator is running/],
+    ['a tablet named by DEVICE with TARGET=emulator', { env: { TARGET: 'emulator', ONLY: '', DEVICE: 'SERIAL-ONE' } }, /DEVICE is not an emulator/],
+    ['a device that is only called like an emulator', { fake: { ...EMULATOR, props: {} }, env: { TARGET: 'emulator', ONLY: '' } }, /does not say that it is an emulator/],
+    ['an emulator without TARGET', { fake: { devices: EMULATOR.devices } }, /this is an emulator/],
+    ['an emulator under another name without TARGET', { fake: { props: { 'ro.kernel.qemu': '1' } } }, /this is an emulator/],
+    ['newer emulator images without TARGET', { fake: { props: { 'ro.hardware': 'ranchu' } } }, /this is an emulator/],
+    ['an unknown TARGET', { env: { TARGET: 'phone' } }, /TARGET is tablet or emulator, not phone/],
+    ['MODE=profile on the emulator', { fake: EMULATOR, env: { TARGET: 'emulator', ONLY: '', MODE: 'profile' } }, /only a debug build can trust the mock store/],
+    ['a journey of the tablet on the emulator', { fake: EMULATOR, env: { TARGET: 'emulator' } }, /playback, estimate not made for TARGET=emulator/],
+    ['the mock-store journey on a tablet', { env: { ONLY: 'mock-store' } }, /mock-store is skipped here: .*TARGET=emulator/],
+    ["the listener's id in the emulator's APK", { apkId: 'me.nafiulis.golpo.open', fake: EMULATOR, env: { TARGET: 'emulator', ONLY: '' } }, /not the test copy/],
+  ]) {
+    await t.test(name, async () => {
+      const r = await e2e(name, options);
+      assert.equal(r.status, 2, r.output);
+      assert.match(r.output, message);
+      for (const verb of ['install', 'uninstall']) assert.ok(!r.has(verb), verb);
+      assert.ok(!r.calls.some((c) => c.join(' ').includes('am start')));
+    });
+  }
+});
+
+test('an emulator that would not find the store is refused before the build, with what to do', async (t) => {
+  for (const [name, fake, message] of [
+    ['private DNS', { settings: { captive_portal_mode: '0' } }, /settings put global private_dns_mode off, then switch its Wi-Fi/],
+    ['the connectivity check', { settings: { private_dns_mode: 'off' } }, /settings put global captive_portal_mode 0/],
+    ['no such name', { storeAddress: null }, /start it with -dns-server 127\.0\.0\.1/],
+    ['another address', { storeAddress: '93.184.215.14' }, /does not find mock-store\.golpo\.test at 10\.0\.2\.2/],
+  ]) {
+    await t.test(name, async () => {
+      const r = await onEmulator(name, { fake });
+      assert.equal(r.status, 2, r.output);
+      assert.match(r.output, message);
+      assert.doesNotMatch(r.output, /pretend build/);
+      assert.deepEqual(services(r), ['store start', 'dns start', 'dns stop', 'store stop']);
+    });
+  }
+});
+
+test('a store that is not healthy ends the run with its log, before the build and again before the install', async () => {
+  const early = await onEmulator('store not healthy', { env: { FAKE_SERVICES: 'store-start-fails' } });
+  assert.equal(early.status, 1, early.output);
+  assert.match(early.output, /the log of the store follows/);
+  assert.match(early.output, /the mock store is not healthy.*no journey was run/);
+  assert.doesNotMatch(early.output, /pretend build/);
+  assert.ok(early.files.includes('store-service.log'));
+  const late = await onEmulator('store dies during the build', { env: { FAKE_SERVICES: 'store-health-fails' } });
+  assert.equal(late.status, 1, late.output);
+  assert.match(late.output, /pretend build[^]*the log of the store follows/);
+  assert.deepEqual(services(late), everyService);
+  for (const r of [early, late]) {
+    assert.ok(!r.has('install'));
+    assert.doesNotMatch(r.output, /^(PASS|FAIL) mock-store/m);
+  }
+});
+
+test('a store that ran before is not stopped', async () => {
+  const r = await onEmulator('store runs already', { env: { FAKE_SERVICES: 'store-start-runs' } });
+  assert.equal(r.status, 2, r.output);
+  assert.match(r.output, /already runs; .*make mock-store-emulator-down/);
+  assert.deepEqual(services(r), ['store start']);
+});
+
+test('after a failed build, a failed journey and Ctrl-C the store is stopped and nothing stays installed', async (t) => {
+  for (const [name, options, status] of [
+    ['a failed build', { env: { FAKE_BUILD_STATUS: '3' } }, 1],
+    ['a failed journey', { fake: { results: { 'mock-store': 'fail' } } }, 1],
+    ['Ctrl-C in the journey', { fake: { results: { 'mock-store': 'hang' } }, interruptAt: 'hanging' }, 130],
+    ['Ctrl-C in the install', { fake: { installHangs: true }, interruptAt: 'hanging' }, 130],
+    ['Ctrl-C while the store starts', { env: { FAKE_SERVICES: 'store-start-hangs' }, interruptAt: 'hanging' }, 130],
+  ]) {
+    await t.test(name, async () => {
+      const r = await onEmulator(name, options);
+      assert.equal(r.status, status, r.output);
+      assert.equal(r.installed, false);
+      assert.equal(services(r).at(-1), 'store stop');
+    });
+  }
+});
+
+test('a store that cannot be stopped is said and is no good run', async () => {
+  const r = await onEmulator('store stays', { env: { FAKE_SERVICES: 'store-stop-fails' } });
+  assert.equal(r.status, 1, r.output);
+  assert.match(r.output, /^FAIL: store: not healthy.*run make mock-store-emulator-down$/ms);
+});
+
+test("the store gets neither the caller's control token nor the network, and a refused peer is said", async () => {
+  const r = await onEmulator('store peers', { env: { MOCK_STORE_CONTROL_TOKEN: 'golpo-mock-store-control', MOCK_STORE_ALLOW_NETWORK: '1', FAKE_PEER: '192.168.1.5' } });
+  assert.equal(r.status, 0, r.output);
+  for (const log of ['store-service.log', 'store-dns.log']) {
+    assert.match(r.output, new RegExp(`${log}: refused a connection from 192\\.168\\.1\\.5, which is not this computer`));
+    assert.match(readFileSync(join(r.out, log), 'utf8'), /token [0-9a-f]{64}, network no/);
+  }
+  assert.doesNotMatch((await onEmulator('no peers')).output, /refused a connection/);
+});
+
+test('--clean refuses the wrong kind of device and removes nothing', async () => {
+  const props = { 'ro.boot.qemu': '1' };
+  for (const [name, options, message] of [
+    ['clean an emulator without TARGET', { fake: { props } }, /this is an emulator/],
+    ['clean something only called an emulator', { fake: { ...EMULATOR, props: {} }, env: { TARGET: 'emulator', ONLY: '' } }, /does not say that it is an emulator/],
+  ]) {
+    const r = await e2e(name, { ...options, args: ['--clean'], left: true });
+    assert.equal(r.status, 2, r.output);
+    assert.match(r.output, message);
+    assert.ok(!r.has('uninstall'));
+    assert.equal(r.installed, true);
+  }
+  const r = await onEmulator('clean the emulator', { args: ['--clean'], left: true });
+  assert.equal(r.installed, false, r.output);
+  assert.deepEqual(services(r), []);
+});
+
+test('without TARGET=emulator no store is started and the build trusts none', async () => {
+  const r = await e2e('no store');
+  assert.deepEqual(services(r), []);
+  assert.match(r.output, /store build: no/);
+});
+
+test('only a debug build gets the development defines', () => {
+  const script = readFileSync(join(repoRoot, 'tools/e2e-android/build.sh'), 'utf8').replace(/^#.*$/gm, '');
+  assert.match(script, /if \[\[ "\$\{E2E_MOCK_STORE:-\}" == 1 \]\]; then\n {2}if \[\[ "\$MODE" != debug \]\]; then/);
+  // Who may ask for them at all: packages/golpo_plugin_host/test/dev/dev_build_users_test.dart.
+  const refused = spawnSync('bash', [join(repoRoot, 'tools/e2e-android/build.sh')], { encoding: 'utf8', env: { ...process.env, ANDROID_HOME: sdk, MODE: 'profile', E2E_MOCK_STORE: '1' } });
+  assert.equal(refused.status, 2, refused.stderr);
+  assert.match(refused.stderr, /only a debug build can trust the mock store/);
 });
 
 test("over all runs, no call names the listener's Golpo except the read-only version query", () => {
@@ -248,9 +509,16 @@ test('the allowlist refuses everything else, word for word', () => {
     ['shell', `run-as me.nafiulis.golpo cat files/e2e/a.json`],
     ['shell', `run-as ${TEST_ID} cat files/e2e/../../x.json`],
     ['shell', `run-as ${TEST_ID} cat files/e2e/a.json; id`],
+    ['shell', `run-as ${TEST_ID} sh -c 'echo 1 ok; id > files/e2e/fault-answer'`],
+    ['shell', `run-as ${TEST_ID} sh -c 'echo 100 ok > files/e2e/fault-answer'`],
+    ['shell', `run-as ${TEST_ID} sh -c 'echo 1 ok > files/e2e/journey'`],
     ['shell', 'dumpsys package'],
     ['shell', 'dumpsys package com.example'],
     ['shell', 'settings put global stay_on_while_plugged_in 3'],
+    ['shell', 'settings put global private_dns_mode off'],
+    ['shell', 'settings get global adb_enabled'],
+    ['shell', 'getprop'],
+    ['shell', 'ping -c 1 -W 2 example.com'],
     ['shell', 'screencap -p'],
     ['exec-out', 'screencap', '-p'],
     ['shell', `dumpsys package ${TEST_ID}`, 'extra'],

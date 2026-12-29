@@ -1095,9 +1095,12 @@ final class AcquisitionController {
           return;
         }
         _emit(
-          const AcquisitionRefused(
-            message: AcquisitionStrings.generic,
+          AcquisitionRefused(
+            message: outcome.auditMessage == 'balance-unavailable'
+                ? AcquisitionStrings.balanceNotChecked
+                : AcquisitionStrings.generic,
             canRetry: true,
+            retryAfterSeconds: saneRetryAfterSeconds(outcome.retryAfterSeconds),
           ),
         );
       case AcquireOutcomeKind.insufficientCredits ||
@@ -1130,9 +1133,10 @@ final class AcquisitionController {
             canRetry: false,
           ),
           AcquireOutcomeKind.notFound => const AcquisitionNotFound(),
-          AcquireOutcomeKind.rateLimited => const AcquisitionRefused(
+          AcquireOutcomeKind.rateLimited => AcquisitionRefused(
             message: AcquisitionStrings.rateLimited,
             canRetry: true,
+            retryAfterSeconds: saneRetryAfterSeconds(outcome.retryAfterSeconds),
           ),
           _ => AcquisitionRefused(
             message: AcquisitionStrings.cannotGet,

@@ -74,15 +74,21 @@ export function refuseOnCi() {
 }
 
 /**
- * The journeys to run on `platform` ('android' or 'ios') in a build of `mode`, and those it cannot run (`skip` in
+ * The journeys to run on `platform` ('android', 'ios' or 'emulator') in a build of `mode`, and those it cannot run (`skip` in
  * journeys.mjs): { run, skipped }. ONLY=a,b names some; naming only journeys that cannot run is refused, so a run
- * that tested nothing never looks like a good one.
+ * that tested nothing never looks like a good one. On the Android emulator only the journeys marked `emulator` run,
+ * the ones that need the mock store.
  */
 export function chooseJourneys(platform, mode = 'debug') {
   const only = (env.ONLY ?? '').split(',').map((s) => s.trim()).filter(Boolean);
   const unknown = only.filter((n) => !JOURNEYS.some((j) => j.name === n));
   if (unknown.length > 0) throw new E2eError(`refused: no journey named ${unknown.join(', ')}; there are ${JOURNEYS.map((j) => j.name).join(', ')}`, 2);
   let chosen = only.length > 0 ? JOURNEYS.filter((j) => only.includes(j.name)) : JOURNEYS;
+  if (platform === 'emulator') {
+    const others = chosen.filter((j) => !j.emulator).map((j) => j.name);
+    if (only.length > 0 && others.length > 0) throw new E2eError(`refused: ${others.join(', ')} not made for TARGET=emulator, which runs the journeys that need the mock store`, 2);
+    return { run: chosen.filter((j) => j.emulator), skipped: [] };
+  }
   if (mode === 'profile') {
     const debugOnly = chosen.filter((j) => !j.profile).map((j) => j.name);
     if (only.length > 0 && debugOnly.length > 0) throw new E2eError(`refused: ${debugOnly.join(', ')} not made for MODE=profile`, 2);
@@ -102,8 +108,11 @@ const sleep = (ms, signal) =>
     signal.addEventListener('abort', stop, { once: true });
   });
 
-/** Runs one journey; answers { passed, why, report }: `report` are lines the journey wants shown. Its log, pictures and system log go to the folder `out`. */
-async function runJourney(target, { name, minutes }, out) {
+/**
+ * Runs one journey; answers { passed, why, report }: `report` are lines the journey wants shown. Its log, pictures and
+ * system log go to the folder `out`. `during(name)` runs at every look at the journey.
+ */
+async function runJourney(target, { name, minutes }, out, during) {
   const started = Date.now();
   const limit = Number(env.E2E_LIMIT_MS ?? minutes * 60_000);
   await target.stop();
@@ -120,6 +129,7 @@ async function runJourney(target, { name, minutes }, out) {
       result = null;
     }
     if (result) break;
+    await during?.(name);
     const now = await target.pid();
     pid = now ?? pid;
     gone = now ? 0 : gone + 1;
@@ -144,18 +154,27 @@ async function runJourney(target, { name, minutes }, out) {
   return { passed, why: passed ? '' : why || String(result?.summary ?? 'failed'), report };
 }
 
-/** Runs the journeys one after the other with one result line each; answers how many failed. */
-export async function runJourneys(target, { run: journeys, skipped }, platform, out) {
+/**
+ * Runs the journeys one after the other with one result line each; answers how many failed. `around`, for a journey's
+ * surroundings: `before(name, index)`, `during(name)` and `after(name)`, which runs whatever happened. An E2eError from
+ * any of them fails that journey, and the next one still runs.
+ */
+export async function runJourneys(target, { run: journeys, skipped }, platform, out, around = {}) {
   let failed = 0;
   for (const journey of skipped) say(`SKIP ${journey.name}: ${journey.skip[platform]}`);
-  for (const journey of journeys) {
+  for (const [index, journey] of journeys.entries()) {
     const started = Date.now();
     let outcome;
     try {
-      outcome = await runJourney(target, journey, out);
+      try {
+        await around.before?.(journey.name, index);
+        outcome = await runJourney(target, journey, out, around.during);
+      } finally {
+        await around.after?.(journey.name);
+      }
     } catch (e) {
       if (e instanceof Interrupted || !(e instanceof E2eError)) throw e;
-      outcome = { passed: false, why: e.message };
+      outcome = { passed: false, why: outcome && !outcome.passed ? `${outcome.why}; ${e.message}` : e.message };
     }
     const seconds = Math.round((Date.now() - started) / 1000);
     if (!outcome.passed) failed++;

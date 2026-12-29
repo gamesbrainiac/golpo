@@ -19,6 +19,10 @@
 # installs as the open application id ($APP_ID_OPEN, "Golpo Open"), beside a store build.
 # The APK is written to the open flavour's debug path ($APK_DEBUG_PATH_OPEN), replacing a normal open
 # debug build there; `make build-android-open` builds the normal one again. Nothing is installed.
+#
+#   tools/android/build-dev.sh --defines
+# builds nothing: it checks the same and prints the development defines, one a line, for the one other debug build that
+# has them: the test copy of `make e2e-android TARGET=emulator` (tools/e2e-android/build.sh). They are written here only.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -29,6 +33,13 @@ source "$REPO_ROOT/tools/versions.env"
 # shellcheck disable=SC1091 # resolved at runtime
 source "$REPO_ROOT/tools/lib/flavour.sh"
 flavour_defines open
+
+defines_only=0
+case "${1:-}" in
+  "") ;;
+  --defines) defines_only=1 ;;
+  *) echo "error: unknown argument $1 (only --defines)" >&2; exit 2 ;;
+esac
 
 address="${DEV_HOST_ADDRESS:-10.0.2.2}"
 ca="${DEV_CA:-$REPO_ROOT/tools/mock-store/pki/ca.pem}"
@@ -47,10 +58,6 @@ if grep -q -- "PRIVATE KEY" "$ca"; then
   exit 2
 fi
 
-# A build needs the SDK directory, not adb.
-# shellcheck disable=SC1091 # resolved at runtime
-GOLPO_ANDROID_SDK_ONLY=1 source "$SCRIPT_DIR/env.sh" || exit 1
-
 # A define cannot carry line breaks (the flutter tool and the Dart compiler read such an argument
 # as a file), so the PEM goes on ONE line with its line breaks turned into spaces; golpo_plugin_host
 # (normalizeDevCaPem) and the Gradle step re-wrap it. A PEM certificate holds only base64, dashes,
@@ -61,8 +68,7 @@ if LC_ALL=C grep -q -v -E '^[A-Za-z0-9+/= -]*$' "$ca"; then
 fi
 pem_line="$(tr '\n' ' ' < "$ca")"
 
-defines=(
-  "${FLAVOUR_DEFINES[@]}"
+dev_defines=(
   "--dart-define=GOLPO_DEV_HOSTS=true"
   "--dart-define=GOLPO_DEV_HOST_ADDRESS=$address"
   "--dart-define=GOLPO_DEV_CA_PEM=$pem_line"
@@ -72,11 +78,19 @@ defines=(
   "--dart-define=GOLPO_NATIVE_TRANSFER=1"
 )
 if [[ "$fixtures" == "1" ]]; then
-  defines+=("--dart-define=GOLPO_DEV_FIXTURES=true")
+  dev_defines+=("--dart-define=GOLPO_DEV_FIXTURES=true")
+fi
+if [[ "$defines_only" == 1 ]]; then
+  printf '%s\n' "${dev_defines[@]}"
+  exit 0
 fi
 
+# A build needs the SDK directory, not adb.
+# shellcheck disable=SC1091 # resolved at runtime
+GOLPO_ANDROID_SDK_ONLY=1 source "$SCRIPT_DIR/env.sh" || exit 1
+
 echo "development build (open flavour): names for the mock store at $address, CA $ca${fixtures:+, fixtures mode}"
-(cd "$REPO_ROOT/app" && flutter_cmd build apk --debug --flavor open "${defines[@]}")
+(cd "$REPO_ROOT/app" && flutter_cmd build apk --debug --flavor open "${FLAVOUR_DEFINES[@]}" "${dev_defines[@]}")
 
 APK="$REPO_ROOT/$APK_DEBUG_PATH_OPEN"
 if [[ ! -f "$APK" ]]; then

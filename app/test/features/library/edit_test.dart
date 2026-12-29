@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../support/delete_checks.dart';
 import '../../support/library_harness.dart';
+import '../../support/library_reveal.dart';
 import '../../support/shell_harness.dart';
 
 final class _FakePicker implements CoverImagePicker {
@@ -20,6 +21,7 @@ final class _FakePicker implements CoverImagePicker {
 }
 
 Future<void> _openEdit(WidgetTester tester, String title) async {
+  await revealInLibrary(tester, find.byTooltip('Actions for $title'));
   await tester.tap(find.byTooltip('Actions for $title'));
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(rowEditKey));

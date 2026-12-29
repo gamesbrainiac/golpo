@@ -41,6 +41,16 @@ class PluginBookAnnouncementPolicy {
     // is news again.
     _last = key;
     if (key == null) return null;
+    final wait = pluginBookWait(state);
+    final said = _say(state, pluginName);
+    // The wait is said once, with the problem it belongs to; it is not a
+    // countdown, so nothing is said again as it runs down.
+    return wait == null || said == null
+        ? said
+        : '$said. ${SearchStrings.tryAgainIn(wait)}';
+  }
+
+  String? _say(AcquisitionState state, String pluginName) {
     return switch (state) {
       AcquisitionReady() => _ready(state),
       AcquisitionEntitled() => _entitled(),

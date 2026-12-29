@@ -497,6 +497,9 @@ void main() {
 
 const _pluginId = 'test.conformance.store';
 
+/// How far the gateway's clock is ahead of the real one (a store's wait is
+/// run out by moving it).
+Duration _skew = Duration.zero;
 late Directory _tmp;
 late HttpsHarness _https;
 late MockStore _store;
@@ -613,6 +616,7 @@ void _endToEnd() {
         logSink: _logs,
         secrets: secrets,
         creditLedger: _ledger,
+        now: () => DateTime.now().add(_skew),
       );
       _accounts = PluginAccountService(
         gateway: _gateway,
@@ -777,6 +781,24 @@ void _endToEnd() {
       expect(result.errorOrNull?.reason, 'balance-unavailable');
       expect(_store.acquireRequests, hasLength(requests));
       expect(_scheduler.suspensionOf(_pluginId), isNull);
+    });
+
+    test('before read told to wait: the spend is not made and the wait is '
+        'carried on (SRD-425)', () async {
+      _store.limitNext('/v1/account', 30);
+      final requests = _store.acquireRequests.length;
+      final result = await _acquire(_freshBook());
+      expect(result.errorOrNull?.code, GatewayErrorCode.unavailable);
+      expect(result.errorOrNull?.reason, 'balance-unavailable');
+      expect(result.errorOrNull?.retryAfterSeconds, 30);
+      expect(_store.acquireRequests, hasLength(requests));
+      // Asked again at once, the gateway itself refuses; the wait that is
+      // left is said, still nothing is sent.
+      final again = await _acquire(_freshBook());
+      expect(again.errorOrNull?.reason, 'balance-unavailable');
+      expect(again.errorOrNull?.retryAfterSeconds, inInclusiveRange(1, 30));
+      expect(_store.acquireRequests, hasLength(requests));
+      _skew += const Duration(seconds: 60);
     });
 
     test(

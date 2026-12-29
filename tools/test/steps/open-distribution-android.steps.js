@@ -8,8 +8,9 @@ import { ABIS, AssetError, apkNames, assetName, checkChecksums, generateChecksum
 import { createCommandFixture, runCommand, tempDir, writeFour, writeManifestDump, writeRoot, writeSdk } from '../../release/test/android-open-fixture.mjs';
 import { STEPS, runPrepare } from '../../release/prepare.mjs';
 import { createPrepareRepo, startFakeApi } from '../../release/test/prepare-fixture.mjs';
+import { createPublishFixture, startFakeGitHub, withRelease } from '../../release/test/publish-fixture.mjs';
 import { createSignFixture, keyNeedles, leaksIn, runSign, signArgs } from '../../release/test/sign-apk-fixture.mjs';
-import { getJson, plannedRelease, publishedAssets, startFakeReleasesApi } from '../../release/test/updater-compat-model.mjs';
+import { getJson, latestOf, plannedRelease, publishedAssets, startFakeReleasesApi } from '../../release/test/updater-compat-model.mjs';
 
 // Real steps (OPN-202): the version numbering scenarios drive tools/release/version.mjs.
 const versionTool = join(import.meta.dirname, '..', '..', 'release', 'version.mjs');
@@ -27,11 +28,6 @@ const stub = (task, text, pattern) => Given(new RegExp(pattern), () => {
   throw new Error(`pending (${task}): ${text}`);
 });
 
-// Not true yet: the publish run (OPN-409) makes a release appear on the releases repository and sets its flags.
-stub('OPN-409', "a release is published", "^a release is published$");
-stub('OPN-409', "its APK assets can be downloaded without signing in to GitHub", "^its APK assets can be downloaded without signing in to GitHub$");
-stub('OPN-409', "tag `v1.5.0-rc.1` is released", "^tag `v1\\.5\\.0-rc\\.1` is released$");
-stub('OPN-409', "the GitHub Release is marked as a pre-release and the in-app update check ignores it", "^the GitHub Release is marked as a pre-release and the in-app update check ignores it$");
 // Not true yet: the notes are drafted from the commits since the last release (OPN-407).
 stub('OPN-407', "its notes list the user-visible changes since the previous release and the fingerprint", "^its notes list the user-visible changes since the previous release and the fingerprint$");
 stub('OPN-407', "only chores changed since the previous release", "^only chores changed since the previous release$");
@@ -427,4 +423,45 @@ Then('no APK is attached to any release of the private code repository', functio
   assert.equal(this.apkRun.result.ok, false);
   assert.match(this.apkRun.result.sentence, /carries an APK \(v1\.3\.0: golpo-open-1\.3\.0-universal\.apk\)/);
   assert.deepEqual(this.apkRun.repo.ran(), []);
+});
+
+// --- The publish run (OPN-409): the real command in a throwaway repository, against a fake GitHub on 127.0.0.1
+const PUBLISH_TIMEOUT = { timeout: 180_000 };
+const publishRun = async (world, tag) => {
+  const f = createPublishFixture({ tag });
+  cleanups.push(() => f.cleanup());
+  world.github = await startFakeGitHub({ token: f.token, ...withRelease('1.3.2') });
+  cleanups.push(() => world.github.close());
+  const { error, out } = await f.run(world.github);
+  assert.equal(error, null, out);
+};
+
+When(/^a release is published$/, PUBLISH_TIMEOUT, async function () {
+  await publishRun(this, 'v1.4.0');
+});
+
+Then(/^its APK assets can be downloaded without signing in to GitHub$/, async function () {
+  const { url, state } = this.github;
+  const release = state.releases.find((r) => r.tag_name === 'v1.4.0');
+  for (const name of apkNames('1.4.0')) {
+    const answer = await fetch(`${url}/web/gamesbrainiac/golpo-releases/releases/download/v1.4.0/${name}`);
+    assert.equal(answer.status, 200, name);
+    assert.deepEqual(Buffer.from(await answer.arrayBuffer()), release.assets.find((a) => a.name === name).data, name);
+  }
+  assert.ok(this.github.requests.filter((r) => r.line.startsWith('GET /web/')).every((r) => r.authorization === null), 'nobody signed in');
+});
+
+When(/^tag `v1\.5\.0-rc\.1` is released$/, PUBLISH_TIMEOUT, async function () {
+  await publishRun(this, 'v1.5.0-rc.1');
+});
+
+Then(/^the GitHub Release is marked as a pre-release and the in-app update check ignores it$/, function () {
+  const { state } = this.github;
+  const release = state.releases.find((r) => r.tag_name === 'v1.5.0-rc.1');
+  assert.deepEqual([release.draft, release.prerelease], [false, true]);
+  // the app asks for releases/latest only (app/lib/features/updates/update_checker.dart), and GitHub never answers that with a pre-release
+  const checker = readFileSync(join(root, 'app/lib/features/updates/update_checker.dart'), 'utf8');
+  assert.match(checker, /Uri\.https\(releasesApiHost, '\/repos\/\$_repo\/releases\/latest'\)/);
+  assert.equal(latestOf(state.releases).tag_name, 'v1.3.2');
+  assert.ok(!Object.keys(state.commits.at(-1).files).includes('altstore/source.json'), 'and AltStore does not list it');
 });

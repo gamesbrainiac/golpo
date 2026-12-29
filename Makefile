@@ -149,11 +149,11 @@ android-smoke: ## Run the opt-in "Building the APK" scenario (a real Gradle buil
 # Device journeys in a separate test copy of the app (bootstrap-foundation 7.21, add-plugin-runtime 7.2;
 # docs/device-tests.md). One list of journeys for both commands (tools/e2e-android/journeys.mjs). Never on CI.
 .PHONY: e2e-android e2e-android-clean e2e-ios e2e-ios-clean test-tools-e2e
-e2e-android: ## Run the device journeys on the attached Android device in a separate test copy ("Golpo test"), then remove it; DEVICE=<serial> ONLY=a,b KEEP=1 MODE=profile SPEECH_DATA=1
-	@DEVICE="$(DEVICE)" ONLY="$(ONLY)" KEEP="$(KEEP)" MODE="$(MODE)" SPEECH_DATA="$(SPEECH_DATA)" node tools/e2e-android/run.mjs
+e2e-android: ## Run the device journeys on the attached Android device in a separate test copy ("Golpo test"), then remove it; TARGET=emulator (the mock-store journeys) DEVICE=<serial> ONLY=a,b KEEP=1 MODE=profile SPEECH_DATA=1
+	@TARGET="$(TARGET)" DEVICE="$(DEVICE)" ONLY="$(ONLY)" KEEP="$(KEEP)" MODE="$(MODE)" SPEECH_DATA="$(SPEECH_DATA)" node tools/e2e-android/run.mjs
 
 e2e-android-clean: ## Remove a test copy ("Golpo test") an interrupted make e2e-android left on the device
-	@DEVICE="$(DEVICE)" node tools/e2e-android/run.mjs --clean
+	@TARGET="$(TARGET)" DEVICE="$(DEVICE)" node tools/e2e-android/run.mjs --clean
 
 e2e-ios: ## Run the device journeys on an iOS simulator this command makes and deletes (Mac with Xcode); ONLY=a,b KEEP=1 SPEECH_DATA=1
 	@ONLY="$(ONLY)" KEEP="$(KEEP)" MODE="$(MODE)" SPEECH_DATA="$(SPEECH_DATA)" node tools/e2e-ios/run.mjs
@@ -329,7 +329,7 @@ release-check-source: ## Check the AltStore source against the pinned schema and
 mock-store-plugin: ## Build the development-signed reference plugin package the mock store serves (tools/mock-store/plugin-dist)
 	sh tools/mock-store/scripts/build-plugin.sh
 
-mock-store-node: ## Run the mock store as plain Node on https://127.0.0.1:8443 (no podman; MOCK_STORE_BIND=0.0.0.0 for all interfaces)
+mock-store-node: ## Run the mock store as plain Node on https://127.0.0.1:8443 (no podman; MOCK_STORE_BIND=0.0.0.0 for all interfaces, MOCK_STORE_ALLOW_NETWORK=1 for other computers)
 	sh tools/mock-store/node.sh start
 
 mock-store-node-stop: ## Stop the plain-Node mock store this checkout started (pid file build/mock-store-node.pid)
@@ -347,7 +347,7 @@ mock-store-dns-stop: ## Stop the development DNS responder this checkout started
 mock-store-emulator-up: ## Mock store on port 443 on all interfaces plus the DNS responder, for the Android emulator journey
 	MOCK_STORE_PORT=443 MOCK_STORE_BIND=0.0.0.0 sh tools/mock-store/node.sh start
 	sh tools/mock-store/dns/dns.sh start
-	@echo "Reminder: the mock store (tcp 443) and the DNS responder (udp 53) are visible on the local network until you run make mock-store-emulator-down."
+	@echo "Reminder: the mock store (tcp 443) and the DNS responder (udp 53) run on all interfaces, for this computer only, until you run make mock-store-emulator-down."
 
 mock-store-emulator-down: ## Stop the mock store and the DNS responder started by mock-store-emulator-up
 	sh tools/mock-store/node.sh stop
@@ -413,18 +413,40 @@ container-%:
 # docs/releasing.md. The values reach the scripts through the environment, never through a shell string: a tag or a
 # version is untrusted text. Nothing here publishes anything; a release is built on the owner's Mac.
 .PHONY: release-prepare release-bump
-release-prepare: export GOLPO_TAG = $(TAG)
-release-prepare: export GOLPO_DRY_RUN = $(DRY_RUN)
-release-prepare: export GOLPO_CODE_REPO = $(CODE_REPO)
-release-prepare: export GOLPO_NOTES = $(NOTES)
+release-prepare: export GOLPO_TAG = $(value TAG)
+release-prepare: export GOLPO_DRY_RUN = $(value DRY_RUN)
+release-prepare: export GOLPO_CODE_REPO = $(value CODE_REPO)
+release-prepare: export GOLPO_NOTES = $(value NOTES)
 release-prepare: ## Check the owner-approved notes, verify that a tag may be released (tag, version, make check, flavour-parity, coverage, audit, guards), build the four artefact groups into build/release/<version>/, then print the plan summary and AltStore source preview and stop (publishes nothing): TAG=v1.4.0 [DRY_RUN=1] [NOTES=<approved notes file>] [CODE_REPO=owner/name]
 	@node tools/release/prepare.mjs
 
-release-bump: export GOLPO_BUMP_VERSION = $(VERSION)
-release-bump: export GOLPO_BUMP_NOTES = $(NOTES)
+release-bump: export GOLPO_BUMP_VERSION = $(value VERSION)
+release-bump: export GOLPO_BUMP_NOTES = $(value NOTES)
 release-bump: ## Set the version in app/pubspec.yaml and put the owner-approved notes at the top of CHANGELOG.md, no commit: VERSION=1.4.0 [NOTES=<approved notes file>]
 	@node tools/release/bump.mjs
 # --- OPN-405, OPN-416: release-prepare (verify) and release-bump (end) ---
+
+# --- OPN-409: release-publish (start) ---
+# docs/releasing.md "Publishing". Every value is untrusted text and reaches the command through the environment, so no shell
+# reads it (`value` keeps make from expanding it). KEYSTORE and SIGNING_KEY name files; no key, password or token is in a variable.
+.PHONY: release-publish
+unexport KEYSTORE SIGNING_KEY ALIAS
+release-publish: export GOLPO_TAG = $(value TAG)
+release-publish: export GOLPO_NOTES = $(value NOTES)
+release-publish: export GOLPO_PUBLISH_KEYSTORE = $(value KEYSTORE)
+release-publish: export GOLPO_PUBLISH_SIGNING_KEY = $(value SIGNING_KEY)
+release-publish: export GOLPO_PUBLISH_ALIAS = $(value ALIAS)
+release-publish: ## OWNER ONLY, at a terminal, after reading the plan of release-prepare: sign and PUBLISH a release: TAG=v1.4.0 KEYSTORE=<Android keystore> SIGNING_KEY=<release signing key> [NOTES=<approved notes file>] [ALIAS=<name>]
+	@tools/release/release-publish.sh
+# --- OPN-409: release-publish (end) ---
+
+# --- OPN-411: release-withdraw (start) ---
+# docs/releasing.md "Withdrawing". TAG is untrusted text and reaches the command through the environment, as above.
+.PHONY: release-withdraw
+release-withdraw: export GOLPO_TAG = $(value TAG)
+release-withdraw: ## OWNER ONLY, at a terminal: take a published release back (draft again, out of the AltStore source): TAG=v1.4.0
+	@tools/release/release-withdraw.sh
+# --- OPN-411: release-withdraw (end) ---
 
 # --- OPN-403: the change list of a release, drafted by a command, approved by the owner (start) ---
 # docs/releasing.md "The change list of a release". Nothing here publishes anything; only the owner approves.

@@ -1,7 +1,7 @@
 // Regenerate the golden from the `app/` directory with:
 //   fvm flutter test --update-goldens test/features/library/library_search_test.dart
 import 'package:flutter_test/flutter_test.dart';
-import 'package:golpo/features/library/widgets/book_row.dart';
+import 'package:golpo/features/library/widgets/compact_book_row.dart';
 import 'package:golpo/features/library/widgets/library_search_field.dart';
 import 'package:golpo/features/library/widgets/library_search_results.dart';
 import 'package:material_ui/material_ui.dart';
@@ -143,12 +143,12 @@ void main() {
     await _seed();
     await pumpGolpoApp(tester);
     await _type(tester, 'dune');
-    expect(find.byType(BookRow), findsOneWidget);
+    expect(find.byType(CompactBookRow), findsOneWidget);
 
     await testLibrary.addBook('Dune Messiah');
     await tester.pumpAndSettle();
 
-    expect(find.byType(BookRow), findsNWidgets(2));
+    expect(find.byType(CompactBookRow), findsNWidgets(2));
   });
 
   for (final (name, results) in [('results', 'dun'), ('no_results', 'zzz')]) {
