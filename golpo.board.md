@@ -21743,16 +21743,18 @@ Log:
 - 2026-12-29T01:19:14Z txt-234: done
 
 ### FND-731 GitHub Actions builds the Android APK (open edition, test build) as an artifact
-status: doing
+status: review
 agent: fnd-731
-lease: 2026-12-29T02:48:09Z
 group: bootstrap-foundation
 priority: high
-updated: 2026-12-29T02:03:09Z
+updated: 2026-12-29T02:13:29Z
 
 Log:
 - 2026-12-29T01:13:56Z lead: added by lead
 - 2026-12-29T01:23:13Z fnd-731: claimed
 - 2026-12-29T01:43:09Z fnd-731: heartbeat
 - 2026-12-29T02:03:09Z fnd-731: heartbeat
+- 2026-12-29T02:13:21Z fnd-731: claimed
+- 2026-12-29T02:13:29Z fnd-731: built in 900f06a7, final make check green on merge 69f1ebbf; job not yet run on GitHub; needs opus or human review
+- 2026-12-29T02:13:29Z fnd-731: sent to review
 
