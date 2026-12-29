@@ -17261,12 +17261,12 @@ Log:
 ### OPN-414 Remove the `@wip 4.14` tags from the @release-pipeline scenarios the earlier tasks made pass and finish the remaining step definitions
 status: doing
 agent: opn-414
-lease: 2026-12-29T09:51:23Z
+lease: 2026-12-29T10:41:20Z
 depends: OPN-410, OPN-411, OPN-412, OPN-413, OPN-415, OPN-416, OPN-417
 group: add-open-distribution
 priority: low
 tags: model:sonnet, release pipeline
-updated: 2026-12-29T09:06:23Z
+updated: 2026-12-29T09:56:20Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.14. Model tier: sonnet.
 
@@ -17277,6 +17277,9 @@ Acceptance:
 Log:
 - 2026-12-29T08:52:09Z opn-414: claimed
 - 2026-12-29T09:06:23Z opn-414: heartbeat
+- 2026-12-29T09:25:44Z opn-414: heartbeat
+- 2026-12-29T09:45:45Z opn-414: heartbeat
+- 2026-12-29T09:56:20Z opn-414: heartbeat
 
 ### OPN-415 Implement the attestation availability probe (an attestation of a throwaway file in the `verify` job with `continue-on-error`) and the conditional `actions/attest-build-provenance` step alongside the release-key signature, and record in `docs/releasing.md` whether attestations are available on the current plan
 status: done
@@ -21923,16 +21926,18 @@ Log:
 - 2026-12-29T07:06:02Z lib-323: done
 
 ### SRD-425 Say how long to wait after "too many requests" during a purchase
-status: doing
+status: done
 agent: srd-425
-lease: 2026-12-29T09:51:22Z
 depends: REF-605
 group: add-search-and-downloads
 priority: low
-updated: 2026-12-29T09:06:22Z
+updated: 2026-12-29T09:56:20Z
 
 Log:
 - 2026-12-29T08:51:47Z lead: added by lead
 - 2026-12-29T08:52:09Z srd-425: claimed
 - 2026-12-29T09:06:22Z srd-425: heartbeat
+- 2026-12-29T09:25:44Z srd-425: heartbeat
+- 2026-12-29T09:45:44Z srd-425: heartbeat
+- 2026-12-29T09:56:20Z srd-425: done
 
