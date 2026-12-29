@@ -11,8 +11,9 @@
 /// `sequence`, `packages`, `keys`, `plugins`), or a signed list file whose
 /// `list` member is re-signed. `--test-first-party-key` signs with the TEST
 /// ONLY first-party key (the development placeholder the app ships today);
-/// `--seed-file` reads a 32-byte Ed25519 seed as 64 hex digits (the owner's
-/// offline production key: never commit it, never run this in CI with it).
+/// `--seed-file` reads a 32-byte Ed25519 seed as 64 hex digits, for a throwaway
+/// key. The file is not encrypted, so it is never the owner's key: the owner signs
+/// with `tools/release/sign-first-party.sh revocations` (`docs/first-party-key.md`).
 /// Signing is deterministic, so the same list and key give the same bytes.
 /// The tool parses and verifies what it wrote before saving it.
 library;

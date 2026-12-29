@@ -15,8 +15,8 @@ fails when two runs differ or when the committed files are stale.
 
 `bin/sign_revocation_list.dart` signs the shipped revocation list
 (`packages/golpo_plugin_host/assets/trust/revoked.json`, PLG-503) with the TEST
-ONLY first-party key or an owner-provided seed file; see
-`docs/first-party-key.md`.
+ONLY first-party key or the seed file of a throwaway key. The owner's key signs it
+with `tools/release/sign-first-party.sh revocations`; see `docs/first-party-key.md`.
 
 ## What it produces
 
