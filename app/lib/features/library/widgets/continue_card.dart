@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:golpo/features/library/widgets/book_cover.dart';
 import 'package:golpo/features/library/widgets/library_tile.dart';
 import 'package:golpo/theme/golpo_palette.dart';
+import 'package:golpo/widgets/text_metrics.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,6 +20,10 @@ const continueCardMaxWidth = 673.0;
 /// and on a phone.
 const continueCoverSizeTablet = 152.0;
 const continueCoverSizePhone = 104.0;
+
+/// The cover where large text leaves the title too little room beside the
+/// larger ones.
+const continueCoverSizeSmall = 56.0;
 
 /// Size of the resume button: above the 48 dp Android guideline.
 const continueResumeSize = 52.0;
@@ -93,9 +98,27 @@ class ContinueCard extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: continueCardMaxWidth),
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final coverSize = constraints.maxWidth >= 600
+            final large = constraints.maxWidth >= 600
                 ? continueCoverSizeTablet
                 : continueCoverSizePhone;
+            // With large text the title needs room: the cover gives way
+            // where less than eight letters of the title would be left.
+            final room =
+                constraints.maxWidth -
+                (GolpoSpacing.lg + GolpoSpacing.md) -
+                large -
+                GolpoSpacing.xl -
+                GolpoSpacing.md -
+                continueResumeSize;
+            final coverSize =
+                room <
+                    textWidthOf(
+                      context,
+                      'abcdefgh',
+                      theme.textTheme.titleMedium,
+                    )
+                ? continueCoverSizeSmall
+                : large;
             return Semantics(
               container: true,
               label: 'Continue listening: $title, $spoken$spokenLeft',

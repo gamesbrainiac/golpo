@@ -32,7 +32,7 @@ const _cases = <_Case>[
     model: phone,
     landscape: true,
     rail: true,
-    columns: 3,
+    columns: 4,
   ),
   (
     name: 'tablet landscape',

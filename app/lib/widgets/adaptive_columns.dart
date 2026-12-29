@@ -13,6 +13,9 @@ const shelfLineGap = 24.0;
 /// The widest a tile is meant to be at the default text size.
 const shelfTileMaxWidth = 230.0;
 
+/// The narrowest a tile is made to fit more across a short window.
+const shelfTileMinWidth = 150.0;
+
 /// The room beside a tile's title that the menu button takes.
 const shelfMenuWidth = 48.0;
 
@@ -21,12 +24,21 @@ const shelfMenuWidth = 48.0;
 /// on a phone in portrait, five on a tablet in landscape; fewer where a tile
 /// would leave less than [minTitleRoom] beside the menu for its title, down to
 /// one.
+///
+/// In a short window ([viewportHeight], where a square cover as wide as a
+/// tile must leave room for the line under it) tiles are narrower, at least
+/// [shelfTileMinWidth], so more of them fit across.
 int shelfColumnsFor(
   double width, {
   double textGrowth = 1,
   double minTitleRoom = 0,
+  double viewportHeight = double.infinity,
 }) {
-  final maxTile = shelfTileMaxWidth * (1 + (textGrowth - 1) * 0.35);
+  var maxTile = shelfTileMaxWidth * (1 + (textGrowth - 1) * 0.35);
+  final shortTile = viewportHeight * 0.6;
+  if (shortTile < maxTile) {
+    maxTile = shortTile < shelfTileMinWidth ? shelfTileMinWidth : shortTile;
+  }
   var columns = ((width + shelfColumnGap) / (maxTile + shelfColumnGap)).ceil();
   if (columns < 1) columns = 1;
   while (columns > 1) {
@@ -82,6 +94,7 @@ class AdaptiveColumnList extends StatelessWidget {
           width,
           textGrowth: growth,
           minTitleRoom: titleRoom,
+          viewportHeight: constraints.maxHeight,
         );
         final lines = (itemCount + columns - 1) ~/ columns;
         return CustomScrollView(

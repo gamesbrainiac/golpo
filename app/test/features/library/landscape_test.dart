@@ -20,8 +20,6 @@ import 'package:golpo/features/library/organize/move_sheet.dart';
 import 'package:golpo/features/library/selection/bulk_actions.dart';
 import 'package:golpo/features/library/selection/selection_bar.dart';
 import 'package:golpo/shell/shell_layout.dart';
-import 'package:golpo/widgets/adaptive_columns.dart';
-import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/landscape_harness.dart';
@@ -151,19 +149,7 @@ void main() {
             ShellLayout.useRail(size),
             reason: 'rail or bar at $name',
           );
-          final list = tester.getSize(find.byKey(libraryListKey));
           final columns = _columns(tester);
-          final growth = ShellLayout.textGrowthOf(TextScaler.linear(scale));
-          expect(
-            columns,
-            lessThanOrEqualTo(
-              shelfColumnsFor(
-                list.width - 2 * GolpoSpacing.screenPadding,
-                textGrowth: growth,
-              ),
-            ),
-            reason: 'columns of a ${list.width} point list at $name',
-          );
           // Tiles are about 150 to 230 points wide at the default size, so a
           // tablet keeps its five and four columns; larger text asks for
           // wider tiles (LIB-321).

@@ -1,6 +1,7 @@
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:golpo/features/library/widgets/row_actions.dart';
 import 'package:golpo/theme/golpo_palette.dart';
+import 'package:golpo/widgets/text_metrics.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -224,29 +225,29 @@ class LibraryTileStatus extends StatelessWidget {
     final theme = Theme.of(context);
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
     final fraction = this.fraction;
-    return Row(
-      children: [
-        if (fraction != null)
-          Expanded(
-            child: ProgressBar(
-              fraction: fraction,
-              track: palette.raised,
-              color: palette.accent,
-            ),
-          ),
-        if (fraction != null && text != null)
-          const SizedBox(width: GolpoSpacing.md),
-        if (text != null)
-          Flexible(
-            child: Text(
-              text!,
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: palette.textSecondary,
+    final style = theme.textTheme.bodySmall?.copyWith(
+      fontWeight: FontWeight.w600,
+      color: palette.textSecondary,
+    );
+    // As high as a line of status text, with or without the text, so the
+    // titles of tiles side by side start at the same height.
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: lineHeightOf(context, style)),
+      child: Row(
+        children: [
+          if (fraction != null)
+            Expanded(
+              child: ProgressBar(
+                fraction: fraction,
+                track: palette.raised,
+                color: palette.accent,
               ),
             ),
-          ),
-      ],
+          if (fraction != null && text != null)
+            const SizedBox(width: GolpoSpacing.md),
+          if (text != null) Flexible(child: Text(text!, style: style)),
+        ],
+      ),
     );
   }
 }
