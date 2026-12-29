@@ -1,4 +1,4 @@
-// Where the estimate is right after "Find my place" at the end of a chapter
+// Where the estimate is right after listening at the end of a chapter
 // (locate-by-listening task 6.9, LOC-609): the whole way from the words heard
 // over the search and the stored point to the place the reader is given.
 @Timeout(Duration(seconds: 30))
@@ -31,7 +31,7 @@ _Words _withoutTimes(_Words words) => [
 ];
 
 void main() {
-  /// "Find my place" at [endingSaidMs] plus [after], with a place found
+  /// Listens at [endingSaidMs] plus [after], with a place found
   /// [earlier] ms before the last word. Returns the rig.
   Future<ListeningRig> find({
     int? earlier,
@@ -42,18 +42,19 @@ void main() {
   }) async {
     final rig = await ListeningRig.ending(heading: heading);
     await rig.start(shown: false);
-    if (earlier != null) {
-      final out = await rig.heard.add(
-        bookId: 'x',
-        audioChapter: 0,
-        audioMs: endingSaidMs - earlier,
-        word: (endingSaidMs - earlier) ~/ msPerWord,
-        chapter: rig.text.index.chapters.single,
-        durationMs: endingSaidMs + endingTailMs,
-      );
-      expect(out.status, HeardPointStatus.stored);
-    }
-    rig.recogniser.answer = (request) {
+    rig.recogniser.answer = (request) async {
+      // Only now: with a place this near, Golpo would not have listened.
+      if (earlier != null) {
+        final out = await rig.heard.add(
+          bookId: 'x',
+          audioChapter: 0,
+          audioMs: endingSaidMs - earlier,
+          word: (endingSaidMs - earlier) ~/ msPerWord,
+          chapter: rig.text.index.chapters.single,
+          durationMs: endingSaidMs + endingTailMs,
+        );
+        expect(out.status, HeardPointStatus.stored);
+      }
       final words = rig.wordsOf(request);
       return SpeechWindowWords(as == null ? words : as(words));
     };
@@ -65,11 +66,11 @@ void main() {
         ..play(at)
         ..pause(at);
     }
-    // Hidden until now, so that nothing but the request listens.
+    // Hidden until now, so that only opening the tab listens.
     rig.recogniser.requests.clear();
     rig.service.textShown = true;
-    await rig.service.findMyPlace();
-    expect(rig.service.state.status, isA<ListeningPlaceFound>());
+    await rig.service.settled;
+    expect(rig.service.state.status, isA<ListeningPlaceSure>());
     return rig;
   }
 

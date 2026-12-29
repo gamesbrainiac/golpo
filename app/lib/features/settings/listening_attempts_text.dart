@@ -17,8 +17,8 @@ const _limit = ListeningAttemptLog.limit;
 
 /// Before the first attempt.
 const listeningAttemptsEmpty =
-    'No attempts yet. Open the text of an audiobook and choose "Find my '
-    'place".';
+    'No attempts yet. Open the text of an audiobook and press play or '
+    'pause.';
 
 /// The button that copies all.
 const listeningAttemptsCopy = 'Copy';
@@ -41,17 +41,17 @@ String attemptResultText(ListeningAttempt attempt) => switch (attempt.result) {
   ListeningAttemptResult.notAvailable => 'Did not work',
 };
 
-/// When, and who asked.
+/// When, and after what.
 String attemptTimeText(ListeningAttempt attempt) {
   final t = attempt.at.toLocal();
   String two(int n) => n.toString().padLeft(2, '0');
-  final asked = switch (attempt.trigger) {
-    ListeningTrigger.request => 'asked for',
-    ListeningTrigger.pause => 'by itself after a pause',
-    ListeningTrigger.textOpened => 'by itself when the text opened',
+  final after = switch (attempt.trigger) {
+    ListeningTrigger.play => 'after play',
+    ListeningTrigger.pause => 'after a pause',
+    ListeningTrigger.textOpened => 'when the text opened',
   };
   return '${t.year}-${two(t.month)}-${two(t.day)} '
-      '${two(t.hour)}:${two(t.minute)}:${two(t.second)}, $asked';
+      '${two(t.hour)}:${two(t.minute)}:${two(t.second)}, $after';
 }
 
 /// The reason in words and the facts, one line each.

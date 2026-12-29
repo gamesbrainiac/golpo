@@ -313,7 +313,7 @@ chapter moves the reader to the matched text chapter. Any scroll by hand, conten
 link sets it free and a free reader never moves on its own, including on audio
 chapter changes. The position button in the top row (accent colour while following, grey while not, red
 for an audio chapter without a text; each with its own icon and spoken name) turns following back on, as does switching to Cover and back. While finding the place by listening
-works (below), the button is not shown and a tap on the ear does this; only the red button stays. For a text chapter that matches a
+works (below), the button is not shown and play does this; only the red button stays. For a text chapter that matches a
 different audio chapter the strip below it offers **Listen from this chapter**, which seeks to that
 audio chapter, keeps the play or pause state and follows; a text chapter with no audio shows "No
 matching audio chapter".
@@ -332,11 +332,12 @@ rules are in [chapter-matching.md](chapter-matching.md).
 ### Finding the place by listening
 
 On an iPhone, and on Android 13 and later, the estimate can be corrected by listening. This is off by default; the listener turns it on
-with "Find the place by listening" in Settings. When playback pauses with the Text tab showing, when the
-Text tab is opened, and on **Find my place** (the ear in the top row), Golpo takes the 15 seconds of the book before the position
+with "Find the place by listening" in Settings. When the listener plays or pauses with the Text tab showing, and when
+the Text tab is opened, Golpo takes the 15 seconds of the book before the position
 from the book's own file, has the phone's own speech recognition turn them into words, and searches the
-text for them. A tap on the ear also brings the text back to the estimated position at once, so the position button
-is not shown while this works. A sure hit becomes an automatic correction point; an unsure one changes nothing. A sure hit
+text for them. Play also brings the text back to the estimated position at once, so the position button
+is not shown while this works; there is no button for listening. After play and pause the sentence the audio is
+in is highlighted for 3 seconds when the place is sure. A sure hit becomes an automatic correction point; an unsure one changes nothing. A sure hit
 in another text chapter is only suggested, never applied.
 
 What a contributor and a listener should know:
@@ -357,7 +358,7 @@ What a contributor and a listener should know:
 - **Found places are in no backup,** and unlinking the text removes them, also with "Keep file". The
   listener's own points ("I'm hearing this") always win over them.
 - It does nothing when a correction point is already within a minute of audio, in low power mode, on a hot
-  phone, after the sleep timer, or in a chapter without an estimate, except on "Find my place".
+  phone, after the sleep timer, or in a chapter without an estimate.
 
 How it works, what it needs and when it does nothing, with the reasons, is in
 [chapter-matching.md](chapter-matching.md) ("Finding the place by listening"). The code is in

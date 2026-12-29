@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:golpo/features/player/text/listening/listening_ear.dart';
 
 import '../support/listening_tab_harness.dart';
 
@@ -7,6 +6,7 @@ import '../support/listening_tab_harness.dart';
 Future<void> aRecognitionIsStoppedForIt(WidgetTester tester) async {
   final tab = listeningTab;
   final before = tab.recogniser.requests.length;
-  await tab.tap(tester, findMyPlaceKey);
+  tab.follow.rig.said.clear();
+  await tab.pause(tester);
   expect(tab.recogniser.requests, hasLength(before + 1));
 }

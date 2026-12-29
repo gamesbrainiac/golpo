@@ -5,17 +5,17 @@ Feature: Listening costs little
   Scenario: A point is already near
     Given a place was found at 12:00 of the chapter
     When the listener pauses at 12:40
-    Then no recognition runs
+    Then no recognition runs and the place counts as sure
 
   Scenario: Low power mode
     Given the device is in low power mode
     When the listener pauses with the Text tab showing
-    Then no recognition runs, and "Find my place" still works
+    Then no recognition runs
 
   Scenario: Hot device
     Given the device reports that it is hot
     When the listener pauses with the Text tab showing
-    Then no recognition runs, and "Find my place" still works
+    Then no recognition runs
 
   Scenario: Recognition takes too long
     When a recognition has no result after 10 seconds

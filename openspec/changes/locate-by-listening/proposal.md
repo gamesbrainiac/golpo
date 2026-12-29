@@ -9,9 +9,9 @@ The owner decided on 2026-12-27 (`openspec/config.yaml`): "Build the feature to 
 ## What Changes
 
 - **A switch in Settings, "Find the place by listening", off by default.** It says in plain words what happens and that the audio stays on the device. Where the device cannot do it, it says why and what helps.
-- **When playback pauses with the Text tab showing, when the Text tab is opened, and on "Find my place"**, Golpo takes the 15 seconds of the book before the current position from the book's own file, has the system turn them into words on the device, and searches the companion text for them.
+- **When the listener plays or pauses with the Text tab showing, and when the Text tab is opened**, Golpo takes the 15 seconds of the book before the current position from the book's own file, has the system turn them into words on the device, and searches the companion text for them.
 - **A sure hit becomes an automatic correction point.** It bends the existing estimate as the listener's own points do. The listener's own points always win. An unsure result changes nothing.
-- **One button while it works.** The ear in the top row also brings the text back to the audio, so the position button is not shown while listening works. Nothing is drawn beside the text, and the text a tap went to is highlighted for 3 seconds. A found place has no Undo; only "Match this chapter" has one.
+- **No button while it works.** Play brings the text back to the audio, so the position button is not shown while listening works. Nothing is drawn beside the text, and after play and pause the sentence the audio is at is highlighted for 3 seconds when the place is sure. A found place has no Undo; only "Match this chapter" has one.
 - **A sure hit in another chapter than the matched one is only suggested.** No chapter match changes by itself.
 - **Small load**: one recognition at a time, about 15 seconds of audio, never continuous, never in the background, not in low power mode or on a hot device unless asked, and not where a point is already near.
 - **iPhone first, then Android 13 and later.** Android asks for the microphone permission even for a file; the owner agreed to that on 2026-12-28, with an explanation before the question and two safeguards against the microphone (design D6).
@@ -33,7 +33,7 @@ Out of scope:
 
 ### Modified Capabilities
 
-None as a delta. The sentences in `add-companion-texts` (proposal, design D16, `chapter-matching`) that ruled out every kind of speech recognition are corrected in place with this change, because that change is not archived yet. In the same way its requirements "Turning follow back on", "Margin marker and follow indicator", "Leaving follow mode", "Text tab follows the audio chapter" and "Accessibility of the estimate" now name the exception: while the ear works, it stands in for the position button.
+None as a delta. The sentences in `add-companion-texts` (proposal, design D16, `chapter-matching`) that ruled out every kind of speech recognition are corrected in place with this change, because that change is not archived yet. In the same way its requirements "Turning follow back on", "Margin marker and follow indicator", "Leaving follow mode", "Text tab follows the audio chapter" and "Accessibility of the estimate" now name the exception: while listening works, the position button is not shown and play brings the text back.
 
 ## Impact
 

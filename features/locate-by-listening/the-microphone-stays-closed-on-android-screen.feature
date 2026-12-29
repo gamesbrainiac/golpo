@@ -10,7 +10,7 @@ Feature: The microphone stays closed on Android
   Scenario: The recogniser starts too slowly once
     Given listening is on, on an Android device whose recogniser once does not begin to read in time
     When a recognition is stopped for it
-    Then the listener reads that it did not work and can be tried again, the switch stays on, and the next try works
+    Then nothing is said, the switch stays on, and the next try works
 
   Scenario: The recogniser does not start three times in a row
     Given listening is on, on an Android device whose recogniser never begins to read
@@ -20,4 +20,4 @@ Feature: The microphone stays closed on Android
   Scenario: Another app begins to record
     Given listening is on, on an Android device where another app begins to record
     When a recognition is stopped for it
-    Then the listener reads that another app began to record, and the switch stays on
+    Then nothing is said, and the switch stays on

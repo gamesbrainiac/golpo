@@ -7,7 +7,7 @@ Defines how Golpo finds the place in a companion text by letting the device reco
 ## ADDED Requirements
 
 ### Requirement: Listening is a choice, off by default
-Settings SHALL have a switch "Find the place by listening", off after installation, after an update and after a restored backup. One plain sentence SHALL say what it does and that the audio stays on the device. While it is off, no recognition SHALL run, no permission SHALL be asked for and "Find my place" SHALL NOT be shown. Switching off SHALL stop a running recognition; places already found SHALL stay.
+Settings SHALL have a switch "Find the place by listening", off after installation, after an update and after a restored backup. One plain sentence SHALL say what it does and that the audio stays on the device. While it is off, no recognition SHALL run, no permission SHALL be asked for and play and pause SHALL NOT move or mark the text. Switching off SHALL stop a running recognition; places already found SHALL stay.
 
 #### Scenario: Off after installation
 - **WHEN** the listener opens Settings for the first time
@@ -16,7 +16,7 @@ Settings SHALL have a switch "Find the place by listening", off after installati
 #### Scenario: Nothing runs while the switch is off
 - **GIVEN** the switch is off and the Text tab is showing
 - **WHEN** the listener pauses
-- **THEN** no audio is read for recognition and "Find my place" is not shown
+- **THEN** no audio is read for recognition and nothing in the text has moved
 
 #### Scenario: Switching off stops a recognition
 - **GIVEN** a recognition is running
@@ -49,7 +49,7 @@ Before the switch goes on, the system SHALL check the device, its system version
 #### Scenario: Language is not supported
 - **GIVEN** the text is in a language the device cannot recognise
 - **WHEN** the listener opens the Text tab with the switch on
-- **THEN** "Find my place" says that this device does not recognise that language, and no recognition runs
+- **THEN** no recognition runs, and nothing about listening is shown or said
 
 ### Requirement: Permission and language data are asked for
 A permission SHALL be asked for only after the listener has turned the switch on, never at start-up. Language data SHALL be loaded only after the listener has agreed to a question that says that the device's system downloads it.
@@ -83,7 +83,7 @@ Android 13 and later demand the microphone permission for speech recognition als
 - **THEN** the switch is off without a message, and Android has asked nothing
 
 ### Requirement: The microphone stays closed on Android
-On Android a recognition SHALL stop when the recogniser has not begun to read the book's audio within 3 seconds, and at once when a recording starts while it runs. One recognition in which nothing was read SHALL leave the switch on: a listener who asked SHALL read that it did not work and can be tried again, and nothing SHALL be said when nobody had asked. If nothing was read three times in a row, also with the app closed between, if words came although nothing was read, if the recording ended with the recogniser or if one started twice in a row, listening SHALL be switched off on this device for good, and the listener SHALL be told why, also when nobody had asked. Only a recognition in which the audio was read SHALL end the count of three; one that was cancelled before SHALL change nothing. A single recording that goes on SHALL count as another app's and SHALL leave the switch on.
+On Android a recognition SHALL stop when the recogniser has not begun to read the book's audio within 3 seconds, and at once when a recording starts while it runs. One recognition in which nothing was read SHALL leave the switch on, and nothing SHALL be said. If nothing was read three times in a row, also with the app closed between, if words came although nothing was read, if the recording ended with the recogniser or if one started twice in a row, listening SHALL be switched off on this device for good, and the listener SHALL be told why. Only a recognition in which the audio was read SHALL end the count of three; one that was cancelled before SHALL change nothing. A single recording that goes on SHALL count as another app's and SHALL leave the switch on.
 
 #### Scenario: The device does not keep to the book's audio
 - **GIVEN** listening is on, on an Android device whose recogniser does not read the book's audio
@@ -93,7 +93,7 @@ On Android a recognition SHALL stop when the recogniser has not begun to read th
 #### Scenario: The recogniser starts too slowly once
 - **GIVEN** listening is on, on an Android device whose recogniser once does not begin to read in time
 - **WHEN** a recognition is stopped for it
-- **THEN** the listener reads that it did not work and can be tried again, the switch stays on, and the next try works
+- **THEN** nothing is said, the switch stays on, and the next try works
 
 #### Scenario: The recogniser does not start three times in a row
 - **GIVEN** listening is on, on an Android device whose recogniser never begins to read
@@ -103,7 +103,7 @@ On Android a recognition SHALL stop when the recogniser has not begun to read th
 #### Scenario: Another app begins to record
 - **GIVEN** listening is on, on an Android device where another app begins to record
 - **WHEN** a recognition is stopped for it
-- **THEN** the listener reads that another app began to record, and the switch stays on
+- **THEN** nothing is said, and the switch stays on
 
 ### Requirement: Only the book's own audio, only on the device
 Recognition SHALL get audio only from the file of the audiobook that is loaded, and only the window before the current position, cut at the start of that file and of the chapter. It SHALL NOT use the microphone or the sound of other apps. It SHALL use only recognition that the system runs on the device and SHALL NOT fall back to a server. The window SHALL be deleted from memory after use and SHALL NOT be written to storage. The recognised words SHALL NOT be stored, logged, exported or shown.
@@ -115,12 +115,12 @@ Recognition SHALL get audio only from the file of the audiobook that is loaded, 
 
 #### Scenario: No recognition on the device means none
 - **GIVEN** the system could recognise the language only through a server
-- **WHEN** the listener asks for "Find my place"
-- **THEN** nothing is recognised and the listener reads that the device cannot do it
+- **WHEN** the listener pauses with the Text tab showing
+- **THEN** nothing is recognised, and the last attempts say that the device cannot do it
 
 #### Scenario: Works offline
 - **GIVEN** the device is offline and the language data is installed
-- **WHEN** the listener asks for "Find my place"
+- **WHEN** the listener pauses with the Text tab showing
 - **THEN** the place is found as when online
 
 #### Scenario: Words are not kept
@@ -130,14 +130,19 @@ Recognition SHALL get audio only from the file of the audiobook that is loaded, 
 #### Scenario: Audio is not on the device
 - **GIVEN** the part of the book before the position is not downloaded or its file is missing
 - **WHEN** Golpo would listen
-- **THEN** no recognition starts, and on request the listener reads that this part is not on the device
+- **THEN** no recognition starts, and the last attempts say that this part is not on the device
 
 ### Requirement: When Golpo listens
-With the switch on, Golpo SHALL listen when playback pauses while the Text tab is showing, when the Text tab is opened, and when the listener chooses "Find my place". It SHALL never listen continuously, in the background or with the screen off, and by itself never while the sleep timer fades or after the sleep timer paused the book, until the listener plays again. At most one recognition SHALL run at a time.
+With the switch on and the Text tab showing, Golpo SHALL listen once when playback starts, once when it pauses, wherever that was pressed, and once when the Text tab is opened. Play and pause SHALL count when they have lasted one second. It SHALL never listen continuously, in the background or with the screen off, and never while the sleep timer fades or after the sleep timer paused the book, until the listener plays again. At most one recognition SHALL run at a time: one that is running SHALL go on when the listener plays or pauses, and no second one SHALL start beside it.
 
 #### Scenario: Pause with the text showing
 - **GIVEN** the switch is on and the Text tab is showing
 - **WHEN** the listener pauses and stays paused for one second
+- **THEN** one recognition runs for the current position
+
+#### Scenario: Play with the text showing
+- **GIVEN** the book is paused at a place that was not found, and the Text tab is showing
+- **WHEN** the listener plays and it plays for one second
 - **THEN** one recognition runs for the current position
 
 #### Scenario: Pause under the cover
@@ -160,38 +165,48 @@ With the switch on, Golpo SHALL listen when playback pauses while the Text tab i
 - **WHEN** the listener leaves the app or the screen goes off
 - **THEN** the recognition is cancelled and nothing changes
 
-#### Scenario: Seeking or playing on cancels
+#### Scenario: Seeking cancels
 - **GIVEN** a recognition that a pause started
-- **WHEN** the listener plays on, seeks or opens another book
+- **WHEN** the listener seeks or opens another book
 - **THEN** the recognition is cancelled and nothing changes
 
+#### Scenario: Playing on lets it go on
+- **GIVEN** a recognition that a pause started
+- **WHEN** the listener plays on before it has an answer
+- **THEN** it goes on, no second one starts beside it, and the place is found
+
+#### Scenario: Play and pause pressed quickly
+- **GIVEN** the book plays and the Text tab is showing
+- **WHEN** the listener presses pause and play several times within a second each
+- **THEN** one recognition runs, after the last press
+
 ### Requirement: Listening costs little
-Golpo SHALL skip an automatic recognition when a correction point of either kind lies within 60 seconds of audio of the position, in low power mode, on a device that reports that it is hot, or in a chapter that has no estimate. "Find my place" SHALL run in all these cases. A recognition that has not ended after 10 seconds, on Android after 25, SHALL be cancelled. Playback, scrolling and the controls SHALL NOT wait for a recognition.
+Golpo SHALL skip a recognition when a correction point of either kind lies within 60 seconds of audio of the position, in low power mode, on a device that reports that it is hot, or in a chapter that has no estimate. A place with a correction point that near SHALL count as sure without a recognition, also in low power mode and on a hot device. A recognition that has not ended after 10 seconds, on Android after 25, SHALL be cancelled. Playback, scrolling and the controls SHALL NOT wait for a recognition.
 
 #### Scenario: A point is already near
 - **GIVEN** a place was found at 12:00 of the chapter
 - **WHEN** the listener pauses at 12:40
-- **THEN** no recognition runs
+- **THEN** no recognition runs and the place counts as sure
 
 #### Scenario: Low power mode
 - **GIVEN** the device is in low power mode
 - **WHEN** the listener pauses with the Text tab showing
-- **THEN** no recognition runs, and "Find my place" still works
+- **THEN** no recognition runs
 
 #### Scenario: Hot device
 - **GIVEN** the device reports that it is hot
 - **WHEN** the listener pauses with the Text tab showing
-- **THEN** no recognition runs, and "Find my place" still works
+- **THEN** no recognition runs
 
 #### Scenario: Recognition takes too long
 - **WHEN** a recognition has no result after 10 seconds
 - **THEN** it is cancelled, nothing changes and the controls worked all the time
 
 ### Requirement: Listening does not repeat itself
-By itself Golpo SHALL NOT listen within 15 seconds of audio of a recognition that was cancelled or found nothing. When the device says that it cannot tell where in a file the player is, Golpo SHALL NOT ask again for that file while the app runs; other files of the book SHALL NOT be affected.
+Golpo SHALL NOT listen within 15 seconds of audio of a recognition that was cancelled or found nothing. One that a seek cancelled SHALL NOT count, because playing on after a longer pause goes back a few seconds. When the device says that it cannot tell where in a file the player is, Golpo SHALL NOT ask again for that file while the app runs; other files of the book SHALL NOT be affected.
 
 #### Scenario: Paused again after a cancel
-- **GIVEN** a recognition at 12:00 was cancelled because the listener played on
+- **GIVEN** a recognition at 12:00 was cancelled because the listener left the app
 - **WHEN** the listener pauses at 12:05
 - **THEN** no recognition runs
 
@@ -209,8 +224,8 @@ A result SHALL count as sure only when enough of the recognised words agree with
 - **THEN** the estimated place moves to the paragraph being read and later positions follow from there
 
 #### Scenario: Last words of a chapter
-- **GIVEN** the narrator says the last words of a chapter 26 seconds before its audio ends, notes that are not read follow in the text, and a place was found 7 seconds earlier
-- **WHEN** the listener pauses there and chooses "Find my place"
+- **GIVEN** the narrator says the last words of a chapter 26 seconds before its audio ends, notes that are not read follow in the text, and a place was found 2 minutes earlier
+- **WHEN** the listener pauses there
 - **THEN** the estimate is at the last word that was said and stays there until the audio chapter ends
 
 #### Scenario: Words that occur twice
@@ -226,7 +241,7 @@ A result SHALL count as sure only when enough of the recognised words agree with
 #### Scenario: Free reading is not disturbed
 - **GIVEN** the listener has scrolled away and the text no longer follows
 - **WHEN** a pause finds the place
-- **THEN** the page does not move, and the text goes to the found place when following is turned on again
+- **THEN** the page does not move, and the text goes to the found place when the listener plays
 
 ### Requirement: The listener's own points win
 Automatic points SHALL be stored apart from the listener's own correction points. An automatic point SHALL never change, move or delete one of the listener's own. Where the two contradict each other the listener's own SHALL be used and the automatic one SHALL be dropped, whichever came first.
@@ -268,7 +283,7 @@ Automatic points SHALL survive a restart. They SHALL NOT be in a backup. They SH
 - **THEN** the question names 3 corrections and all are removed after the yes
 
 ### Requirement: Another chapter is only suggested
-When the words are found surely in another text chapter than the matched one, or the audio chapter has no match, the system SHALL NOT change a match or store a point. It SHALL show one line that names the text chapter, with "Match this chapter" and "Not now". "Match this chapter" SHALL be an ordinary correction of that chapter with its Undo.
+When the words are found surely in another text chapter than the matched one, the system SHALL NOT change a match or store a point. It SHALL show one line that names the text chapter, with "Match this chapter" and "Not now". "Match this chapter" SHALL be an ordinary correction of that chapter with its Undo.
 
 #### Scenario: Found in the next chapter
 - **GIVEN** audio chapter 6 is matched to text chapter 6
@@ -293,37 +308,43 @@ Another chapter SHALL be suggested only when the words agree clearly, stand nowh
 - **THEN** no other chapter is suggested
 
 ### Requirement: What the Text tab shows
-With the switch on, the Text tab SHALL offer "Find my place" as an ear button in its top row. Its icon SHALL be grey while no place was found by listening, in the accent colour when one was found, and in the error colour when "Find my place" did not find one. Each state SHALL also have its own icon shape and spoken name. A place found on request SHALL turn following on. A place that was found SHALL NOT offer Undo: another tap or "I'm hearing this" corrects it.
+The Text tab SHALL have no button for listening and SHALL NOT show that Golpo listens. A place that was found SHALL move the estimate, and a text that follows the audio SHALL go there. It SHALL NOT offer Undo: the next play or pause or "I'm hearing this" corrects it. When no place was found, or listening could not run, nothing SHALL be shown or said, and the reason SHALL be in the last attempts in Settings.
 
-#### Scenario: Listening and found
-- **WHEN** the listener chooses "Find my place" and the place is found
-- **THEN** the ear shows that it is listening and then the found state, the text goes to the place and no Undo is offered
-
-#### Scenario: Not sure
+#### Scenario: Found on pause
 - **GIVEN** the text is following the audio
-- **WHEN** the listener chooses "Find my place" and the result is not sure
-- **THEN** the ear shows the not found state and nothing has moved
+- **WHEN** a pause finds the place
+- **THEN** the text goes to the place, and no button and no Undo is offered
 
 #### Scenario: Quiet when nothing was found on pause
 - **WHEN** a pause starts a recognition that finds nothing
-- **THEN** no message is shown, the ear is as it was and nothing has moved
+- **THEN** no message is shown and nothing has moved
 
-### Requirement: A tap shows the text it went to
-When "Find my place" finds the place, the text SHALL go there and then the sentence with the last word that was heard SHALL be highlighted for 3 seconds: of a very long one the part around the word, and the paragraph when no sentence can be told. A place Golpo finds by itself, or none, SHALL highlight nothing. Scrolling by hand, a seek, another chapter and leaving the Text tab SHALL end it early.
+### Requirement: Play and pause show where the audio is
+After each play and pause for which the place is sure, found just now or known by a correction point within 60 seconds, a text that follows the audio SHALL go to the place and then the sentence there SHALL be highlighted for 3 seconds: of a very long one the part around the word, and the paragraph when no sentence can be told. It SHALL be the sentence the audio has reached when the highlight appears. Without a sure place, in a text that was scrolled away, and after only opening the Text tab, nothing SHALL be highlighted. Scrolling by hand, a seek, another chapter and leaving the Text tab SHALL end it early.
 
 #### Scenario: The sentence that was heard
 - **GIVEN** the text is following the audio
-- **WHEN** the listener chooses "Find my place" and the place is found
+- **WHEN** a pause finds the place
 - **THEN** the sentence that was heard is highlighted, and 3 seconds later it is not
 
-#### Scenario: Nothing is highlighted without a tap
+#### Scenario: The place is known already
+- **GIVEN** a pause found the place a moment ago
+- **WHEN** the listener plays on
+- **THEN** the sentence that was heard is highlighted again, without a second recognition
+
+#### Scenario: The answer comes while the book plays on
 - **GIVEN** the text is following the audio
+- **WHEN** the listener pauses, plays on, and the place is found 8 seconds later
+- **THEN** the sentence the audio has reached by then is highlighted, not the one that was heard
+
+#### Scenario: Nothing is highlighted in a text that was scrolled away
+- **GIVEN** the listener has scrolled away and the text no longer follows
 - **WHEN** a pause finds the place
-- **THEN** the text goes to the place and nothing is highlighted
+- **THEN** nothing is highlighted
 
 #### Scenario: Nothing is highlighted without a place
 - **GIVEN** the text is following the audio
-- **WHEN** the listener chooses "Find my place" and the result is not sure
+- **WHEN** the listener pauses and the result is not sure
 - **THEN** nothing is highlighted
 
 #### Scenario: Scrolling ends the highlight
@@ -339,27 +360,37 @@ The highlight SHALL be a background behind the words, SHALL leave every letter a
 - **WHEN** the sentence that was heard is highlighted
 - **THEN** every line stands where it stood, nothing is drawn beside the text and only the found place was announced
 
-### Requirement: The ear takes the place of the position button
-While the ear works, the top row SHALL NOT show the position button of `chapter-matching`. A tap on the ear SHALL turn following on and bring the text to the estimated place at once, before listening has an answer; a place that is found SHALL then correct it. When nothing is found, or listening fails or is cancelled, the text SHALL stay at the estimated place and follow. A scroll by hand after the tap SHALL win over the result.
+### Requirement: Play brings the text back
+While listening works, the top row SHALL NOT show the position button of `chapter-matching`. Play SHALL turn following on and bring the text to the estimated place at once, before listening has an answer and wherever play was pressed: in Golpo, on a headset or in the system's controls. A place that is found SHALL then correct it. When nothing is found, or listening fails, is cancelled or is left out, the text SHALL stay at the estimated place and follow. A scroll by hand after play SHALL win over the result. Pause SHALL NOT move a text that was scrolled away.
 
-#### Scenario: One button while listening works
+#### Scenario: No position button while listening works
 - **GIVEN** the switch is on and the Text tab is showing
-- **WHEN** the listener chooses "Find my place" and the place is found
+- **WHEN** a pause finds the place
 - **THEN** the position button was not shown at any time
 
 #### Scenario: Back to the audio before the answer
-- **GIVEN** the listener has scrolled away and the text no longer follows
-- **WHEN** the listener chooses "Find my place" and there is no answer yet
+- **GIVEN** the listener has scrolled away, the text no longer follows and the book is paused
+- **WHEN** the listener plays and there is no answer yet
 - **THEN** the text is at the estimated place and follows the audio
 
 #### Scenario: Back to the audio without a place
-- **GIVEN** the listener has scrolled away and the text no longer follows
-- **WHEN** the listener chooses "Find my place" and the result is not sure
+- **GIVEN** the listener has scrolled away, the text no longer follows and the book is paused
+- **WHEN** the listener plays and the result is not sure
 - **THEN** the text is at the estimated place and follows the audio
 
-#### Scenario: Scrolling after the tap
-- **GIVEN** the listener chose "Find my place" and there is no answer yet
+#### Scenario: Play on a headset
+- **GIVEN** the listener has scrolled away, the text no longer follows and the book is paused
+- **WHEN** play is pressed on a headset
+- **THEN** the text is at the estimated place and follows the audio
+
+#### Scenario: Scrolling after play
+- **GIVEN** the listener has pressed play and there is no answer yet
 - **WHEN** the listener scrolls away and then the place is found
+- **THEN** the text stays where the listener scrolled to
+
+#### Scenario: Pause leaves a scrolled text alone
+- **GIVEN** the listener has scrolled away and the text no longer follows
+- **WHEN** the listener pauses
 - **THEN** the text stays where the listener scrolled to
 
 ### Requirement: Opening the Text tab follows the audio
@@ -370,49 +401,40 @@ With the switch on, opening the Text tab SHALL show the estimated place and foll
 - **WHEN** the listener opens the Text tab again
 - **THEN** the text is at the estimated place and follows the audio
 
-### Requirement: The ear says what it took over
-While the ear stands in for the position button, a screen reader SHALL hear from the ear that it also brings the text back to the audio, and SHALL find the action "Go to the estimated position" on it. The end of following by a scroll or a link SHALL be announced once.
+### Requirement: The way back is announced
+While listening works and no position button is there, the end of following by a scroll or a link SHALL be announced once and SHALL say that play brings the text back. The return by play SHALL be announced once.
 
 #### Scenario: Screen reader without the position button
 - **GIVEN** a screen reader is on
 - **WHEN** the listener scrolls away while listening works
-- **THEN** it is said once that the text no longer follows, and the ear offers "Go to the estimated position", which brings it back
+- **THEN** it is said once that the text no longer follows and that play brings it back, and play does
 
 ### Requirement: Where the position button stays
-The position button SHALL be shown as `chapter-matching` describes it while the switch is off, where the ear cannot work with this text or on this device, and, as the notice of it, while the audio chapter has no matching text. It SHALL NOT appear for a moment while it is still being found out whether the ear works, or while the ear listens.
+The position button SHALL be shown as `chapter-matching` describes it while the switch is off, where Golpo cannot listen to this text or on this device, and, as the notice of it, while the audio chapter has no matching text. It SHALL NOT appear for a moment while it is still being found out whether listening works, or while Golpo listens.
 
-#### Scenario: The ear cannot work with this text
+#### Scenario: Listening cannot work with this text
 - **GIVEN** the text is in a language the device cannot recognise
 - **WHEN** the listener opens the Text tab with the switch on
-- **THEN** the position button is beside the grey ear and brings the text back after a scroll
+- **THEN** the position button is there and brings the text back after a scroll
 
 #### Scenario: Audio chapter without a text while listening works
 - **GIVEN** the switch is on and the Text tab is showing
 - **WHEN** the audio enters a chapter without a matching text
-- **THEN** the red position button is beside the ear, and goes in the next chapter with a text
+- **THEN** the red position button is there, and goes in the next chapter with a text
 
 ### Requirement: Messages of the Text tab do not stay
-A result of "Find my place" SHALL NOT leave a text on the screen. Why no place was found SHALL be shown for a few seconds and then go by itself, and SHALL be readable again by a long press on the ear. Only what needs an answer SHALL stay until it is answered: the language data, the permission and another chapter.
-
-#### Scenario: The reason goes by itself
-- **WHEN** "Find my place" does not find the place
-- **THEN** the reason is shown, is gone after a few seconds, and the ear keeps the not found state
-
-#### Scenario: Read the reason again
-- **GIVEN** the ear shows the not found state and the reason is gone
-- **WHEN** the listener presses the ear long
-- **THEN** the reason is shown again
+Only what needs an answer SHALL stay in the Text tab until it is answered: the language data, the permission and another chapter. The first two SHALL be asked once when Golpo would listen and cannot, and after "Not now" not again while the player stays open. Every other text SHALL go by itself after a few seconds.
 
 #### Scenario: A question stays
 - **WHEN** the language data for the text is missing
 - **THEN** the question about it stays until the listener answers it
 
 ### Requirement: A failure of listening can be explained
-Audio that cannot be read, a recognition that fails and a search that fails SHALL each have their own message. A recognition that fails for a passing reason SHALL be tried once more before the listener is told. The settings page SHALL show the last attempts with time, result and technical cause, and SHALL offer to copy them. They SHALL NOT hold recognised words, titles, file names or paths, and SHALL stay on the device.
+The settings page SHALL show the last attempts with time, result and technical cause, and SHALL offer to copy them. Audio that cannot be read, a recognition that fails and a search that fails SHALL each have their own text there, and so SHALL whatever kept Golpo from recognising. A recognition that fails for a passing reason SHALL be tried once more. They SHALL NOT hold recognised words, titles, file names or paths, and SHALL stay on the device.
 
 #### Scenario: Unreadable audio is named
 - **WHEN** the audio of the place cannot be read
-- **THEN** the reason says that this audio file cannot be read, not that something did not work
+- **THEN** the last attempts say that this audio file cannot be read, not that something did not work
 
 #### Scenario: The last attempts
 - **GIVEN** a recognition failed with a technical cause
@@ -420,12 +442,12 @@ Audio that cannot be read, a recognition that fails and a search that fails SHAL
 - **THEN** the attempt is listed with its time and cause, without any word that was heard and without the name of the book
 
 ### Requirement: Listening is accessible
-The switch, "Find my place", the messages and the suggestion with its Undo SHALL be usable by screen reader and keyboard, SHALL have targets of at least 44 by 44 points on iPhone and 48 by 48 on Android, and SHALL fit a width of 320 points at 200 percent text size. A result of "Find my place" SHALL be announced once. An automatic recognition SHALL NOT move the screen reader's focus and SHALL be announced only when it changed the place. No state SHALL be shown by colour or movement alone.
+The switch, the questions, the messages and the suggestion with its Undo SHALL be usable by screen reader and keyboard, SHALL have targets of at least 44 by 44 points on iPhone and 48 by 48 on Android, and SHALL fit a width of 320 points at 200 percent text size. A recognition SHALL NOT move the focus and SHALL be announced only when it changed the place, and then once. No state SHALL be shown by colour or movement alone.
 
 #### Scenario: Screen reader hears the result
 - **GIVEN** a screen reader is on
-- **WHEN** the listener chooses "Find my place"
-- **THEN** the result is announced once and the focus stays on the button
+- **WHEN** a pause finds the place
+- **THEN** the result is announced once and the focus stays where it was
 
 #### Scenario: Large text on a small phone
 - **GIVEN** a width of 320 points and 200 percent text size

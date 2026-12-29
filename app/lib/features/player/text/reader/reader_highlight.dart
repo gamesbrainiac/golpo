@@ -5,8 +5,8 @@ import 'package:flutter/rendering.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
-// The text a tap brought together with the audio, marked for a few seconds
-// (locate-by-listening task 6.10). It is painted behind the words, like a text
+// Where the audio is in the text, marked for a few seconds after play, pause or
+// the position button (locate-by-listening tasks 6.10 and 6.11). It is painted behind the words, like a text
 // marker: the spans, their layout and their semantics are not touched, so
 // nothing re-wraps, moves or is announced, and only the row it is in is
 // painted again while it fades.

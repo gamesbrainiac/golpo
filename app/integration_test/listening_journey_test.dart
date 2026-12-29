@@ -8,20 +8,20 @@
 //
 // First, everywhere but on an iPhone: the app as it is after the installation.
 // Before Android 13 Settings shows no switch; from Android 13 it is there and
-// off (design D6). Either way the Text tab has no "Find my place", and a pause
+// off (design D6). Either way the Text tab has the position button, and a pause
 // asks nobody for anything.
 //
 // Part 1, the listener's way through the app's own screens: the switch in
 // Settings, Read, and then
 //
-//   1. a pause listens; playing on ends it and nothing has changed,
-//   2. a pause finds the place, and the text goes there,
-//   3. the listener scrolls away: the ear brings the text back at once, also
-//      when it finds no place (there is no position button),
-//   4. "Find my place" finds it again, and the sentence that was heard is
+//   1. a pause listens; the recognition goes on when the book plays on and
+//      pauses again, and a seek ends it,
+//   2. a pause finds the place, the text goes there, and the sentence is
 //      highlighted for 3 seconds,
-//   5. a paragraph the listener marked stays: a pause near it does not listen,
-//      and "Find my place" says that the mark stays.
+//   3. the listener scrolls away: a pause moves nothing, play brings the text
+//      back at once and highlights the known place without listening (there is
+//      no position button),
+//   4. a paragraph the listener marked stays, and near it nothing listens.
 //
 // Real: the whole app in real time, the audio files and SOUND (played by the
 // real player at volume zero), the library database, the linked text with its
@@ -74,8 +74,6 @@ import 'package:golpo/features/player/text/chrome/follow_indicator.dart';
 import 'package:golpo/features/player/text/chrome/passing_message.dart';
 import 'package:golpo/features/player/text/follow_providers.dart';
 import 'package:golpo/features/player/text/listening/listening_bar.dart';
-import 'package:golpo/features/player/text/listening/listening_ear.dart';
-import 'package:golpo/features/player/text/listening/listening_text.dart';
 import 'package:golpo/features/player/text/reader/reader_highlight.dart';
 import 'package:golpo/features/player/text/reader/reader_marker.dart';
 import 'package:golpo/features/player/text/reader/reader_view.dart';
@@ -135,7 +133,9 @@ void main() {
     await journey.close();
   }, skip: Platform.isIOS);
 
-  testWidgets('a pause and "Find my place" find the place', (tester) async {
+  testWidgets('a pause finds the place, and play brings the text back', (
+    tester,
+  ) async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     final root = Directory.systemTemp.createTempSync('golpo-listening-');
     addTearDown(() => root.deleteSync(recursive: true));
@@ -144,10 +144,9 @@ void main() {
     await journey.linkText();
     await journey.turnOn();
     await journey.read();
-    await journey.playOnEndsIt();
+    await journey.playOnKeepsIt();
     await journey.pauseFindsThePlace();
-    await journey.earBringsTheTextBack();
-    await journey.findMyPlace();
+    await journey.playBringsTheTextBack();
     await journey.ownMarkStays();
     await journey.close();
   });
@@ -330,14 +329,8 @@ final class _Journey {
     return found.isEmpty ? null : (found.single.widget as Text).data;
   }
 
-  /// What the ear in the top row shows, or null without one.
-  EarState? get ear {
-    final found = find.byKey(findMyPlaceKey).evaluate();
-    return found.isEmpty ? null : (found.single.widget as ListeningEar).state;
-  }
-
   String get here =>
-      'marker at $marker, ear ${ear?.name ?? 'none'}, '
+      'marker at $marker, '
       'message ${message == null ? 'none' : '"$message"'}, '
       '${recogniser.requests.length} recognitions';
 
@@ -403,6 +396,36 @@ final class _Journey {
       () => audio.isPlaying && audio.position >= from + time,
     );
     expect(audio.error, isNull);
+  }
+
+  /// The same while the phone is hot, so that Golpo does not listen to it.
+  Future<void> playUnheard() async {
+    recogniser.loadNow = const DeviceLoad(hot: true);
+    await play();
+    await wait(_quiet);
+    recogniser.loadNow = const DeviceLoad();
+  }
+
+  /// Whether the text follows the audio.
+  bool get following =>
+      container.read(textFollowControllerProvider(_bookId)).state.following;
+
+  /// The sentence the narrator is in is highlighted, for 3 seconds.
+  Future<String> seeHighlight(String name) async {
+    await see('the highlight', () => markedText(tester) != null);
+    final shown = Stopwatch()..start();
+    final sentence = markedText(tester)!;
+    expect(story[narrator.$1].blocks[narrator.$2], contains(sentence));
+    expect(markOnPage, isTrue);
+    await picture(name);
+    await see('the highlight goes', () => markedText(tester) == null);
+    shown.stop();
+    expect(
+      shown.elapsed,
+      greaterThan(readerHighlightTime - const Duration(milliseconds: 500)),
+    );
+    return '${countWords(sentence)} words highlighted for '
+        '${shown.elapsedMilliseconds} ms';
   }
 
   Future<void> pause() async {
@@ -630,7 +653,8 @@ final class _Journey {
     await pause();
     await wait(_quiet);
     expect(find.byKey(listeningBarKey), findsNothing);
-    expect(ear, isNull);
+    expect(find.byKey(followIndicatorKey), findsOneWidget);
+    expect(markedText(tester), isNull);
     expect(message, isNull);
     expect(await heardPoints(0), isEmpty);
     expect(untouched.asked, isEmpty);
@@ -657,8 +681,10 @@ final class _Journey {
     );
     await tap('Read', companionReadKey);
     await see(
-      asShipped ? 'the Text tab' : 'the Text tab with "Find my place"',
-      () => marker != null && (asShipped || ear == EarState.none),
+      'the Text tab',
+      () =>
+          marker != null &&
+          find.byKey(followIndicatorKey).evaluate().isNotEmpty == asShipped,
     );
     expect(
       find.byKey(followIndicatorKey),
@@ -677,26 +703,29 @@ final class _Journey {
     _saw('reading: $here');
   }
 
-  /// 1. Playing on ends what a pause started.
-  Future<void> playOnEndsIt() async {
-    recogniser.answer = null; // Takes as long as it likes.
+  /// 1. Playing on keeps what a pause started, and a seek ends it.
+  Future<void> playOnKeepsIt() async {
     await goTo(0, 2);
-    await play();
+    await playUnheard();
+    recogniser.answer = null; // Takes as long as it likes.
     await pause();
     await see('a recognition runs', () => recogniser.isRunning);
-    expect(message, isNull, reason: 'by itself it says nothing');
+    expect(message, isNull, reason: 'it says nothing');
     await play();
+    await pause();
+    await wait(const Duration(seconds: 2));
+    expect(recogniser.isRunning, isTrue, reason: 'its seconds are still true');
+    expect(recogniser.requests, hasLength(1), reason: 'none beside it');
+    await goTo(0, 4);
     await see('it is cancelled', () => recogniser.cancelled == 1);
     recogniser.answer = hear;
-    await pause();
     expect(await heardPoints(0), isEmpty);
-    _saw('cancelled: by playing on; $here');
+    _saw('goes on: with play and pause, ended by a seek; $here');
   }
 
   /// 2. A pause finds the place.
   Future<void> pauseFindsThePlace() async {
-    await goTo(0, 4);
-    await play();
+    await playUnheard();
     final asked = recogniser.requests.length;
     // The row of the mark may not be built yet, right after a seek.
     await see('the mark of the estimate', () => marker != null);
@@ -707,81 +736,50 @@ final class _Journey {
       reason: 'the silence at the start leads the estimate astray',
     );
     await pause();
-    await see('"$placeFoundLabel"', () => ear == EarState.found);
-    expect(message, isNull, reason: 'the ear says it');
+    await see('the place', () async => (await heardPoints(0)).isNotEmpty);
+    expect(message, isNull, reason: 'it says nothing');
     expect(recogniser.requests, hasLength(asked + 1));
     expectAskedForHere();
     await see('the text goes to the place', () => marker == narrator);
     final point = (await heardPoints(0)).single;
     expect(point.textBlock, narrator.$2);
     expect(find.byKey(listeningBarKey), findsNothing, reason: 'no Undo');
+    final highlighted = await seeHighlight('found');
     await settled();
-    expect(markedText(tester), isNull, reason: 'nobody tapped');
-    await picture('found');
+    expect(markedText(tester), isNull, reason: 'once for each pause');
     _saw(
       'found: from paragraph ${estimate?.$2} to ${narrator.$2} at word '
-      '${point.wordOffset}, ${point.audioMs} ms; $here',
+      '${point.wordOffset}, ${point.audioMs} ms, $highlighted; $here',
     );
   }
 
-  /// 3. The ear in place of the position button.
-  Future<void> earBringsTheTextBack() async {
-    bool following() =>
-        container.read(textFollowControllerProvider(_bookId)).state.following;
-    final estimate = marker;
-    for (var i = 0; i < 6 && (markOnPage || following()); i++) {
+  /// 3. Play in place of the position button.
+  Future<void> playBringsTheTextBack() async {
+    final asked = recogniser.requests.length;
+    await play();
+    for (var i = 0; i < 6 && (markOnPage || following); i++) {
       final page = find.byType(CustomScrollView).first;
       await tester.drag(page, Offset(0, -tester.getSize(page).height * 0.6));
       await tester.pump(const Duration(milliseconds: 300));
     }
-    expect(following(), isFalse);
+    expect(following, isFalse);
     expect(markOnPage, isFalse, reason: 'scrolled away; $here');
-    recogniser.answer = null; // Takes as long as it likes.
-    await tap('"$findMyPlaceLabel"', findMyPlaceKey);
-    await see('the text comes back at once', () => markOnPage && following());
-    expect(ear, EarState.working, reason: 'before there is an answer');
-    recogniser.complete(const SpeechWindowWords([]));
-    await see('no place', () => ear == EarState.notFound);
-    await settled();
-    expect(following(), isTrue);
-    expect(marker, estimate);
-    expect(markedText(tester), isNull, reason: 'no place, no highlight');
+    await pause();
+    await wait(_quiet);
+    expect(following, isFalse);
+    expect(markOnPage, isFalse, reason: 'a pause moves nothing; $here');
+    expect(markedText(tester), isNull);
+    await play();
+    await see('the text comes back', () => markOnPage && following);
+    final highlighted = await seeHighlight('back');
     expect(find.byKey(followIndicatorKey), findsNothing);
-    recogniser.answer = hear;
-    _saw('back: by the ear, without a place; $here');
+    expect(recogniser.requests, hasLength(asked), reason: 'known already');
+    await pause();
+    await wait(_quiet);
+    _saw('back: by play, $highlighted; $here');
   }
 
-  /// 4. "Find my place".
-  Future<void> findMyPlace() async {
-    final asked = recogniser.requests.length;
-    await tap('"$findMyPlaceLabel"', findMyPlaceKey);
-    await see('"$placeFoundLabel"', () => ear == EarState.found);
-    expect(message, isNull, reason: 'the ear says it');
-    expect(recogniser.requests, hasLength(asked + 1));
-    expectAskedForHere();
-    await see('the text goes to the place', () => marker == narrator);
-    expect(await heardPoints(0), hasLength(1));
-    await see('the highlight', () => markedText(tester) != null);
-    final shown = Stopwatch()..start();
-    final sentence = markedText(tester)!;
-    expect(story[narrator.$1].blocks[narrator.$2], contains(sentence));
-    expect(markOnPage, isTrue);
-    await picture('asked');
-    await see('the highlight goes', () => markedText(tester) == null);
-    shown.stop();
-    expect(
-      shown.elapsed,
-      greaterThan(readerHighlightTime - const Duration(milliseconds: 500)),
-    );
-    await settled();
-    expect(markedText(tester), isNull, reason: 'once for each tap');
-    _saw(
-      'asked: ${countWords(sentence)} words highlighted for '
-      '${shown.elapsedMilliseconds} ms; $here',
-    );
-  }
-
-  /// 5. What the listener marked wins.
+  /// 4. What the listener marked wins.
   Future<void> ownMarkStays() async {
     await goTo(1, 3);
     await see(
@@ -804,14 +802,8 @@ final class _Journey {
     expect(
       recogniser.requests,
       hasLength(asked),
-      reason: 'a pause near a mark does not listen',
+      reason: 'near a mark it does not listen',
     );
-    await tap('"$findMyPlaceLabel"', findMyPlaceKey);
-    final stays = listeningProblemText(ListeningProblem.ownPointStays);
-    await see('"$stays"', () => message == stays);
-    expect(ear, EarState.notFound);
-    expect(recogniser.requests, hasLength(asked + 1));
-    expectAskedForHere();
     expect(await heardPoints(1), isEmpty);
     expect(await ownPoints(1), [own]);
     await picture('own-mark');

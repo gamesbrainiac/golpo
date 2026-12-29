@@ -20,4 +20,4 @@ Feature: The switch says what the device can do
   Scenario: Language is not supported
     Given the text is in a language the device cannot recognise
     When the listener opens the Text tab with the switch on
-    Then "Find my place" says that this device does not recognise that language, and no recognition runs
+    Then no recognition runs, and nothing about listening is shown or said

@@ -797,20 +797,20 @@ void main() {
       }
     });
 
-    testWidgets('"Find my place"', (tester) async {
+    testWidgets('a place found while the text follows', (tester) async {
       for (final wait in [0, 100]) {
         expect(
           await lost(tester, () async {
             estimates.add(estimate(2));
             await pass(tester, wait);
-            auto.landAfterCorrection();
+            auto.placeCorrected();
           }, block: 2),
           isEmpty,
           reason: 'the estimate is $wait ms ahead',
         );
         expect(
           await lost(tester, () async {
-            auto.landAfterCorrection();
+            auto.placeCorrected();
             await pass(tester, wait);
             estimates.add(estimate(2));
           }, block: 2),

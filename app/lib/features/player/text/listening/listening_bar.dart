@@ -10,9 +10,7 @@ import 'package:golpo/features/companion_text/review/match_undo_bar.dart';
 import 'package:golpo/features/companion_text/review/review_port.dart';
 import 'package:golpo/features/companion_text/review/review_strings.dart';
 import 'package:golpo/features/player/player_announcer.dart';
-import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/player/text/chrome/passing_message.dart';
-import 'package:golpo/features/player/text/listening/listening_ear.dart';
 import 'package:golpo/features/player/text/listening/listening_providers.dart';
 import 'package:golpo/features/player/text/listening/listening_text.dart';
 import 'package:golpo/features/settings/listening_controller.dart';
@@ -27,11 +25,11 @@ import 'package:golpo/features/settings/listening_text.dart'
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
-// "Find my place" in the Text tab (locate-by-listening tasks 6.2 to 6.4). It
-// feeds the listening service with the text and the tab, and hands out two
-// parts: the ear for the top row, which shows the state, and what needs an
-// answer, for the place under the text. Everything else it says goes by
-// itself. It opens no dialog, never scrolls and never takes the focus.
+// Finding the place by listening in the Text tab (locate-by-listening tasks
+// 6.2, 6.3 and 6.11). It feeds the listening service with the text and the tab,
+// says when the place is sure, and hands out what needs an answer, for the
+// place under the text. Why no place was found is only in Settings, "Last
+// attempts". It opens no dialog, never scrolls and never takes the focus.
 
 /// Keys of the parts, for tests.
 const listeningBarKey = ValueKey('listening-bar');
@@ -55,9 +53,8 @@ class ListeningScope extends ConsumerStatefulWidget {
     required this.textShown,
     required this.chapterLabel,
     required this.message,
-    required this.onAsked,
-    required this.onFound,
-    required this.onGoToEstimate,
+    required this.focusAfterwards,
+    required this.onPlaceSure,
     required this.builder,
     super.key,
   });
@@ -79,30 +76,23 @@ class ListeningScope extends ConsumerStatefulWidget {
   /// "Chapter 7, The Arrival" for text chapter 6.
   final String Function(int chapter) chapterLabel;
 
-  /// Where the reasons are shown.
+  /// Where it says what goes by itself.
   final PassingMessage message;
 
-  /// "Find my place" was chosen: brings the text back to the audio at once.
-  /// Called on every tap, also while it listens already.
-  final VoidCallback onAsked;
+  /// What gets the focus when the button that had it goes.
+  final FocusNode focusAfterwards;
 
-  /// It found the place: where the last word that was heard is.
-  final ValueChanged<HeardPlace> onFound;
+  /// The place is sure after play or pause; [changed] when it was found just
+  /// now, so that a new estimate is on its way.
+  final void Function({required bool changed}) onPlaceSure;
 
-  /// Brings the text back without listening, for a screen reader; null while
-  /// the audio chapter has no place in the text.
-  final VoidCallback? onGoToEstimate;
-
-  /// Builds the Text tab around [ear], null while listening is switched off,
-  /// and [under], null while there is nothing to answer.
-  /// [earWorks] is false when the ear cannot bring the text back: switched
-  /// off, or not possible with this text or on this device. It stays true
-  /// while that is not known yet.
+  /// Builds the Text tab around [under], null while there is nothing to
+  /// answer. [works] is false while listening is switched off or not possible
+  /// with this text or on this device. It is true while that is not known yet.
   final Widget Function(
     BuildContext context,
-    Widget? ear,
     Widget? under, {
-    required bool earWorks,
+    required bool works,
   })
   builder;
 
@@ -111,7 +101,6 @@ class ListeningScope extends ConsumerStatefulWidget {
 }
 
 class _ListeningScopeState extends ConsumerState<ListeningScope> {
-  final FocusNode _find = FocusNode(debugLabel: findMyPlaceLabel);
   final FocusNode _bar = FocusNode(
     debugLabel: 'Listening',
     canRequestFocus: false,
@@ -120,24 +109,15 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
 
   late final ProviderSubscription<AsyncValue<ListeningService?>> _services;
   ProviderSubscription<PlaybackState?>? _playback;
-  PlaybackPlace _place = PlaybackPlace();
   ListeningService? _service;
   StreamSubscription<ListeningState>? _states;
   ListeningState _state = const ListeningState();
-  bool _asking = false;
-
-  /// What the ear shows while it neither listens nor is unavailable. It holds
-  /// longer than the service's answer: until a seek or another chapter.
-  EarState _ear = EarState.none;
-
-  /// Why there is no place, for [EarState.notFound].
-  String? _reason;
 
   /// The system asks for its permission or loads the language data.
   bool _preparing = false;
 
-  /// What the listener has to answer first: language data or permission.
-  ListeningProblem? _question;
+  /// "Not now" was the answer to [_question]: it is not put again.
+  bool _declined = false;
 
   // "Match this chapter" and its Undo.
   bool _busy = false;
@@ -161,7 +141,7 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
       if (!widget.textShown) _edit = null;
     }
     final (a, b) = (old.text, widget.text);
-    if (a?.textId != b?.textId) _forget();
+    if (a?.textId != b?.textId) _declined = false;
     if (a?.textId != b?.textId ||
         a?.language != b?.language ||
         a?.matches != b?.matches ||
@@ -175,7 +155,6 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
     unawaited(_states?.cancel());
     _playback?.close();
     _services.close();
-    _find.dispose();
     _bar.dispose();
     super.dispose();
   }
@@ -190,10 +169,9 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
     _service = next;
     _state = next?.state ?? const ListeningState();
     _edit = null;
-    _forget();
+    _declined = false;
     if (next == null) return;
     _states = next.states.listen(_changed);
-    _place = PlaybackPlace();
     _playback = ref.listenManual(
       listeningPlaybackProvider,
       (_, state) => _played(state),
@@ -204,54 +182,50 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
       ..textShown = widget.textShown;
   }
 
-  void _forget() {
-    _ear = EarState.none;
-    _reason = null;
-    _question = null;
-  }
-
   void _played(PlaybackState? state) {
-    final moved = _place.movedTo(state, ref.read(playbackClockProvider).now());
     // Undo of a match belongs to the chapter it was offered in.
-    final undoOver = _edit != null && _edit!.audio != state?.chapterIndex;
-    if (!undoOver && (!moved || _ear == EarState.none)) return;
-    setState(() {
-      if (undoOver) _edit = null;
-      if (moved) {
-        _ear = EarState.none;
-        _reason = null;
-      }
-    });
+    if (_edit == null || _edit!.audio == state?.chapterIndex) return;
+    setState(() => _edit = null);
   }
 
   void _changed(ListeningState next) {
     if (!mounted) return;
-    final before = _state.status;
-    final status = next.status;
-    final stopped =
-        next.blocked == ListeningProblem.microphoneRisk &&
-        _state.blocked != ListeningProblem.microphoneRisk;
+    final before = _state;
+    final asked = _question;
+    final status = identical(next.status, before.status) ? null : next.status;
+    final offered = identical(next.suggestion, before.suggestion)
+        ? null
+        : next.suggestion;
+    final found = status is ListeningPlaceSure && status.changed;
     setState(() {
       _state = next;
-      if (status is! ListeningIdle || next.suggestion != null) _edit = null;
-      if (!identical(status, before)) _take(status);
+      if (found || offered != null) _edit = null;
     });
-    if (stopped) unawaited(_stopForGood());
-    if (identical(status, before)) return;
-    if (status is ListeningNow) {
-      widget.message.hide();
-      if (widget.textShown) announceToScreenReader(context, listeningNowLabel);
+    if (next.blocked == ListeningProblem.microphoneRisk &&
+        before.blocked != ListeningProblem.microphoneRisk) {
+      unawaited(_stopForGood());
     }
-    // By itself only a changed place is worth a word; what was asked for is
-    // said by [_ask].
-    if (status is ListeningPlaceFound && !status.requested && status.changed) {
-      announceToScreenReader(context, placeFoundLabel);
+    if (!widget.textShown) return;
+    // Nobody asked, so only what has changed or needs an answer is worth a
+    // word.
+    if (found) announceToScreenReader(context, placeFoundLabel);
+    if (offered != null) {
+      announceToScreenReader(
+        context,
+        soundsLike(widget.chapterLabel(offered.textChapter)),
+      );
+    }
+    final question = _question;
+    if (question != null && question != asked) {
+      announceToScreenReader(context, _questionFor(question));
+    }
+    if (status is ListeningPlaceSure && status.pressed) {
+      widget.onPlaceSure(changed: status.changed);
     }
   }
 
   /// Android only: a safeguard against the microphone ended listening on this
-  /// device. The listener is told, also when nobody had asked, and the switch
-  /// goes off, which takes the ear away (design D6).
+  /// device. The listener is told, and the switch goes off (design D6).
   Future<void> _stopForGood() async {
     _say(listeningProblemText(ListeningProblem.microphoneRisk));
     try {
@@ -261,94 +235,7 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
     }
   }
 
-  /// What [status] leaves behind when the service has forgotten it.
-  void _take(ListeningStatus status) {
-    switch (status) {
-      case ListeningIdle():
-        break;
-      case ListeningNow():
-        _question = null;
-      case ListeningPlaceFound():
-        _ear = EarState.found;
-        _reason = null;
-        _question = null;
-      case ListeningNotSure():
-        _notFound(placeNotSureLabel);
-      case ListeningNotAvailable(problem: ListeningProblem.needsPermission)
-          when _onAndroid:
-        _notFound(microphoneNeededLabel);
-      case ListeningNotAvailable(
-        problem: final problem &&
-            (ListeningProblem.needsDownload ||
-                ListeningProblem.needsPermission),
-      ):
-        // Nothing was looked for yet: the ear waits for the answer.
-        _question = problem;
-      case ListeningNotAvailable(:final problem):
-        _notFound(listeningProblemText(problem));
-    }
-  }
-
   bool get _onAndroid => ref.read(listeningOnAndroidProvider);
-
-  void _notFound(String reason) {
-    _ear = EarState.notFound;
-    _reason = reason;
-    _question = null;
-  }
-
-  /// The ear was tapped.
-  void _tapped() {
-    widget.onAsked();
-    unawaited(_ask());
-  }
-
-  Future<void> _ask() async {
-    final service = _service;
-    if (service == null || _asking || _preparing) return;
-    _asking = true;
-    final offered = _state.suggestion;
-    final announce = announcerFor(context);
-    try {
-      await service.findMyPlace();
-      if (!mounted || !identical(service, _service)) return;
-      final now = service.state;
-      if (!identical(now, _state)) _changed(now);
-      setState(() => _take(now.status));
-      if (now.status case ListeningPlaceFound(requested: true, :final place)) {
-        widget.onFound(place);
-      }
-      final suggestion = now.suggestion;
-      final String? said;
-      switch (now.status) {
-        case ListeningPlaceFound():
-          said = placeFoundLabel;
-        case ListeningNotAvailable(problem: ListeningProblem.microphoneRisk):
-          said = null; // [_stopForGood] has said it.
-        case ListeningNotSure() || ListeningNotAvailable():
-          said = _questionText ?? _reason;
-          if (_question == null) _showReason();
-        case _ when suggestion != null && !identical(suggestion, offered):
-          // Heard, but not in the chapter that belongs to the audio.
-          setState(() => _notFound(placeNotSureLabel));
-          said = soundsLike(widget.chapterLabel(suggestion.textChapter));
-        case _:
-          said = null;
-      }
-      if (said != null && widget.textShown) announce(said);
-    } on Object catch (e) {
-      logCompanionTextProblem('Find my place failed', e);
-    } finally {
-      _asking = false;
-    }
-  }
-
-  void _showReason() {
-    final reason = _reason;
-    if (reason != null && widget.textShown) {
-      widget.message.show(context, reason);
-    }
-  }
 
   /// Shows [text] for a while and says it.
   void _say(String text) {
@@ -358,35 +245,39 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
   }
 
   /// The listener agreed that the system loads the data of the text's
-  /// language, or asks for its permission; then the place is looked for.
+  /// language, or asks for its permission; then the service looks for the
+  /// place.
   Future<void> _prepare() async {
     final service = _service;
-    if (service == null || _asking || _preparing) return;
+    if (service == null || _preparing) return;
     _keepFocus();
-    // The yes goes on with what was asked for; a scroll after it counts.
-    widget.onAsked();
-    setState(() {
-      _preparing = true;
-      _question = null;
-    });
+    setState(() => _preparing = true);
     _say(listeningLoading);
+    ListeningProblem? problem = ListeningProblem.failed;
     try {
-      await service.prepareLanguage();
+      problem = await service.prepareLanguage();
     } on Object catch (e) {
       logCompanionTextProblem('The language data was not loaded', e);
     }
     if (!mounted) return;
     setState(() => _preparing = false);
     widget.message.hide(listeningLoading);
-    // Ready or not, this answers: with the place, or with what is missing.
-    if (widget.textShown && identical(service, _service)) await _ask();
+    if (problem == null || !identical(service, _service)) return;
+    // The question is back, or it cannot be asked again. The service's own
+    // state may arrive a moment later.
+    if (_asks(problem)) {
+      if (widget.textShown) {
+        announceToScreenReader(context, _questionFor(problem));
+      }
+    } else {
+      _say(listeningProblemText(problem));
+    }
   }
 
-  /// "Not now": the question is not put again until the listener chooses
-  /// "Find my place" again.
+  /// "Not now": the question is not put again while this reader is open.
   void _decline(ListeningProblem question) {
     _keepFocus();
-    setState(() => _notFound(listeningProblemText(question)));
+    setState(() => _declined = true);
     announceToScreenReader(
       context,
       question == ListeningProblem.needsDownload
@@ -397,7 +288,7 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
 
   /// Keyboard focus does not get lost with the button that was just used.
   void _keepFocus() {
-    if (_bar.hasFocus) _find.requestFocus();
+    if (_bar.hasFocus) widget.focusAfterwards.requestFocus();
   }
 
   void _notNow() {
@@ -421,11 +312,7 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
     if (!mounted) return;
     ref.invalidate(chapterMatchSummaryProvider(widget.bookId));
     _keepFocus();
-    setState(() {
-      _edit = edit;
-      _ear = EarState.found;
-      _reason = null;
-    });
+    setState(() => _edit = edit);
     announce('${MatchUndoBar.sentences(edit).join('. ')}.');
   }, failed: ChapterReviewText.saveFailed);
 
@@ -437,10 +324,7 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
     if (!mounted) return;
     ref.invalidate(chapterMatchSummaryProvider(widget.bookId));
     _keepFocus();
-    setState(() {
-      _edit = null;
-      _ear = EarState.none;
-    });
+    setState(() => _edit = null);
     announce(
       ChapterReviewText.undone(ChapterMatchSummary.fromSnapshot(snapshot).line),
     );
@@ -465,72 +349,40 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
     }
   }
 
-  /// What has to be answered first, or null.
-  String? get _questionText => switch (_question) {
-    ListeningProblem.needsDownload =>
-      (_onAndroid
-          ? listeningDownloadQuestionAndroid
-          : listeningDownloadQuestion)(
-        SearchStrings.languageName(widget.text?.language ?? ''),
-      ),
-    final question? => listeningProblemText(question),
-    null => null,
+  /// What the listener has to answer first, or null.
+  ListeningProblem? get _question => switch (_state.blocked) {
+    final problem? when !_declined && !_preparing && _asks(problem) => problem,
+    _ => null,
   };
 
-  /// Why it cannot listen here at all, or null; also null while that is not
-  /// known yet.
-  String? get _impossible {
-    if (!widget.textSearchable) return textNotSearchable;
-    if (_state.blocked case final blocked?) {
-      return listeningProblemText(blocked);
-    }
+  /// Whether [problem] is a question: language data or permission. On Android
+  /// only the switch in Settings asks for the permission (design D6).
+  bool _asks(ListeningProblem problem) =>
+      problem == ListeningProblem.needsDownload ||
+      problem == ListeningProblem.needsPermission && !_onAndroid;
+
+  String _questionFor(ListeningProblem problem) =>
+      problem == ListeningProblem.needsDownload
+      ? (_onAndroid
+            ? listeningDownloadQuestionAndroid
+            : listeningDownloadQuestion)(
+          SearchStrings.languageName(widget.text?.language ?? ''),
+        )
+      : listeningProblemText(problem);
+
+  /// Whether it can listen here; also true while that is not known yet.
+  bool get _possible {
     final services = _services.read();
-    return !services.isLoading && services.value == null
-        ? listeningProblemText(ListeningProblem.notReady)
-        : null;
-  }
-
-  /// Why it cannot listen now, or null.
-  String? get _unavailable =>
-      _impossible ??
-      (_service == null || widget.text == null
-          ? listeningProblemText(ListeningProblem.notReady)
-          : null);
-
-  Widget _earButton() {
-    final unavailable = _unavailable;
-    final (state, value, reason) = switch (_ear) {
-      _ when _preparing => (EarState.working, listeningLoading, null),
-      _ when _state.status is ListeningNow => (
-        EarState.working,
-        listeningNowLabel,
-        null,
-      ),
-      _ when unavailable != null => (
-        EarState.unavailable,
-        unavailable,
-        unavailable,
-      ),
-      EarState.found => (EarState.found, placeFoundLabel, null),
-      EarState.notFound => (EarState.notFound, placeNotFoundLabel, _reason),
-      _ => (EarState.none, placeNoneLabel, null),
-    };
-    return ListeningEar(
-      state: state,
-      value: value,
-      focusNode: _find,
-      onListen: unavailable == null ? _tapped : null,
-      onGoToEstimate: widget.onGoToEstimate,
-      onExplain: reason == null ? null : () => _say(reason),
-    );
+    return widget.textSearchable &&
+        _state.blocked == null &&
+        (services.isLoading || services.value != null);
   }
 
   @override
   Widget build(BuildContext context) => widget.builder(
     context,
-    widget.enabled ? _earButton() : null,
     widget.enabled && _service != null ? _under() : null,
-    earWorks: widget.enabled && _impossible == null,
+    works: widget.enabled && _possible,
   );
 
   Widget? _under() {
@@ -575,7 +427,7 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
             GolpoSpacing.sm,
             0,
           ),
-          child: Text(_questionText!),
+          child: Text(_questionFor(question)),
         ),
       ),
       Wrap(

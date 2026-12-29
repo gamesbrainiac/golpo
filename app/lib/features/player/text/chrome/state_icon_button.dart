@@ -26,12 +26,9 @@ class StateIconButton extends StatelessWidget {
     required this.tooltip,
     required this.label,
     required this.onPressed,
-    this.value,
-    this.hint,
     this.toggled,
     this.onExplain,
     this.actions = const {},
-    this.focusNode,
     super.key,
   });
 
@@ -41,12 +38,8 @@ class StateIconButton extends StatelessWidget {
   /// Name and state.
   final String tooltip;
 
-  /// The spoken name, and [value] what is spoken after it.
+  /// The spoken name.
   final String label;
-  final String? value;
-
-  /// What a tap does beyond the name, spoken after both.
-  final String? hint;
   final bool? toggled;
 
   /// Null while the button is disabled.
@@ -55,13 +48,11 @@ class StateIconButton extends StatelessWidget {
 
   /// More actions for a screen reader.
   final Map<CustomSemanticsAction, VoidCallback> actions;
-  final FocusNode? focusNode;
 
   @override
   Widget build(BuildContext context) {
     final explain = onExplain;
     final button = IconButton(
-      focusNode: focusNode,
       color: color,
       constraints: const BoxConstraints(
         minWidth: topRowTarget,
@@ -76,8 +67,6 @@ class StateIconButton extends StatelessWidget {
       enabled: onPressed != null,
       toggled: toggled,
       label: label,
-      value: value,
-      hint: hint,
       onTap: onPressed,
       customSemanticsActions: actions,
       excludeSemantics: true,

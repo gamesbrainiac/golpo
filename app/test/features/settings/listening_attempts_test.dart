@@ -3,7 +3,6 @@ library;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:golpo/features/player/text/listening/listening_text.dart';
 import 'package:golpo/features/settings/listening_attempts_screen.dart';
 import 'package:golpo/features/settings/listening_attempts_text.dart';
 import 'package:golpo/features/settings/listening_controller.dart';
@@ -38,7 +37,7 @@ ListeningAttempt _attempt({
   ListeningProblem? problem,
   ListeningDoubt? doubt,
   List<ListeningFault> faults = const [],
-  ListeningTrigger trigger = ListeningTrigger.request,
+  ListeningTrigger trigger = ListeningTrigger.play,
   int? words,
 }) => ListeningAttempt(
   at: DateTime(2026, 12, 27, 21, 4, 5),
@@ -73,21 +72,6 @@ final _notSure = _attempt(
 void main() {
   setUpAll(useRealFonts);
 
-  test('each cause has its own message, and says what helps', () {
-    final texts = [
-      for (final problem in ListeningProblem.values)
-        listeningProblemText(problem),
-    ];
-    expect(texts.toSet(), hasLength(ListeningProblem.values.length));
-    for (final (problem, help) in [
-      (ListeningProblem.audioUnreadable, 'Another place or a new copy'),
-      (ListeningProblem.recognitionFailed, 'Try again'),
-      (ListeningProblem.textUnsearchable, 'Opening it again'),
-    ]) {
-      expect(listeningProblemText(problem), contains(help));
-    }
-  });
-
   test('each reason has its own words in the list', () {
     final said = {
       for (final problem in ListeningProblem.values)
@@ -107,7 +91,7 @@ void main() {
       '''
 Golpo 1.2.3 (45), OS
 
-2026-12-27 21:04:05, asked for: Did not work
+2026-12-27 21:04:05, after play: Did not work
 Reason: the audio file could not be read
 Cause: open-audio 1685348671 (SpeechTranscriber)
 Recogniser: SpeechTranscriber
@@ -116,7 +100,7 @@ File: about 450 MB, about 620 min
 Wanted: 15.0 s. Took: 0.8 s.
 Steps: 0.4 s waiting for a cancelled attempt, 0.2 s to open, 0.3 s to cut, 0.5 s to recognise
 
-2026-12-27 21:04:05, by itself after a pause: Not sure
+2026-12-27 21:04:05, after a pause: Not sure
 Reason: a place is similar, but too many words differ
 Heard: 34 words, 9 agree with the text, confidence 62 %
 Recogniser: SpeechTranscriber
@@ -218,7 +202,7 @@ Steps: 0.4 s waiting for a cancelled attempt, 0.2 s to open, 0.3 s to cut, 0.5 s
     expect(find.bySemanticsLabel(listeningAttemptsCopySpoken), findsOneWidget);
     final node = tester.getSemantics(find.text('Did not work'));
     expect(node.label, contains('open-audio 1685348671'));
-    expect(node.label, contains('2026-12-27 21:04:05, asked for'));
+    expect(node.label, contains('2026-12-27 21:04:05, after play'));
     handle.dispose();
   });
 

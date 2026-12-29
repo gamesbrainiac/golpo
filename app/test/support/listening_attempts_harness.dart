@@ -24,7 +24,7 @@ const attemptSecrets = [
   'secretword',
 ];
 
-/// Turns the switch on and asks the listening service for the place in a book:
+/// Turns the switch on and opens the text of a paused book, which listens once:
 /// the recognition answers [answer] each time, by default a failure with a
 /// technical cause.
 Future<void> failOneRecognition(
@@ -125,9 +125,6 @@ Future<void> failOneRecognition(
       )
       ..textShown = true;
     await service.settled;
-    // Opening the text listened too: only what was asked for stays.
-    container.read(listeningAttemptLogProvider).clear();
-    await service.findMyPlace();
     await service.dispose();
   });
   await tester.pumpAndSettle();
