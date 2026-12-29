@@ -598,9 +598,10 @@ through it. This is optional and off by default. The decision is in
 - **iPhone, and Android from version 13.** Older Android versions have no switch: they cannot take a file
   for the recognition.
 - **On Android it can end for good on a device.** See "The microphone on Android" below.
-- **Off by default.** The switch "Find the place by listening" is in Settings. It is off after an
-  installation, after an update and after a restored backup, because the permission and the language
-  data belong to the phone and not to the backup.
+- **On, but asked first.** The switch "Find the place by listening" is in Settings. It is on unless the
+  listener has turned it off, and nothing listens before the listener has said yes to one question (see
+  "The one question" below). The switch is not in a backup, because the permission and the language data
+  belong to the phone: on a new one the question comes once.
 - **Only audio that is on the device.** If the seconds before the position are not downloaded, or the
   file is missing, nothing is recognised.
 - **Some MP3 files are left out.** The player's clock must say exactly where in a file it is. In an
@@ -621,23 +622,45 @@ through it. This is optional and off by default. The decision is in
 
 ### What it needs
 
-- The switch on, in Settings.
+- The switch on, and a yes to Golpo's question or in Settings.
 - An iPhone with iOS 16.1 or later, or Android 13 or later, whose system can recognise speech on the
   device itself. The switch
   looks at the languages of the linked texts, and where there is none, at the language of the app. A device that
   cannot do it at all keeps the switch off and says why. A language that the device does not
   know is only a note beside the switch ("it works for books in other languages"): it does not block
   the switch, and in a book in that language nothing is recognised and the position button stays.
-- A permission on iOS 16.1 to 18: one system question, asked once after the listener turns the switch
-  on. iOS 26 and later show no permission question. On Android the microphone permission: Golpo first
+- A permission on iOS 16.1 to 18: one system question, asked once after the listener's yes. iOS 26 and later show no permission question. On Android the microphone permission: Golpo first
   explains why, and only after "Continue" Android asks. After a refusal Golpo does not ask again; the
-  switch offers the system settings.
+  switch is off and offers the system settings.
 - Language data. If the system has none for the language, Golpo asks first and says that the system
   downloads it; nothing is loaded before the listener agrees. Other apps share that data.
 - A linked text that can be searched, and a chapter with an estimate: a matched chapter that is long
   enough, or a one-file book with "Estimate position over the whole book (rough)" turned on.
 - The audio file of the seconds before the position, complete on the device, in a file that the player
   can time exactly (see the limits).
+
+### The one question
+
+When the text of a book is first shown on a device that can listen to it, Golpo asks under the text: "When you
+play or pause, Golpo can find your place in the text by letting this device recognise a few seconds of the
+audiobook; the audio stays on this device." with "Turn on" and "Not now". It comes also on iOS 26 and later,
+where the system asks nothing.
+
+- **After "Turn on"** follows, in the same place and only where it is needed: on Android the explanation why it
+  asks for the microphone, then the system's own question, then the question about language data.
+- **After a no** to any of these the switch is off, one line says that Settings can turn it on, and Golpo never
+  asks again by itself. This is so also for the data of a further language: listening is then off for all texts.
+- **Without an answer** it stays while the player is open. Closing the player or the app is "Not now": the switch
+  is stored as off when the question is shown, and as on after a yes.
+- **Golpo waits** while Cover shows, while the app is not in front, and while a dialog or a sheet lies over the
+  text. It never asks where the device or the language cannot do it, or where the permission was refused before.
+- **An earlier choice counts.** Where the switch was on and the permission is there, no question comes. Before
+  this question existed, "off" was stored as nothing at all, the same as "never touched", so such a listener
+  is asked once.
+- **On, but without the permission** (a phone set up from another one, or Android's "only this time"): the
+  question comes once more, with the same rules.
+
+Until it has been answered, Settings shows the switch on and says that Golpo will ask. Turning it off there is an answer too.
 
 ### The microphone on Android
 
@@ -755,10 +778,10 @@ There is no button for listening, and nothing shows that Golpo listens.
   without a text. While it is not known yet whether listening works, the button is not shown.
 - **There is no Undo for a found place.** The next play or pause corrects it, or tap the right paragraph and choose
   "I'm hearing this", which always wins.
-- **Questions stay** under the text until they are answered: the language data, the permission, and another
-  chapter. The first two come by themselves when Golpo would listen and cannot, and after "Not now" not again while
-  the player stays open. The Undo of a chapter match stays too, for that chapter. Every other message goes by itself
-  after 6 seconds (20 with a screen reader), or with a tap on it.
+- **Questions stay** under the text until they are answered: Golpo's one question with what follows from it, the
+  data of a further language, and another chapter. The data is asked about when Golpo would listen and cannot; left
+  without an answer, not again while the app runs. The Undo of a chapter match stays too, for that chapter. Every
+  other message goes by itself after 6 seconds (20 with a screen reader), or with a tap on it.
 - Where the buttons and the title do not fit in one row (a narrow window, large text), the buttons stand
   above the title. A title that is cut off can be tapped to read all of it.
 

@@ -7,12 +7,15 @@
 //   make e2e-android ONLY=listening
 //
 // First, everywhere but on an iPhone: the app as it is after the installation.
-// Before Android 13 Settings shows no switch; from Android 13 it is there and
-// off (design D6). Either way the Text tab has the position button, and a pause
-// asks nobody for anything.
+// Before Android 13 Settings shows no switch, and the Text tab asks nothing.
+// From Android 13 the switch is on, and the Text tab puts Golpo's question once
+// (design D9g); the answer here is no, the switch is off, and Android was asked
+// for nothing. Either way the Text tab has the position button, and a pause asks
+// nobody for anything.
 //
 // Part 1, the listener's way through the app's own screens: the switch in
-// Settings, Read, and then
+// Settings, which says that Golpo will ask, Read, yes to Golpo's question, and
+// then
 //
 //   1. a pause listens; the recognition goes on when the book plays on and
 //      pauses again, and a seek ends it,
@@ -81,7 +84,7 @@ import 'package:golpo/features/settings/app_info.dart' show appInfoProvider;
 import 'package:golpo/features/settings/listening_controller.dart';
 import 'package:golpo/features/settings/listening_section.dart';
 import 'package:golpo/features/settings/listening_text.dart'
-    show listeningTitle;
+    show listeningAsksOnce, listeningOffer, listeningTitle;
 import 'package:golpo/features/settings/theme_mode_controller.dart';
 import 'package:golpo/platform/audio/audio_player_port.dart';
 import 'package:golpo/platform/audio/just_audio_backend.dart';
@@ -129,6 +132,7 @@ void main() {
     await journey.linkText();
     await journey.switchAsInstalled();
     await journey.read();
+    await journey.sayNo();
     await journey.pauseIsLeftAlone();
     await journey.close();
   }, skip: Platform.isIOS);
@@ -142,8 +146,9 @@ void main() {
     final journey = _Journey(tester, root, narratedStory());
     await journey.open();
     await journey.linkText();
-    await journey.turnOn();
+    await journey.switchBeforeTheQuestion();
     await journey.read();
+    await journey.sayYes();
     await journey.playOnKeepsIt();
     await journey.pauseFindsThePlace();
     await journey.playBringsTheTextBack();
@@ -556,10 +561,12 @@ final class _Journey {
           ),
           if (asShipped) ...[
             // The host stands in for a tablet.
-            if (!Platform.isAndroid)
+            if (!Platform.isAndroid) ...[
               watchedFolderPlatformProvider.overrideWithValue(
                 WatchedFolderPlatform.android,
               ),
+              listeningOfferedProvider.overrideWith((ref) async => true),
+            ],
             speechWindowRecogniserProvider.overrideWithValue(untouched),
           ] else ...[
             // The host has no switch by itself, and an old Android neither.
@@ -589,8 +596,8 @@ final class _Journey {
     _saw('book: ${story.length} chapters of $kind, text linked');
   }
 
-  Future<void> turnOn() async {
-    bool on() => container.read(listeningEnabledProvider);
+  /// Nobody was asked yet: the switch is on and says that Golpo will ask.
+  Future<void> switchBeforeTheQuestion() async {
     await tapTab(tester, 'Settings');
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
@@ -598,13 +605,66 @@ final class _Journey {
       200,
       scrollable: _settingsPage,
     );
-    expect(on(), isFalse, reason: 'off until the listener wants it');
-    await tap('the switch', listeningSwitchKey);
-    await see('the switch is on', on);
-    expect(find.byKey(listeningStatusKey), findsNothing);
-    expect(recogniser.prepared, isEmpty, reason: 'nothing had to be loaded');
+    await see(
+      'the switch says that Golpo will ask',
+      () => find.text(listeningAsksOnce).evaluate().isNotEmpty,
+    );
+    expect(container.read(listeningSwitchProvider).value?.shownOn, isTrue);
+    expect(
+      container.read(listeningEnabledProvider),
+      isFalse,
+      reason: 'nothing listens before the answer',
+    );
     await picture('switch');
-    _saw('switch: on, no question asked');
+    _saw('switch: on, Golpo has not asked yet');
+  }
+
+  Future<void> _question() => see(
+    "Golpo's question",
+    () => find.text(listeningOffer).evaluate().isNotEmpty,
+  );
+
+  Future<void> _asksNoMore() => see(
+    'the question goes',
+    () => find.byKey(listeningQuestionKey).evaluate().isEmpty,
+  );
+
+  /// The answer that lets Golpo listen.
+  Future<void> sayYes() async {
+    await _question();
+    await picture('question');
+    await tap('Turn on', listeningOfferYesKey);
+    await see(
+      'listening is on',
+      () => container.read(listeningEnabledProvider),
+    );
+    await _asksNoMore();
+    await see(
+      'the position button goes',
+      () => find.byKey(followIndicatorKey).evaluate().isEmpty,
+    );
+    expect(recogniser.prepared, isEmpty, reason: 'nothing had to be loaded');
+    await wait(_quiet);
+    expect(recogniser.requests, isEmpty, reason: 'nothing was played yet');
+    _saw('question: yes; $here');
+  }
+
+  /// The other answer: Android is asked for nothing. Before Android 13 there is
+  /// no question at all.
+  Future<void> sayNo() async {
+    if (!_offered) {
+      await wait(_quiet);
+      expect(find.byKey(listeningQuestionKey), findsNothing);
+      _saw('question: none here');
+      return;
+    }
+    await _question();
+    await tap('Not now', listeningOfferNoKey);
+    await _asksNoMore();
+    await see('its message goes', () => message == null);
+    expect(container.read(listeningSwitchProvider).value?.shownOn, isFalse);
+    expect(untouched.asked, isEmpty);
+    _saw('question: no, the switch is off');
   }
 
   /// The page itself: on a wide display the tabs at the side scroll too.
@@ -618,10 +678,13 @@ final class _Journey {
     return find.byElementPredicate((e) => identical(e, page));
   }
 
-  /// Settings from its top to its end: the switch is off, or nowhere where
-  /// Android is too old or nobody answers (the host).
+  late final bool _offered;
+
+  /// Settings from its top to its end: the switch is on, or nowhere where
+  /// Android is too old.
   Future<void> switchAsInstalled() async {
-    final offered = await real(listeningOffered);
+    final offered = _offered =
+        !Platform.isAndroid || await real(listeningOffered);
     await tapTab(tester, 'Settings');
     await tester.pumpAndSettle();
     final page = _settingsPage;
@@ -630,7 +693,10 @@ final class _Journey {
     var seen = false;
     while (true) {
       screens++;
-      seen |= find.byKey(listeningSwitchKey).evaluate().isNotEmpty;
+      if (find.byKey(listeningSwitchKey).evaluate().isNotEmpty) {
+        seen = true;
+        expect(container.read(listeningSwitchProvider).value?.shownOn, isTrue);
+      }
       if (!offered) expect(find.text(listeningTitle), findsNothing);
       if (at().extentAfter <= 0) break;
       await tester.drag(page, Offset(0, -at().viewportDimension / 2));
@@ -641,7 +707,7 @@ final class _Journey {
     expect(container.read(listeningEnabledProvider), isFalse);
     await picture('as-installed');
     _saw(
-      'as installed: ${offered ? 'the switch is off' : 'no switch'}, '
+      'as installed: ${offered ? 'the switch is on' : 'no switch'}, '
       'Settings seen to its end, $screens screens',
     );
   }
@@ -684,12 +750,7 @@ final class _Journey {
       'the Text tab',
       () =>
           marker != null &&
-          find.byKey(followIndicatorKey).evaluate().isNotEmpty == asShipped,
-    );
-    expect(
-      find.byKey(followIndicatorKey),
-      asShipped ? findsOneWidget : findsNothing,
-      reason: 'the position button is there only without listening',
+          find.byKey(followIndicatorKey).evaluate().isNotEmpty,
     );
     // Resuming would play a few seconds again and blur every place below.
     await drive(

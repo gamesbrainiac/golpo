@@ -15,29 +15,31 @@ void main() {
   });
   tearDown(() => db.close());
 
-  test('is off until the listener turns it on', () async {
-    expect(await setting.isOn(), isFalse);
-    await setting.setOn(on: true);
-    expect(await setting.isOn(), isTrue);
-    await setting.setOn(on: false);
-    expect(await setting.isOn(), isFalse);
-    expect(await DriftSettingsStore(db).getString(listeningSettingKey), isNull);
-  });
+  test(
+    'unasked until the listener chooses, and both choices are kept',
+    () async {
+      expect(await setting.choice(), ListeningChoice.unasked);
+      await setting.setOn(on: true);
+      expect(await setting.choice(), ListeningChoice.on);
+      await setting.setOn(on: false);
+      expect(await setting.choice(), ListeningChoice.off);
+    },
+  );
 
-  test('watch follows the switch', () async {
-    final seen = <bool>[];
-    final sub = setting.watch().listen(seen.add);
-    await pumpEventQueue();
-    await setting.setOn(on: true);
-    await pumpEventQueue();
-    await setting.setOn(on: false);
-    await pumpEventQueue();
-    await sub.cancel();
-    expect(seen, [false, true, false]);
+  test('what an installation before LOC-612 has stored', () async {
+    final store = DriftSettingsStore(db);
+    // On was a row with "true". Never touched was no row, and so was off.
+    await store.setString('companion.listening', 'true');
+    expect(await setting.choice(), ListeningChoice.on);
+    await store.remove('companion.listening');
+    expect(await setting.choice(), ListeningChoice.unasked);
+    await store.setString('companion.listening', 'perhaps');
+    expect(await setting.choice(), ListeningChoice.unasked);
   });
 
   test('the switch stays out of a backup', () {
     expect(isBackupSettingExcluded(listeningSettingKey, 'true'), isTrue);
+    expect(isBackupSettingExcluded(listeningSettingKey, 'false'), isTrue);
     expect(isBackupSettingExcluded('companion.reader.size', '3'), isFalse);
   });
 }

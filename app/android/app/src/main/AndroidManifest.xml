@@ -23,7 +23,7 @@
          2026-12-28). Android demands this permission for its on-device speech recognition also
          when the sound comes from a file, and Golpo gives it only the book's own file: it
          records nothing. Asked for in ONE place, ListeningChannel.kt, after the listener has
-         turned the switch on and has read why. No foreground service of type microphone:
+         said yes (Golpo's question or the switch) and has read why. No foreground service of type microphone:
          nothing is recognised in the background. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <!-- That permission would make Google Play hide Golpo from devices without a microphone. -->

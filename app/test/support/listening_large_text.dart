@@ -43,6 +43,7 @@ final class LargeTextCheck {
     Future<ListeningTabRig> open([
       SpeechSupport support = SpeechSupport.ready,
       bool android = false,
+      bool? on = true,
     ]) async {
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(milliseconds: 100));
@@ -53,6 +54,7 @@ final class LargeTextCheck {
         textScale: scale,
         support: support,
         android: android,
+        on: on,
       );
     }
 
@@ -71,6 +73,13 @@ final class LargeTextCheck {
     await tab.pause(tester);
     await _check(tester, 'Android, no permission', _inTab);
 
+    tab = await open(SpeechSupport.needsPermission, true, null);
+    await _check(tester, "Golpo's question", _inTab);
+    await tab.tap(tester, listeningOfferYesKey);
+    await _check(tester, 'the explanation', _inTab);
+    await tab.tap(tester, listeningOfferNoKey);
+    await _check(tester, 'after a no', _inTab);
+
     tab = await open();
     tab.narrator = (_, _) => (6, estimatedBlock);
     await tab.pause(tester);
@@ -83,6 +92,7 @@ final class LargeTextCheck {
   Future<void> showSwitch(WidgetTester tester) async {
     final states = {
       'off': const ListeningSwitchState(on: false),
+      'not asked yet': const ListeningSwitchState(on: false, unasked: true),
       'on': const ListeningSwitchState(on: true, support: SpeechSupport.ready),
       for (final step in ListeningStep.values)
         if (step != ListeningStep.idle)

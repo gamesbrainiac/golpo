@@ -106,7 +106,7 @@ bool isBackupSettingExcluded(
   // Derived chapter-match details; the manual rows travel in that section.
   if (lower.startsWith('companion.matches.')) return true;
   // The listening switch, with its permission and language data, is this
-  // device's: a restored backup starts with it off.
+  // device's: after a restore Golpo asks once.
   if (lower == listeningSettingKey) return true;
   // The detailed request log of a plugin is on for a day on this device.
   if (key.startsWith(requestLogDetailSettingPrefix)) return true;

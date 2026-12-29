@@ -373,21 +373,6 @@ void main() {
     });
   });
 
-  testWidgets('Android without the permission: never a question, and the '
-      'position button', (tester) async {
-    final tab = await openListeningTab(
-      tester,
-      android: true,
-      support: SpeechSupport.needsPermission,
-    );
-    await tab.pause(tester);
-    expect(tab.seen, isEmpty);
-    expect(find.byKey(languageDataYesKey), findsNothing);
-    expect(find.byKey(followIndicatorKey), findsOneWidget);
-    expect(tab.recogniser.prepared, isEmpty);
-    expect(tab.recogniser.requests, isEmpty);
-  });
-
   testWidgets('Android: a safeguard on a pause is told, once', (tester) async {
     final tab = await openListeningTab(tester, android: true);
     tab.recogniser.answer = (_) {
@@ -424,7 +409,7 @@ void main() {
     expect(find.byKey(followIndicatorKey), findsNothing);
   });
 
-  testWidgets('"Not now" to the language data: not asked again', (
+  testWidgets('"Not now" to the language data: off, and not asked again', (
     tester,
   ) async {
     final tab = await openListeningTab(
@@ -432,6 +417,8 @@ void main() {
       support: SpeechSupport.needsDownload,
     );
     await tab.tap(tester, languageDataNoKey);
+    expect(tab.message(tester), listeningStaysOff);
+    expect(await tab.choice(tester), ListeningChoice.off);
     expect(tab.recogniser.prepared, isEmpty);
     expect(find.byKey(languageDataYesKey), findsNothing);
     await tab.pause(tester);
@@ -461,7 +448,7 @@ void main() {
       support: SpeechSupport.needsPermission,
     );
     tab.recogniser.supportAfterPrepare = SpeechSupport.permissionRefused;
-    await tab.tap(tester, languageDataYesKey);
+    await tab.tap(tester, listeningOfferYesKey);
     expect(
       tab.message(tester),
       listeningProblemText(ListeningProblem.permissionRefused),
@@ -532,7 +519,7 @@ void main() {
   });
 
   group('320 points, 200 % text: "Not now" begins below the edge and', () {
-    const size = Size(320, 440);
+    const size = Size(320, 340);
     final notNow = find.byKey(suggestionNotNowKey);
 
     Future<ListeningTabRig> open(WidgetTester tester) async {
@@ -611,7 +598,7 @@ void main() {
       support: SpeechSupport.needsPermission,
     );
     tab.recogniser.supportAfterPrepare = SpeechSupport.permissionRefused;
-    await tab.tap(tester, languageDataYesKey);
+    await tab.tap(tester, listeningOfferYesKey);
     await tab.letMessageGo(tester);
     expect(
       tab.message(tester),
