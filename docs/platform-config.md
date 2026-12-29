@@ -209,7 +209,7 @@ Suggested answers for the stores (to be confirmed by the owner; these are sugges
 | Google Play Console, Data safety | No change for the outputs. Do not declare device names or the output list as collected. | Nothing from them leaves the phone. |
 | Store review notes (both stores) | If asked: "Golpo plays audio on the outputs the phone already offers. The Android Bluetooth permission is asked only when the listener opens the output list. Cast sends the book file from the phone to the listener's own speaker on the local network. Golpo has no server for audio." | A reviewer who sees Bluetooth or local network use needs the reason. |
 
-Open point before the store answers are final: `LocalNetworkChannel.kt` says it needs `ACCESS_NETWORK_STATE`, but the app's own `AndroidManifest.xml` does not declare it. A plugin may add it to the merged manifest. The owner should check the merged manifest of the release build, and whether the Android version in use asks for a local network permission for Cast, before the Data safety form is filled in.
+`ACCESS_NETWORK_STATE`, which `LocalNetworkChannel.kt` needs to notice that the Wi-Fi changed, is not in the app's own `AndroidManifest.xml`: a library adds it, and it is in the merged manifest of every variant (looked at on 2026-12-29). Android asks nobody for it. Before the Data safety form is filled in, check whether the Android version of that day asks for a local network permission for Cast.
 
 ## Deliberately absent
 
