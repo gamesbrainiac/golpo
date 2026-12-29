@@ -182,7 +182,7 @@ Publishing SHALL require the human owner to start a separate publish run for the
 
 #### Scenario: Plan summary
 - **WHEN** the release run finishes
-- **THEN** the summary lists version, asset names, hashes of the unsigned build outputs and the changelog, and says the final checksums are computed after signing
+- **THEN** the summary lists version, asset names, hashes of the unsigned build outputs and the approved release notes, and says the final checksums are computed after signing
 
 ### Requirement: Secrets are scoped and never logged
 Signing keys, passwords and the releases-repository token SHALL be held only by the owner, SHALL NOT be stored in the repository or on a hosted CI service, SHALL be read only by the steps of the publish and withdrawal runs that need them, SHALL be masked in logs, and the token SHALL be limited to the releases repository.
