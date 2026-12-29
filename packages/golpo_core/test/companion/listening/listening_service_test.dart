@@ -786,6 +786,28 @@ void main() {
       expect(rig.recogniser.requests, hasLength(1));
       expect(rig.recogniser.cancelled, 0);
     });
+
+    test(
+      'and pause pressed quickly, pause last, listen for the pause',
+      () async {
+        final rig = await ListeningRig.create();
+        await rig.start();
+        rig.play(_noon);
+        for (var i = 0; i < 4; i++) {
+          rig.play();
+          rig.clock.advance(const Duration(milliseconds: 600));
+          rig.pause();
+          rig.clock.advance(const Duration(milliseconds: 600));
+        }
+        expect(rig.recogniser.requests, isEmpty);
+        rig.clock.advance(_second);
+        await rig.service.settled;
+        rig.clock.advance(const Duration(minutes: 1));
+        await rig.service.settled;
+        expect(rig.recogniser.requests, hasLength(1));
+        expect(rig.attempts.attempts.single.trigger, ListeningTrigger.pause);
+      },
+    );
   });
 
   group('the device', () {

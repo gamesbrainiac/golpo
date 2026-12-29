@@ -167,6 +167,11 @@ void registerLocateByListeningServiceSteps(StepRegistry registry) {
     )
     ..define('one recognition runs, after the last press', (ctx, args) async {
       final rig = await _rig(ctx);
+      // The second alone first: a minute in one step would also pass the
+      // recognition's own time limit before it could ask the recogniser.
+      rig.clock.advance(_pause);
+      await rig.service.settled;
+      expect(rig.recogniser.requests, hasLength(1));
       rig.clock.advance(const Duration(minutes: 1));
       await rig.service.settled;
       expect(rig.recogniser.requests, hasLength(1));
