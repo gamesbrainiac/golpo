@@ -1027,6 +1027,8 @@ node tools/release/assets.mjs notes --version 1.4.0 [--changes <text file, one c
 
 ## The change list of a release (task 4.3): drafted by a command, approved by the owner
 
+This is about finished releases. The short texts of the test builds are another thing: [What's new](ci.md#whats-new).
+
 The list of changes that a release page shows is not generated and published as it comes. Three steps, three people
 (owner decision of 2026-12-27):
 

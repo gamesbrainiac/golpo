@@ -35,6 +35,7 @@ function world({ files = { 'golpo-open-test-71bc829d4305.apk': 'the apk' }, arti
   assert.equal(spawnSync('zip', ['-q', '../artifact.zip', ...Object.keys(files)], { cwd: join(dir, 'zip') }).status, 0);
   const at = join(dir, 'state.json');
   const w = {
+    dir,
     read: () => JSON.parse(readFileSync(at, 'utf8')),
     set: (change) => writeFileSync(at, JSON.stringify({ ...w.read(), ...change })),
     run(env = {}) {
@@ -47,7 +48,7 @@ function world({ files = { 'golpo-open-test-71bc829d4305.apk': 'the apk' }, arti
         cwd: temp,
         env: {
           PATH: `${join(dir, 'bin')}:${dirname(process.execPath)}:${process.env.PATH}`, HOME: dir, FAKE_STATE: at, RUNNER_TEMP: temp, GITHUB_STEP_SUMMARY: summary,
-          GITHUB_SHA: COMMIT, GITHUB_REPOSITORY: 'gamesbrainiac/golpo', GITHUB_RUN_ID: '42', GH_TOKEN: 'the-run', APK_SHA256: SUM, ARTIFACT_ID: '7', ...env,
+          GITHUB_SHA: COMMIT, GITHUB_REPOSITORY: 'gamesbrainiac/golpo', GITHUB_RUN_ID: '42', GH_TOKEN: 'the-run', APK_SHA256: SUM, ARTIFACT_ID: '7', WHATS_NEW: '- You can group books.', ...env,
         },
       });
       return { code: r.status, out: r.stdout + r.stderr, summary: readFileSync(summary, 'utf8') };
@@ -80,9 +81,22 @@ describe('the job prerelease', { skip: hasJq ? false : 'needs jq, which stands i
     assert.deepEqual(rest, OTHERS);
     assert.deepEqual({ ...made, body: '' }, { tag_name: TAG, draft: false, prerelease: true, latest: false, name: 'Golpo Open test build 71bc829d', target: COMMIT, body: '', assets: [{ name: APK, digest: `sha256:${SUM}` }] });
     assert.deepEqual(refs, [REF]);
-    for (const p of [/^This is a \*\*test build\*\*/, /not a finished release/, /its own temporary key/, /cannot update another Golpo Open, and later builds cannot update it/, /Make a backup/, /Nobody has started this exact file/, new RegExp(`commit \`${COMMIT}\``), new RegExp(`\`${SUM}\`\n$`)]) assert.match(made.body, p);
+    for (const p of [/^\*\*What's new\*\*\n\n- You can group books\.\n\nThis is a \*\*test build\*\*/, /not a finished release/, /its own temporary key/, /cannot update another Golpo Open, and later builds cannot update it/, /Make a backup/, /Nobody has started this exact file/, new RegExp(`commit \`${COMMIT}\``), new RegExp(`\`${SUM}\`\n$`)]) assert.match(made.body, p);
     assert.doesNotMatch(made.body, /tablet|full test run|^ /m);
     assert.match(r.summary, /releases\/tag\/test-71bc829d/);
+  });
+
+  it('the text of what is new is written as it is, and nothing in it is run', () => {
+    const text = '- 100% %s %n \\n `touch injected` $(touch injected) ${HOME} \'"; touch injected; "\'\nTEXT\n- $GH_TOKEN ::set-output name=x::y';
+    const w = world();
+    const r = w.run({ WHATS_NEW: text });
+    assert.equal(r.code, 0, r.out);
+    assert.ok(w.read().releases[0].body.startsWith(`**What's new**\n\n${text}\n\nThis is a **test build**`), w.read().releases[0].body);
+    assert.equal(spawnSync('find', [w.dir, '-name', 'injected*'], { encoding: 'utf8' }).stdout, '');
+  });
+
+  it('without a usable text there is no release', () => {
+    for (const WHATS_NEW of ['', 'x'.repeat(8001), 'ask @somebody', '<img src=x>']) stops(world(), /no usable text/, { WHATS_NEW });
   });
 
   it('a second run changes nothing and passes, also when it built another file', () => {

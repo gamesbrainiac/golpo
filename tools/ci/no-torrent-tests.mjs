@@ -413,6 +413,7 @@ export const COMMANDS = [
   { id: 'npx tsc', reason: 'compiles the SDK (no test runs)' },
   { id: 'npx vitest run (SDK, with exclusions)', reason: 'the SDK unit tests, only without the files the workflow leaves out by content (grep -rliE) and only when no other test file mentions the words' },
   { id: 'node bin/golpo-plugin.js docs', reason: 'prints the packaged documentation (docs, docs --sources); other golpo-plugin commands (test, conformance) are refused' },
+  { id: 'node tools/ci/whats-new.mjs output', reason: 'checks the text for the people who use the app and writes it to a file (bootstrap-foundation 7.32); it starts git only, and the script is scanned for test commands' },
 ];
 
 /** The shell scripts behind `make build-android-open-test`; one of them starting another script fails until it is listed here. */
@@ -837,7 +838,8 @@ export function checkRepository(root) {
       case 'node': {
         needGolpo();
         if (cwd === SDK_DIR && args[0] === 'bin/golpo-plugin.js' && args[1] === 'docs' && args.slice(2).every((x) => x === '--sources')) return;
-        return refuse(where, argv, 'only `node bin/golpo-plugin.js docs [--sources]` in the SDK');
+        if (cwd === '.' && args.join(' ') === 'tools/ci/whats-new.mjs output build/whats-new/output.txt') return scanScript(where, args[0]);
+        return refuse(where, argv, 'only `node bin/golpo-plugin.js docs [--sources]` in the SDK, and `node tools/ci/whats-new.mjs output build/whats-new/output.txt`');
       }
       default:
         return refuse(where, argv);

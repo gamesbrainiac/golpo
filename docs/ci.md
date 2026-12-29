@@ -66,8 +66,8 @@ node tools/build-check/test-apk.mjs <file.apk> open
 The job `prerelease` adds the test APK of every push to `main` to the repository's releases page (owner decision of
 2026-12-29, for test builds only: real releases, signing and publishing stay with the owner). It makes one pre-release
 for the commit that was pushed: tag `test-<8 characters of the commit>`, title "Golpo Open test build <8 characters>",
-file `Golpo-Open-test-<8 characters>.apk`, and a description that says what a test build is and gives the commit and the
-SHA-256. It is never marked as the latest release. The app looks for updates in another repository, asks there for the
+file `Golpo-Open-test-<8 characters>.apk`, and a description with [what's new](#whats-new) first, then what a test build is, the
+commit and the SHA-256. It is never marked as the latest release. The app looks for updates in another repository, asks there for the
 latest release only, and refuses a tag of this form, so it never offers a test build.
 
 **When it runs.** Only for a push to `main` of this repository, and only when every other job has passed. "Run workflow",
@@ -101,6 +101,36 @@ the two byte for byte instead of judging the commands one by one, and so does th
 files; `make push-report` then shows the owner both. `tools/ci/test/prerelease-job.test.mjs` runs the script from `ci.yml`
 against a fake `gh`.
 
+### What's new
+
+Owner decision of 2026-12-29: every test build says in plain words what is new for the people who use the app. The lead
+writes it in [whats-new.md](whats-new.md) before each push, as a new section at the top. It is not the
+[change list of a finished release](releasing.md#the-change-list-of-a-release-task-43-drafted-by-a-command-approved-by-the-owner):
+that one starts as a draft from the commit messages, covers everything since the last release, and is approved by the
+owner. The sections here are good material for rewriting it, and no command copies them.
+
+```sh no-check
+make whats-new-check                 # the committed text against origin/main: checks it and shows what the page will say
+make whats-new-check BASE=<commit>   # against another commit
+```
+
+It exits 1 for a text that is not allowed. It only warns when files that reach the Android app changed and there is no new
+section. It is not part of `make check`; there, a test only checks that the newest section may be published.
+
+**Which sections are shown.** Those that the last test build on the releases page did not have, at most 5. That build is the
+nearest earlier commit with a tag `test-<8 characters>`, not the commit before the push, because the run of an earlier push
+may have failed. If nothing is new, the page says "Nothing that you would notice in the app." and does not repeat old news.
+
+**What is allowed.** Sentences, simple lists, bold, `code`, and links to this repository or to `nafiulis.me/golpo`; at most
+1500 characters in a section. HTML, pictures, other links, `@`, blocks of code, invisible characters and internal numbers
+such as tickets are refused. Then the job `apk` fails before it builds, and says why.
+
+**How the text stays text.** The job `apk` can only read the repository. It checks the text before the build starts, so that nothing
+the build downloads can change it, and hands it on as one job output with a random end mark, so that no line of the text can
+add another output. The job `prerelease` gets it in an environment variable, never inside the script. It looks at the length
+and for `<`, `>` and `@` once more, writes it into a file with `printf '%s'`, and gives `gh` that file. The shell does not
+read the text as a command at any point.
+
 ### How it is built
 
 The job `apk` installs the JDK from Debian and the Android SDK, NDK and CMake with `tools/ci/install-android.sh`: pinned in
@@ -119,6 +149,7 @@ The lead runs these on the developer's Mac. A target with a task number in the l
 | before every push and before a release | `make audit`: licences and known vulnerabilities of every dependency; the lead runs it and reports a finding to the owner (no scheduled job, no issue creation) | built |
 | before every push | `make build-check`: the Android and iPhone apps are built and checked, each only when a changed path can reach it | built |
 | before every push | `make push-report`: changed guardrail files, deleted tests and commit subjects, shown to the owner, does not hold up the push | built |
+| before every push | `make whats-new-check`: the text for the releases page ([What's new](#whats-new)); warns when the app changed and the text did not | built |
 | before every push | `make secret-scan`: secrets and keystores in the commits to be pushed, also those a skipped hook, a cherry-pick or a merge let through; it exits 1 on a finding, and then nothing is pushed | built |
 | before a push, with the tablet connected | `make e2e-android`: the journeys on the device | built |
 | before a release | `make coverage`: line coverage of the Dart and Flutter packages against `tools/coverage/thresholds.json` and the baseline | built |

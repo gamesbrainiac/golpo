@@ -19,6 +19,7 @@ lead and the owner know a push is safe.
 | before every push of `main` | licences and known advisories of every dependency | `make audit` |
 | before every push of `main` | the Android and iPhone builds, only where a changed path reaches them | `make build-check` |
 | before every push of `main` | the list for the owner: changed guardrail files, removed tests, commit subjects | `make push-report` |
+| before every push of `main` | the text about what is new for the releases page | `make whats-new-check` |
 | before a push, tablet connected | the journeys on the device | `make e2e-android` |
 | before a release | line coverage against the thresholds and the baseline | `make coverage` |
 | before a release | the journeys on an iOS simulator | `make e2e-ios` |
@@ -137,7 +138,8 @@ on the owner's Mac: see [releasing.md](releasing.md).
 1. **Green local gate.** The lead merges the agent branches into `main` and runs the full `make check` on the merged
    tree (a documentation-only change needs `make check-docs`). A known load flake (a test that passes when run alone) is
    reported, not hidden. A failing test is fixed, never skipped, weakened or tagged `@wip` to get green.
-2. **The other checks.** `make secret-scan`, `make audit` and `make build-check` for the commits to push.
+2. **The other checks.** `make secret-scan`, `make audit` and `make build-check` for the commits to push. The lead writes a new
+   section in [whats-new.md](whats-new.md) and runs `make whats-new-check` ([ci.md](ci.md#whats-new)).
 3. **The push report.** `make push-report` is shown to the owner with the report of the push.
 4. **The owner's word.** The owner says yes to every push of `main`. Nobody else pushes it, and an agent never pushes.
 

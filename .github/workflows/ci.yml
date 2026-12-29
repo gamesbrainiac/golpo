@@ -212,6 +212,7 @@ jobs:
     timeout-minutes: 60
     outputs:
       sha256: ${{ steps.sum.outputs.sha256 }}
+      whats_new: ${{ steps.notes.outputs.whats_new }}
       artifact: ${{ steps.upload.outputs.artifact-id }}
     env:
       ANDROID_HOME: /opt/android-sdk
@@ -224,11 +225,17 @@ jobs:
           apt-get install -y --no-install-recommends ca-certificates git
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 1
+          fetch-depth: 0 # what's new since the last build on the releases page: that is a tag
           persist-credentials: false
       - uses: ./.github/actions/toolchain
         with:
           android: "true"
+      # Before the build, so that nothing the build downloads and runs can change the text.
+      - name: Read and check what's new for the people who use the app
+        run: runuser -u golpo -- env HOME=/home/golpo node tools/ci/whats-new.mjs output build/whats-new/output.txt
+      - name: Hand the text to the job that writes the releases page
+        id: notes
+        run: tee -a "$GITHUB_OUTPUT" < build/whats-new/output.txt
       - name: Build the test APK and check the finished file (no tests)
         run: runuser -u golpo -- env HOME=/home/golpo make build-android-open-test
       - name: Say what it is and what it is not
@@ -264,11 +271,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           APK_SHA256: ${{ needs.apk.outputs.sha256 }}
           ARTIFACT_ID: ${{ needs.apk.outputs.artifact }}
+          WHATS_NEW: ${{ needs.apk.outputs.whats_new }}
         run: |
           set -euo pipefail
           fail() { echo "::error::$1"; exit 1; }
           [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]] || fail "The commit of this run cannot be read."
           [[ "$APK_SHA256" =~ ^[0-9a-f]{64}$ && "$ARTIFACT_ID" =~ ^[0-9]+$ ]] || fail "The job apk did not say which file it made."
+          # A text from the repository. It is only ever written into a file; tools/ci/whats-new.mjs has checked it in the job apk.
+          [[ -n "$WHATS_NEW" && ${#WHATS_NEW} -le 8000 && "$WHATS_NEW" != *[\<\>@]* ]] || fail "The job apk gave no usable text for What's new."
           short="${GITHUB_SHA:0:8}"
           tag="test-$short"
           name="Golpo-Open-test-$short.apk"
@@ -298,7 +308,8 @@ jobs:
           sum="$(sha256sum < "$name")"
           [[ "${sum%% *}" == "$APK_SHA256" ]] || fail "The artifact is not the file that the job apk checked."
 
-          cat > notes.md <<'TEXT'
+          printf "**What's new**\n\n%s\n\n" "$WHATS_NEW" > notes.md
+          cat >> notes.md <<'TEXT'
           This is a **test build** of Golpo Open for Android, for trying the app out. It is not a finished release.
 
           **Before you install it**

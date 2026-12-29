@@ -421,14 +421,22 @@ test('project commands run as the non-root user; no podman, no docker', () => {
 test('the job of the test APK: one command, the summary, and an artifact named after the edition, "test" and the commit', () => {
   const job = parseYaml(baseWorkflow).jobs.apk;
   const runs = job.steps.map((s) => s.run).filter(Boolean).slice(1); // without the first: git for the checkout
-  assert.deepEqual(runs, ['runuser -u golpo -- env HOME=/home/golpo make build-android-open-test', 'tee -a "$GITHUB_STEP_SUMMARY" < build/test-apk/summary.md', 'tee -a "$GITHUB_OUTPUT" < build/test-apk/output.txt']);
-  assert.deepEqual(job.outputs, { sha256: '${{ steps.sum.outputs.sha256 }}', artifact: '${{ steps.upload.outputs.artifact-id }}' });
-  assert.deepEqual(job.steps.filter((s) => s.id).map((s) => s.id), ['sum', 'upload']);
+  assert.deepEqual(runs, ['runuser -u golpo -- env HOME=/home/golpo node tools/ci/whats-new.mjs output build/whats-new/output.txt', 'tee -a "$GITHUB_OUTPUT" < build/whats-new/output.txt', 'runuser -u golpo -- env HOME=/home/golpo make build-android-open-test', 'tee -a "$GITHUB_STEP_SUMMARY" < build/test-apk/summary.md', 'tee -a "$GITHUB_OUTPUT" < build/test-apk/output.txt']);
+  assert.deepEqual(job.outputs, { sha256: '${{ steps.sum.outputs.sha256 }}', whats_new: '${{ steps.notes.outputs.whats_new }}', artifact: '${{ steps.upload.outputs.artifact-id }}' });
+  assert.deepEqual(job.steps.filter((s) => s.id).map((s) => s.id), ['notes', 'sum', 'upload']);
   const upload = job.steps.at(-1);
   assert.match(upload.uses, /^actions\/upload-artifact@/);
   assert.equal(upload.with.name, 'golpo-open-test-${{ github.sha }}');
   assert.equal(upload.with.path, 'build/test-apk/*.apk');
   assert.equal(upload.if, undefined, 'nothing is offered when the build or a check failed');
+});
+
+test('what\'s new: the one command is allowed, another file, another mode or a script that runs a test is not', () => {
+  const command = 'node tools/ci/whats-new.mjs output build/whats-new/output.txt';
+  assert.deepEqual(check(workflow([asGolpo(command)])), []);
+  refused(workflow([command]), /non-root user/);
+  for (const bad of ['node tools/ci/whats-new.mjs check', 'node tools/ci/whats-new.mjs output /tmp/x', `${command} more`]) refused(workflow([asGolpo(bad)]), /is refused/);
+  refused(workflow([asGolpo(command)]), /runs a test command/, { 'tools/ci/whats-new.mjs': "spawnSync('sh', ['-c', 'make bdd']);\n" });
 });
 
 // ---- the one job that may write (bootstrap-foundation 7.32) ----------------------------------------------
