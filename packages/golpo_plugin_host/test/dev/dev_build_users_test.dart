@@ -82,7 +82,7 @@ const _allowed = <String, (int?, String)>{
     'a comment',
   ),
   // Tests.
-  'app/test/e2e/mock_store_journey_test.dart': (null, 'a test'),
+  'app/test/e2e/mock_store_on_host.dart': (null, 'what its tests share'),
   'app/test/features/plugins/sign_in/dev_presenter_test.dart': (null, 'a test'),
   'app/test/platform/downloads/android_dev_hosts_test.dart': (null, 'a test'),
   'app/test/platform/downloads/ios_dev_hosts_test.dart': (null, 'a test'),

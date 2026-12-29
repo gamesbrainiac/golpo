@@ -27,6 +27,11 @@ abstract final class AcquisitionStrings {
   /// After a confirmed spend (task SRD-206).
   static const notEnoughCredits = 'Not enough credits';
   static const cannotGet = "You can't get this title with this account";
+
+  /// The host reads the balance right before a spend; it could not.
+  static const balanceNotChecked =
+      'Nothing was spent: your credit balance could not be checked. '
+      'Try again.';
   static const uncertain = 'We could not confirm whether this went through';
   static const unverified = 'The store did not confirm this title';
 

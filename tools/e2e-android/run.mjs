@@ -137,7 +137,13 @@ async function journeysOn(device, { aapt2, chosen, listening, signal, store }) {
     touched = true;
     await device.install(apk);
     if ((await device.sdk()) >= 33) await device.allowNotifications();
-    failed = await runJourneys(device, chosen, 'android', OUT);
+    // The journeys of the mock store each begin with an app that was never opened.
+    const renew = async () => {
+      if (!(await device.uninstall())) throw new E2eError('the test copy of the journey before could not be removed');
+      await device.install(apk);
+      if ((await device.sdk()) >= 33) await device.allowNotifications();
+    };
+    failed = await runJourneys(device, chosen, 'android', OUT, store?.around(device, renew));
   } catch (e) {
     failure = e;
   }

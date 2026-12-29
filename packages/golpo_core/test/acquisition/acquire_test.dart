@@ -551,6 +551,26 @@ void main() {
       expect(w.port.calls.map((c) => c.token), ['token-1', 'token-2']);
     });
 
+    test('the balance could not be read before the spend: the screen says that '
+        'nothing was spent, and retry asks again without a warning', () async {
+      final w = _World()
+        ..answering = const AcquireNotSent(
+          'unavailable',
+          reason: 'balance-unavailable',
+        );
+      final end = await w.spend();
+      expect(end, isA<AcquisitionRefused>());
+      expect(
+        end.message,
+        'Nothing was spent: your credit balance could not be checked. '
+        'Try again.',
+      );
+      expect(end.canRetry, isTrue);
+      expect((await w.row()).outcome, AcquisitionOutcome.failed);
+      await w.controller.retry();
+      expect((w.state as AcquisitionConfirming).sheet.warning, isNull);
+    });
+
     test('suspended or disabled plugin: failed with its code', () async {
       for (final code in ['suspended', 'disabled', 'not-installed']) {
         final w = _World()..answering = AcquireNotSent(code);
