@@ -44,6 +44,12 @@ build-android:
 build-android-%:
 	tools/android/build.sh "$*"
 
+# bootstrap-foundation 7.31 (FND-731): the TEST build of the open edition that the GitHub job `apk` makes and the owner tries on
+# the tablet. Optimised (profile), signed with this machine's debug key, checked, never a release. It installs nothing.
+.PHONY: build-android-open-test
+build-android-open-test: ## Optimised TEST APK of the open flavour, checked; prints its path in build/test-apk (not a release)
+	tools/android/build-test.sh open
+
 # The host build check of the task briefs ("the app builds for Android"): the store flavour, the one CI
 # is to build. Not a third flavour; install and run need install-android-<flavour>, run-android-<flavour>.
 build-android-host: build-android-store
@@ -74,7 +80,7 @@ build-check: ## Build and check what changed since BASE (default origin/main); A
 	@node tools/build-check/run.mjs
 
 test-tools-build-check: ## Test make build-check with fake build commands (no real build)
-	node --test tools/build-check/test/classify.test.mjs tools/build-check/test/run.test.mjs
+	node --test tools/build-check/test/classify.test.mjs tools/build-check/test/run.test.mjs tools/build-check/test/test-apk.test.mjs
 
 # bootstrap-foundation 7.7 (FND-707): the owner's list before a push: changed guardrail files (CODEOWNERS), removed tests, commit subjects.
 # BASE=<ref> (default origin/main), HEAD=<commit> (default HEAD; the lead pushes an exact commit). Reads git only; exit 1 only for a

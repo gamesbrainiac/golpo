@@ -17,7 +17,7 @@ APK_REL="$(sed -n 's/^APK_DEBUG_PATH_STORE=//p' "$ROOT/tools/versions.env")"
 [[ "$(sed -n 's/^APK_DEBUG_PATH_OPEN=//p' "$ROOT/tools/versions.env")" == */app-open-debug.apk ]] || bad "APK_DEBUG_PATH_OPEN missing"
 grep -q '^APK_DEBUG_PATH=' "$ROOT/tools/versions.env" && bad "the unflavoured APK_DEBUG_PATH is still defined"
 # the paths are spelled out only in versions.env (docs and this test excepted)
-if grep -n "flutter-apk/app-" "$ROOT/tools/android/build.sh" "$ROOT/tools/android/build-dev.sh" "$ROOT/tools/container/"*.sh "$ROOT/Makefile" >/dev/null; then bad "APK path hard-coded in a script"; fi
+if grep -n "flutter-apk/app-" "$ROOT/tools/android/build.sh" "$ROOT/tools/android/build-dev.sh" "$ROOT/tools/android/build-test.sh" "$ROOT/tools/container/"*.sh "$ROOT/Makefile" >/dev/null; then bad "APK path hard-coded in a script"; fi
 
 mkdir -p "$TMP/bin" "$TMP/sdk"
 cat > "$TMP/bin/flutter" <<'FAKE'
@@ -54,6 +54,13 @@ run 1 "Android SDK not found" -- ANDROID_HOME="$TMP/nope" ANDROID_SDK_ROOT= HOME
 FLAVOUR=open
 run 0 "APK: $TMP/out/app-debug.apk" -- ANDROID_HOME="$TMP/sdk" GOLPO_APK="$TMP/out/app-debug.apk" FAKE_MAKE_APK=valid
 grep -qx ".*/app :: build apk --debug --flavor open --dart-define=GOLPO_FLAVOUR=open --dart-define=GOLPO_RELEASES_REPO=gamesbrainiac/golpo-releases" "$FAKE_LOG" || bad "open: wrong flutter command: $(cat "$FAKE_LOG")"
+# the profile mode (make build-android-open-test): same flavour and defines, --profile; any other mode builds nothing
+FLAVOUR="open profile"
+run 0 "APK: $TMP/out/app-debug.apk" -- ANDROID_HOME="$TMP/sdk" GOLPO_APK="$TMP/out/app-debug.apk" FAKE_MAKE_APK=valid
+grep -qx ".*/app :: build apk --profile --flavor open --dart-define=GOLPO_FLAVOUR=open --dart-define=GOLPO_RELEASES_REPO=gamesbrainiac/golpo-releases" "$FAKE_LOG" || bad "open profile: wrong flutter command: $(cat "$FAKE_LOG")"
+FLAVOUR="open release"
+run 2 'unknown build mode "release"; valid modes: debug, profile' -- ANDROID_HOME="$TMP/sdk" FAKE_MAKE_APK=valid
+[[ ! -s "$FAKE_LOG" ]] || bad "built an unknown mode"
 # no flavour, an unknown flavour: exit 2 before any build, both flavours listed
 FLAVOUR=
 run 2 "valid flavours: store, open" -- ANDROID_HOME="$TMP/sdk" FAKE_MAKE_APK=valid

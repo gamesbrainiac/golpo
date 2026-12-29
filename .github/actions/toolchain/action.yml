@@ -2,11 +2,14 @@
 # versions from tools/versions.env, every download SHA-256 verified) and puts it on PATH.
 # Runs as root; the jobs then run every project command as the non-root user `golpo`.
 name: Pinned toolchain
-description: Install the pinned Flutter and Node, optionally the project's dependencies
+description: Install the pinned Flutter and Node, optionally the Android SDK and the project's dependencies
 inputs:
   packages:
     description: Extra Debian packages to install
     default: ""
+  android:
+    description: "true: also install the JDK and the pinned Android SDK and NDK (tools/ci/install-android.sh)"
+    default: "false"
   dependencies:
     description: "true: resolve every Dart and npm dependency (tools/ci/prepare.sh)"
     default: "false"
@@ -44,6 +47,21 @@ runs:
         apt-get update
         # shellcheck disable=SC2086 # a space-separated list from this repository's own workflow
         apt-get install -y --no-install-recommends $PACKAGES
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: inputs.android == 'true'
+      id: android
+      with:
+        path: /opt/android-sdk
+        key: android-sdk-v1-${{ runner.arch }}-${{ hashFiles('tools/versions.env', 'tools/container/checksums.txt', 'tools/ci/install-android.sh') }}
+    - name: Install the JDK and the pinned Android SDK
+      if: inputs.android == 'true'
+      shell: bash
+      run: sh tools/ci/install-android.sh
+    - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: inputs.android == 'true' && steps.android.outputs.cache-hit != 'true'
+      with:
+        path: /opt/android-sdk
+        key: ${{ steps.android.outputs.cache-primary-key }}
     - name: Give the checkout to the non-root user
       shell: bash
       run: chown -R golpo:golpo "$GITHUB_WORKSPACE" /home/golpo /opt/flutter
