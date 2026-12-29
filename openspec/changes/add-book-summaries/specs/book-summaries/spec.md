@@ -55,6 +55,10 @@ For a book with an attached text the user SHALL be able to get a summary of a ch
 - **WHEN** a book has no attached text
 - **THEN** no summary is offered and the user is told that a text is needed
 
+#### Scenario: A book that was begun before
+- **WHEN** the user opens Recap for a book whose position is known and of which no played audio up to there is recorded
+- **THEN** the user is asked once whether they have heard everything up to that chapter, and only after a yes does the text before it count as heard
+
 ### Requirement: Honest labels
 Every summary SHALL say that an AI made it and that it can be wrong, and SHALL name the model and how far in the book it reaches.
 

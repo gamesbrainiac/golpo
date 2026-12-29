@@ -875,6 +875,7 @@ agents:
   loc-612: { model: opus, role: builder }
   met-301: { model: opus, role: builder }
   met-203: { model: sonnet, role: builder }
+  sum-302: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -22320,13 +22321,13 @@ Log:
 - 2026-12-29T20:21:15Z lead: Merged. 15 scenarios (the report said 18). Open details settled in design D14.
 
 ### SUM-201 AI server client: address rule, token, limits
-status: doing
+status: review
 agent: sum-201
-lease: 2026-12-29T22:49:54Z
+lease: 2026-12-29T23:29:24Z
 depends: SUM-102
 group: add-book-summaries
 priority: medium
-updated: 2026-12-29T22:04:54Z
+updated: 2026-12-29T22:44:24Z
 
 Log:
 - 2026-12-29T19:20:22Z lead: added by lead
@@ -22338,6 +22339,9 @@ Log:
 - 2026-12-29T21:27:18Z sum-201: heartbeat
 - 2026-12-29T21:44:57Z sum-201: heartbeat
 - 2026-12-29T22:04:54Z sum-201: heartbeat
+- 2026-12-29T22:23:52Z sum-201: Built on ca68073b; ready for the security review, not done
+- 2026-12-29T22:23:54Z sum-201: sent to review
+- 2026-12-29T22:44:24Z sum-201: heartbeat
 
 ### SUM-202 Settings: address, token, model, test, consent
 status: backlog
@@ -22381,14 +22385,17 @@ Log:
 - 2026-12-29T22:22:06Z lead: Merged. SUM-302 must store played stretches behind PlayedAudio (design D15).
 
 ### SUM-302 Store summaries (schema after version 10)
-status: backlog
+status: doing
+agent: sum-302
+lease: 2026-12-29T23:29:23Z
 depends: SUM-102,MET-202
 group: add-book-summaries
 priority: medium
-updated: 2026-12-29T19:20:23Z
+updated: 2026-12-29T22:44:23Z
 
 Log:
 - 2026-12-29T19:20:23Z lead: added by lead
+- 2026-12-29T22:44:23Z sum-302: claimed
 
 ### SUM-303 Make the four summaries
 status: backlog
