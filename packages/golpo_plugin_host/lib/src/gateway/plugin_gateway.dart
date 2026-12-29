@@ -519,6 +519,11 @@ final class PluginGateway {
           entryPoint,
           passThrough ? error.code : GatewayErrorCode.unavailable,
           reason: passThrough ? error.reason : 'balance-unavailable',
+          // The wait the balance read was told to keep, so the screen can say
+          // how long; the spend itself is still not made.
+          retryAfterSeconds: error.code == GatewayErrorCode.rateLimited
+              ? error.retryAfterSeconds
+              : null,
         );
       case GatewaySuccess(:final value):
         if (!value.signedIn) {
@@ -1202,6 +1207,7 @@ final class PluginGateway {
     String entryPoint,
     GatewayErrorCode code, {
     String? reason,
+    int? retryAfterSeconds,
     bool delivered = false,
   }) {
     final suspension = scheduler.suspensionOf(pluginId);
@@ -1211,6 +1217,7 @@ final class PluginGateway {
         pluginId: pluginId,
         entryPoint: entryPoint,
         reason: reason,
+        retryAfterSeconds: retryAfterSeconds,
         delivered: delivered,
         pluginSuspended: suspension != null,
         suspensionReason: suspension?.reason,

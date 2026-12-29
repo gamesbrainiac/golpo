@@ -48,9 +48,14 @@ final class AcquireOutcome {
     this.auditCode,
     this.auditMessage,
     this.detail,
+    this.retryAfterSeconds,
   });
 
   final AcquireOutcomeKind kind;
+
+  /// How long a store or plugin asked to wait ([AcquireOutcomeKind.rateLimited],
+  /// or a balance read that was told to wait before a spend). Untrusted.
+  final int? retryAfterSeconds;
 
   /// The error code recorded on the attempt (no secrets: a taxonomy word).
   final String? auditCode;
@@ -77,19 +82,23 @@ AcquireOutcome mapAcquireAnswer(AcquireAnswer answer) => switch (answer) {
   AcquireAccepted(pending: true) => const AcquireOutcome(
     AcquireOutcomeKind.pending,
   ),
-  AcquireRejected(:final code, :final reason, :final message) => _rejected(
-    code,
-    reason,
-    message,
-  ),
-  AcquireNotSent(:final code, :final reason) => AcquireOutcome(
-    code == 'confirmation-refused' &&
-            PluginGenerationCause.values.any((c) => c.wireName == reason)
-        ? AcquireOutcomeKind.pluginChanged
-        : AcquireOutcomeKind.notSent,
-    auditCode: code,
-    auditMessage: reason,
-  ),
+  AcquireRejected(
+    :final code,
+    :final reason,
+    :final message,
+    :final retryAfterSeconds,
+  ) =>
+    _rejected(code, reason, message, retryAfterSeconds),
+  AcquireNotSent(:final code, :final reason, :final retryAfterSeconds) =>
+    AcquireOutcome(
+      code == 'confirmation-refused' &&
+              PluginGenerationCause.values.any((c) => c.wireName == reason)
+          ? AcquireOutcomeKind.pluginChanged
+          : AcquireOutcomeKind.notSent,
+      auditCode: code,
+      auditMessage: reason,
+      retryAfterSeconds: retryAfterSeconds,
+    ),
   AcquireNoAnswer(:final code, :final reason) => AcquireOutcome(
     AcquireOutcomeKind.uncertain,
     auditCode: code,
@@ -97,7 +106,12 @@ AcquireOutcome mapAcquireAnswer(AcquireAnswer answer) => switch (answer) {
   ),
 };
 
-AcquireOutcome _rejected(String code, String? reason, String? message) {
+AcquireOutcome _rejected(
+  String code,
+  String? reason,
+  String? message,
+  int? retryAfterSeconds,
+) {
   switch (code) {
     case 'not-entitled':
       return switch (reason) {
@@ -137,6 +151,7 @@ AcquireOutcome _rejected(String code, String? reason, String? message) {
         AcquireOutcomeKind.rateLimited,
         auditCode: code,
         auditMessage: reason,
+        retryAfterSeconds: retryAfterSeconds,
       );
     default:
       return AcquireOutcome(

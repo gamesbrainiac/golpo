@@ -85,7 +85,7 @@ The app calls the plugin's `acquire` once, with the token. The app never calls i
 | Pending | Starts the pending checks (see below). Never calls `acquire` again. | stays `pending` |
 | Not enough credits, not found, other `not-entitled` | Refreshes the balance and shows the refusal. | `failed` |
 | Sign-in needed | Ends signed out. The user signs in, then taps again. | `failed` with `auth-required` |
-| Rate limited | Shows "The plugin is busy" and offers a new confirmation. | `failed` with `rate-limited` |
+| Rate limited | Shows "The plugin is busy". When the store gave a waiting time (over zero, up to an hour) it adds "Try again in 40 seconds" (minutes for a long wait), keeps "Try again" off until then and says the wait once to a screen reader; any other waiting time is ignored. "Try again" asks for a new confirmation. | `failed` with `rate-limited` |
 | Refused before the call left (for example a queue full, or an invalid method) | Shows the generic sentence. Retry asks for a new confirmation. | `failed` with the code |
 | No answer after the call was sent: timeout, network, a crash, or the plugin was removed, turned off or paused meanwhile | Treated as uncertain. See below. | `unknown` |
 
