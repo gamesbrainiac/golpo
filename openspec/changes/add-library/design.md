@@ -62,6 +62,8 @@ The owner chose row B of three mockups: drag one tile onto another. The rules an
 - **The finger decides, not the lifted cover.** The zone is computed from where the finger is and from where the tiles are, not with
   drop targets, because the gaps belong to no tile and because the shelf scrolls under a finger that does not move. The lifted cover
   is held at its lower right, so the words at the foot of the tile under the finger show.
+- **The message floats above the mini player.** It covers neither the mini player nor the tab bar while Undo is offered,
+  and stays 8 seconds.
 - **Undo needs no schema change.** The move answers what it changed (former parents, former order of every folder it
   touched, the folder it made); the message holds that in memory. After a restart there is no Undo. Items that came to one of these
   folders since stay, after the others; a new folder that holds something else by then stays too.
