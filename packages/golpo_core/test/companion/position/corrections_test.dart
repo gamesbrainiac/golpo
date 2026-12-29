@@ -574,7 +574,7 @@ void main() {
       expect(_shape(await store.pointsFor('x', 6)), [(100, 20)]);
       expect(await store.pointsFor('x', 4), isEmpty);
       expect((await b.data('x')).corrections, three.length + 1);
-    });
+    }, tags: 'security');
 
     test('an absurd number of points in one chapter is capped', () async {
       await seedPoints(a);

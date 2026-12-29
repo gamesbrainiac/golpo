@@ -9,6 +9,7 @@ Feature: Texts are subject to the common limits
     Then the host does not call searchTexts on that plugin again for 30 seconds
     And getTextDownload remains callable
 
+  @security
   Scenario: Hostile text plugin
     Given a plugin whose searchTexts loops forever, returns a 3 MB result or returns 10000 items
     When the host searches texts for "dracula" on the first page

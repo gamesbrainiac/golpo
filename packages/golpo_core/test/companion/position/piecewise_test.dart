@@ -307,7 +307,7 @@ void main() {
       );
       expect(_corrected(_hundred, -3, points).wordAt(100), 0);
     });
-  });
+  }, tags: 'security');
 
   group('the very short chapter rule', () {
     test('the limits are 30 seconds and 100 words', () {

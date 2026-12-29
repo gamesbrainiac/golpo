@@ -31,6 +31,7 @@
 // Determinism: waits are on events (host requests arriving, futures), never
 // on fixed delays. Run this file alone, never two `dart test` processes in
 // this package at once.
+@Tags(['security'])
 @Timeout(Duration(minutes: 4))
 library;
 

@@ -1,6 +1,9 @@
 // Task 4.16 of add-plugin-runtime: `PluginGateway.searchTexts`,
 // `getTextDownload` and `freshTextDownload` against real QuickJS plugins, the
 // real scheduler and an injected clock and connectivity port.
+@Tags(['security'])
+library;
+
 import 'dart:convert';
 import 'dart:io';
 

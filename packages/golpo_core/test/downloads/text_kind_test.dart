@@ -323,6 +323,7 @@ void main() {
         expect(w.swap.calls, 1);
         expect(await w.texts.service.linkOf(book), isNull);
       },
+      tags: 'security',
     );
 
     test('unsupported format', () async {
@@ -365,7 +366,7 @@ void main() {
       expect(w.filesLeft, isNotEmpty);
       expect(await w.rig.manager.cancel(e.id), isA<ControlDone>());
       expect(w.filesLeft, isEmpty);
-    });
+    }, tags: 'security');
 
     test('no space: the storage code with the free-space fix', () async {
       final w = await TextDownloadWorld.create();

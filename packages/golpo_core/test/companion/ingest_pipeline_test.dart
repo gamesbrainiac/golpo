@@ -291,7 +291,7 @@ void main() {
       final text = _is<TextIngestSucceeded>(await _pipeline().ingest(source))
           .text;
       expect(text.format, TextFormat.mobi);
-    });
+    }, tags: 'security');
 
     test('the original file is neither moved nor changed', () async {
       final source = await _pick('Dracula.epub', _sampleEpub);
@@ -312,7 +312,7 @@ void main() {
         ).ingest(source),
       ).text;
       expect(text.title, 'My Book');
-    });
+    }, tags: 'security');
 
     test(
       'progress runs through the stages and ends with the outcome',
@@ -430,7 +430,7 @@ void main() {
         TextIngestStage.validating,
       );
       expect(_converter.requests, isEmpty);
-    });
+    }, tags: 'security');
 
     test('a DRM-protected EPUB is refused', () async {
       final source = await _pick('drm.epub', epubWithEncryptionXml(adeptXml()));
@@ -441,7 +441,7 @@ void main() {
         TextIngestStage.validating,
       );
       expect(_converter.requests, isEmpty);
-    });
+    }, tags: 'security');
 
     test('a DRM-protected MOBI is refused', () async {
       final source = await _pick('drm.mobi', mobiFile(encryption: 2));
@@ -450,7 +450,7 @@ void main() {
         TextRefusal.drmProtected,
         TextIngestStage.validating,
       );
-    });
+    }, tags: 'security');
 
     test('text that is not readable is refused', () async {
       // Passes the sniffer's 16 KiB prefix check, fails the decoder's
@@ -804,7 +804,7 @@ void main() {
         TextRefusal.drmProtected,
         TextIngestStage.validating,
       );
-    });
+    }, tags: 'security');
 
     test('a converter that never yields is killed on cancel', () async {
       final source = await _pick('Dracula.epub', _sampleEpub);

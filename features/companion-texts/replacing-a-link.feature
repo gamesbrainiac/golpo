@@ -10,6 +10,7 @@ Feature: Replacing a link
     And the chapter matches of "Dracula" are recomputed
     And the old text appears under unlinked texts
 
+  @security
   Scenario: New text fails validation
     Given the library contains the book "Dracula" linked to a text with chapter matches
     When the user links a DRM-protected file over the existing text and confirms the replacement

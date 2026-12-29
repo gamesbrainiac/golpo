@@ -3,12 +3,14 @@ Feature: Archive safety for EPUB files
   EPUB archives are read with a strict reader that refuses hostile entries and
   never writes outside a staging area.
 
+  @security
   Scenario: Path traversal entry
     Given the library contains the book "Dracula"
     When the user links an EPUB that contains an entry named "../../x.xhtml" to "Dracula"
     Then the text is rejected as unsafe
     And nothing is written outside the staging area
 
+  @security
   Scenario: Zip bomb
     Given the library contains the book "Dracula"
     When the user links an EPUB that would expand beyond 400 MB to "Dracula"
@@ -17,6 +19,7 @@ Feature: Archive safety for EPUB files
     When the user links an EPUB with a compression ratio above 200 to 1 to "Dracula"
     Then the text is rejected with "This file looks unsafe"
 
+  @security
   Scenario: Entity expansion
     Given the library contains the book "Dracula"
     When the user links an EPUB whose only chapter declares recursive XML entities to "Dracula"

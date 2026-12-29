@@ -430,10 +430,23 @@ interrupt playback.
 - **Isolation.** Conversion runs in a worker isolate with a time budget and cancellation; the reader
   is wrapped in an error boundary that cannot reach the audio handler.
 
-The tests are tagged `security` (`cd packages/golpo_core && dart test --tags security`) and use the
-hostile corpus built by `packages/golpo_core/test/companion/hostile_corpus_test.dart`: zip slip, zip bomb, recursive
-entities, DRM EPUB and MOBI, a binary file named `.txt`, an oversize file, a wrong extension and a
-truncated archive.
+The tests are tagged `security`: `fvm dart test --tags security` in `packages/golpo_core` and
+`packages/golpo_plugin_host`, `fvm flutter test --tags security` in `app`.
+
+- The hostile corpus, end to end through the link service: `test/companion/hostile_corpus_test.dart` of `golpo_core` (zip
+  slip, zip bomb, recursive entities, DRM EPUB and MOBI, a binary file named `.txt`, an oversize file, a wrong
+  extension, a truncated archive).
+- The reader and the converters with every HTTP client and socket refused and counted: the two reader security tests
+  named above.
+- A content key in a plugin's answer, from the plugin's code to the download queue:
+  `packages/golpo_plugin_host/test/security/text_content_key_path_test.dart`. The answer is refused before anything is
+  queued, stored or logged. Fields the contract does not know (`drm`, `licenseUrl`, a key inside `file`) do not refuse
+  the answer: they are dropped, and a file that is protected is refused when it is linked. The download manager also
+  refuses key material on a text by itself (`textContentKey`).
+- The list is complete: `packages/golpo_core/test/security/companion_security_index_test.dart` reads the specs, the feature
+  files, the corpus files and the tests. It fails when a scenario in security words (rejected, unsafe, DRM, content key,
+  network request and the like) has no running scenario tagged `@security`, when a test uses a hostile builder or calls
+  its input hostile without the tag, and when a tagged one is skipped. A new corpus file is added to its list.
 
 ## What is not built yet
 

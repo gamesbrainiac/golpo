@@ -14,6 +14,7 @@ Feature: Text encoding detection for TXT
     When the user links the TXT fixture "windows-1252.txt" to "Dracula"
     Then the decoded text contains the curly quotes "“Hello”"
 
+  @security
   Scenario: Binary data named .txt
     Given the library contains the book "Dracula"
     When the user links the TXT fixture "binary-named.txt" to "Dracula"

@@ -9,6 +9,7 @@ Feature: Text download descriptor contract
     When the host requests the text download of "pg345" as "epub"
     Then the host accepts the text descriptor for hand-off to the download pipeline
 
+  @security
   Scenario: Descriptor with a content key is rejected
     Given a plugin allowed to fetch from "gutenberg.org"
     And the text descriptor includes a content key
@@ -16,18 +17,21 @@ Feature: Text download descriptor contract
     Then the host rejects it with plugin-fault reason "invalid-descriptor"
     And the host stores no key
 
+  @security
   Scenario: Text file URL outside the allowlist
     Given a plugin allowed to fetch from "gutenberg.org"
     And the text descriptor's file is on the domain "evil.example"
     When the host requests the text download of "pg345" as "epub"
     Then the host rejects it with plugin-fault reason "invalid-descriptor"
 
+  @security
   Scenario: Unknown or mismatched format is rejected
     Given a plugin allowed to fetch from "gutenberg.org"
     And the text descriptor's format is "pdf" or "txt" although "epub" was requested
     When the host requests the text download of "pg345" as "epub"
     Then the host rejects it with plugin-fault reason "invalid-descriptor"
 
+  @security
   Scenario: Oversize file is rejected
     Given a plugin allowed to fetch from "gutenberg.org"
     And the text descriptor declares a size above 100 MB
@@ -35,6 +39,7 @@ Feature: Text download descriptor contract
     Then the host rejects it with plugin-fault reason "invalid-descriptor"
     And the host downloads nothing
 
+  @security
   Scenario: More than one file is rejected
     Given a plugin allowed to fetch from "gutenberg.org"
     And the text descriptor lists two files

@@ -289,12 +289,15 @@ void main() {
         m[1]!.trim(),
     ];
     final tagged = [
+      // The tag in every other capability is checked by
+      // companion_security_index_test.dart.
       for (final file in discoverFeatureFiles(root))
-        for (final s in parseFeature(
-          file.readAsStringSync(),
-          file: file.path,
-        ).scenarios)
-          if (s.tags.contains(securityTag)) s,
+        if (file.path.contains('/features/search-to-listen/'))
+          for (final s in parseFeature(
+            file.readAsStringSync(),
+            file: file.path,
+          ).scenarios)
+            if (s.tags.contains(securityTag)) s,
     ];
     expect(inSpec, hasLength(2));
     expect([for (final s in tagged) s.name], inSpec);

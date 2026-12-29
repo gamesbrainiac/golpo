@@ -126,7 +126,7 @@ void main() {
       expect(await _service.linkOf(book), isNull);
       expect(_w.textDirectories(), isEmpty);
       expect(_w.stagingEmpty, isTrue);
-    });
+    }, tags: 'security');
 
     test('reports progress ending with the outcome', () async {
       final book = await _w.addBook('Dracula');
@@ -243,6 +243,7 @@ void main() {
         expect(_w.stagingEmpty, isTrue);
         expect(_w.hookCalls, isEmpty);
       },
+      tags: 'security',
     );
 
     test('a book with no readable chapters leaves the old link', () async {

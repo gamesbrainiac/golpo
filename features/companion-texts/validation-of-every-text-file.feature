@@ -9,18 +9,21 @@ Feature: Validation of every text file
     Then the file is treated as "EPUB"
     And the book "Dracula" has exactly 1 linked text
 
+  @security
   Scenario: Oversize file
     Given the library contains the book "Dracula"
     When the user links a file of 150 MB to "Dracula"
     Then the text is rejected with "This file is too large to link (limit 104.9 MB)"
     And nothing is stored
 
+  @security
   Scenario: Corrupt or empty book
     Given the library contains the book "Dracula" linked to a text
     When the user links an EPUB with no readable chapters to "Dracula"
     Then the text is rejected with "This book could not be read"
     And the previous link of "Dracula" is unchanged
 
+  @security
   Scenario: Unknown content
     Given the library contains the book "Dracula"
     When the user links a binary file with no recognised signature to "Dracula"

@@ -389,7 +389,7 @@ void main() {
       final all = normaliseChapterTitles(adversarial.values.toList());
       expect(all, hasLength(adversarial.length));
     });
-  });
+  }, tags: 'security');
 
   test('500 by 500 fixture titles normalise within a second', () {
     final audio = [for (var v = 1; v <= 500; v++) 'Chapter $v'];

@@ -528,7 +528,7 @@ void main() {
       final long = 'Chapter ${'9' * 5000}';
       final r = alignChapters([long, '\u0000', ''], [long, '', '\u202e']);
       expect(r.pairs.length, lessThanOrEqualTo(3));
-    });
+    }, tags: 'security');
 
     test('pairs are strictly increasing and one-to-one', () {
       final r = alignChapters(

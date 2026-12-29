@@ -11,6 +11,7 @@
 // HTTP client, socket and server socket for the whole of each test, and
 // records every path turned into a File, so a canary file next to the book
 // proves nothing outside the book is read.
+@Tags(['security'])
 @Timeout(Duration(seconds: 60))
 library;
 
