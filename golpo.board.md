@@ -22172,11 +22172,11 @@ Log:
 ### MET-202 Library keeps narrator, series, description, dates and where they came from (schema change)
 status: doing
 agent: met-202
-lease: 2026-12-29T20:13:07Z
+lease: 2026-12-29T21:02:45Z
 depends: MET-201
 group: complete-book-details
 priority: medium
-updated: 2026-12-29T19:28:07Z
+updated: 2026-12-29T20:17:45Z
 
 Log:
 - 2026-12-29T17:26:45Z lead: added by lead
@@ -22185,6 +22185,10 @@ Log:
 - 2026-12-29T19:18:59Z met-202: heartbeat
 - 2026-12-29T19:20:27Z met-202: heartbeat
 - 2026-12-29T19:28:07Z met-202: heartbeat
+- 2026-12-29T19:28:30Z met-202: heartbeat
+- 2026-12-29T19:44:55Z met-202: heartbeat
+- 2026-12-29T20:04:58Z met-202: heartbeat
+- 2026-12-29T20:17:45Z met-202: heartbeat
 
 ### MET-203 Keep narrator, series and ISBN from the file's own tags
 status: backlog
@@ -22278,15 +22282,18 @@ Log:
 ### SUM-102 Feature files for AI summaries
 status: doing
 agent: sum-102
-lease: 2026-12-29T20:13:07Z
+lease: 2026-12-29T20:50:00Z
 group: add-book-summaries
 priority: medium
-updated: 2026-12-29T19:28:07Z
+updated: 2026-12-29T20:05:00Z
 
 Log:
 - 2026-12-29T19:20:22Z lead: added by lead
 - 2026-12-29T19:20:27Z sum-102: claimed
 - 2026-12-29T19:28:07Z sum-102: heartbeat
+- 2026-12-29T19:28:31Z sum-102: heartbeat
+- 2026-12-29T19:44:56Z sum-102: heartbeat
+- 2026-12-29T20:05:00Z sum-102: heartbeat
 
 ### SUM-201 AI server client: address rule, token, limits
 status: backlog
@@ -22453,14 +22460,18 @@ Log:
 ### LOC-611 No ear button: listen on play and pause, play brings the text back
 status: doing
 agent: loc-611
-lease: 2026-12-29T20:13:05Z
+lease: 2026-12-29T20:50:01Z
 group: locate-by-listening
 priority: high
-updated: 2026-12-29T19:28:05Z
+updated: 2026-12-29T20:05:01Z
 
 Log:
 - 2026-12-29T19:28:03Z lead: added by lead
 - 2026-12-29T19:28:05Z loc-611: claimed
+- 2026-12-29T19:28:31Z loc-611: heartbeat
+- 2026-12-29T19:44:57Z loc-611: heartbeat
+- 2026-12-29T19:57:10Z loc-611: heartbeat
+- 2026-12-29T20:05:01Z loc-611: heartbeat
 
 ### LOC-612 Listening is on from the start and asks once
 status: backlog
