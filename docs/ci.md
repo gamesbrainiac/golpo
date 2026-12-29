@@ -34,7 +34,7 @@ The lead runs these on the developer's Mac. A target with a task number in the l
 | When | What | Task |
 | --- | --- | --- |
 | before every push | the full `make check` | built |
-| before every push | `make audit`: licences and known vulnerabilities of every dependency | built |
+| before every push and before a release | `make audit`: licences and known vulnerabilities of every dependency; the lead runs it and reports a finding to the owner (no scheduled job, no issue creation) | built |
 | before every push | `make build-check`: the Android and iPhone apps are built and checked, each only when a changed path can reach it | built |
 | before every push | `make push-report`: changed guardrail files, deleted tests and commit subjects, shown to the owner, does not hold up the push | built |
 | before every push | `make secret-scan`: secrets and keystores in the commits to be pushed, also those a skipped hook, a cherry-pick or a merge let through; it exits 1 on a finding, and then nothing is pushed | built |

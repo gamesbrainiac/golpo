@@ -80,8 +80,9 @@ make docs-check ARGS=docs/quality-gates.md
 
 Two audits, always both. The licence audit works offline and checks every dependency against
 `tools/audit/allowed-licences.txt`; a licence that is not on the list fails and names the package and the licence. The
-vulnerability audit asks the network (npm, and osv.dev for Dart and Gradle) and fails on a high or critical advisory. It
-sends package names and versions only. If a service cannot be asked it says `NOT RUN` and exits 3: that is never a clean
+vulnerability audit asks the network (npm, and osv.dev for Dart and Gradle) and fails on a high or critical advisory,
+also for a dependency that is already in use, and names the dependency and the advisory. It sends package names and
+versions only. If a service cannot be asked it says `NOT RUN` and exits 3: that is never a clean
 result. `make audit` is not part of `make check`. Details: [tools/audit/README.md](../tools/audit/README.md).
 
 ### `make build-check`: builds before a push
