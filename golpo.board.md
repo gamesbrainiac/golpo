@@ -17044,17 +17044,23 @@ Log:
 - 2026-12-29T00:23:55Z opn-408: done
 
 ### OPN-409 Implement the publish step with signing, `SHA256SUMS` over the signed assets, draft creation, upload, post-upload hash verification, publication and the final single-commit source update, with compensating actions on failure
-status: backlog
+status: doing
+agent: opn-409
+lease: 2026-12-29T01:59:03Z
 depends: OPN-404, OPN-408, OPN-205, OPN-304
 group: add-open-distribution
 priority: low
 tags: model:opus, release pipeline
+updated: 2026-12-29T01:14:03Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.9. Model tier: opus.
 
 Acceptance:
 - [ ] `cd tools/release && npm test -- publish` passes against the fake API with injected failures at each step leaving no published release and an unchanged source
 - [ ] `make check` passes
+
+Log:
+- 2026-12-29T01:14:03Z opn-409: claimed
 
 ### OPN-410 Add `publish.yml` started by the owner with `workflow_dispatch` naming the tag and the release run, refusing any other actor, with `permissions` limited to that job and the plan summary shown by the release run
 status: done
@@ -21702,13 +21708,12 @@ Log:
 - 2026-12-29T00:14:36Z txt-233: done
 
 ### TXT-234 Text mode in landscape: no side column, controls on the panel at the bottom
-status: doing
+status: done
 agent: txt-234
-lease: 2026-12-29T01:48:08Z
 depends: TXT-233
 group: add-companion-texts
 priority: high
-updated: 2026-12-29T01:03:08Z
+updated: 2026-12-29T01:19:14Z
 
 Log:
 - 2026-12-29T00:19:48Z lead: added by lead
@@ -21717,6 +21722,10 @@ Log:
 - 2026-12-29T00:36:22Z txt-234: heartbeat
 - 2026-12-29T00:43:09Z txt-234: heartbeat
 - 2026-12-29T01:03:08Z txt-234: heartbeat
+- 2026-12-29T01:15:05Z txt-234: heartbeat
+- 2026-12-29T01:16:07Z txt-234: Built in d81403ea; gate green except landing picture text-found-tablet, which the lead renews; lead looks at it on the tablet
+- 2026-12-29T01:19:14Z txt-234: claimed
+- 2026-12-29T01:19:14Z txt-234: done
 
 ### FND-731 GitHub Actions builds the Android APK (open edition, test build) as an artifact
 status: ready
