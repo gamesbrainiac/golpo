@@ -4,7 +4,8 @@
 # tools/build-check/test-apk.mjs checks the finished file, and only a file that passed is put into build/test-apk/ as
 # golpo-<flavour>-test-<commit>.apk (`-changed` when tracked files differ from the commit). It is never a release: Gradle signs
 # it with the debug key of the machine, which on GitHub is one made in that run. It installs and starts nothing.
-# On GitHub (GITHUB_ACTIONS=true) it also writes build/test-apk/summary.md, the text of the job summary.
+# On GitHub (GITHUB_ACTIONS=true) it also writes build/test-apk/summary.md, the text of the job summary, and output.txt, the
+# SHA-256 that the job `prerelease` compares its file with (7.32).
 # GOLPO_TEST_APK_DIR overrides build/test-apk (tests only).
 set -euo pipefail
 
@@ -47,13 +48,15 @@ if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
     echo
     echo "- File: \`$name.apk\`, $((size / 1000000)) MB, SHA-256 \`$sum\`"
     echo "- Where: under \"Artifacts\" on the page of this run. GitHub asks for a login, packs the file in a zip and deletes it after 14 days."
-    echo "- It is for trying out only. It is attached to no GitHub release, and the app does not offer it as an update."
+    echo "- After a push to \`main\`, when every job has passed, the same file is also on the releases page, without a login: a pre-release called \"Golpo Open test build\"."
+    echo "- It is for trying out only. The app does not offer it as an update."
     echo "- No secret and no key of the owner was used. It is signed with a debug key that this run made and that is gone afterwards."
     echo "- So it **cannot be installed over another build**: Android refuses it until the installed Golpo Open is removed, and removing it deletes its library and settings. Make a backup in the app first."
     echo "- It is optimised like a release, but a computer connected with USB debugging can read its data."
     echo "- Checked in the finished file: the application id, the name, the bundled plugins, the icon, no development trust, not the test copy of the device tests."
     echo "- This job builds only. It ran no test."
   } > "$OUT/summary.md"
+  echo "sha256=$sum" > "$OUT/output.txt"
 fi
 echo "SHA-256: $sum"
 echo "test APK: $OUT/$name.apk"

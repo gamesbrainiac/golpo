@@ -16,7 +16,8 @@
 //   store       never: takes a secret out of a keychain, a password manager or the file of another program
 //   fixed       never: names the place of a key, so that it could be read without the owner naming it
 //   inline      never: a password in a command line, or a value to fall back on when a secret variable is not set
-//   workflow    never: a file under .github/ that uses a secret or a token, or that cannot be read safely
+//   workflow    never: a file under .github/ that uses a secret or a token, or that cannot be read safely. One job is left out, only
+//               word for word: `prerelease`, with the token that GitHub makes for the run (tools/ci/prerelease-job.yml)
 //   held        never: a private key or a keystore in a file
 //   document    never: a document that tells a workflow or a script where a secret of the release is
 //
@@ -38,7 +39,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseYaml } from '../ci/no-torrent-tests.mjs';
+import { parseYaml, withoutPrereleaseJob } from '../ci/no-torrent-tests.mjs';
 import { judge } from '../hooks/keystore-scan.mjs';
 
 /** The commands that read a secret of the owner; release-withdraw (task 4.11) reads the releases token only. */
@@ -80,6 +81,8 @@ export const ENTRIES = Object.freeze({
   'tools/mock-store/pki/gen.sh': { rules: ['opens'], why: 'makes the throwaway certificate authority of the mock store on this machine, limited to its own names' },
   'tools/plugin-fixtures/bin/sign_revocation_list.dart': { rules: ['opens'], why: `${TEST_KEYS}, or a seed file that is not encrypted, so it does not fit the owner's key: that one signs with sign-first-party.sh revocations` },
   // the login of gh, which is no secret of a release
+  'tools/ci/prerelease-job.yml': { rules: ['login'], why: 'the approved text of the CI job that adds the test APK to the releases page, with the token of its run; nothing runs this file' },
+  'tools/ci/test/fake-gh-releases.mjs': { variables: ['GH_TOKEN'], why: 'the fake gh of the test of that job, which refuses to answer without the made-up value of the test' },
   'tools/ci/repo-settings.sh': { rules: ['login'], why: "the owner changes the settings of the repository with the owner's own login, after typing its name; no release command uses it" },
 });
 
@@ -298,7 +301,7 @@ function scanWorkflow(file, text, found) {
   if (!/\.ya?ml$/.test(file)) return scanCode(withoutComments(text, 'shell'), 'shell', (rule, index, what) => found('workflow', index, what));
   let doc;
   try {
-    doc = parseYaml(text);
+    doc = parseYaml(withoutPrereleaseJob(file, text) ?? text);
   } catch {
     return found('workflow', 0, 'a file that cannot be read safely');
   }

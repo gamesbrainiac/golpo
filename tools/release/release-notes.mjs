@@ -46,6 +46,8 @@ const sha256 = (text) => createHash('sha256').update(text, 'utf8').digest('hex')
 // Not tickets although they look like one.
 const NOT_TICKET = new Set(['SHA', 'AES', 'RSA', 'UTF', 'ISO', 'TLS', 'SSL', 'MD', 'DES', 'RFC', 'EC', 'ES']);
 const TICKET = /\b([A-Z]{2,6})-\d{1,5}\b/g;
+/** The ticket numbers in a text. */
+export const ticketsIn = (text) => [...text.matchAll(TICKET)].filter((m) => !NOT_TICKET.has(m[1])).map((m) => m[0]);
 
 /**
  * One commit message line as plain text for a public page: control characters (tabs and newlines become a space) and

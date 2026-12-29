@@ -27,6 +27,20 @@ describe('no binaries in the code repository', () => {
     assert.equal((await checkNoBinaries({ slug: 'owner/code', api: typed.url })).status, 'found');
   });
 
+  it('leaves out the test build of a push, and only exactly that', async () => {
+    const build = { ...release('test-71bc829d', 'Golpo-Open-test-71bc829d.apk'), prerelease: true };
+    const status = async (r) => (await checkNoBinaries({ slug: 'owner/code', api: (await fake({ releases: [r] })).url })).status;
+    assert.equal(await status(build), 'clean');
+    for (const [why, change] of Object.entries({
+      'a full release': { prerelease: false },
+      'nothing said about it': { prerelease: undefined },
+      'a version tag': { tag_name: 'v1.0.0' },
+      'another tag': { tag_name: 'test-00000000' },
+      'another file': { assets: [{ name: 'golpo-open-1.0.0-universal.apk' }] },
+      'a second file': { assets: [...build.assets, { name: 'golpo-open-1.0.0-universal.apk' }] },
+    })) assert.equal(await status({ ...build, ...change }), 'found', why);
+  });
+
   it('says it could not check, never clean, for a refusal, a non-list answer, no network and a bad slug', async () => {
     for (const opts of [{ status: 404 }, { status: 403 }, { body: { message: 'x' } }]) {
       const a = await fake(opts);

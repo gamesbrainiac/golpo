@@ -91,6 +91,13 @@ describe('a workflow that uses a secret', TIMEOUT, () => {
     const found = check({ [file]: bad['secrets.X in env'] }, { [file]: { rules: ['workflow'], variables: ['ANDROID_KEY'], why: 'x' } });
     assert.ok(found.some((f) => f.rule === 'workflow') && found.some((f) => f.rule === 'entry'));
   });
+  it('only the approved job prerelease may use the token of its run, word for word and in ci.yml', () => {
+    const text = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
+    assert.deepEqual(rules('.github/workflows/ci.yml', text), []);
+    assert.deepEqual(rules('.github/workflows/other.yml', text), ['workflow']);
+    assert.deepEqual(rules('.github/workflows/ci.yml', text.replace('--latest=false', '--latest')), ['workflow']);
+    assert.deepEqual(rules('.github/workflows/ci.yml', text.replace('  docs:\n', '  docs:\n    env:\n      A: ${{ github.token }}\n')), ['workflow']);
+  });
   it('a workflow without one passes, also when a comment or a name has the word', () => {
     assert.deepEqual(rules('.github/workflows/x.yml', workflow('        # never secrets.X here\n        run: make check # no secrets\n', '# no secrets.\n')), []);
   });

@@ -138,7 +138,7 @@ make check                  # format, analyze, test, BDD scenarios, spec traceab
 make help                   # every target
 ```
 
-`make check` is the gate every change passes. It takes about 17 minutes on a recent Apple-silicon Mac. A small set of checks also runs on GitHub Actions for every push to `main`, and a test APK of the open edition is built there; it is for trying out and is not a release (see [`docs/ci.md`](docs/ci.md#the-test-apk)).
+`make check` is the gate every change passes. It takes about 17 minutes on a recent Apple-silicon Mac. A small set of checks also runs on GitHub Actions for every push to `main`, and a test APK of the open edition is built there and added to the [releases page](https://github.com/gamesbrainiac/golpo/releases) as a pre-release; it is for trying out and is not a release (see [`docs/ci.md`](docs/ci.md#the-test-apk)).
 
 ### iPhone
 

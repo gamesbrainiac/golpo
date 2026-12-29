@@ -15,10 +15,15 @@
 // Dependency-free: a small YAML reader for the subset workflows use. It refuses (fails closed) any
 // syntax it does not know: anchors, aliases, tags, flow mappings, multi-line plain scalars.
 //
+// ONE JOB IS NOT READ COMMAND BY COMMAND: `prerelease` (bootstrap-foundation 7.32), the only one that may write to the
+// repository. It is allowed only word for word as in tools/ci/prerelease-job.yml, as the end of ci.yml
+// (withoutPrereleaseJob); with one character changed it is judged like any other job, and refused.
+//
 // Usage: node tools/ci/no-torrent-tests.mjs [repository root]   (exit 1 and the reasons on a violation)
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 
 export const OWNER_RULE =
   'Owner rule (2026-12-26): no test that has to do with BitTorrent, torrent links or debrid providers runs on any hosted CI service; all of them run locally.';
@@ -175,6 +180,31 @@ export function parseYaml(text) {
   if (i < L.length) throw new YamlError(`line ${i + 1}: cannot read the rest of the file`);
   return result;
 }
+
+// ---------------------------------------------------------------------------------------------
+// The one job that may write
+// ---------------------------------------------------------------------------------------------
+export const PRERELEASE_WORKFLOW = '.github/workflows/ci.yml';
+export const PRERELEASE_FILE = 'tools/ci/prerelease-job.yml';
+/** The approved text, always the one beside this file, whatever repository is looked at. */
+export const PRERELEASE_JOB = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'prerelease-job.yml'), 'utf8');
+
+/**
+ * The workflow without the job `prerelease`, or null when it does not hold exactly the approved one. The job must be the end of
+ * the file, so that nothing can be added to it, and must be read as that job, so that it is not a part of something else.
+ */
+export function withoutPrereleaseJob(file, text) {
+  if (file !== PRERELEASE_WORKFLOW || !text.endsWith(`\n${PRERELEASE_JOB}`)) return null;
+  try {
+    if (!isDeepStrictEqual(parseYaml(text).jobs?.prerelease, parseYaml(`jobs:\n${PRERELEASE_JOB}`).jobs.prerelease)) return null;
+  } catch {
+    return null;
+  }
+  return text.slice(0, -PRERELEASE_JOB.length);
+}
+
+/** The variables ci.yml may set for all jobs. The job `prerelease` gets them too, and one like BASH_ENV would run code in it. */
+const WORKFLOW_ENV = ['GOLPO_IN_CONTAINER', 'LANG', 'LC_ALL', 'FLUTTER_ROOT', 'PUB_CACHE', 'NPM_CONFIG_CACHE', 'NPM_CONFIG_UPDATE_NOTIFIER', 'NPM_CONFIG_FUND', 'DART_SUPPRESS_ANALYTICS', 'FLUTTER_SUPPRESS_ANALYTICS'];
 
 // ---------------------------------------------------------------------------------------------
 // Shell reader
@@ -383,6 +413,7 @@ export const COMMANDS = [
   { id: 'npx tsc', reason: 'compiles the SDK (no test runs)' },
   { id: 'npx vitest run (SDK, with exclusions)', reason: 'the SDK unit tests, only without the files the workflow leaves out by content (grep -rliE) and only when no other test file mentions the words' },
   { id: 'node bin/golpo-plugin.js docs', reason: 'prints the packaged documentation (docs, docs --sources); other golpo-plugin commands (test, conformance) are refused' },
+  { id: 'node tools/ci/whats-new.mjs output', reason: 'checks the text for the people who use the app and writes it to a file (bootstrap-foundation 7.32); it starts git only, and the script and every file it imports are scanned for test commands' },
 ];
 
 /** The shell scripts behind `make build-android-open-test`; one of them starting another script fails until it is listed here. */
@@ -495,9 +526,25 @@ export function checkRepository(root) {
       continue;
     }
     const doc = readYaml(f);
-    if (doc) checkWorkflow(relative(root, f), doc, readFileSync(f, 'utf8'));
+    if (!doc) continue;
+    const file = relative(root, f);
+    const text = readFileSync(f, 'utf8');
+    const rest = withoutPrereleaseJob(file, text);
+    if (rest === null) {
+      if (doc.jobs?.prerelease !== undefined) add(`${file} job prerelease`, `is not word for word the approved job in ${PRERELEASE_FILE}, as the end of ${PRERELEASE_WORKFLOW}`);
+      checkWorkflow(file, doc, text);
+    } else {
+      checkAroundPrerelease(file, doc);
+      checkWorkflow(file, parseYaml(rest), rest);
+    }
   }
   for (const [name, a] of Object.entries(localActions)) checkAction(name, a);
+
+  /** What the approved job relies on outside its own text: it waits for every other job, and nothing is set for it. */
+  function checkAroundPrerelease(file, doc) {
+    for (const id of Object.keys(doc.jobs)) if (id !== 'prerelease' && !doc.jobs.prerelease.needs.includes(id)) add(`${file} job prerelease`, `does not wait for the job ${id}: add it to \`needs\` here and in ${PRERELEASE_FILE}`);
+    for (const k of Object.keys(doc.env ?? {})) if (!WORKFLOW_ENV.includes(k)) add(file, `the variable ${k} may not be set for all jobs, because the job that may write would get it; set it in the job that needs it`);
+  }
 
   // ---- structure of a workflow --------------------------------------------------------------
   function checkWorkflow(file, doc, text) {
@@ -545,8 +592,9 @@ export function checkRepository(root) {
         continue;
       }
       for (const k of Object.keys(job)) {
-        if (!['runs-on', 'container', 'timeout-minutes', 'env', 'steps', 'name'].includes(k)) add(where, `the job key "${k}" is not allowed (no services, matrix, needs or reusable workflows)`);
+        if (!['runs-on', 'container', 'timeout-minutes', 'env', 'steps', 'name', 'outputs'].includes(k)) add(where, `the job key "${k}" is not allowed (no services, matrix, needs, permissions or reusable workflows)`);
       }
+      for (const [k, val] of Object.entries(job.outputs ?? {})) if (!/^\$\{\{ steps\.[\w-]+\.outputs\.[\w-]+ \}\}$/.test(val)) add(where, `the output "${k}" may only be the output of a step`);
       const image = job.container?.image;
       if (job.container !== undefined && !/@sha256:[0-9a-f]{64}$/.test(String(image))) add(where, 'the job container image must be pinned by digest (@sha256:...)');
       if (typeof job['runs-on'] !== 'string' || !/^ubuntu-[\w.-]+$/.test(job['runs-on'])) add(where, 'runs-on must be a hosted ubuntu runner (no self-hosted, no macOS, no windows)');
@@ -790,7 +838,8 @@ export function checkRepository(root) {
       case 'node': {
         needGolpo();
         if (cwd === SDK_DIR && args[0] === 'bin/golpo-plugin.js' && args[1] === 'docs' && args.slice(2).every((x) => x === '--sources')) return;
-        return refuse(where, argv, 'only `node bin/golpo-plugin.js docs [--sources]` in the SDK');
+        if (cwd === '.' && args.join(' ') === 'tools/ci/whats-new.mjs output build/whats-new/output.txt') return scanModules(where, args[0]);
+        return refuse(where, argv, 'only `node bin/golpo-plugin.js docs [--sources]` in the SDK, and `node tools/ci/whats-new.mjs output build/whats-new/output.txt`');
       }
       default:
         return refuse(where, argv);
@@ -822,6 +871,26 @@ export function checkRepository(root) {
     const hit = TEST_RUNNERS.exec(body);
     if (hit) add(where, `${rel} runs a test command ("${hit[0]}")`);
     if (FORBIDDEN_WORDS.test(body)) add(where, `${rel} mentions torrents or debrid providers`);
+  }
+
+  /** A Node script and everything it imports. Quotes and commas go first, so that ['make', ['bdd']] reads like `make bdd`. */
+  function scanModules(where, start) {
+    const files = [start];
+    for (const rel of files) { // the list grows while it is read
+      const code = readText(rel).replace(/^\s*\/\/.*$/gm, '')
+        .replaceAll('cucumber\\.cjs', ''); // a file name in a pattern of classify.mjs; with the backslash it is no command
+      if (!code.trim()) add(where, `${rel} is missing or empty`);
+      const hit = TEST_RUNNERS.exec(code.replace(/[\s'"`,[\]]+/g, ' '));
+      if (hit) add(where, `${rel} runs a test command ("${hit[0]}")`);
+      if (FORBIDDEN_WORDS.test(code)) add(where, `${rel} mentions torrents or debrid providers`);
+      if (/\brequire\s*\(|\bcreateRequire\b|\bimport\s*\(\s*(?!['"][^'"]+['"]\s*\))/.test(code)) add(where, `${rel} loads a file that the guard cannot name`);
+      for (const [, , name] of code.matchAll(/(?:\bfrom|\bimport)\s*(?:\(\s*)?(['"])([^'"\n]+)\1/g)) {
+        if (name.startsWith('node:')) continue;
+        const next = join(dirname(rel), name);
+        if (!/^\.\.?\//.test(name)) add(where, `${rel} imports ${name}, a package that the guard does not read`);
+        else if (!files.includes(next)) files.push(next);
+      }
+    }
   }
 
   /** The APK build compiles and checks a file. Its scripts may run no test, no app and no script that is not scanned too. */

@@ -128,7 +128,8 @@ describe('make build-android-open-test', () => {
     assert.equal(r.status, 0, r.stdout + r.stderr);
     const text = readFileSync(join(f.out, 'summary.md'), 'utf8');
     const sum = createHash('sha256').update(readFileSync(f.apk)).digest('hex');
-    for (const p of [/Golpo Open: a TEST build, not a release/, new RegExp(sum), /No secret and no key of the owner/, /cannot be installed over another build/, /no GitHub release/, /ran no test/]) assert.match(text, p);
+    for (const p of [/Golpo Open: a TEST build, not a release/, new RegExp(sum), /No secret and no key of the owner/, /cannot be installed over another build/, /also on the releases page.*pre-release/, /ran no test/]) assert.match(text, p);
+    assert.equal(readFileSync(join(f.out, 'output.txt'), 'utf8'), `sha256=${sum}\n`, 'what the job prerelease compares with');
   });
 
   it('says in the name that tracked files were changed', () => {
