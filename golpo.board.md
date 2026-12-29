@@ -22170,15 +22170,16 @@ Log:
 ### MET-202 Library keeps narrator, series, description, dates and where they came from (schema change)
 status: doing
 agent: met-202
-lease: 2026-12-29T19:55:24Z
+lease: 2026-12-29T19:58:54Z
 depends: MET-201
 group: complete-book-details
 priority: medium
-updated: 2026-12-29T19:10:24Z
+updated: 2026-12-29T19:13:54Z
 
 Log:
 - 2026-12-29T17:26:45Z lead: added by lead
 - 2026-12-29T19:10:24Z met-202: claimed
+- 2026-12-29T19:13:54Z met-202: heartbeat
 
 ### MET-203 Keep narrator, series and ISBN from the file's own tags
 status: backlog
@@ -22223,11 +22224,11 @@ Log:
 ### MET-401 Hardcover plugin: sign-in and lookup
 status: doing
 agent: met-401
-lease: 2026-12-29T19:29:56Z
+lease: 2026-12-29T19:59:07Z
 depends: MET-101
 group: complete-book-details
 priority: medium
-updated: 2026-12-29T18:44:56Z
+updated: 2026-12-29T19:14:07Z
 
 Log:
 - 2026-12-29T17:26:47Z lead: added by lead
@@ -22236,6 +22237,7 @@ Log:
 - 2026-12-29T18:04:56Z met-401: heartbeat
 - 2026-12-29T18:25:04Z met-401: heartbeat
 - 2026-12-29T18:44:56Z met-401: heartbeat
+- 2026-12-29T19:14:07Z met-401: heartbeat
 
 ### MET-402 Offer the Hardcover plugin in both editions, with docs
 status: backlog
