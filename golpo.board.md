@@ -861,6 +861,7 @@ agents:
   ref-608: { model: haiku, role: builder }
   opn-114: { model: sonnet, role: builder }
   txt-504: { model: opus, role: builder }
+  lib-324: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -22028,4 +22029,17 @@ Log:
 - 2026-12-29T09:25:44Z srd-425: heartbeat
 - 2026-12-29T09:45:44Z srd-425: heartbeat
 - 2026-12-29T09:56:20Z srd-425: done
+
+### LIB-324 The playing book is an amber tile first on the shelf, no separate Continue card; larger mini player
+status: doing
+agent: lib-324
+lease: 2026-12-29T14:14:54Z
+depends: LIB-323
+group: add-library
+priority: high
+updated: 2026-12-29T13:29:54Z
+
+Log:
+- 2026-12-29T13:29:54Z lead: added by lead
+- 2026-12-29T13:29:54Z lib-324: claimed
 
