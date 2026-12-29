@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:golpo/features/player/text/listening/listening_text.dart';
 import 'package:golpo_core/golpo_core.dart';
 
 import '../support/listening_tab_harness.dart';
@@ -11,5 +10,5 @@ Future<void> theAudioOfThePlaceCannotBeRead(WidgetTester tester) async {
     SpeechWindowFailure.audioUnreadable,
     cause: 'open-audio 1685348671',
   );
-  await tab.tapText(tester, findMyPlaceLabel);
+  await tab.pause(tester);
 }

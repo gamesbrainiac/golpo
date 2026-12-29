@@ -12,7 +12,7 @@ import '../support/listening_support.dart' show msPerWord;
 import 'registry.dart';
 
 const _noon = Duration(minutes: 12);
-const _pause = ListeningPolicy.pauseDelay;
+const _pause = ListeningPolicy.pressDelay;
 
 Future<ListeningRig> _rig(ScenarioContext ctx) async =>
     ctx.state['listening.rig'] as ListeningRig? ??
@@ -52,23 +52,19 @@ void registerLocateByListeningServiceSteps(StepRegistry registry) {
     ..define(
       'the narrator says the last words of a chapter 26 seconds before its '
       'audio ends, notes that are not read follow in the text, and a place was '
-      'found 7 seconds earlier',
+      'found 2 minutes earlier',
       (ctx, args) async {
         final rig = ctx.state['listening.rig'] = await ListeningRig.ending();
         ctx.state['listening.started'] = true;
         await rig.start();
-        rig.play(Duration(milliseconds: endingSaidMs - 7000));
-        await rig.service.findMyPlace();
+        await rig.pauseAndWait(Duration(milliseconds: endingSaidMs - 120000));
+        rig.play();
         expect(await rig.heardCount(), 1);
       },
     )
-    ..define('the listener pauses there and chooses "Find my place"', (
-      ctx,
-      args,
-    ) async {
+    ..define('the listener pauses there', (ctx, args) async {
       final rig = await _rig(ctx);
-      rig.pause(Duration(milliseconds: endingSaidMs));
-      await rig.service.findMyPlace();
+      await rig.pauseAndWait(Duration(milliseconds: endingSaidMs));
       expect(await rig.heardCount(), 2);
     })
     ..define(
@@ -108,12 +104,8 @@ void registerLocateByListeningServiceSteps(StepRegistry registry) {
     ) async {
       (await _rig(ctx)).service.foreground = false;
     })
-    ..define('the listener plays on, seeks or opens another book', (
-      ctx,
-      args,
-    ) async {
+    ..define('the listener seeks or opens another book', (ctx, args) async {
       final acts = <void Function(ListeningRig rig)>[
-        (rig) => rig.play(),
         (rig) => rig.seek(const Duration(minutes: 3)),
         (rig) => rig.openAnotherBook(),
       ];
@@ -134,6 +126,57 @@ void registerLocateByListeningServiceSteps(StepRegistry registry) {
       'the recognition is cancelled and nothing changes',
       (ctx, args) async => _expectCancelled(await _rig(ctx)),
     )
+    ..define('the listener plays on before it has an answer', (
+      ctx,
+      args,
+    ) async {
+      final rig = await _rig(ctx);
+      rig.play();
+      rig.clock.advance(const Duration(seconds: 3));
+      rig.play(_noon + const Duration(seconds: 3));
+      expect(rig.recogniser.isRunning, isTrue);
+    })
+    ..define(
+      'it goes on, no second one starts beside it, and the place is found',
+      (ctx, args) async {
+        final rig = await _rig(ctx);
+        await _lateAnswer(rig);
+        await rig.service.settled;
+        expect(rig.recogniser.cancelled, 0);
+        expect(rig.recogniser.requests, hasLength(1));
+        final point = (await rig.heard.pointsFor('x', 0)).single;
+        expect(point.audioMs, _noon.inMilliseconds);
+        expect(_isSure(rig, changed: true), isTrue);
+      },
+    )
+    ..define('the book plays and the Text tab is showing', (ctx, args) async {
+      (await _started(ctx)).play(_noon);
+    })
+    ..define(
+      'the listener presses pause and play several times within a second each',
+      (ctx, args) async {
+        final rig = await _rig(ctx);
+        for (var i = 0; i < 4; i++) {
+          rig.pause();
+          rig.clock.advance(const Duration(milliseconds: 600));
+          rig.play();
+          rig.clock.advance(const Duration(milliseconds: 600));
+        }
+        expect(rig.recogniser.requests, isEmpty);
+      },
+    )
+    ..define('one recognition runs, after the last press', (ctx, args) async {
+      final rig = await _rig(ctx);
+      // The second alone first: a minute in one step would also pass the
+      // recognition's own time limit before it could ask the recogniser.
+      rig.clock.advance(_pause);
+      await rig.service.settled;
+      expect(rig.recogniser.requests, hasLength(1));
+      rig.clock.advance(const Duration(minutes: 1));
+      await rig.service.settled;
+      expect(rig.recogniser.requests, hasLength(1));
+      expect(rig.attempts.attempts.single.trigger, ListeningTrigger.play);
+    })
     // The window.
     ..define('a book paused at 12:00 of a chapter', (ctx, args) async {
       final rig = await _started(ctx);
@@ -166,14 +209,10 @@ void registerLocateByListeningServiceSteps(StepRegistry registry) {
       final rig = await _started(ctx);
       // The port has no network to lose; ready means the data is installed.
       expect(rig.recogniser.supportNow, SpeechSupport.ready);
-      rig.pause(_noon);
-    })
-    ..define('the listener asks for "Find my place"', (ctx, args) async {
-      await (await _rig(ctx)).service.findMyPlace();
     })
     ..define('the place is found as when online', (ctx, args) async {
       final rig = await _rig(ctx);
-      expect(rig.service.state.status, isA<ListeningPlaceFound>());
+      expect(_isSure(rig, changed: true), isTrue);
       expect(rig.recogniser.prepared, isEmpty, reason: 'nothing is loaded');
       expect(await rig.heardCount(), 1);
     })
@@ -181,9 +220,9 @@ void registerLocateByListeningServiceSteps(StepRegistry registry) {
     ..define('a recognition ends, with or without a result', (ctx, args) async {
       final rig = await _started(ctx);
       await rig.pauseAndWait(_noon);
-      expect(rig.service.state.status, isA<ListeningPlaceFound>());
+      expect(_isSure(rig, changed: true), isTrue);
       rig.saysInstead = [for (var i = 0; i < 40; i++) 'neverwritten$i'];
-      await rig.service.findMyPlace();
+      await rig.playAndWait(const Duration(minutes: 14));
       expect(rig.service.state.status, isA<ListeningNotSure>());
     })
     ..define(
@@ -224,26 +263,26 @@ void registerLocateByListeningServiceSteps(StepRegistry registry) {
       await (await _rig(ctx)).pauseAndWait(_noon);
     })
     ..define(
-      'no recognition starts, and on request the listener reads that this part is not on the device',
+      'no recognition starts, and the last attempts say that this part is not on the device',
       (ctx, args) async {
         final rig = await _rig(ctx);
-        Matcher missing() => isA<ListeningNotAvailable>().having(
-          (s) => s.problem,
-          'problem',
+        expect(rig.recogniser.requests, isEmpty);
+        expect(
+          rig.attempts.attempts.single.problem,
           ListeningProblem.audioNotOnDevice,
         );
-        expect(rig.recogniser.requests, isEmpty);
-        expect(rig.service.state.status, isA<ListeningIdle>());
-        await rig.service.findMyPlace();
-        expect(rig.recogniser.requests, isEmpty);
-        expect(rig.service.state.status, missing());
         // The library believes the file is there, and it is gone.
         rig
           ..filesOnDevice({0})
           ..recogniser.answer = (_) =>
               const SpeechWindowFailed(SpeechWindowFailure.audioNotOnDevice);
-        await rig.service.findMyPlace();
-        expect(rig.service.state.status, missing());
+        await rig.playAndWait(const Duration(minutes: 14));
+        expect(rig.recogniser.requests, hasLength(1));
+        expect(rig.attempts.attempts, hasLength(2));
+        expect(
+          rig.attempts.attempts.first.problem,
+          ListeningProblem.audioNotOnDevice,
+        );
         expect(await rig.heardCount(), 0);
       },
     )
@@ -288,13 +327,16 @@ void registerLocateByListeningServiceSteps(StepRegistry registry) {
           .pauseAndWait(const Duration(minutes: 12, seconds: 40));
     })
     ..define(
-      'a recognition at 12:00 was cancelled because the listener played on',
+      'a recognition at 12:00 was cancelled because the listener left the app',
       (ctx, args) async {
         await _recognitionRuns(ctx);
         final rig = await _rig(ctx);
-        rig.play();
+        rig.service.foreground = false;
         await _expectCancelled(rig);
-        rig.recogniser.requests.clear();
+        rig.service.foreground = true;
+        rig
+          ..play()
+          ..recogniser.requests.clear();
       },
     )
     ..define('the listener pauses at 12:05', (ctx, args) async {
@@ -370,15 +412,13 @@ void registerLocateByListeningServiceSteps(StepRegistry registry) {
     ) async {
       await (await _started(ctx)).pauseAndWait(_noon);
     })
-    ..define('no recognition runs, and "Find my place" still works', (
+    ..define('no recognition runs and the place counts as sure', (
       ctx,
       args,
     ) async {
       final rig = await _rig(ctx);
       expect(rig.recogniser.requests, isEmpty);
-      await rig.service.findMyPlace();
-      expect(rig.recogniser.requests, hasLength(1));
-      expect(rig.service.state.status, isA<ListeningPlaceFound>());
+      expect(_isSure(rig, changed: false), isTrue);
     })
     ..define('a recognition has no result after 10 seconds', (ctx, args) async {
       await _recognitionRuns(ctx);
@@ -397,7 +437,11 @@ void registerLocateByListeningServiceSteps(StepRegistry registry) {
     })
     ..define(
       'it is cancelled, nothing changes and the controls worked all the time',
-      (ctx, args) async => _expectCancelled(await _rig(ctx)),
+      (ctx, args) async {
+        final rig = await _rig(ctx);
+        expect(rig.attempts.attempts.single.problem, ListeningProblem.tooSlow);
+        await _expectCancelled(rig, tooSlow: true);
+      },
     )
     // Results.
     ..define('the estimate is 40 paragraphs behind the narrator', (
@@ -437,18 +481,17 @@ void registerLocateByListeningServiceSteps(StepRegistry registry) {
       await rig.start();
       rig
         ..narrator = ((_, ms) => (chapter: 1, from: ms ~/ msPerWord))
-        ..pause(_noon);
+        ..play(_noon);
       ctx.state['listening.before'] = await rig.paragraphAt(0, 720000);
     })
     ..define(
       'the window holds only music, silence or words that are not in the text',
       (ctx, args) async {
         final rig = await _started(ctx);
-        rig.pause(_noon);
         ctx.state['listening.before'] = await rig.paragraphAt(0, 720000);
         // Music and silence give no word at all.
         rig.saysInstead = [];
-        await rig.service.findMyPlace();
+        await rig.pauseAndWait(const Duration(minutes: 11));
         expect(rig.service.state.status, isA<ListeningNotSure>());
         expect(await rig.heardCount(), 0);
         rig.saysInstead =
@@ -458,7 +501,7 @@ void registerLocateByListeningServiceSteps(StepRegistry registry) {
       },
     )
     ..define('the search ends', (ctx, args) async {
-      await (await _rig(ctx)).service.findMyPlace();
+      await (await _rig(ctx)).pauseAndWait(_noon);
     })
     ..define('the result is not sure and the estimate does not change', (
       ctx,
@@ -480,12 +523,21 @@ Future<void> _expectUnchanged(ScenarioContext ctx, ListeningRig rig) async {
   expect(await rig.paragraphAt(0, 720000), ctx.state['listening.before']);
 }
 
-Future<void> _expectCancelled(ListeningRig rig) async {
+bool _isSure(ListeningRig rig, {required bool changed}) =>
+    switch (rig.service.state.status) {
+      final ListeningPlaceSure sure => sure.pressed && sure.changed == changed,
+      _ => false,
+    };
+
+Future<void> _expectCancelled(ListeningRig rig, {bool tooSlow = false}) async {
   expect(rig.recogniser.cancelled, 1);
   expect(rig.service.isListening, isFalse);
   await _lateAnswer(rig);
   expect(await rig.heardCount(), 0);
-  expect(rig.service.state.status, isA<ListeningIdle>());
+  expect(
+    rig.service.state.status,
+    tooSlow ? isA<ListeningNotAvailable>() : isNot(isA<ListeningPlaceSure>()),
+  );
   expect(rig.service.state.suggestion, isNull);
   expect(rig.clock.pendingTimers, 0);
 }

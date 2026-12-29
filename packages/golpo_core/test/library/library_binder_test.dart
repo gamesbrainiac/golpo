@@ -6,6 +6,8 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library_db_io.dart';
 import 'package:test/test.dart';
 
+import '../support/book_metadata_support.dart';
+
 void main() {
   late Directory dir;
   late LibraryFeatureRegistry features;
@@ -284,6 +286,41 @@ void main() {
           .customSelect("SELECT key FROM settings WHERE key LIKE '%bound%'")
           .get();
       expect(rows, isEmpty);
+    });
+
+    test('the details go to the bound book and come back', () async {
+      final a = await add('A');
+      final b = await add('B');
+      final c = await add('C');
+      await repo.updateBookDetails(b.id, isbn: const FieldChange(null));
+      await repo.fillMissingDetails(
+        b.id,
+        author: 'Bob',
+        details: const BookDetailValues(narrators: ['Ann']),
+        source: const DetailSource.plugin('p'),
+      );
+      await repo.fillMissingDetails(
+        c.id,
+        details: const BookDetailValues(publisher: 'House'),
+        source: const DetailSource.file(),
+      );
+      Future<Map<String, String>> of(String id) async =>
+          describeMetadata(await repo.getMetadata(id));
+      final before = [
+        for (final x in [a, b, c]) await of(x.id),
+      ];
+
+      final bound = (await binder.bind([a.id, b.id, c.id])).book!;
+      expect(await of(bound.id), {
+        'author': 'Bob @ null',
+        'narrators': '[Ann] @ plugin(p)',
+        'isbn': 'cleared @ user',
+      });
+
+      expect((await binder.unbind(bound.id)).isDone, isTrue);
+      expect([
+        for (final x in [a, b, c]) await of(x.id),
+      ], before);
     });
 
     test('listening after binding is carried to the parts', () async {

@@ -29,13 +29,12 @@ final _facts = SpeechAudioFacts(
   read: const Duration(seconds: 15),
 );
 
-/// "Find my place" at [_noon]; [prepare] sets the rig up.
-Future<ListeningRig> _asked(void Function(ListeningRig rig) prepare) async {
+/// A pause at [_noon]; [prepare] sets the rig up.
+Future<ListeningRig> _paused(void Function(ListeningRig rig) prepare) async {
   final rig = await ListeningRig.create();
   await rig.start();
   prepare(rig);
-  rig.pause(_noon);
-  await rig.service.findMyPlace();
+  await rig.pauseAndWait(_noon);
   return rig;
 }
 
@@ -48,7 +47,7 @@ ListeningProblem? _problem(ListeningRig rig) =>
 void main() {
   group('a cause of its own', () {
     test('audio that cannot be read, tried once', () async {
-      final rig = await _asked(
+      final rig = await _paused(
         (rig) => rig.recogniser.answer = (_) => SpeechWindowFailed(
           SpeechWindowFailure.audioUnreadable,
           cause: 'open-audio 1685348671',
@@ -70,7 +69,7 @@ void main() {
     });
 
     test('a recognition that fails twice', () async {
-      final rig = await _asked(
+      final rig = await _paused(
         (rig) => rig.recogniser.answer = (_) => _failed(),
       );
       expect(_problem(rig), ListeningProblem.recognitionFailed);
@@ -79,7 +78,7 @@ void main() {
     });
 
     test('a device that is ready and then says it is not', () async {
-      final rig = await _asked(
+      final rig = await _paused(
         (rig) =>
             rig.recogniser.answer = (_) =>
                 const SpeechWindowFailed(SpeechWindowFailure.notReady),
@@ -90,7 +89,7 @@ void main() {
     });
 
     test('a recognition the system ends', () async {
-      final rig = await _asked(
+      final rig = await _paused(
         (rig) => rig.recogniser.answer = (_) => const SpeechWindowCancelled(),
       );
       expect(_problem(rig), ListeningProblem.recognitionFailed);
@@ -101,7 +100,7 @@ void main() {
     });
 
     test('a text whose chapter cannot be read', () async {
-      final rig = await _asked((rig) => rig.readsInstead = (_) => null);
+      final rig = await _paused((rig) => rig.readsInstead = (_) => null);
       expect(_problem(rig), ListeningProblem.textUnsearchable);
       expect(
         '${rig.attempts.attempts.single.faults.single}',
@@ -111,7 +110,7 @@ void main() {
     });
 
     test('a search that throws', () async {
-      final rig = await _asked(
+      final rig = await _paused(
         (rig) =>
             rig.beforeSearch = () =>
                 throw const FormatException('the words', 'that were heard'),
@@ -124,7 +123,7 @@ void main() {
     });
 
     test('a database error, by its code', () async {
-      final rig = await _asked(
+      final rig = await _paused(
         (rig) => rig.beforeSearch = () => throw SqliteException(
           extendedResultCode: 13,
           message: 'the words',
@@ -142,7 +141,8 @@ void main() {
       await rig.start();
       rig.recogniser.answer = null;
       rig.pause(_noon);
-      final done = rig.service.findMyPlace();
+      rig.clock.advance(ListeningPolicy.pressDelay);
+      final done = rig.service.settled;
       await rig.untilRecognising();
       rig.clock.advance(ListeningPolicy.timeLimit);
       await done;
@@ -155,7 +155,7 @@ void main() {
 
   group('not sure', () {
     test('has its reason and its counts', () async {
-      final rig = await _asked((rig) {
+      final rig = await _paused((rig) {
         rig.recogniser.answer = (request) => SpeechWindowWords(
           [
             for (var i = 0; i < 30; i++)
@@ -176,26 +176,16 @@ void main() {
       expect(attempt.faults, isEmpty);
     });
 
-    test('silence, and too early in the chapter', () async {
-      final silent = await _asked((rig) => rig.saysInstead = []);
+    test('silence', () async {
+      final silent = await _paused((rig) => rig.saysInstead = []);
       expect(silent.attempts.attempts.single.doubt, ListeningDoubt.noWords);
-      final early = await ListeningRig.create();
-      await early.start(at: const Duration(seconds: 1));
-      await early.service.findMyPlace();
-      expect(
-        early.attempts.attempts.single.doubt,
-        ListeningDoubt.tooLittleAudio,
-      );
     });
 
     test('a passage that is told twice', () async {
-      final rig = await ListeningRig.create(
-        repeatedChapter: true,
-        matches: [0, null, null, 3],
-      );
+      final rig = await ListeningRig.create(repeatedChapter: true);
+      rig.narrator = (_, ms) => (chapter: 1, from: ms ~/ msPerWord);
       await rig.start();
-      rig.pause(const Duration(minutes: 32));
-      await rig.service.findMyPlace();
+      await rig.pauseAndWait(_noon);
       final attempt = rig.attempts.attempts.first;
       expect(attempt.doubt, ListeningDoubt.severalPlaces);
       expect(attempt.agreeing, greaterThan(20));
@@ -204,7 +194,7 @@ void main() {
 
   group('one more try', () {
     test('with another recogniser, and it finds the place', () async {
-      final rig = await _asked((rig) {
+      final rig = await _paused((rig) {
         rig.recogniser.answer = (request) => request.avoiding == null
             ? _failed('SpeechTranscriber')
             : SpeechWindowWords(
@@ -212,7 +202,7 @@ void main() {
                 system: 'DictationTranscriber',
               );
       });
-      expect(rig.service.state.status, isA<ListeningPlaceFound>());
+      expect(rig.service.state.status, isA<ListeningPlaceSure>());
       final [first, second] = rig.recogniser.requests;
       expect(second.avoiding, 'SpeechTranscriber');
       expect(second.location, first.location);
@@ -228,7 +218,8 @@ void main() {
       await rig.start();
       rig.recogniser.answer = null;
       rig.pause(_noon);
-      final done = rig.service.findMyPlace();
+      rig.clock.advance(ListeningPolicy.pressDelay);
+      final done = rig.service.settled;
       await rig.untilRecognising();
       rig.seek(const Duration(minutes: 3));
       await done;
@@ -242,7 +233,8 @@ void main() {
       await rig.start();
       rig.recogniser.answer = null;
       rig.pause(_noon);
-      final done = rig.service.findMyPlace();
+      rig.clock.advance(ListeningPolicy.pressDelay);
+      final done = rig.service.settled;
       await rig.untilRecognising();
       rig.clock.advance(const Duration(seconds: 6));
       rig.recogniser.complete(_failed());
@@ -269,7 +261,7 @@ void main() {
         };
         await rig.pauseAndWait(_noon);
         expect(rig.recogniser.requests, hasLength(tries));
-        expect(rig.service.state.status, isA<ListeningIdle>());
+        expect(_problem(rig), ListeningProblem.recognitionFailed);
         expect(rig.attempts.attempts.single.trigger, ListeningTrigger.pause);
       });
     }
@@ -278,7 +270,7 @@ void main() {
   group('the list', () {
     ListeningAttempt attempt(int n) => ListeningAttempt(
       at: DateTime.utc(2026, 1, 1, 0, n),
-      trigger: ListeningTrigger.request,
+      trigger: ListeningTrigger.play,
       result: ListeningAttemptResult.notSure,
       window: Duration.zero,
       took: Duration.zero,
@@ -302,20 +294,22 @@ void main() {
       await sub.cancel();
     });
 
-    test('has no line for a pause that recognised nothing', () async {
+    test('has a line for what kept it from recognising, none for what it '
+        'left out', () async {
       final rig = await ListeningRig.create();
       await rig.start();
       rig.recogniser.loadNow = const DeviceLoad(hot: true);
       await rig.pauseAndWait(_noon);
-      rig.recogniser.supportNow = SpeechSupport.needsDownload;
-      rig.play();
-      await rig.pauseAndWait(const Duration(minutes: 15));
+      await rig.playAndWait(const Duration(seconds: 3));
+      expect(rig.recogniser.requests, isEmpty);
       expect(rig.attempts.attempts, isEmpty);
-      await rig.service.findMyPlace();
+      rig.recogniser.supportNow = SpeechSupport.needsDownload;
+      await rig.pauseAndWait(const Duration(minutes: 15));
       expect(
         rig.attempts.attempts.single.problem,
         ListeningProblem.needsDownload,
       );
+      expect(rig.attempts.attempts.single.trigger, ListeningTrigger.pause);
     });
 
     test('drops whatever is not a name with a number', () {
@@ -352,18 +346,17 @@ void main() {
       // Found, not sure, another chapter, and failures that quote the book.
       await rig.pauseAndWait(_noon);
       rig.saysInstead = [for (var i = 0; i < 40; i++) 'secretword$i'];
-      await rig.service.findMyPlace();
+      await rig.playAndWait(const Duration(minutes: 14));
       rig.saysInstead = null;
       rig.narrator = (c, ms) => (chapter: c + 1, from: ms ~/ msPerWord);
-      rig.play();
       await rig.pauseAndWait(const Duration(minutes: 15));
       rig.recogniser.answer = (request) =>
           _failed(request.location, 'cannot open ${request.location}');
-      await rig.service.findMyPlace();
+      await rig.playAndWait(const Duration(minutes: 16));
       rig.recogniser.answer = (r) => SpeechWindowWords(rig.wordsOf(r));
       rig.beforeSearch = () =>
           throw FormatException(rig.searched.last.words.first.text);
-      await rig.service.findMyPlace();
+      await rig.pauseAndWait(const Duration(minutes: 17));
       expect(rig.attempts.attempts.map((a) => a.result).toSet(), {
         ListeningAttemptResult.found,
         ListeningAttemptResult.notSure,

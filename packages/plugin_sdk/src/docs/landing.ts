@@ -374,7 +374,7 @@ export function renderLanding(sources: LandingSources): string {
     chapter(
       "read",
       "Lose your place. Golpo finds it.",
-      "Tap the ear and Golpo listens to a few seconds of the book, finds those words in the text and highlights them. <strong>The audio never leaves your phone.</strong> It’s off until you switch it on in Settings, and works on iPhone and on Android 13 or later.",
+      "Press play or pause and Golpo listens to a few seconds of the book, finds those words in the text and highlights them. <strong>The audio never leaves your phone.</strong> It’s off until you switch it on in Settings, and works on iPhone and on Android 13 or later.",
     ),
     gallery("rd", "Reading along", [
       card(

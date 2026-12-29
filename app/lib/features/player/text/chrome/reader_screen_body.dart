@@ -235,6 +235,8 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
   /// What is shown over the text for a few seconds.
   final PassingMessage _message = PassingMessage();
 
+  final FocusNode _contentsFocus = FocusNode(debugLabel: readerContentsLabel);
+
   /// The audio chapter without a text whose note was shown.
   int? _notedChapter;
 
@@ -273,7 +275,7 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
     );
     _playbackSub = ref.listenManual(
       autoScrollPlaybackProvider(widget.bookId),
-      (_, next) => _autoScroll.playbackChanged(next),
+      _playbackChanged,
       fireImmediately: true,
     );
   }
@@ -321,6 +323,7 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
     _autoScroll.dispose();
     _announce?.cancel();
     _message.dispose();
+    _contentsFocus.dispose();
     // The reader reported its last place when it was deactivated.
     _safely(() => _session?.close());
     _controller.dispose();
@@ -542,7 +545,6 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
   }
 
   void _onUserScroll(int? chapter) {
-    _movedSinceAsked = true;
     _endHighlight();
     try {
       _pending = null;
@@ -557,7 +559,6 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
   }
 
   void _onUserNavigated(int chapter) {
-    _movedSinceAsked = true;
     _endHighlight();
     try {
       _pending = null;
@@ -578,7 +579,7 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
     if (before.on && !now.on && now.enabled) {
       announceToScreenReader(
         context,
-        _earStandsIn ? followingEnded : '${now.label}, off',
+        _listeningWorks ? followingEnded : '${now.label}, off',
       );
     }
   }
@@ -601,7 +602,7 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
   void _onPositionButton() {
     _endHighlight();
     _onIndicator();
-    if (_follow.state.following) _markEstimate();
+    if (_follow.state.following) _markPlace(sentence: false);
   }
 
   /// The note about an audio chapter without a text is shown once, when that
@@ -626,19 +627,13 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
     announceToScreenReader(context, text);
   }
 
-  /// The "Go to the estimated position" action of the indicator, or of the
-  /// ear in its place (screen readers): turns following on and lands at the
-  /// estimate, or, when it is already on, lands there again. Focus is never
-  /// moved by the ticks. The ear is no toggle that could say its new state.
+  /// The "Go to the estimated position" action of the indicator (screen
+  /// readers): turns following on and lands at the estimate, or, when it is
+  /// already on, lands there again. Focus is never moved by the ticks.
   void _goToEstimate() {
     final wasFree = !_follow.state.following;
     _backToAudio(_autoScroll.landNow);
-    if (!wasFree || !_follow.state.following) return;
-    if (_earStandsIn) {
-      announceToScreenReader(context, followingAgain);
-    } else {
-      _markEstimate();
-    }
+    if (wasFree && _follow.state.following) _markPlace(sentence: false);
   }
 
   /// Turns following on and goes to the estimated place; [following] is what
@@ -651,9 +646,9 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
         following();
       } else if (now.indicator.enabled) {
         _onIndicator();
-      } else if (audio != null &&
-          (_autoScroll.estimateFor(audio)?.hasEstimate ?? false)) {
-        // A book without chapters has no match, but can have an estimate.
+      } else if (audio != null) {
+        // A book without chapters has no match, but can have an estimate. In a
+        // chapter without either the text goes on with the next one.
         _follow.listenFromChapter(audio);
         _autoScroll.landNow();
       }
@@ -662,69 +657,57 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
     }
   }
 
-  // ------------------------------------------ finding by listening (LOC-602)
+  // --------------------------------------- finding by listening (D9g, LOC-611)
 
-  /// The ear is there and the position button is not (LOC-606): it brings the
-  /// text back to the audio as well.
-  bool _earStandsIn = false;
+  /// The place is found by listening here, or that is not known yet. Play then
+  /// brings the text back to the audio, and there is no position button.
+  bool _listeningWorks = false;
 
-  /// The listener moved the text after "Find my place": it stays with them.
-  bool _movedSinceAsked = false;
-
-  /// "Find my place" was tapped. The text goes back to the audio at once and
-  /// follows, whatever listening then comes to; what it finds corrects it.
-  void _findAsked() {
-    _movedSinceAsked = false;
-    _endHighlight();
-    _backToAudio(_autoScroll.landUnlessInZone);
+  void _playbackChanged(AutoScrollPlayback? before, AutoScrollPlayback? next) {
+    _autoScroll.playbackChanged(next);
+    if (before != null && !before.playing && (next?.playing ?? false)) {
+      _playPressed();
+    }
   }
 
-  /// "Find my place" found the place: turns following on, lands there once and
-  /// marks the sentence with the last word that was heard.
-  /// A place found by itself needs nothing here: the estimate changes, and the
-  /// scroll policy decides as always.
-  void _placeFound(HeardPlace place) {
-    if (_movedSinceAsked) return;
-    try {
-      final audio = _follow.state.audioChapter;
-      if (audio == null) return;
-      _pending = null;
-      _autoScroll.landAfterCorrection();
-      // Also while following: a jump of the tap that still runs is over.
-      _follow.listenFromChapter(audio);
-      final index = _wordIndex;
-      if (index == null) return;
-      final before = index.chapters[place.chapter].startOfBlock(place.block);
-      _autoScroll.whenArrived(
-        () => _controller.highlight(
-          ReaderHighlightTarget(
-            chapter: place.chapter,
-            block: place.block,
-            word: place.word - before,
-            sentence: true,
-          ),
-        ),
-      );
-    } on Object catch (e) {
-      logCompanionTextProblem('The jump to the found place failed', e);
+  /// Play was pressed, here, on a headset or in the system's controls: the
+  /// text goes back to the audio at once and follows, whatever listening then
+  /// comes to.
+  void _playPressed() {
+    if (!mounted || !widget.textShown || !_listeningWorks) return;
+    final wasFree = !_follow.state.following;
+    _backToAudio(_autoScroll.landUnlessInZone);
+    if (wasFree && _follow.state.following) {
+      announceToScreenReader(context, followingAgain);
     }
+  }
+
+  /// The place is sure after play or pause: marks the sentence the audio is in
+  /// once the text is there. A text that was scrolled away stays as it is.
+  void _placeSure({required bool changed}) {
+    if (!_follow.state.following) return;
+    if (changed) _autoScroll.placeCorrected();
+    _markPlace(sentence: true);
   }
 
   // ------------------------------------------- marking the place (LOC-610)
 
-  /// Marks the paragraph of the estimated place, once the text is there.
-  void _markEstimate() => _autoScroll.whenArrived(() {
+  /// Marks the sentence, or the paragraph, the audio is in by the estimate at
+  /// that moment, once the text is there.
+  void _markPlace({required bool sentence}) => _autoScroll.whenArrived(() {
     final audio = _follow.state.audioChapter;
     final at = audio == null ? null : _autoScroll.estimatedPositionFor(audio);
     final index = _wordIndex;
     if (at == null || index == null) return false;
     final words = index.chapters[at.chapter].wordsInBlock(at.block);
+    // Right at the end of a word it is that word, whatever the rounding says.
+    final word = (at.blockFraction * words - 1e-6).ceil();
     return _controller.highlight(
       ReaderHighlightTarget(
         chapter: at.chapter,
         block: at.block,
-        word: (at.blockFraction * words).ceil().clamp(1, math.max(1, words)),
-        sentence: false,
+        word: word.clamp(1, math.max(1, words)),
+        sentence: sentence,
       ),
     );
   });
@@ -1158,12 +1141,13 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
   }
 
   /// The position button; what keeps its place until the matches are [known];
-  /// or null while the ear stands in for it. An audio chapter without a text
-  /// always has it: it is the one notice of that (task 2.31).
-  Widget? _position({required bool known, required bool earWorks}) {
+  /// or null while listening works, where play brings the text back. An audio
+  /// chapter without a text always has it: it is the one notice of that (task
+  /// 2.31).
+  Widget? _position({required bool known, required bool listeningWorks}) {
     final indicator = _followState.indicator;
-    _earStandsIn = earWorks && (indicator.enabled || !known);
-    if (_earStandsIn) return null;
+    _listeningWorks = listeningWorks;
+    if (listeningWorks && (indicator.enabled || !known)) return null;
     if (!known) return const SizedBox(width: topRowTarget);
     return FollowIndicatorButton(
       key: followIndicatorKey,
@@ -1214,12 +1198,9 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
       textShown: widget.textShown,
       chapterLabel: _chapterLabel,
       message: _message,
-      onAsked: _findAsked,
-      onFound: _placeFound,
-      onGoToEstimate: matchesKnown && _followState.indicator.enabled
-          ? _goToEstimate
-          : null,
-      builder: (context, ear, under, {required earWorks}) => LayoutBuilder(
+      focusAfterwards: _contentsFocus,
+      onPlaceSure: _placeSure,
+      builder: (context, under, {required works}) => LayoutBuilder(
         builder: (context, box) {
           final media = MediaQuery.of(context);
           final open = box.maxHeight - media.padding.bottom;
@@ -1248,14 +1229,14 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
                           title: _shownTitle,
                           onFullTitle: () =>
                               _message.show(context, _shownTitle),
-                          ear: ear,
                           position: _position(
                             known: matchesKnown,
-                            earWorks: earWorks,
+                            listeningWorks: works,
                           ),
                           onContents: _source == null ? null : _openContents,
                           onAppearance: () =>
                               unawaited(showReaderAppearanceSheet(context)),
+                          contentsFocus: _contentsFocus,
                         ),
                       ),
                       switch (offer) {

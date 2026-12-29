@@ -4,7 +4,7 @@ Feature: A failure of listening can be explained
 
   Scenario: Unreadable audio is named
     When the audio of the place cannot be read
-    Then the reason says that this audio file cannot be read, not that something did not work
+    Then the last attempts say that this audio file cannot be read, not that something did not work
 
   Scenario: The last attempts
     Given a recognition failed with a technical cause

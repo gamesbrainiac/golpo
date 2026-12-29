@@ -872,6 +872,9 @@ agents:
   loc-611: { model: opus, role: builder }
   sum-201: { model: opus, role: builder }
   sum-301: { model: opus, role: builder }
+  loc-612: { model: opus, role: builder }
+  met-301: { model: opus, role: builder }
+  met-203: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -22172,13 +22175,12 @@ Log:
 - 2026-12-29T19:10:24Z met-201: done
 
 ### MET-202 Library keeps narrator, series, description, dates and where they came from (schema change)
-status: doing
+status: done
 agent: met-202
-lease: 2026-12-29T21:06:38Z
 depends: MET-201
 group: complete-book-details
 priority: medium
-updated: 2026-12-29T20:21:38Z
+updated: 2026-12-29T21:20:10Z
 
 Log:
 - 2026-12-29T17:26:45Z lead: added by lead
@@ -22192,27 +22194,38 @@ Log:
 - 2026-12-29T20:04:58Z met-202: heartbeat
 - 2026-12-29T20:17:45Z met-202: heartbeat
 - 2026-12-29T20:21:38Z met-202: heartbeat
+- 2026-12-29T20:24:56Z met-202: heartbeat
+- 2026-12-29T20:45:06Z met-202: heartbeat
+- 2026-12-29T21:04:57Z met-202: heartbeat
+- 2026-12-29T21:20:10Z met-202: done
+- 2026-12-29T21:20:10Z lead: Merged ebd0ca7d, schema 10. MET-301 must pass the source, also for covers.
 
 ### MET-203 Keep narrator, series and ISBN from the file's own tags
-status: backlog
+status: doing
+agent: met-203
+lease: 2026-12-29T22:11:07Z
 depends: MET-202
 group: complete-book-details
 priority: medium
-updated: 2026-12-29T17:26:45Z
+updated: 2026-12-29T21:26:07Z
 
 Log:
 - 2026-12-29T17:26:45Z lead: added by lead
+- 2026-12-29T21:26:07Z met-203: claimed
 
 ### MET-301 Enrichment fills every missing detail and compares lengths
-status: backlog
+status: doing
+agent: met-301
+lease: 2026-12-29T22:11:04Z
 depends: MET-202
 group: complete-book-details
 priority: medium
-updated: 2026-12-29T19:15:27Z
+updated: 2026-12-29T21:26:04Z
 
 Log:
 - 2026-12-29T17:26:46Z lead: added by lead
 - 2026-12-29T19:15:27Z lead: A plugin's candidate has no ISBN field (host API 1.4), so an ISBN can only come from the user or the file. Audnexus returns up to ten editions with equal confidence: choose by length.
+- 2026-12-29T21:26:04Z met-301: claimed
 
 ### MET-302 Find missing details for one book, several or the whole library
 status: backlog
@@ -22302,15 +22315,19 @@ Log:
 ### SUM-201 AI server client: address rule, token, limits
 status: doing
 agent: sum-201
-lease: 2026-12-29T21:07:06Z
+lease: 2026-12-29T21:49:58Z
 depends: SUM-102
 group: add-book-summaries
 priority: medium
-updated: 2026-12-29T20:22:06Z
+updated: 2026-12-29T21:04:58Z
 
 Log:
 - 2026-12-29T19:20:22Z lead: added by lead
 - 2026-12-29T20:22:06Z sum-201: claimed
+- 2026-12-29T20:24:57Z sum-201: heartbeat
+- 2026-12-29T20:34:28Z sum-201: heartbeat
+- 2026-12-29T20:45:07Z sum-201: heartbeat
+- 2026-12-29T21:04:58Z sum-201: heartbeat
 
 ### SUM-202 Settings: address, token, model, test, consent
 status: backlog
@@ -22335,15 +22352,19 @@ Log:
 ### SUM-301 Text up to the furthest place heard, passages for a name
 status: doing
 agent: sum-301
-lease: 2026-12-29T21:07:06Z
+lease: 2026-12-29T21:49:59Z
 depends: SUM-102
 group: add-book-summaries
 priority: medium
-updated: 2026-12-29T20:22:06Z
+updated: 2026-12-29T21:04:59Z
 
 Log:
 - 2026-12-29T19:20:23Z lead: added by lead
 - 2026-12-29T20:22:06Z sum-301: claimed
+- 2026-12-29T20:24:58Z sum-301: heartbeat
+- 2026-12-29T20:32:51Z sum-301: heartbeat
+- 2026-12-29T20:45:08Z sum-301: heartbeat
+- 2026-12-29T21:04:59Z sum-301: heartbeat
 
 ### SUM-302 Store summaries (schema after version 10)
 status: backlog
@@ -22468,12 +22489,11 @@ Log:
 - 2026-12-29T19:20:26Z lead: added by lead
 
 ### LOC-611 No ear button: listen on play and pause, play brings the text back
-status: doing
+status: done
 agent: loc-611
-lease: 2026-12-29T21:06:39Z
 group: locate-by-listening
 priority: high
-updated: 2026-12-29T20:21:39Z
+updated: 2026-12-29T21:25:54Z
 
 Log:
 - 2026-12-29T19:28:03Z lead: added by lead
@@ -22483,14 +22503,23 @@ Log:
 - 2026-12-29T19:57:10Z loc-611: heartbeat
 - 2026-12-29T20:05:01Z loc-611: heartbeat
 - 2026-12-29T20:21:39Z loc-611: heartbeat
+- 2026-12-29T20:24:57Z loc-611: heartbeat
+- 2026-12-29T20:45:07Z loc-611: heartbeat
+- 2026-12-29T21:04:58Z loc-611: heartbeat
+- 2026-12-29T21:15:49Z loc-611: Built and merged with main; gate's one failure was a test step, fixed; ready for the lead
+- 2026-12-29T21:25:53Z loc-611: done
+- 2026-12-29T21:25:54Z lead: Merged 9c984dd8. The device journey on the tablet is still to run.
 
 ### LOC-612 Listening is on from the start and asks once
-status: backlog
+status: doing
+agent: loc-612
+lease: 2026-12-29T22:11:02Z
 depends: LOC-611
 group: locate-by-listening
 priority: high
-updated: 2026-12-29T19:28:04Z
+updated: 2026-12-29T21:26:02Z
 
 Log:
 - 2026-12-29T19:28:04Z lead: added by lead
+- 2026-12-29T21:26:02Z loc-612: claimed
 

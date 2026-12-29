@@ -8,6 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import './../../../steps/the_switch_is_on_and_the_text_tab_is_showing.dart';
 import './../../../steps/the_listener_pauses_and_stays_paused_for_one_second.dart';
 import './../../../steps/one_recognition_runs_for_the_current_position.dart';
+import './../../../steps/the_book_is_paused_at_a_place_that_was_not_found_and_the_text_tab_is_showing.dart';
+import './../../../steps/the_listener_plays_and_it_plays_for_one_second.dart';
 import './../../../steps/the_switch_is_on_and_cover_is_showing.dart';
 import './../../../steps/the_listener_pauses.dart';
 import './../../../steps/no_recognition_runs.dart';
@@ -20,6 +22,13 @@ void main() {
     testWidgets('''Pause with the text showing''', (tester) async {
       await theSwitchIsOnAndTheTextTabIsShowing(tester);
       await theListenerPausesAndStaysPausedForOneSecond(tester);
+      await oneRecognitionRunsForTheCurrentPosition(tester);
+    });
+    testWidgets('''Play with the text showing''', (tester) async {
+      await theBookIsPausedAtAPlaceThatWasNotFoundAndTheTextTabIsShowing(
+        tester,
+      );
+      await theListenerPlaysAndItPlaysForOneSecond(tester);
       await oneRecognitionRunsForTheCurrentPosition(tester);
     });
     testWidgets('''Pause under the cover''', (tester) async {

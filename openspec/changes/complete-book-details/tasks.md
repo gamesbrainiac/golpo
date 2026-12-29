@@ -7,7 +7,7 @@
 ## 2. Library and import
 
 - [x] 2.1 Write the feature files for every scenario of this change and add the capability to `tools/trace/in-progress.txt` (verify: `make trace`; model: sonnet; depends: none)
-- [ ] 2.2 Schema change with migration: the new fields with their origin, and `fillMissingDetails` for all of them (verify: `cd packages/golpo_core && fvm dart test -x fuzz test/library`, with a migration test from the version before; model: opus; depends: 2.1)
+- [x] 2.2 Schema change with migration: the new fields with their origin, and `fillMissingDetails` for all of them (verify: `cd packages/golpo_core && fvm dart test -x fuzz test/library`, with a migration test from the version before; model: opus; depends: 2.1)
 - [ ] 2.3 Keep narrator, series and ISBN from the tags on import, and read them once for books that are there already (verify: `cd packages/golpo_core && fvm dart test -x fuzz test/library`; model: sonnet; depends: 2.2)
 
 ## 3. Finding details

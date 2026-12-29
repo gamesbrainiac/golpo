@@ -20,7 +20,5 @@ everyLineStandsWhereItStoodNothingIsDrawnBesideTheTextAndOnlyTheFoundPlaceWasAnn
   await listeningTab.let(tester, const Duration(milliseconds: 3400));
   expect(markedText(tester), isNull);
   expect(texts(), marked);
-  expect(listeningTab.follow.rig.said.where((s) => s != listeningNowLabel), [
-    placeFoundLabel,
-  ]);
+  expect(listeningTab.follow.rig.said, [placeFoundLabel]);
 }

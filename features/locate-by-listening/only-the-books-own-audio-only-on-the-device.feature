@@ -9,7 +9,7 @@ Feature: Only the book's own audio, only on the device
 
   Scenario: Works offline
     Given the device is offline and the language data is installed
-    When the listener asks for "Find my place"
+    When the listener pauses with the Text tab showing
     Then the place is found as when online
 
   Scenario: Words are not kept
@@ -19,4 +19,4 @@ Feature: Only the book's own audio, only on the device
   Scenario: Audio is not on the device
     Given the part of the book before the position is not downloaded or its file is missing
     When Golpo would listen
-    Then no recognition starts, and on request the listener reads that this part is not on the device
+    Then no recognition starts, and the last attempts say that this part is not on the device

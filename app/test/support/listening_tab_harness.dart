@@ -14,9 +14,7 @@ import 'package:golpo/features/player/text/chrome/passing_message.dart';
 import 'package:golpo/features/player/text/chrome/reader_top_row.dart';
 import 'package:golpo/features/player/text/follow_providers.dart';
 import 'package:golpo/features/player/text/listening/listening_bar.dart';
-import 'package:golpo/features/player/text/listening/listening_ear.dart';
 import 'package:golpo/features/player/text/listening/listening_providers.dart';
-import 'package:golpo/features/player/text/listening/listening_text.dart';
 import 'package:golpo/features/player/text/reader/reader_source.dart';
 import 'package:golpo/features/settings/listening_controller.dart';
 import 'package:golpo/platform/listening/speech_window_recogniser_provider.dart';
@@ -25,6 +23,7 @@ import 'package:golpo_core/golpo_core.dart';
 import 'auto_scroll_harness.dart';
 import 'fake_chapter_review_port.dart';
 import 'paragraph_actions_harness.dart';
+import 'reader_highlight_checks.dart';
 
 const int _blocks = 40;
 const int _blockWords = 40;
@@ -214,9 +213,6 @@ final class ListeningTabRig {
   /// Every message the Text tab showed, in order.
   final List<String> seen = [];
 
-  /// Every state the ear showed, in order.
-  final List<EarState> ears = [];
-
   /// Whether the position button was in the top row, in every frame since the
   /// row was first there; a value that stays is one entry.
   final List<bool> positionButton = [];
@@ -360,9 +356,6 @@ final class ListeningTabRig {
   void _look(WidgetTester tester) {
     final now = message(tester);
     if (now != null && (seen.isEmpty || seen.last != now)) seen.add(now);
-    if (find.byKey(findMyPlaceKey).evaluate().isEmpty) return;
-    final state = ear(tester).state;
-    if (ears.isEmpty || ears.last != state) ears.add(state);
   }
 
   /// What the Text tab says now, for a while or until it is answered; null
@@ -380,20 +373,64 @@ final class ListeningTabRig {
     return null;
   }
 
-  /// The ear in the top row.
-  ListeningEar ear(WidgetTester tester) =>
-      tester.widget<ListeningEar>(find.byKey(findMyPlaceKey));
-
   /// Lets a message go that goes by itself.
   Future<void> letMessageGo(WidgetTester tester) =>
       let(tester, passingMessageTime + const Duration(seconds: 1));
 
-  /// Presses the ear long.
-  Future<void> pressEar(WidgetTester tester) async {
-    await tester.longPress(find.byKey(findMyPlaceKey));
-    await tester.pump();
-    _look(tester);
+  /// What Golpo tried, the newest first.
+  List<ListeningAttempt> get attempts =>
+      follow.container.read(listeningAttemptLogProvider).attempts;
+
+  /// Plays on where the audio is, and waits for the answer. The position
+  /// stands still.
+  Future<void> play(WidgetTester tester) async {
+    follow.setPlaying(true);
+    await settle(tester);
   }
+
+  /// Lets the book play on for [time], so that the position moves.
+  Future<void> playOnFor(WidgetTester tester, Duration time) async {
+    for (var i = 0; i < time.inSeconds; i++) {
+      follow.seekTo(follow.positionMs + 1000);
+      await let(tester, const Duration(seconds: 1));
+    }
+  }
+
+  /// Pauses while the device is hot, so that Golpo does not listen.
+  Future<void> pauseUnheard(WidgetTester tester) async {
+    recogniser.loadNow = const DeviceLoad(hot: true);
+    await pause(tester);
+    recogniser.loadNow = const DeviceLoad();
+    expect(recogniser.requests, isEmpty);
+  }
+
+  /// Lets time pass until something is marked; how long that took.
+  Future<Duration> untilMarked(WidgetTester tester) async {
+    const tick = Duration(milliseconds: 100);
+    var time = Duration.zero;
+    while (markedText(tester) == null) {
+      if (time > const Duration(seconds: 6)) fail('nothing was marked');
+      await let(tester, tick);
+      time += tick;
+    }
+    return time;
+  }
+
+  FocusNode _contents(WidgetTester tester) => Focus.of(
+    tester.element(
+      find.descendant(
+        of: find.byKey(readerContentsButtonKey),
+        matching: find.byType(Icon),
+      ),
+    ),
+  );
+
+  /// Puts the keyboard focus on the button for the contents.
+  void focusContents(WidgetTester tester) => _contents(tester).requestFocus();
+
+  /// Whether it is there.
+  bool contentsHasFocus(WidgetTester tester) =>
+      _contents(tester).hasPrimaryFocus;
 
   /// Pauses where the audio is, and waits for the answer.
   Future<void> pause(WidgetTester tester) async {
@@ -413,13 +450,7 @@ final class ListeningTabRig {
   /// [tap] for the button named [label], with the keyboard focus on it
   /// where it can have it.
   Future<void> tapText(WidgetTester tester, String label) async {
-    // The ear has its name as spoken name only.
-    final text = label == findMyPlaceLabel
-        ? find.descendant(
-            of: find.byKey(findMyPlaceKey),
-            matching: find.byType(EarIcon),
-          )
-        : find.text(label);
+    final text = find.text(label);
     await tester.ensureVisible(text);
     Focus.of(tester.element(text)).requestFocus();
     await tester.pump();

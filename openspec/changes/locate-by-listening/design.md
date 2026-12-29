@@ -228,6 +228,8 @@ The owner: "I think its good enough that it no longer needs a dedicated button. 
 - **On from the start.** The switch in Settings is on unless the listener has turned it off; a choice made earlier is kept, both ways. The first time the text of a book is shown on a device that can do it, Golpo says in a sentence what it does and the system asks for its permission; on Android the explanation of D6 comes before it. Missing language data is asked for in the same step. After a no to any of these the switch is off and Golpo never asks again by itself; Settings can turn it on. A restored backup does not bring permission with it, so the question comes once on the new device.
 - **Devices that cannot do it** are not asked and see nothing about it: the estimate and the position button stay as they are.
 
+As built (LOC-611): play and pause count after one second, so quick presses listen once, after the last. The first press on play after a longer pause goes back a few seconds; that seek cancels a running recognition and play may start a new one. A near point also counts as sure in low power mode and on a hot device, because nothing is recognised for it. An audio chapter without a matching text is not listened to: only "Find my place" did that. The question about language data (and the permission on iPhone) comes by itself, once, when Golpo would listen and cannot; until it is answered with yes the position button is there. The last attempts also list what kept Golpo from recognising, except what it leaves out to save work. Opening the Text tab moves the text but highlights nothing.
+
 ### D10. Privacy declarations
 - Nothing that was recognised is stored, logged, shown or exported. The attempts of D9b hold counts and technical names only, stay in memory, and leave the app only when the listener copies them.
 - iPhone privacy manifest: no change. Speech recognition is not named among the categories on Apple's page about required reason APIs that we could read; `NSPrivacyCollectedDataTypes` stays empty.
@@ -256,8 +258,8 @@ Not found: a statement by Apple on use in the background or on limits for the on
 ## Risks / Trade-offs
 
 - [Human narrators are recognised less well than the synthetic voices of the trial] -> thresholds that prefer "not sure"; the owner's checklist counts hits with a real book.
-- [A wrong but sure hit moves the text] -> limits of D4, own points win, another tap on the ear, "I'm hearing this", clear.
-- [The system unloads language data] -> `support` is asked before each recognition; "not available" with the reason, and "Find my place" puts the question about language data again, for the language of the text. A pause never does.
+- [A wrong but sure hit moves the text] -> limits of D4, own points win, the next play or pause, "I'm hearing this", clear.
+- [The system unloads language data] -> `support` is asked before each recognition; then the question about language data comes once, for the language of the text.
 - [Battery and heat are not measured] -> triggers of D5; the owner's checklist looks at the battery page after an evening.
 - [Text and audio are different editions] -> few agreeing words, so "not sure".
 - [Another change takes schema version 9 first] -> the storage task takes the next free number.

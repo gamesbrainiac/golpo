@@ -1,13 +1,12 @@
-// When the text a tap went to is marked (locate-by-listening task 6.10). How
-// it looks is in reader_highlight_test.dart.
+// When the place of the audio is marked in the text: after play and pause, and
+// after a tap on the position button (locate-by-listening tasks 6.10 and 6.11).
+// How it looks is in reader_highlight_test.dart.
 @Timeout(Duration(seconds: 60))
 library;
 
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/player/text/chrome/follow_indicator.dart';
 import 'package:golpo/features/player/text/listening/listening_bar.dart';
-import 'package:golpo/features/player/text/listening/listening_ear.dart';
 import 'package:golpo/features/player/text/listening/listening_text.dart';
 import 'package:golpo/features/player/text/reader/reader_highlight.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -20,17 +19,6 @@ import '../../../../support/real_font_harness.dart';
 
 const _tick = Duration(milliseconds: 100);
 
-/// Lets time pass until something is marked; how long that took.
-Future<Duration> _untilMarked(WidgetTester tester) async {
-  var time = Duration.zero;
-  while (markedText(tester) == null) {
-    if (time > const Duration(seconds: 6)) fail('nothing was marked');
-    await listeningTab.let(tester, _tick);
-    time += _tick;
-  }
-  return time;
-}
-
 /// Lets [time] pass; whether anything was marked meanwhile.
 Future<bool> _markedWithin(WidgetTester tester, Duration time) async {
   var marked = false;
@@ -41,10 +29,10 @@ Future<bool> _markedWithin(WidgetTester tester, Duration time) async {
   return marked;
 }
 
-/// Taps the ear and waits for the mark.
+/// Pauses and waits for the mark.
 Future<void> _find(WidgetTester tester) async {
-  await tester.tap(find.byKey(findMyPlaceKey));
-  await _untilMarked(tester);
+  listeningTab.follow.setPlaying(false);
+  await listeningTab.untilMarked(tester);
 }
 
 String get _heardSentence => listeningTab.heardSentence;
@@ -67,7 +55,7 @@ void main() {
   setUpAll(useRealFonts);
 
   for (final scale in [1.0, 2.0]) {
-    testWidgets('the ear, text at $scale: the sentence that was heard, for 3 '
+    testWidgets('a pause, text at $scale: the sentence that was heard, for 3 '
         'seconds from when the text is there', (tester) async {
       final tab = await openListeningTab(
         tester,
@@ -76,14 +64,14 @@ void main() {
       );
       tab.recogniser.answer = null;
       tab.follow.rig.said.clear();
-      await tester.tap(find.byKey(findMyPlaceKey));
+      tab.follow.setPlaying(false);
       expect(
         await _markedWithin(tester, const Duration(seconds: 3)),
         isFalse,
         reason: 'not at the estimate',
       );
       tab.recogniser.complete(tab.hear(tab.recogniser.requests.single));
-      await _untilMarked(tester);
+      await tab.untilMarked(tester);
       expect(markedText(tester), _heardSentence);
       if (scale == 1) {
         _expectOnPage(tester);
@@ -104,22 +92,83 @@ void main() {
       await tab.let(tester, const Duration(milliseconds: 800));
       expect(markedText(tester), isNull);
       expect(await _markedWithin(tester, const Duration(seconds: 3)), isFalse);
-      expect(tab.follow.rig.said, [listeningNowLabel, placeFoundLabel]);
+      expect(tab.follow.rig.said, [placeFoundLabel]);
       expect(find.textContaining('Undo'), findsNothing);
     });
   }
 
-  testWidgets('the ear after reading elsewhere: the text comes back first', (
+  testWidgets('play after reading elsewhere: the text comes back first', (
     tester,
   ) async {
     final tab = await openListeningTab(tester, sentences: true);
+    await tab.pauseUnheard(tester);
     await tab.follow.userDrag(tester);
     await tab.follow.controller.jumpTo(const TextLocation(chapterIndex: 4));
     await tab.settle(tester);
-    await _find(tester);
+    tab.follow.setPlaying(true);
+    await tab.untilMarked(tester);
     expect(markedText(tester), _heardSentence);
     _expectOnPage(tester);
     tab.expectBackAt(tester, 1, narratedBlock);
+  });
+
+  testWidgets('a place that is known: at once a second after play, and nothing '
+      'is recognised', (tester) async {
+    final tab = await openListeningTab(tester, sentences: true);
+    await _find(tester);
+    await tab.let(tester, const Duration(seconds: 5));
+    tab.follow.setPlaying(true);
+    final took = await tab.untilMarked(tester);
+    expect(took, lessThan(const Duration(milliseconds: 1600)));
+    expect(markedText(tester), _heardSentence);
+    expect(tab.recogniser.requests, hasLength(1));
+    // Forty seconds on the point is still near.
+    await tab.playOnFor(tester, const Duration(seconds: 40));
+    expect(markedText(tester), isNull);
+    tab.follow.setPlaying(false);
+    await tab.untilMarked(tester);
+    expect(markedText(tester), isNot(_heardSentence));
+    expect(tab.recogniser.requests, hasLength(1));
+  });
+
+  testWidgets('a known place is marked in low power mode too', (tester) async {
+    final tab = await openListeningTab(tester, sentences: true);
+    await _find(tester);
+    await tab.let(tester, const Duration(seconds: 5));
+    tab.recogniser.loadNow = const DeviceLoad(lowPower: true);
+    tab.follow.setPlaying(true);
+    await tab.untilMarked(tester);
+    expect(markedText(tester), _heardSentence);
+  });
+
+  testWidgets('an answer that comes while the book plays on: the sentence the '
+      'audio has reached', (tester) async {
+    final tab = await openListeningTab(tester, sentences: true);
+    tab.recogniser.answer = null;
+    await tab.pause(tester);
+    tab.follow.setPlaying(true);
+    await tab.playOnFor(tester, const Duration(seconds: 8));
+    tab.recogniser.complete(tab.hear(tab.recogniser.requests.single));
+    await tab.untilMarked(tester);
+    expect(markedText(tester), tab.wordsOf(1, narratedBlock, 30, 40));
+    expect(tab.recogniser.requests, hasLength(1));
+    expect(await _markedWithin(tester, const Duration(seconds: 1)), isTrue);
+  });
+
+  testWidgets('play and pause pressed quickly: marked once', (tester) async {
+    final tab = await openListeningTab(tester, sentences: true);
+    for (var i = 0; i < 3; i++) {
+      tab.follow.setPlaying(false);
+      await tab.let(tester, const Duration(milliseconds: 300));
+      tab.follow.setPlaying(true);
+      await tab.let(tester, const Duration(milliseconds: 300));
+    }
+    expect(markedText(tester), isNull);
+    await tab.untilMarked(tester);
+    await tab.let(tester, const Duration(milliseconds: 3400));
+    expect(markedText(tester), isNull);
+    expect(await _markedWithin(tester, const Duration(seconds: 3)), isFalse);
+    expect(tab.recogniser.requests, hasLength(1));
   });
 
   testWidgets('a text without punctuation: the lines around the word', (
@@ -132,16 +181,19 @@ void main() {
     expect(marked.length, lessThanOrEqualTo(kMaxSentenceChars));
   });
 
-  testWidgets('a second tap starts anew', (tester) async {
+  testWidgets('pressed again while it is marked: 3 seconds anew', (
+    tester,
+  ) async {
     final tab = await openListeningTab(tester, sentences: true);
     await _find(tester);
-    await tab.let(tester, const Duration(seconds: 2));
-    await tester.tap(find.byKey(findMyPlaceKey));
-    await tab.let(tester, readerHighlightFade + _tick);
-    await _untilMarked(tester);
-    await tab.let(tester, const Duration(milliseconds: 2500));
+    await tab.let(tester, const Duration(seconds: 1));
+    tab.follow.setPlaying(true);
+    // The second that play has to last, and the fade.
+    await tab.let(tester, const Duration(milliseconds: 1400));
+    await tab.untilMarked(tester);
+    await tab.let(tester, const Duration(milliseconds: 2200));
     expect(markedText(tester), _heardSentence);
-    await tab.let(tester, const Duration(milliseconds: 900));
+    await tab.let(tester, const Duration(milliseconds: 1200));
     expect(markedText(tester), isNull);
   });
 
@@ -183,49 +235,27 @@ void main() {
     });
   });
 
-  testWidgets('playing and pausing do not end it', (tester) async {
-    final tab = await openListeningTab(tester, sentences: true);
-    await _find(tester);
-    tab.follow.setPlaying(false);
-    await tab.let(tester, const Duration(seconds: 1));
-    expect(markedText(tester), _heardSentence);
-    tab.follow.setPlaying(true);
-    await tab.let(tester, const Duration(seconds: 1));
-    expect(markedText(tester), _heardSentence);
-  });
-
   group('nothing is marked', () {
-    testWidgets('when Golpo finds the place by itself', (tester) async {
-      final tab = await openListeningTab(tester, sentences: true);
-      tab.follow.setPlaying(false);
-      expect(await _markedWithin(tester, const Duration(seconds: 5)), isFalse);
-      expect(tab.ear(tester).state, EarState.found);
-      expect(
-        tab.markerAt,
-        tab.follow.global(1, narratedBlock),
-        reason: 'the text did go there',
-      );
-      expectNoHighlight(tester);
-    });
-
     testWidgets('on opening', (tester) async {
       final tab = await openListeningTab(
         tester,
         sentences: true,
         at: listeningPositionMs,
       );
-      expect(tab.ear(tester).state, EarState.found);
+      expect(await tab.heard(tester, 1), hasLength(1));
       expect(await _markedWithin(tester, const Duration(seconds: 3)), isFalse);
     });
 
     testWidgets('when no place, or another chapter, is found', (tester) async {
       final tab = await openListeningTab(tester, sentences: true, audio: 5);
       tab.narrator = (_, _) => null;
-      await tester.tap(find.byKey(findMyPlaceKey));
+      tab.follow.setPlaying(false);
       expect(await _markedWithin(tester, const Duration(seconds: 5)), isFalse);
-      expect(tab.ear(tester).state, EarState.notFound);
-      tab.narrator = (_, _) => (6, estimatedBlock);
-      await tester.tap(find.byKey(findMyPlaceKey));
+      tab
+        ..narrator = ((_, _) => (6, estimatedBlock))
+        // As far in its paragraph as before.
+        ..follow.seekTo(listeningPositionMs + 64000)
+        ..follow.setPlaying(true);
       expect(await _markedWithin(tester, const Duration(seconds: 5)), isFalse);
       expect(find.byKey(chapterSuggestionKey), findsOneWidget);
     });
@@ -233,11 +263,34 @@ void main() {
     testWidgets('when the listener scrolled away meanwhile', (tester) async {
       final tab = await openListeningTab(tester, sentences: true);
       tab.recogniser.answer = null;
-      await tab.tap(tester, findMyPlaceKey);
+      await tab.pause(tester);
       await tab.follow.userDrag(tester);
       tab.recogniser.complete(tab.hear(tab.recogniser.requests.single));
       expect(await _markedWithin(tester, const Duration(seconds: 5)), isFalse);
-      expect(tab.ear(tester).state, EarState.found);
+      expect(await tab.heard(tester, 1), hasLength(1));
+      // The place is known now, and the text is still elsewhere.
+      tab.follow.seekTo(listeningPositionMs + 1000);
+      expect(await _markedWithin(tester, const Duration(seconds: 3)), isFalse);
+      expectNoHighlight(tester);
+    });
+
+    testWidgets('while the cover is showing', (tester) async {
+      final tab = await openListeningTab(tester, sentences: true);
+      await tab.pause(tester);
+      tab.follow.shownNotifier.value = false;
+      await tab.settle(tester);
+      await tab.play(tester);
+      await tab.pause(tester);
+      tab.follow.shownNotifier.value = true;
+      expect(await _markedWithin(tester, const Duration(seconds: 3)), isFalse);
+    });
+
+    testWidgets('while the switch is off', (tester) async {
+      final tab = await openListeningTab(tester, sentences: true, on: false);
+      tab.follow.setPlaying(false);
+      expect(await _markedWithin(tester, const Duration(seconds: 3)), isFalse);
+      tab.follow.setPlaying(true);
+      expect(await _markedWithin(tester, const Duration(seconds: 3)), isFalse);
     });
   });
 
@@ -257,23 +310,17 @@ void main() {
     expect(last, 0);
   });
 
-  testWidgets('the focus stays on the ear', (tester) async {
+  testWidgets('the focus stays where it is', (tester) async {
     final tab = await openListeningTab(tester, sentences: true);
-    bool focused() =>
-        Focus.of(tester.element(find.byType(EarIcon))).hasPrimaryFocus;
-    for (var i = 0; i < 30 && !focused(); i++) {
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pump();
-    }
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await _untilMarked(tester);
-    expect(focused(), isTrue);
+    tab.focusContents(tester);
+    await _find(tester);
+    expect(tab.contentsHasFocus(tester), isTrue);
     await tab.let(tester, const Duration(seconds: 4));
     expect(markedText(tester), isNull);
-    expect(focused(), isTrue);
+    expect(tab.contentsHasFocus(tester), isTrue);
   });
 
-  group('the position button, without an ear', () {
+  group('the position button, without listening', () {
     testWidgets('on: the paragraph, for 3 seconds; off: nothing', (
       tester,
     ) async {
@@ -286,7 +333,7 @@ void main() {
       await tab.follow.controller.jumpTo(const TextLocation(chapterIndex: 4));
       await tab.settle(tester);
       await tester.tap(find.byKey(followIndicatorKey));
-      await _untilMarked(tester);
+      await tab.untilMarked(tester);
       expect(markedText(tester), tab.paragraphOf(1, estimatedBlock));
       tab.expectBackAt(tester, 1, estimatedBlock);
       await tab.let(tester, const Duration(milliseconds: 2600));
@@ -300,7 +347,7 @@ void main() {
       await tester.tap(find.byKey(followIndicatorKey));
       await tab.settle(tester);
       await tester.tap(find.byKey(followIndicatorKey));
-      await _untilMarked(tester);
+      await tab.untilMarked(tester);
       await tester.tap(find.byKey(followIndicatorKey));
       await tab.let(tester, readerHighlightFade + _tick * 2);
       expect(markedText(tester), isNull);
@@ -313,7 +360,7 @@ void main() {
       tab.follow.setPlaying(false);
       await tab.settle(tester);
       await tester.tap(find.byKey(followIndicatorKey));
-      await _untilMarked(tester);
+      await tab.untilMarked(tester);
       expect(markedText(tester), tab.paragraphOf(1, estimatedBlock));
     });
   });

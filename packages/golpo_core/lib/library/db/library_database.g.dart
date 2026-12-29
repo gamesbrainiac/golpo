@@ -8583,6 +8583,382 @@ class PlayQueueEntriesCompanion extends UpdateCompanion<PlayQueueRow> {
   }
 }
 
+class $BookDetailRowsTable extends BookDetailRows
+    with TableInfo<$BookDetailRowsTable, BookDetailRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BookDetailRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _bookIdMeta = const VerificationMeta('bookId');
+  @override
+  late final GeneratedColumn<String> bookId = GeneratedColumn<String>(
+    'book_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES items (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _fieldMeta = const VerificationMeta('field');
+  @override
+  late final GeneratedColumn<String> field = GeneratedColumn<String>(
+    'field',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<String> value = GeneratedColumn<String>(
+    'value',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _originMeta = const VerificationMeta('origin');
+  @override
+  late final GeneratedColumn<String> origin = GeneratedColumn<String>(
+    'origin',
+    aliasedName,
+    false,
+    check: () => const CustomExpression<bool>(
+      "\"origin\" IN ('user', 'file', 'plugin')",
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pluginIdMeta = const VerificationMeta(
+    'pluginId',
+  );
+  @override
+  late final GeneratedColumn<String> pluginId = GeneratedColumn<String>(
+    'plugin_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    bookId,
+    field,
+    value,
+    origin,
+    pluginId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'book_details';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BookDetailRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('book_id')) {
+      context.handle(
+        _bookIdMeta,
+        bookId.isAcceptableOrUnknown(data['book_id']!, _bookIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bookIdMeta);
+    }
+    if (data.containsKey('field')) {
+      context.handle(
+        _fieldMeta,
+        field.isAcceptableOrUnknown(data['field']!, _fieldMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fieldMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    }
+    if (data.containsKey('origin')) {
+      context.handle(
+        _originMeta,
+        origin.isAcceptableOrUnknown(data['origin']!, _originMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_originMeta);
+    }
+    if (data.containsKey('plugin_id')) {
+      context.handle(
+        _pluginIdMeta,
+        pluginId.isAcceptableOrUnknown(data['plugin_id']!, _pluginIdMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {bookId, field};
+  @override
+  BookDetailRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BookDetailRow(
+      bookId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}book_id'],
+      )!,
+      field: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}field'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}value'],
+      ),
+      origin: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}origin'],
+      )!,
+      pluginId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}plugin_id'],
+      ),
+    );
+  }
+
+  @override
+  $BookDetailRowsTable createAlias(String alias) {
+    return $BookDetailRowsTable(attachedDatabase, alias);
+  }
+}
+
+class BookDetailRow extends DataClass implements Insertable<BookDetailRow> {
+  /// The book.
+  final String bookId;
+
+  /// Which detail.
+  final String field;
+
+  /// The value: text, or JSON for narrators and series; null when cleared.
+  final String? value;
+
+  /// Who the value is from.
+  final String origin;
+
+  /// The plugin's id for the origin `plugin`, else null.
+  final String? pluginId;
+  const BookDetailRow({
+    required this.bookId,
+    required this.field,
+    this.value,
+    required this.origin,
+    this.pluginId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['book_id'] = Variable<String>(bookId);
+    map['field'] = Variable<String>(field);
+    if (!nullToAbsent || value != null) {
+      map['value'] = Variable<String>(value);
+    }
+    map['origin'] = Variable<String>(origin);
+    if (!nullToAbsent || pluginId != null) {
+      map['plugin_id'] = Variable<String>(pluginId);
+    }
+    return map;
+  }
+
+  BookDetailRowsCompanion toCompanion(bool nullToAbsent) {
+    return BookDetailRowsCompanion(
+      bookId: Value(bookId),
+      field: Value(field),
+      value: value == null && nullToAbsent
+          ? const Value.absent()
+          : Value(value),
+      origin: Value(origin),
+      pluginId: pluginId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pluginId),
+    );
+  }
+
+  factory BookDetailRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BookDetailRow(
+      bookId: serializer.fromJson<String>(json['bookId']),
+      field: serializer.fromJson<String>(json['field']),
+      value: serializer.fromJson<String?>(json['value']),
+      origin: serializer.fromJson<String>(json['origin']),
+      pluginId: serializer.fromJson<String?>(json['pluginId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'bookId': serializer.toJson<String>(bookId),
+      'field': serializer.toJson<String>(field),
+      'value': serializer.toJson<String?>(value),
+      'origin': serializer.toJson<String>(origin),
+      'pluginId': serializer.toJson<String?>(pluginId),
+    };
+  }
+
+  BookDetailRow copyWith({
+    String? bookId,
+    String? field,
+    Value<String?> value = const Value.absent(),
+    String? origin,
+    Value<String?> pluginId = const Value.absent(),
+  }) => BookDetailRow(
+    bookId: bookId ?? this.bookId,
+    field: field ?? this.field,
+    value: value.present ? value.value : this.value,
+    origin: origin ?? this.origin,
+    pluginId: pluginId.present ? pluginId.value : this.pluginId,
+  );
+  BookDetailRow copyWithCompanion(BookDetailRowsCompanion data) {
+    return BookDetailRow(
+      bookId: data.bookId.present ? data.bookId.value : this.bookId,
+      field: data.field.present ? data.field.value : this.field,
+      value: data.value.present ? data.value.value : this.value,
+      origin: data.origin.present ? data.origin.value : this.origin,
+      pluginId: data.pluginId.present ? data.pluginId.value : this.pluginId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BookDetailRow(')
+          ..write('bookId: $bookId, ')
+          ..write('field: $field, ')
+          ..write('value: $value, ')
+          ..write('origin: $origin, ')
+          ..write('pluginId: $pluginId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(bookId, field, value, origin, pluginId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BookDetailRow &&
+          other.bookId == this.bookId &&
+          other.field == this.field &&
+          other.value == this.value &&
+          other.origin == this.origin &&
+          other.pluginId == this.pluginId);
+}
+
+class BookDetailRowsCompanion extends UpdateCompanion<BookDetailRow> {
+  final Value<String> bookId;
+  final Value<String> field;
+  final Value<String?> value;
+  final Value<String> origin;
+  final Value<String?> pluginId;
+  final Value<int> rowid;
+  const BookDetailRowsCompanion({
+    this.bookId = const Value.absent(),
+    this.field = const Value.absent(),
+    this.value = const Value.absent(),
+    this.origin = const Value.absent(),
+    this.pluginId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BookDetailRowsCompanion.insert({
+    required String bookId,
+    required String field,
+    this.value = const Value.absent(),
+    required String origin,
+    this.pluginId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : bookId = Value(bookId),
+       field = Value(field),
+       origin = Value(origin);
+  static Insertable<BookDetailRow> custom({
+    Expression<String>? bookId,
+    Expression<String>? field,
+    Expression<String>? value,
+    Expression<String>? origin,
+    Expression<String>? pluginId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (bookId != null) 'book_id': bookId,
+      if (field != null) 'field': field,
+      if (value != null) 'value': value,
+      if (origin != null) 'origin': origin,
+      if (pluginId != null) 'plugin_id': pluginId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BookDetailRowsCompanion copyWith({
+    Value<String>? bookId,
+    Value<String>? field,
+    Value<String?>? value,
+    Value<String>? origin,
+    Value<String?>? pluginId,
+    Value<int>? rowid,
+  }) {
+    return BookDetailRowsCompanion(
+      bookId: bookId ?? this.bookId,
+      field: field ?? this.field,
+      value: value ?? this.value,
+      origin: origin ?? this.origin,
+      pluginId: pluginId ?? this.pluginId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (bookId.present) {
+      map['book_id'] = Variable<String>(bookId.value);
+    }
+    if (field.present) {
+      map['field'] = Variable<String>(field.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<String>(value.value);
+    }
+    if (origin.present) {
+      map['origin'] = Variable<String>(origin.value);
+    }
+    if (pluginId.present) {
+      map['plugin_id'] = Variable<String>(pluginId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BookDetailRowsCompanion(')
+          ..write('bookId: $bookId, ')
+          ..write('field: $field, ')
+          ..write('value: $value, ')
+          ..write('origin: $origin, ')
+          ..write('pluginId: $pluginId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LibraryDatabase extends GeneratedDatabase {
   _$LibraryDatabase(QueryExecutor e) : super(e);
   $LibraryDatabaseManager get managers => $LibraryDatabaseManager(this);
@@ -8610,6 +8986,7 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
   late final $PlayQueueEntriesTable playQueueEntries = $PlayQueueEntriesTable(
     this,
   );
+  late final $BookDetailRowsTable bookDetailRows = $BookDetailRowsTable(this);
   late final Index itemsParentOrder = Index(
     'items_parent_order',
     'CREATE INDEX items_parent_order ON items (parent_id, sort_order)',
@@ -8683,6 +9060,7 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
     downloads,
     downloadFiles,
     playQueueEntries,
+    bookDetailRows,
     itemsParentOrder,
     itemsTitleNormalized,
     itemsContentHash,
@@ -8782,6 +9160,13 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('play_queue', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'items',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('book_details', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -9043,6 +9428,25 @@ final class $$ItemsTableReferences
     final cache = $_typedResult.readTableOrNull(
       _playQueueEntriesRefsTable($_db),
     );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$BookDetailRowsTable, List<BookDetailRow>>
+  _bookDetailRowsRefsTable(_$LibraryDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.bookDetailRows,
+        aliasName: 'items__id__book_details__book_id',
+      );
+
+  $$BookDetailRowsTableProcessedTableManager get bookDetailRowsRefs {
+    final manager = $$BookDetailRowsTableTableManager(
+      $_db,
+      $_db.bookDetailRows,
+    ).filter((f) => f.bookId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_bookDetailRowsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -9383,6 +9787,31 @@ class $$ItemsTableFilterComposer
           }) => $$PlayQueueEntriesTableFilterComposer(
             $db: $db,
             $table: $db.playQueueEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> bookDetailRowsRefs(
+    Expression<bool> Function($$BookDetailRowsTableFilterComposer f) f,
+  ) {
+    final $$BookDetailRowsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.bookDetailRows,
+      getReferencedColumn: (t) => t.bookId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BookDetailRowsTableFilterComposer(
+            $db: $db,
+            $table: $db.bookDetailRows,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -9812,6 +10241,31 @@ class $$ItemsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> bookDetailRowsRefs<T extends Object>(
+    Expression<T> Function($$BookDetailRowsTableAnnotationComposer a) f,
+  ) {
+    final $$BookDetailRowsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.bookDetailRows,
+      getReferencedColumn: (t) => t.bookId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BookDetailRowsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.bookDetailRows,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ItemsTableTableManager
@@ -9839,6 +10293,7 @@ class $$ItemsTableTableManager
             bool textHeardPointsRefs,
             bool downloadsRefs,
             bool playQueueEntriesRefs,
+            bool bookDetailRowsRefs,
           })
         > {
   $$ItemsTableTableManager(_$LibraryDatabase db, $ItemsTable table)
@@ -9937,6 +10392,7 @@ class $$ItemsTableTableManager
                 textHeardPointsRefs = false,
                 downloadsRefs = false,
                 playQueueEntriesRefs = false,
+                bookDetailRowsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -9951,6 +10407,7 @@ class $$ItemsTableTableManager
                     if (textHeardPointsRefs) db.textHeardPoints,
                     if (downloadsRefs) db.downloads,
                     if (playQueueEntriesRefs) db.playQueueEntries,
+                    if (bookDetailRowsRefs) db.bookDetailRows,
                   ],
                   addJoins:
                       <
@@ -10184,6 +10641,26 @@ class $$ItemsTableTableManager
                           referencedColumn: 'book_id',
                           typedResults: items,
                         ),
+                      if (bookDetailRowsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Item,
+                          $ItemsTable,
+                          BookDetailRow,
+                          $BookDetailRowsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ItemsTableReferences
+                              ._bookDetailRowsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ItemsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).bookDetailRowsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'book_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -10216,6 +10693,7 @@ typedef $$ItemsTableProcessedTableManager =
         bool textHeardPointsRefs,
         bool downloadsRefs,
         bool playQueueEntriesRefs,
+        bool bookDetailRowsRefs,
       })
     >;
 typedef $$BookPartsTableCreateCompanionBuilder = BookPartsCompanion Function({
@@ -15524,6 +16002,328 @@ typedef $$PlayQueueEntriesTableProcessedTableManager =
       PlayQueueRow,
       PrefetchHooks Function({bool bookId})
     >;
+typedef $$BookDetailRowsTableCreateCompanionBuilder =
+    BookDetailRowsCompanion Function({
+      required String bookId,
+      required String field,
+      Value<String?> value,
+      required String origin,
+      Value<String?> pluginId,
+      Value<int> rowid,
+    });
+typedef $$BookDetailRowsTableUpdateCompanionBuilder =
+    BookDetailRowsCompanion Function({
+      Value<String> bookId,
+      Value<String> field,
+      Value<String?> value,
+      Value<String> origin,
+      Value<String?> pluginId,
+      Value<int> rowid,
+    });
+
+final class $$BookDetailRowsTableReferences
+    extends
+        BaseReferences<_$LibraryDatabase, $BookDetailRowsTable, BookDetailRow> {
+  $$BookDetailRowsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ItemsTable _bookIdTable(_$LibraryDatabase db) =>
+      db.items.createAlias('book_details__book_id__items__id');
+
+  $$ItemsTableProcessedTableManager get bookId {
+    final $_column = $_itemColumn<String>('book_id')!;
+
+    final manager = $$ItemsTableTableManager(
+      $_db,
+      $_db.items,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_bookIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$BookDetailRowsTableFilterComposer
+    extends Composer<_$LibraryDatabase, $BookDetailRowsTable> {
+  $$BookDetailRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get field => $composableBuilder(
+    column: $table.field,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get origin => $composableBuilder(
+    column: $table.origin,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pluginId => $composableBuilder(
+    column: $table.pluginId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ItemsTableFilterComposer get bookId {
+    final $$ItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.items,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.items,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$BookDetailRowsTableOrderingComposer
+    extends Composer<_$LibraryDatabase, $BookDetailRowsTable> {
+  $$BookDetailRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get field => $composableBuilder(
+    column: $table.field,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get origin => $composableBuilder(
+    column: $table.origin,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pluginId => $composableBuilder(
+    column: $table.pluginId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ItemsTableOrderingComposer get bookId {
+    final $$ItemsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.items,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemsTableOrderingComposer(
+            $db: $db,
+            $table: $db.items,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$BookDetailRowsTableAnnotationComposer
+    extends Composer<_$LibraryDatabase, $BookDetailRowsTable> {
+  $$BookDetailRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get field =>
+      $composableBuilder(column: $table.field, builder: (column) => column);
+
+  GeneratedColumn<String> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+
+  GeneratedColumn<String> get origin =>
+      $composableBuilder(column: $table.origin, builder: (column) => column);
+
+  GeneratedColumn<String> get pluginId =>
+      $composableBuilder(column: $table.pluginId, builder: (column) => column);
+
+  $$ItemsTableAnnotationComposer get bookId {
+    final $$ItemsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.items,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.items,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$BookDetailRowsTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $BookDetailRowsTable,
+          BookDetailRow,
+          $$BookDetailRowsTableFilterComposer,
+          $$BookDetailRowsTableOrderingComposer,
+          $$BookDetailRowsTableAnnotationComposer,
+          $$BookDetailRowsTableCreateCompanionBuilder,
+          $$BookDetailRowsTableUpdateCompanionBuilder,
+          (BookDetailRow, $$BookDetailRowsTableReferences),
+          BookDetailRow,
+          PrefetchHooks Function({bool bookId})
+        > {
+  $$BookDetailRowsTableTableManager(
+    _$LibraryDatabase db,
+    $BookDetailRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BookDetailRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BookDetailRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BookDetailRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> bookId = const Value.absent(),
+                Value<String> field = const Value.absent(),
+                Value<String?> value = const Value.absent(),
+                Value<String> origin = const Value.absent(),
+                Value<String?> pluginId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BookDetailRowsCompanion(
+                bookId: bookId,
+                field: field,
+                value: value,
+                origin: origin,
+                pluginId: pluginId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String bookId,
+                required String field,
+                Value<String?> value = const Value.absent(),
+                required String origin,
+                Value<String?> pluginId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BookDetailRowsCompanion.insert(
+                bookId: bookId,
+                field: field,
+                value: value,
+                origin: origin,
+                pluginId: pluginId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BookDetailRowsTable, BookDetailRow>(table),
+                  $$BookDetailRowsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({bookId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (bookId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.bookId,
+                        referencedTable: $$BookDetailRowsTableReferences
+                            ._bookIdTable(db),
+                        referencedColumn: $$BookDetailRowsTableReferences
+                            ._bookIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$BookDetailRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $BookDetailRowsTable,
+      BookDetailRow,
+      $$BookDetailRowsTableFilterComposer,
+      $$BookDetailRowsTableOrderingComposer,
+      $$BookDetailRowsTableAnnotationComposer,
+      $$BookDetailRowsTableCreateCompanionBuilder,
+      $$BookDetailRowsTableUpdateCompanionBuilder,
+      (BookDetailRow, $$BookDetailRowsTableReferences),
+      BookDetailRow,
+      PrefetchHooks Function({bool bookId})
+    >;
 
 class $LibraryDatabaseManager {
   final _$LibraryDatabase _db;
@@ -15560,4 +16360,6 @@ class $LibraryDatabaseManager {
       $$DownloadFilesTableTableManager(_db, _db.downloadFiles);
   $$PlayQueueEntriesTableTableManager get playQueueEntries =>
       $$PlayQueueEntriesTableTableManager(_db, _db.playQueueEntries);
+  $$BookDetailRowsTableTableManager get bookDetailRows =>
+      $$BookDetailRowsTableTableManager(_db, _db.bookDetailRows);
 }

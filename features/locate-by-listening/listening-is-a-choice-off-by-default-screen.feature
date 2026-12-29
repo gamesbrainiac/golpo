@@ -9,4 +9,4 @@ Feature: Listening is a choice, off by default
   Scenario: Nothing runs while the switch is off
     Given the switch is off and the Text tab is showing
     When the listener pauses
-    Then no audio is read for recognition and "Find my place" is not shown
+    Then no audio is read for recognition and nothing in the text has moved

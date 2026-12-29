@@ -16,6 +16,16 @@ const _second = Duration(seconds: 1);
 Matcher _notAvailable(ListeningProblem problem) =>
     isA<ListeningNotAvailable>().having((s) => s.problem, 'problem', problem);
 
+Matcher _sure({required bool pressed, required bool changed}) =>
+    isA<ListeningPlaceSure>()
+        .having((s) => s.pressed, 'pressed', pressed)
+        .having((s) => s.changed, 'changed', changed);
+
+/// The device answers with what the narrator said.
+void _answers(ListeningRig rig) => rig.recogniser.complete(
+  SpeechWindowWords(rig.wordsOf(rig.recogniser.requests.last)),
+);
+
 /// The narrator is [words] ahead of the plain proportion.
 void _ahead(ListeningRig rig, int words) =>
     rig.narrator = (chapter, ms) =>
@@ -37,32 +47,32 @@ void main() {
       expect(request.end, _noon);
       expect(request.language, 'en');
       expect(await rig.paragraphAt(0, 720000), 159);
-      expect(
-        rig.service.state.status,
-        isA<ListeningPlaceFound>().having((s) => s.requested, 'asked', false),
-      );
+      expect(rig.service.state.status, _sure(pressed: true, changed: true));
     });
 
-    test('shorter than a second costs nothing', () async {
+    test('shorter than a second is none: the play after it counts', () async {
       final rig = await ListeningRig.create();
       await rig.start();
       rig.pause(_noon);
       rig.clock.advance(const Duration(milliseconds: 900));
       rig.play();
+      expect(rig.clock.pendingTimers, 1);
       rig.clock.advance(const Duration(seconds: 5));
-      await rig.drain();
-      expect(rig.recogniser.requests, isEmpty);
+      await rig.service.settled;
+      expect(rig.recogniser.requests, hasLength(1));
+      expect(rig.attempts.attempts.single.trigger, ListeningTrigger.play);
       expect(rig.clock.pendingTimers, 0);
     });
 
-    test('that finds nothing says nothing', () async {
+    test('that finds nothing changes nothing', () async {
       final rig = await ListeningRig.create();
       rig.saysInstead = [for (var i = 0; i < 40; i++) 'nowhere$i'];
       await rig.start();
       rig.states.clear();
       await rig.pauseAndWait(_noon);
       expect(rig.recogniser.requests, hasLength(1));
-      expect(rig.states, isEmpty);
+      expect(rig.states.single.status, isA<ListeningNotSure>());
+      expect(rig.states.single.suggestion, isNull);
       expect(await rig.heardCount(), 0);
     });
 
@@ -105,14 +115,16 @@ void main() {
       rig.pause();
       expect(rig.clock.pendingTimers, 0);
       rig.clock.advance(const Duration(minutes: 1));
-      await service.findMyPlace();
+      rig.play();
+      expect(rig.clock.pendingTimers, 0);
+      rig.clock.advance(const Duration(minutes: 1));
       await rig.drain();
       expect(asked.calls, isEmpty);
       expect(service.state.status, isA<ListeningIdle>());
     });
 
-    test('no timer while playing, after an answer, or where a pause cannot '
-        'listen', () async {
+    test('no timer while playing, after an answer, or while the text is not '
+        'showing', () async {
       final rig = await ListeningRig.create();
       await rig.start();
       rig.play(_noon);
@@ -122,9 +134,18 @@ void main() {
       rig.clock.advance(_second);
       await rig.service.settled;
       expect(rig.clock.pendingTimers, 0);
-      rig.play(const Duration(seconds: 7));
-      rig.pause();
-      expect(rig.clock.pendingTimers, 0, reason: 'too early in the chapter');
+      rig.service.textShown = false;
+      rig
+        ..play()
+        ..pause();
+      expect(rig.clock.pendingTimers, 0);
+    });
+
+    test('too early in the chapter nothing is recognised', () async {
+      final rig = await ListeningRig.create();
+      await rig.start();
+      await rig.pauseAndWait(const Duration(seconds: 7));
+      expect(rig.recogniser.requests, isEmpty);
     });
 
     test('a point of either kind within 60 seconds is enough', () async {
@@ -135,6 +156,7 @@ void main() {
       rig.play();
       await rig.pauseAndWait(const Duration(minutes: 12, seconds: 40));
       expect(rig.recogniser.requests, hasLength(1));
+      expect(rig.service.state.status, _sure(pressed: true, changed: false));
       rig.play();
       await rig.pauseAndWait(const Duration(minutes: 13, seconds: 5));
       expect(rig.recogniser.requests, hasLength(2));
@@ -142,20 +164,26 @@ void main() {
       rig.play();
       await rig.pauseAndWait(const Duration(minutes: 15, seconds: 30));
       expect(rig.recogniser.requests, hasLength(2));
+      expect(rig.service.state.status, _sure(pressed: true, changed: false));
     });
 
     for (final load in const [
       DeviceLoad(lowPower: true),
       DeviceLoad(hot: true),
     ]) {
-      test('$load: only on request', () async {
+      test('$load: nothing is recognised, and a near point is still '
+          'sure', () async {
         final rig = await ListeningRig.create();
         rig.recogniser.loadNow = load;
         await rig.start();
         await rig.pauseAndWait(_noon);
+        await rig.playAndWait(const Duration(minutes: 14));
         expect(rig.recogniser.requests, isEmpty);
-        await rig.service.findMyPlace();
-        expect(rig.service.state.status, isA<ListeningPlaceFound>());
+        expect(rig.service.state.status, isA<ListeningIdle>());
+        await rig.mark(0, const Duration(minutes: 14), 140);
+        await rig.pauseAndWait(const Duration(minutes: 14, seconds: 5));
+        expect(rig.recogniser.requests, isEmpty);
+        expect(rig.service.state.status, _sure(pressed: true, changed: false));
       });
     }
 
@@ -167,9 +195,29 @@ void main() {
       rig.pause(_noon);
       rig.clock.advance(_second);
       await rig.untilRecognising();
+      rig.service
+        ..foreground = false
+        ..foreground = true;
+      expect(rig.recogniser.cancelled, 1);
       rig.play();
       await rig.pauseAndWait(_noon + const Duration(seconds: 3));
       expect(rig.recogniser.requests, hasLength(1));
+    });
+
+    test('playing on that goes back a few seconds first listens '
+        'there', () async {
+      final rig = await ListeningRig.create();
+      rig.recogniser.answer = null;
+      await rig.start();
+      rig.pause(_noon);
+      rig.clock.advance(_second);
+      await rig.untilRecognising();
+      rig.seek(_noon - const Duration(seconds: 10));
+      expect(rig.recogniser.cancelled, 1);
+      rig.play();
+      rig.clock.advance(_second);
+      await rig.untilRecognising();
+      expect(rig.recogniser.requests, hasLength(2));
     });
   });
 
@@ -200,16 +248,11 @@ void main() {
       expect(rig.recogniser.requests, hasLength(1));
     });
 
-    test('with minutes left it does not matter, and a request always '
-        'runs', () async {
+    test('with minutes left it does not matter', () async {
       final rig = await ListeningRig.create();
       rig.sleep = running(600);
       await rig.start(at: _noon);
       expect(rig.recogniser.requests, hasLength(1));
-      rig.sleep = expired;
-      rig.pause();
-      await rig.service.findMyPlace();
-      expect(rig.recogniser.requests, hasLength(2));
     });
   });
 
@@ -229,6 +272,7 @@ void main() {
       await rig.service.settled;
       expect(rig.recogniser.requests, hasLength(1));
       expect(await rig.heardCount(), 1);
+      expect(rig.service.state.status, _sure(pressed: false, changed: true));
     });
 
     test('waits for the text, without a timer', () async {
@@ -256,6 +300,9 @@ void main() {
       await rig.drain();
       expect(rig.recogniser.requests, hasLength(1));
       expect(rig.recogniser.isRunning, isTrue);
+      _answers(rig);
+      await rig.service.settled;
+      expect(rig.service.state.status, _sure(pressed: true, changed: true));
     });
   });
 
@@ -332,13 +379,12 @@ void main() {
       expect(rig.service.state.suggestion, isNull);
     });
 
-    test('a second after the chapter begins there is nothing to hear, and a '
-        'request is not sure', () async {
+    test('a second after the chapter begins there is nothing to '
+        'hear', () async {
       const chapter = Duration(milliseconds: chapterWords * msPerWord);
       final rig = await ListeningRig.create();
       await rig.start();
       await rig.pauseAndWait(chapter + _second);
-      await rig.service.findMyPlace();
       expect(rig.recogniser.requests, isEmpty);
       expect(rig.service.state.status, isA<ListeningNotSure>());
     });
@@ -355,15 +401,14 @@ void main() {
       await rig.pauseAndWait(const Duration(seconds: 25));
       expect(rig.recogniser.requests, hasLength(1));
       expect(await rig.heardCount(), 0);
-      expect(rig.service.state.status, isA<ListeningIdle>());
+      expect(rig.service.state.status, isA<ListeningNotSure>());
     });
 
     test('silence is not searched for', () async {
       final rig = await ListeningRig.create();
       rig.saysInstead = [];
       await rig.start();
-      rig.pause(_noon);
-      await rig.service.findMyPlace();
+      await rig.pauseAndWait(_noon);
       expect(rig.searched, isEmpty);
       expect(rig.service.state.status, isA<ListeningNotSure>());
     });
@@ -377,41 +422,41 @@ void main() {
                   'haar oude grootmoeder een mand met brood te brengen')
               .split(' ');
       await rig.start();
-      rig.pause(_noon);
-      await rig.service.findMyPlace();
+      await rig.pauseAndWait(_noon);
       expect(rig.recogniser.requests.single.language, 'nl');
       expect(rig.service.state.status, isA<ListeningNotSure>());
       expect(await rig.heardCount(), 0);
     });
 
     test('a language the device does not know: no recognition, and the state '
-        'says so before anybody asks', () async {
+        'says so', () async {
       final rig = await ListeningRig.create();
       rig.recogniser.supportNow = SpeechSupport.languageUnsupported;
       await rig.start(at: _noon);
       expect(rig.recogniser.requests, isEmpty);
       expect(rig.service.state.blocked, ListeningProblem.languageUnsupported);
-      expect(rig.service.state.status, isA<ListeningIdle>());
     });
 
-    test('each thing that is missing is named on request only', () async {
-      for (final (support, problem) in const [
-        (SpeechSupport.needsDownload, ListeningProblem.needsDownload),
-        (SpeechSupport.needsPermission, ListeningProblem.needsPermission),
-        (SpeechSupport.permissionRefused, ListeningProblem.permissionRefused),
-        (SpeechSupport.deviceUnsupported, ListeningProblem.deviceUnsupported),
-      ]) {
-        final rig = await ListeningRig.create();
-        rig.recogniser.supportNow = support;
-        await rig.start();
-        await rig.pauseAndWait(_noon);
-        expect(rig.service.state.status, isA<ListeningIdle>());
-        await rig.service.findMyPlace();
-        expect(rig.service.state.status, _notAvailable(problem));
-        expect(rig.recogniser.requests, isEmpty);
-        expect(rig.recogniser.prepared, isEmpty, reason: 'never by itself');
-      }
-    });
+    test(
+      'each thing that is missing is named, and nothing is loaded',
+      () async {
+        for (final (support, problem) in const [
+          (SpeechSupport.needsDownload, ListeningProblem.needsDownload),
+          (SpeechSupport.needsPermission, ListeningProblem.needsPermission),
+          (SpeechSupport.permissionRefused, ListeningProblem.permissionRefused),
+          (SpeechSupport.deviceUnsupported, ListeningProblem.deviceUnsupported),
+        ]) {
+          final rig = await ListeningRig.create();
+          rig.recogniser.supportNow = support;
+          await rig.start();
+          await rig.pauseAndWait(_noon);
+          expect(rig.service.state.status, _notAvailable(problem));
+          expect(rig.service.state.blocked, problem);
+          expect(rig.recogniser.requests, isEmpty);
+          expect(rig.recogniser.prepared, isEmpty, reason: 'never by itself');
+        }
+      },
+    );
   });
 
   group('the audio', () {
@@ -425,7 +470,6 @@ void main() {
       await rig.start();
       rig.filesOnDevice({0, 1});
       await rig.pauseAndWait(file * 2 + _noon);
-      await rig.service.findMyPlace();
       expect(rig.recogniser.requests, isEmpty);
       expect(
         rig.service.state.status,
@@ -437,13 +481,12 @@ void main() {
       expect(await rig.heardCount(), 1);
     });
 
-    test('that has gone is named on request', () async {
+    test('that has gone is named', () async {
       final rig = await ListeningRig.create();
       rig.recogniser.answer = (_) =>
           const SpeechWindowFailed(SpeechWindowFailure.audioNotOnDevice);
       await rig.start();
-      rig.pause(_noon);
-      await rig.service.findMyPlace();
+      await rig.pauseAndWait(_noon);
       expect(
         rig.service.state.status,
         _notAvailable(ListeningProblem.audioNotOnDevice),
@@ -460,8 +503,7 @@ void main() {
           system: 'DictationTranscriber',
         );
         await rig.start();
-        rig.pause(_noon);
-        await rig.service.findMyPlace();
+        await rig.pauseAndWait(_noon);
         expect(
           rig.service.state.status,
           _notAvailable(ListeningProblem.recognitionFailed),
@@ -478,8 +520,8 @@ void main() {
       },
     );
 
-    test('that began too slowly is not tried again by itself, and the listener '
-        'who asked can', () async {
+    test('that began too slowly is not tried again at the same place, and '
+        'the next one works', () async {
       final rig = await ListeningRig.create();
       final works = rig.recogniser.answer;
       rig.recogniser.answer = (_) => const SpeechWindowFailed(
@@ -489,17 +531,16 @@ void main() {
       await rig.start();
       await rig.pauseAndWait(_noon);
       expect(rig.recogniser.requests, hasLength(1));
-      expect(rig.service.state.status, isA<ListeningIdle>());
-      expect(rig.service.state.blocked, isNull);
-      await rig.service.findMyPlace();
-      expect(rig.recogniser.requests, hasLength(2));
       expect(
         rig.service.state.status,
         _notAvailable(ListeningProblem.recognitionFailed),
       );
+      expect(rig.service.state.blocked, isNull);
       rig.recogniser.answer = works;
-      await rig.service.findMyPlace();
-      expect(rig.service.state.status, isA<ListeningPlaceFound>());
+      await rig.playAndWait();
+      expect(rig.recogniser.requests, hasLength(1));
+      await rig.pauseAndWait(_noon + const Duration(seconds: 20));
+      expect(rig.service.state.status, _sure(pressed: true, changed: true));
     });
 
     test('of a file with an uncertain clock is asked for once a session, and '
@@ -513,10 +554,8 @@ void main() {
       await rig.start();
       await rig.pauseAndWait(_noon);
       expect(rig.recogniser.requests, hasLength(1));
-      expect(rig.service.state.status, isA<ListeningIdle>());
       rig.play();
       await rig.pauseAndWait(const Duration(minutes: 16));
-      await rig.service.findMyPlace();
       expect(rig.recogniser.requests, hasLength(1));
       expect(
         rig.service.state.status,
@@ -533,7 +572,6 @@ void main() {
 
   group('a cancel', () {
     final ways = <String, void Function(ListeningRig rig)>{
-      'playing on': (rig) => rig.play(),
       'a seek': (rig) => rig.seek(const Duration(minutes: 3)),
       'another book': (rig) => rig.openAnotherBook(),
       'the switch': (rig) => rig.service.enabled = false,
@@ -641,18 +679,19 @@ void main() {
       });
     }
 
-    test('after 10 seconds, with an answer for who asked', () async {
+    test('after 10 seconds, with the reason', () async {
       final rig = await ListeningRig.create();
       rig.recogniser.answer = null;
       await rig.start();
       rig.pause(_noon);
-      final done = rig.service.findMyPlace();
+      rig.clock.advance(_second);
       await rig.untilRecognising();
-      expect(rig.service.state.status, isA<ListeningNow>());
+      rig.states.clear();
       rig.clock.advance(const Duration(milliseconds: 9999));
       expect(rig.recogniser.isRunning, isTrue);
+      expect(rig.states, isEmpty, reason: 'nothing to say yet');
       rig.clock.advance(const Duration(milliseconds: 1));
-      await done;
+      await rig.service.settled;
       expect(rig.recogniser.cancelled, 1);
       expect(rig.service.state.status, _notAvailable(ListeningProblem.tooSlow));
       expect(rig.clock.pendingTimers, 0);
@@ -665,55 +704,136 @@ void main() {
         greaterThan(fast * (4 / 3) + const Duration(seconds: 4)),
       );
     });
-
-    test('of a pause by the same 10 seconds says nothing', () async {
-      final rig = await ListeningRig.create();
-      rig.recogniser.answer = null;
-      await rig.start();
-      rig.pause(_noon);
-      rig.clock.advance(_second);
-      await rig.untilRecognising();
-      rig.clock.advance(const Duration(seconds: 10));
-      await rig.service.settled;
-      expect(rig.recogniser.cancelled, 1);
-      expect(rig.service.state.status, isA<ListeningIdle>());
-    });
   });
 
-  group('"Find my place"', () {
-    test('goes on when the listener plays on', () async {
+  group('play', () {
+    test('listens once too, to the seconds before it', () async {
       final rig = await ListeningRig.create();
-      rig.recogniser.answer = null;
+      rig.recogniser.loadNow = const DeviceLoad(hot: true);
       await rig.start();
-      rig.pause(_noon);
-      final done = rig.service.findMyPlace();
-      await rig.untilRecognising();
-      rig.play();
-      rig.recogniser.complete(
-        SpeechWindowWords(rig.wordsOf(rig.recogniser.requests.single)),
-      );
-      await done;
-      expect(rig.service.state.status, isA<ListeningPlaceFound>());
+      await rig.pauseAndWait(_noon);
+      rig.recogniser.loadNow = const DeviceLoad();
+      await rig.playAndWait();
+      expect(rig.recogniser.requests.single.end, _noon);
+      expect(rig.service.state.status, _sure(pressed: true, changed: true));
+      expect(rig.attempts.attempts.single.trigger, ListeningTrigger.play);
     });
 
-    test('replaces an automatic one, and a second tap waits for the '
-        'first', () async {
+    test('of a book that plays already is none', () async {
+      final rig = await ListeningRig.create();
+      rig.service
+        ..enabled = true
+        ..textShown = true;
+      rig.play(_noon);
+      expect(rig.clock.pendingTimers, 0);
+    });
+
+    test('while the recognition of a pause runs: it goes on, and none is '
+        'started beside it', () async {
       final rig = await ListeningRig.create();
       rig.recogniser.answer = null;
       await rig.start();
       rig.pause(_noon);
       rig.clock.advance(_second);
       await rig.untilRecognising();
-      final first = rig.service.findMyPlace();
-      final second = rig.service.findMyPlace();
-      expect(rig.recogniser.cancelled, 1);
+      rig.play();
+      rig.clock.advance(const Duration(seconds: 3));
+      rig.play(_noon + const Duration(seconds: 3));
+      expect(rig.recogniser.cancelled, 0);
+      _answers(rig);
+      await rig.service.settled;
+      expect(rig.recogniser.requests, hasLength(1));
+      expect(rig.service.state.status, _sure(pressed: true, changed: true));
+      expect((await rig.heard.pointsFor('x', 0)).single.audioMs, 720000);
+      expect(rig.clock.pendingTimers, 0);
+    });
+
+    test('while the device is asked goes on too', () async {
+      final rig = await ListeningRig.create();
+      await rig.start();
+      rig.pause(_noon);
+      rig.clock.advance(_second);
+      expect(rig.recogniser.requests, isEmpty);
+      rig.play();
+      await rig.service.settled;
+      expect(rig.recogniser.requests, hasLength(1));
+      expect(rig.service.state.status, _sure(pressed: true, changed: true));
+    });
+
+    test('and pause pressed quickly several times listen once', () async {
+      final rig = await ListeningRig.create();
+      rig.recogniser.answer = null;
+      await rig.start();
+      rig.play(_noon);
+      for (var i = 0; i < 4; i++) {
+        rig.pause();
+        rig.clock.advance(const Duration(milliseconds: 300));
+        rig.play();
+        rig.clock.advance(const Duration(milliseconds: 300));
+      }
+      expect(rig.recogniser.requests, isEmpty);
+      expect(rig.clock.pendingTimers, 1);
+      rig.clock.advance(_second);
       await rig.untilRecognising();
-      rig.recogniser.complete(
-        SpeechWindowWords(rig.wordsOf(rig.recogniser.requests.last)),
+      for (var i = 0; i < 4; i++) {
+        rig
+          ..pause()
+          ..play();
+      }
+      expect(rig.clock.pendingTimers, 1, reason: 'the time limit only');
+      _answers(rig);
+      await rig.service.settled;
+      expect(rig.recogniser.requests, hasLength(1));
+      expect(rig.recogniser.cancelled, 0);
+    });
+
+    test(
+      'and pause pressed quickly, pause last, listen for the pause',
+      () async {
+        final rig = await ListeningRig.create();
+        await rig.start();
+        rig.play(_noon);
+        for (var i = 0; i < 4; i++) {
+          rig.play();
+          rig.clock.advance(const Duration(milliseconds: 600));
+          rig.pause();
+          rig.clock.advance(const Duration(milliseconds: 600));
+        }
+        expect(rig.recogniser.requests, isEmpty);
+        rig.clock.advance(_second);
+        await rig.service.settled;
+        rig.clock.advance(const Duration(minutes: 1));
+        await rig.service.settled;
+        expect(rig.recogniser.requests, hasLength(1));
+        expect(rig.attempts.attempts.single.trigger, ListeningTrigger.pause);
+      },
+    );
+  });
+
+  group('the device', () {
+    test('may listen after a yes, and then the place is found', () async {
+      final rig = await ListeningRig.create();
+      rig.recogniser.supportNow = SpeechSupport.needsDownload;
+      await rig.start();
+      await rig.pauseAndWait(_noon);
+      expect(rig.service.state.blocked, ListeningProblem.needsDownload);
+      expect(await rig.service.prepareLanguage(), isNull);
+      await rig.service.settled;
+      expect(rig.service.state.blocked, isNull);
+      expect(await rig.heardCount(), 1);
+    });
+
+    test('that says no to it is named', () async {
+      final rig = await ListeningRig.create();
+      rig.recogniser
+        ..supportNow = SpeechSupport.needsPermission
+        ..supportAfterPrepare = SpeechSupport.permissionRefused;
+      await rig.start();
+      expect(
+        await rig.service.prepareLanguage(),
+        ListeningProblem.permissionRefused,
       );
-      await Future.wait([first, second]);
-      expect(rig.recogniser.requests, hasLength(2));
-      expect(rig.service.state.status, isA<ListeningPlaceFound>());
+      expect(rig.recogniser.requests, isEmpty);
     });
 
     test('in a book without chapters names the whole-book switch, and works '
@@ -724,16 +844,15 @@ void main() {
         chapter: ms ~/ msPerWord ~/ chapterWords,
         from: ms ~/ msPerWord % chapterWords,
       );
-      rig.pause(_noon);
-      await rig.service.findMyPlace();
+      await rig.pauseAndWait(_noon);
       expect(
         rig.service.state.status,
         _notAvailable(ListeningProblem.wholeBookOff),
       );
       expect(rig.recogniser.requests, isEmpty);
       await WholeBookEstimateStore(rig.db).set('x', on: true);
-      await rig.service.findMyPlace();
-      expect(rig.service.state.status, isA<ListeningPlaceFound>());
+      await rig.playAndWait();
+      expect(rig.service.state.status, isA<ListeningPlaceSure>());
       expect((await rig.heard.pointsFor('x', 0)).single.wordOffset, 2400);
     });
 
@@ -742,8 +861,7 @@ void main() {
       rig.recogniser.answer = null;
       await rig.reopenWith(_ThrowingRecogniser());
       await rig.start();
-      rig.pause(_noon);
-      await rig.service.findMyPlace();
+      await rig.pauseAndWait(_noon);
       expect(
         rig.service.state.status,
         _notAvailable(ListeningProblem.recognitionFailed),
@@ -758,7 +876,8 @@ void main() {
       rig.searchGate = Completer();
       await rig.start();
       rig.pause(_noon);
-      final done = rig.service.findMyPlace();
+      rig.clock.advance(_second);
+      final done = rig.service.settled;
       while (rig.searched.isEmpty) {
         await Future<void>.delayed(Duration.zero);
       }
@@ -779,27 +898,24 @@ void main() {
       await rig.start();
       await rig.pauseAndWait(_noon);
       expect((await rig.heard.pointsFor('x', 0)).single.wordOffset, 2400);
-      _ahead(rig, -300);
-      await rig.service.findMyPlace();
-      expect((await rig.heard.pointsFor('x', 0)).single.wordOffset, 2100);
+      _ahead(rig, -800);
+      await rig.playAndWait(_noon + const Duration(seconds: 66));
+      expect((await rig.heard.pointsFor('x', 0)).single.wordOffset, 1820);
     });
 
-    test('a place says where it is, and whether it is a new one', () async {
+    test('sure once more: each press gets an answer of its own', () async {
       final rig = await ListeningRig.create();
       await rig.start();
       await rig.pauseAndWait(_noon);
-      for (final changed in [true, false]) {
-        final found = rig.service.state.status as ListeningPlaceFound;
-        expect(found.changed, changed);
-        expect(found.requested, !changed);
-        final point = (await rig.heard.pointsFor('x', 0)).single;
-        expect(found.place, (
-          chapter: 0,
-          block: point.textBlock,
-          word: point.wordOffset,
-        ));
-        if (changed) await rig.service.findMyPlace();
-      }
+      final first = rig.service.state.status;
+      await rig.playAndWait();
+      final second = rig.service.state.status;
+      expect(second, _sure(pressed: true, changed: false));
+      await rig.pauseAndWait();
+      final third = rig.service.state.status;
+      expect(third, _sure(pressed: true, changed: false));
+      expect(identical(first, second) || identical(second, third), isFalse);
+      expect(rig.recogniser.requests, hasLength(1));
       expect(await rig.heardCount(), 1);
     });
 
@@ -809,35 +925,6 @@ void main() {
       await rig.pauseAndWait(_noon);
       rig.service.enabled = false;
       expect(await rig.heardCount(), 1);
-      expect(rig.service.state.status, isA<ListeningIdle>());
-    });
-  });
-
-  group('the answer goes', () {
-    test('when the audio is 30 seconds away, not before', () async {
-      final rig = await ListeningRig.create();
-      await rig.start();
-      await rig.pauseAndWait(_noon);
-      rig.play();
-      rig.clock.advance(const Duration(seconds: 29));
-      rig.play(_noon + const Duration(seconds: 29));
-      expect(rig.service.state.status, isA<ListeningPlaceFound>());
-      rig.clock.advance(const Duration(seconds: 2));
-      rig.play(_noon + const Duration(seconds: 31));
-      expect(rig.service.state.status, isA<ListeningIdle>());
-    });
-
-    test('with a seek and with the cover', () async {
-      final rig = await ListeningRig.create();
-      await rig.start();
-      await rig.pauseAndWait(_noon);
-      rig.seek(_noon + const Duration(seconds: 10));
-      expect(rig.service.state.status, isA<ListeningIdle>());
-      rig.seek(const Duration(minutes: 5));
-      await rig.service.findMyPlace();
-      expect(rig.service.state.status, isA<ListeningPlaceFound>());
-      rig.service.textShown = false;
-      expect(rig.service.state.status, isA<ListeningIdle>());
     });
   });
 
@@ -872,12 +959,10 @@ void main() {
       expect(rig.service.state.status, isA<ListeningIdle>());
     });
 
-    test('is offered for an audio chapter without a match, on '
-        'request', () async {
+    test('is not looked for in an audio chapter without a match', () async {
       final rig = await heardNext(matches: [null, 1, 2, 3]);
       expect(rig.recogniser.requests, isEmpty, reason: 'no estimate');
-      await rig.service.findMyPlace();
-      expect(rig.service.state.suggestion!.textChapter, 1);
+      expect(rig.service.state.suggestion, isNull);
     });
 
     test('is not offered when the same words stand in a third chapter '
@@ -920,7 +1005,6 @@ void main() {
       await rig.pauseAndWait(const Duration(minutes: 15));
       expect(rig.recogniser.requests, hasLength(2));
       expect(rig.service.state.suggestion, isNull);
-      await rig.service.findMyPlace();
       expect(rig.service.state.status, isA<ListeningNotSure>());
     });
 
@@ -950,10 +1034,9 @@ void main() {
         await rig.start();
         await rig.pauseAndWait(_noon);
         rig.saysInstead = [for (var i = 0; i < 40; i++) 'secretword$i'];
-        await rig.service.findMyPlace();
+        await rig.playAndWait(const Duration(minutes: 14));
         rig.saysInstead = null;
         rig.narrator = (c, ms) => (chapter: c + 1, from: ms ~/ msPerWord);
-        rig.play();
         await rig.pauseAndWait(const Duration(minutes: 15));
       },
       zoneSpecification: ZoneSpecification(

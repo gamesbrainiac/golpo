@@ -246,13 +246,13 @@ class TextAutoScroll {
     _ensureTimer();
   }
 
-  /// The place was corrected in the store and following is on: lands at the
-  /// new estimate, once. Nothing is sampled with the old one; without a new
-  /// one (the place was right already) the next tick lands.
-  void landAfterCorrection() {
+  /// The place was corrected in the store. Nothing is sampled with the old
+  /// estimate; without a new one (the place was right already) the next tick
+  /// goes on.
+  void placeCorrected() {
     if (_disposed) return;
-    refollowed();
     _correctionDue = true;
+    _ensureTimer();
   }
 
   /// A follow jump settled (call right after `TextFollowController.jumpSettled`).
@@ -281,7 +281,7 @@ class TextAutoScroll {
   }
 
   /// [landNow], unless the estimated place already is in the comfortable zone
-  /// (the ear while the text follows: nothing has to move then).
+  /// (play while the text follows: nothing has to move then).
   void landUnlessInZone() {
     if (_disposed) return;
     final audio = _follow.state.audioChapter;

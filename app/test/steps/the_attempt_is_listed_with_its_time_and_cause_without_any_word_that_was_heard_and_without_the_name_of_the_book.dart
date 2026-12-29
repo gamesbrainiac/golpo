@@ -18,7 +18,10 @@ theAttemptIsListedWithItsTimeAndCauseWithoutAnyWordThatWasHeardAndWithoutTheName
       .attempts
       .single;
   final minute = attempt.at.toLocal().minute.toString().padLeft(2, '0');
-  expect(shown, matches('${attempt.at.toLocal().year}-.*:$minute:.*asked for'));
+  expect(
+    shown,
+    matches('${attempt.at.toLocal().year}-.*:$minute:.*when the text opened'),
+  );
   expect(shown, contains('Cause 1: SFSpeechErrorDomain 1 (SpeechTranscriber)'));
   for (final secret in attemptSecrets) {
     expect(shown, isNot(contains(secret)));
