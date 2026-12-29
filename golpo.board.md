@@ -22082,11 +22082,11 @@ Log:
 - 2026-12-29T16:09:50Z txt-235: heartbeat
 
 ### FND-732 Every push to main adds its test APK to the GitHub releases page as a pre-release (security)
-status: review
+status: done
 agent: fnd-732
 group: bootstrap-foundation
 priority: high
-updated: 2026-12-29T16:12:08Z
+updated: 2026-12-29T16:29:53Z
 
 Log:
 - 2026-12-29T14:49:27Z lead: added by lead
@@ -22100,6 +22100,8 @@ Log:
 - 2026-12-29T16:09:49Z fnd-732: heartbeat
 - 2026-12-29T16:12:07Z fnd-732: job prerelease, What's new notes and their check built; gate 2 failed only on the board parser test, green after merging main
 - 2026-12-29T16:12:08Z fnd-732: sent to review
+- 2026-12-29T16:29:53Z lead: Independent opus review: approve with small fixes; four fixes checked by the lead (252077f8). Merged. The job itself is proven only by the next push.
+- 2026-12-29T16:29:53Z fnd-732: done
 
 ### LIB-325 Group books and folders by dragging one onto another; New folder in the Move list; covers on folder tiles
 status: doing
