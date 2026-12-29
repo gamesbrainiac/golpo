@@ -22,8 +22,6 @@ const stub = (text, task) => {
   });
 };
 
-stub('the audit finds a new high severity advisory for an existing dependency', 'FND-705');
-stub('the audit fails and names the dependency and the advisory', 'FND-705');
 
 // "CI runs the same gates" (FND-701): the `static` job of .github/workflows/ci.yml, run on a fixture repository.
 // The fixture holds the real Makefile, tools/check.sh and the real traceability check. Its format and analysis
