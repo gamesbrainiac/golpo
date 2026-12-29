@@ -18,7 +18,8 @@
 //    themselves; no password and no key passes through this process. SHA256SUMS is made after the APKs are signed.
 // 4. PUBLISHING, in this order: draft, uploads, every asset downloaded again and its hash compared, the structure check on the
 //    draft (release-structure.mjs), the attestation seam, publication, the check of the published release, and LAST one single
-//    commit with the checksums of the version (the ledger) and, for a stable release, the new entry of altstore/source.json.
+//    commit with the checksums of the version (the ledger) and, for a stable release, the new entry of altstore/source.json and
+//    the pictures that it names (altstore/art/, art-publish.mjs), unless the same bytes are there already.
 //
 // WHEN SOMETHING FAILS, or the owner presses ctrl-C: before publication the draft is deleted; after it, the release goes back
 // to being a draft. The source is written last and in one commit, so it is unchanged in both cases. The signed files of a
@@ -31,6 +32,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpat
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RELEASES_REPOSITORY, addVersion, serialize } from './altstore.mjs';
+import { ART_DIR, ART_FOLDER, PLACEHOLDERS_FILE, placeholderMessage, readPictures, referencedArt } from './art-publish.mjs';
 import { SUMS_NAME, generateChecksums, ipaName, releaseNotes } from './assets.mjs';
 import { attest, attestBeforePublish } from './attest.mjs';
 import { sha256File, sourceState } from './build-record.mjs';
@@ -83,6 +85,28 @@ async function checkPlan({ io, root, tag, version, notesFile }) {
 }
 
 // ------------------------------------------------------------------------------------------- 2. with the token, read only
+
+/** The pictures of a stable release: read once, checked, and refused while they are placeholders. Needs no secret. */
+function checkPictures({ artDir, placeholders }) {
+  let base;
+  try {
+    base = JSON.parse(readFileSync(BASE_SOURCE, 'utf8'));
+  } catch {
+    refuse(`${BASE_SOURCE} is not a source`);
+  }
+  const art = readPictures({ source: base, dir: artDir, listFile: placeholders });
+  if (art.problems.length) refuse(`the pictures of the AltStore source are not right:${list(art.problems)}`);
+  if (art.placeholders.length) refuse(placeholderMessage(art.placeholders, { dir: artDir, listFile: placeholders }));
+  return art.pictures;
+}
+
+/** The pictures that `source` names, from the ones that were read: refuses a picture that was not read, so that none is committed unchecked. */
+function picturesOf(source, pictures) {
+  const names = [...new Set(referencedArt(source).map(({ url }) => String(url).split('?')[0].split('/').at(-1)))];
+  const missing = names.filter((n) => !pictures.has(n));
+  if (missing.length) refuse(`the source names ${plain(missing.join(', '), 200)}, which is not a picture that the base source of this release names, checked and read: the source would answer 404 for it`);
+  return names.map((name) => ({ name, ...pictures.get(name) }));
+}
 
 /** The new text of source.json: `before` with this version, or the app's base source with it when there is none yet. */
 function sourceWith(before, { version, bytes, notes, date, first }) {
@@ -182,7 +206,7 @@ const newProblems = (now, before) => {
  * refused the creation, id, tried: was the publication asked for, live: is it (or may it be) public, late: may an unanswered publication still
  * happen, immutable, commit: the last commit, when it is not known whether it was made }.
  */
-async function publish({ api, tag, version, page, entry, assets, branch, before, hook, say, stop, wait, done }) {
+async function publish({ api, tag, version, page, entry, assets, branch, before, pictures, hook, say, stop, wait, done }) {
   const now = await api.releases();
   const other = now.find((r) => r.tag_name === tag);
   if (other) refuse(`a ${other.draft ? 'draft' : 'release'} of ${tag} appeared during the run (id ${Number(other.id)}), and this run did not make it. Look at ${PAGE}`);
@@ -251,7 +275,7 @@ async function publish({ api, tag, version, page, entry, assets, branch, before,
   if (left.length) refuse(`the published release is not as it must be:${list(left)}`);
   await stop.point();
 
-  say(version.prerelease ? 'recording the checksums in one commit (a pre-release is never listed in the AltStore source)' : 'recording the checksums and listing the version in the AltStore source, in one commit');
+  say(version.prerelease ? 'recording the checksums in one commit (a pre-release is never listed in the AltStore source, and brings no pictures)' : 'recording the checksums, the pictures that differ and the new entry of the AltStore source, in one commit');
   const textOf = (name) => readFileSync(assets.find((a) => a.name === name).path, 'utf8');
   try {
     await api.commit({
@@ -261,7 +285,21 @@ async function publish({ api, tag, version, page, entry, assets, branch, before,
       change: async (head) => {
         if ((await api.folders(LEDGER, head)).includes(version.name)) refuse(`${LEDGER}/${version.name} appeared during the run`);
         const files = Object.fromEntries([SUMS_NAME, signatureName(SUMS_NAME)].map((name) => [`${LEDGER}/${version.name}/${name}`, textOf(name)]));
-        if (!version.prerelease) files[SOURCE] = sourceWith(await api.text(SOURCE, head), entry);
+        if (!version.prerelease) {
+          const text = sourceWith(await api.text(SOURCE, head), entry);
+          files[SOURCE] = text;
+          // the same commit holds the source and every picture that it names, unless the very same bytes are there already
+          const there = await api.files(ART_FOLDER, head);
+          const sent = [];
+          for (const picture of picturesOf(JSON.parse(text), pictures)) {
+            const old = there.find((e) => e.name === picture.name);
+            if (old && old.type !== 'file') refuse(`${ART_FOLDER}/${picture.name} is not a file in ${RELEASES_REPOSITORY}`);
+            if (old?.sha === picture.gitSha) continue;
+            files[`${ART_FOLDER}/${picture.name}`] = picture.bytes;
+            sent.push(picture.name);
+          }
+          say(sent.length ? `the pictures that go into this commit: ${plain(sent.join(', '), 300)}` : 'the pictures are in the repository already, with the same bytes');
+        }
         return files;
       },
     });
@@ -375,7 +413,7 @@ const signers = ({ keystore, alias, signingKey, stop }) => ({
  */
 export async function runPublish({
   root = resolve(here, '../..'), tag, keystore, signingKey, alias, notesFile, defaultBranch = 'origin/main', stop = createStop(),
-  io = terminal(), account = accountOfThisMac, sign, hook = attest, at = addresses(), now = () => new Date(), wait,
+  io = terminal(), account = accountOfThisMac, sign, hook = attest, at = addresses(), now = () => new Date(), wait, artDir = ART_DIR, placeholders = PLACEHOLDERS_FILE,
 }) {
   const say = (text) => io.write(`release-publish: ${text}\n`);
 
@@ -384,6 +422,8 @@ export async function runPublish({
   checkTerminal(io);
   await checkCommit({ root, tag, defaultBranch });
   const version = computeVersion(tag);
+  // the pictures come first: a placeholder costs the owner a second here, and not the plan code
+  const pictures = version.prerelease ? null : checkPictures({ artDir, placeholders });
   const plan = await checkPlan({ io, root, tag, version, notesFile });
   plan.ipa = plan.rows.find((r) => r.group === 'ios-open' && r.name === ipaName(version.name));
   const key = readPublishedKey(root);
@@ -412,10 +452,10 @@ export async function runPublish({
     const assets = await signAll({ root, tag, version, plan, work, sign: sign ?? signers({ keystore, alias, signingKey, stop }), say, stop });
     if (!version.prerelease) {
       const source = JSON.parse(sourceWith(await api.text(SOURCE, await api.head(branch)), entry));
-      const { fail } = checkSource({ source, assetsDir: join(work, 'public'), version: version.name });
+      const { fail } = checkSource({ source, assetsDir: join(work, 'public'), version: version.name, art: new Map(picturesOf(source, pictures).map((p) => [p.name, p.bytes])) });
       if (fail.length) refuse(`the AltStore source would not be right:${list(fail)}`);
     }
-    await publish({ api, tag, version, page, entry, assets, branch, before, hook, say, stop, wait: pause, done });
+    await publish({ api, tag, version, page, entry, assets, branch, before, pictures, hook, say, stop, wait: pause, done });
     done.finished = true;
     say(`PASS: ${tag} is public: ${PAGE}/tag/${tag}`);
     for (const a of assets) io.write(`  ${a.sha256}  ${a.name}\n`);

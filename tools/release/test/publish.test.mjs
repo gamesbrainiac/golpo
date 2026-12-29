@@ -5,7 +5,7 @@ import { appendFileSync, chmodSync, copyFileSync, existsSync, mkdirSync, mkdtemp
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
-import { after, describe, it } from 'node:test';
+import { after, beforeEach, describe, it } from 'node:test';
 import { validateSource } from '../schema/validate.mjs';
 import { verifyRelease } from '../provenance.mjs';
 import { publicKeyLine } from '../release-signature.mjs';
@@ -15,7 +15,11 @@ import { accountOfThisMac, createStop, reason } from '../owner-run.mjs';
 import { parseOptions } from '../release-publish.mjs';
 import { createPlanStep } from '../plan-step.mjs';
 import { REAL_ROOT } from './android-open-fixture.mjs';
-import { NOTES, OWNER, approved, createPublishFixture, makeToken, oldRelease, startFakeGitHub, withRelease } from './publish-fixture.mjs';
+import { NOTES, OWNER, approved, artFiles, createPublishFixture, fakePng, makeToken, oldRelease, startFakeGitHub, withRelease } from './publish-fixture.mjs';
+import { gitBlobSha } from '../releases-api.mjs';
+import { PLACEHOLDERS_FILE, readPictures, readPlaceholders, writePlaceholders } from '../art-publish.mjs';
+import { createHash } from 'node:crypto';
+import { cpSync, symlinkSync } from 'node:fs';
 import { git, keyNeedles, leaksIn } from './sign-apk-fixture.mjs';
 
 const TIMEOUT = { timeout: 180_000 };
@@ -546,6 +550,194 @@ describe('what GitHub does later than it answers, and what is not this run\'s', 
     m.fault(PUBLISH, () => {});
     m.fault(PUBLISH, 500, 4);
     assert.match((await run(m)).out, /If "Immutable releases" is on .* that may be why/);
+  });
+});
+
+describe('the pictures of the AltStore source (task 4.19)', TIMEOUT, () => {
+  const f = fixture();
+  const art = (name) => `altstore/art/${name}`;
+  const base = () => JSON.parse(readFileSync(join(REAL_ROOT, 'tools/release/altstore/base.json'), 'utf8'));
+  const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
+  const picturesIn = (files) => Object.keys(files).filter((n) => n.startsWith('altstore/art/')).sort();
+  const NAMES = Object.keys(artFiles()).sort();
+  const without = (...gone) => { const s = withRelease(); for (const n of gone) delete s.files[art(n)]; return s; };
+  /** Swaps one picture of the art folder for the time of `body`. */
+  // a run publishes only a clean, tagged commit, so the pictures of that commit are what is published; a test that needs other pictures
+  // names another folder: { artDir } is for the tests, and the repository's own folder is what the command takes
+  let n = 0;
+  const artIn = (changes = {}, repo = f) => {
+    const dir = join(repo.base, `art-${n++}`);
+    cpSync(repo.artDir, dir, { recursive: true });
+    for (const [name, what] of Object.entries(changes)) {
+      rmSync(join(dir, name), { recursive: true, force: true });
+      if (typeof what === 'function') what(join(dir, name));
+      else if (what !== null) writeFileSync(join(dir, name), what);
+    }
+    return dir;
+  };
+  beforeEach(() => f.reset());
+
+  it('a first release with no pictures there commits them with the source, as blobs, in one commit', async () => {
+    const g = await github(f, {});
+    const r = await f.run(g);
+    assert.equal(r.error, null, r.out);
+    assert.equal(g.state.commits.length, 2, 'one commit');
+    const { files } = g.state.commits[1];
+    assert.deepEqual(picturesIn(files), NAMES.map(art));
+    for (const [n, bytes] of Object.entries(artFiles())) assert.ok(files[art(n)].equals(bytes), `${n} is what was in the folder`);
+    assert.ok(files['altstore/source.json']);
+    const lines = g.requests.map((q) => q.line);
+    assert.equal(lines.filter((l) => l === `POST ${R}/git/blobs`).length, 4);
+    assert.ok(lines.lastIndexOf(`POST ${R}/git/blobs`) < lines.lastIndexOf(`POST ${R}/git/trees`));
+    assert.equal(lines.at(-1), `PATCH ${R}/git/refs/heads/main`);
+    assert.match(r.out, /the pictures that go into this commit: icon\.png, screenshot-1\.png/);
+  });
+  it('an unchanged set is not sent again, and without a download', async () => {
+    const g = await github(f);
+    const r = await f.run(g);
+    assert.equal(r.error, null, r.out);
+    assert.deepEqual(picturesIn(g.state.commits[1].files), []);
+    assert.match(r.out, /the pictures are in the repository already, with the same bytes/);
+    assert.ok(!g.requests.some((q) => q.line.includes('/git/blobs')), 'no blob was made');
+    assert.ok(g.requests.every((q) => !/^GET .*\/contents\/altstore\/art\//.test(q.line)), 'no picture was downloaded: the listing gave the hashes');
+  });
+  it('one changed picture is the only one that is sent, and a picture that is missing there comes with it', async () => {
+    const changed = fakePng(1290, 2796, 'changed');
+    const g = await github(f, without('screenshot-3.png'));
+    const r = await f.run(g, { artDir: artIn({ 'screenshot-2.png': changed }) });
+    assert.equal(r.error, null, r.out);
+    const { files } = g.state.commits[1];
+    assert.deepEqual(picturesIn(files), [art('screenshot-2.png'), art('screenshot-3.png')]);
+    assert.equal(gitBlobSha(files[art('screenshot-2.png')]), gitBlobSha(changed));
+    assert.ok(g.state.files[art('screenshot-1.png')].equals(artFiles()['screenshot-1.png']), 'the others are untouched');
+  });
+  it('a pre-release writes neither the source nor pictures, and does not mind placeholders', async () => {
+    const p = fixture({ tag: 'v1.5.0-rc.1' });
+    // a placeholder, and a picture that is not even there: neither is looked at
+    const real = readFileSync(join(REAL_ROOT, 'tools/release/altstore/screenshot-1.png'));
+    const dir = artIn({ 'screenshot-1.png': real, 'screenshot-2.png': null, 'placeholders.sha256': `${sha(real)} screenshot-1.png\n` }, p);
+    const g = await github(p, {});
+    const r = await p.run(g, { artDir: dir, placeholders: join(dir, 'placeholders.sha256') });
+    assert.equal(r.error, null, r.out);
+    assert.deepEqual(Object.keys(g.state.commits[1].files).sort(), ['checksums/1.5.0-rc.1/SHA256SUMS', 'checksums/1.5.0-rc.1/SHA256SUMS.sig']);
+    assert.ok(!g.requests.some((q) => q.line.includes('/git/blobs')));
+  });
+
+  describe('the placeholders', () => {
+    const real = (n) => readFileSync(join(REAL_ROOT, 'tools/release/altstore', n));
+    it('the screenshots of the repository are on the list, and the release refuses them before anything secret, saying what to do', async () => {
+      assert.deepEqual([...readPlaceholders(PLACEHOLDERS_FILE).hashes].sort(), [1, 2, 3].map((n) => sha(real(`screenshot-${n}.png`))).sort(), 'the list is the hashes of the committed placeholders');
+      const g = await github(f);
+      const artDir = artIn({ 'screenshot-1.png': real('screenshot-1.png') });
+      const r = await f.run(g, { keystore: '/nowhere/a', signingKey: '/nowhere/b', artDir, placeholders: PLACEHOLDERS_FILE });
+      assert.match(r.error?.message, /screenshot-1\.png is still a PLACEHOLDER/);
+      assert.match(r.error.message, /replace it in .* with real screenshots .* or, if the placeholders are what you want shown, delete their lines from .*placeholders\.sha256/);
+      assert.match(r.error.message, /tag the new commit/);
+      assert.deepEqual(r.asked, [], 'before the plan code, the tag, the token and the keys');
+      assert.deepEqual(g.requests, []);
+      assert.deepEqual(f.leftovers(), []);
+      // all three: all three are named
+      const all = artIn(Object.fromEntries([1, 2, 3].map((k) => [`screenshot-${k}.png`, real(`screenshot-${k}.png`)])));
+      assert.match((await f.run(g, { artDir: all, placeholders: PLACEHOLDERS_FILE })).error.message, /screenshot-1\.png, screenshot-2\.png, screenshot-3\.png are still a PLACEHOLDER/);
+    });
+    it('is decided by the bytes: a copy under another name is one, a changed picture is not, and a list that is missing or broken refuses', async () => {
+      const g = await github(f);
+      const artDir = artIn({ 'screenshot-3.png': real('screenshot-2.png') });
+      const list = join(f.base, 'list.sha256');
+      writeFileSync(list, `# a comment\n${sha(real('screenshot-2.png'))} anything after the hash\n`);
+      assert.match((await f.run(g, { artDir, placeholders: list })).error?.message, /screenshot-3\.png is still a PLACEHOLDER/);
+      writeFileSync(list, `${sha(Buffer.from('other'))}\n`);
+      assert.equal((await f.run(g, { artDir, placeholders: list })).error, null, 'no listed hash: no placeholder');
+      f.reset();
+      writeFileSync(list, 'not a hash\n');
+      assert.match((await f.run(g, { artDir, placeholders: list })).error.message, /holds a line that is no SHA-256/);
+      assert.match((await f.run(g, { artDir, placeholders: join(f.base, 'missing') })).error.message, /the list of placeholder pictures is missing/);
+    });
+    it('the generator writes the list itself, so that new placeholders are listed too', () => {
+      const file = join(f.base, 'written.sha256');
+      writePlaceholders([{ name: 'screenshot-1.png', bytes: Buffer.from('a') }], file);
+      assert.deepEqual([...readPlaceholders(file).hashes], [sha(Buffer.from('a'))]);
+    });
+  });
+
+  describe('what is read, and what is refused', () => {
+    const refused = async (pattern, changes) => {
+      const g = await github(f, {});
+      const r = await f.run(g, { keystore: '/nowhere/a', signingKey: '/nowhere/b', artDir: artIn(changes) });
+      assert.match(r.error?.message ?? 'no refusal', pattern);
+      assert.deepEqual(r.asked, [], 'nothing was asked for');
+      assert.deepEqual(g.requests, []);
+    };
+    it('a picture that is missing, not a PNG, of the wrong size or too big', async () => {
+      await refused(/screenshot-1\.png is not there/, { 'screenshot-1.png': null });
+      await refused(/screenshot-1\.png is not a PNG picture/, { 'screenshot-1.png': Buffer.from('<svg/>') });
+      await refused(/screenshot-1\.png must be a portrait PNG .*, and is 300x300 px/, { 'screenshot-1.png': fakePng(300, 300, 'x') });
+      await refused(/icon\.png must be a square PNG/, { 'icon.png': fakePng(300, 600, 'x') });
+      await refused(/more than the 8388608 that a picture may have/, { 'screenshot-1.png': Buffer.concat([fakePng(1290, 2796, 'big'), Buffer.alloc(9 * 1024 * 1024)]) });
+    });
+    it('a symbolic link, also one to a good picture, and a folder in its place', async () => {
+      const outside = join(f.base, 'outside.png');
+      writeFileSync(outside, artFiles()['icon.png']);
+      await refused(/screenshot-1\.png is not a file of the art folder|screenshot-1\.png is a symbolic link/, { 'screenshot-1.png': (file) => symlinkSync(outside, file) });
+      await refused(/screenshot-1\.png (is not a regular file|cannot be read|is not a file of the art folder)/, { 'screenshot-1.png': (file) => (mkdirSync(file), writeFileSync(join(file, 'x'), 'x')) });
+    });
+    it('a source that names a picture outside altstore/art, or one that the base source does not name', async () => {
+      const check = (change, pattern) => {
+        const source = base();
+        change(source);
+        const { problems } = readPictures({ source, dir: f.artDir, listFile: join(f.artDir, 'placeholders.sha256') });
+        assert.match(problems.join('\n'), pattern);
+      };
+      check((s) => (s.iconURL = 'https://example.com/altstore/art/icon.png'), /expected an address https:\/\/raw\.githubusercontent\.com\/gamesbrainiac\/golpo-releases\/<branch>\/altstore\/art\/<file>/);
+      check((s) => (s.iconURL = 'https://raw.githubusercontent.com/gamesbrainiac/golpo-releases/main/altstore/art/../x.png'), /expected an address/);
+      check((s) => (s.apps[0].screenshotURLs[0] = 'https://raw.githubusercontent.com/gamesbrainiac/golpo-releases/main/altstore/art/.hidden'), /expected an address/);
+      // the live source names a picture that was never read: refused after the token, nothing was committed
+      const state = withRelease();
+      state.files['altstore/source.json'] = state.files['altstore/source.json'].replace('screenshot-3.png', 'screenshot-9.png');
+      const g = await github(f, state);
+      const r = await f.run(g);
+      assert.match(r.error?.message, /the source names screenshot-9\.png, which is not a picture that the base source/);
+      assert.equal(g.state.commits.length, 1);
+      assert.deepEqual(f.leftovers(), []);
+    });
+    it('the bytes that were checked are the bytes that are committed: a picture changed after the check is not what goes out', async () => {
+      const g = await github(f, {});
+      const artDir = artIn();
+      // the folder is changed while the run signs
+      const r = await f.run(g, { artDir, sign: { apks: (o) => { writeFileSync(join(artDir, 'screenshot-2.png'), fakePng(1290, 2796, 'swapped after the check')); return f.sign.apks(o); }, release: f.sign.release } });
+      assert.equal(r.error, null, r.out);
+      assert.ok(g.state.files[art('screenshot-2.png')].equals(artFiles()['screenshot-2.png']), 'the checked bytes');
+    });
+  });
+
+  describe('the commit', () => {
+    it('is sent again as before when its answer is lost, with the pictures in it, and says only what it saw', async () => {
+      const g = await github(f, {});
+      g.fault(new RegExp(`^PATCH ${R}/git/refs/heads/main$`), 'lost');
+      const r = await f.run(g);
+      assert.equal(r.error, null, r.out);
+      assert.equal(g.state.commits.length, 2);
+      assert.deepEqual(picturesIn(g.state.commits[1].files), NAMES.map(art));
+      assert.equal(g.requests.filter((q) => q.line.includes('/git/blobs')).length, 4, 'the blobs were made once, only the update of the branch is repeated');
+    });
+    it('a refused blob fails the release and leaves the source and the pictures as they were', async () => {
+      const g = await github(f, {});
+      g.fault(new RegExp(`^POST ${R}/git/blobs$`), 500);
+      const r = await f.run(g);
+      assert.match(r.error?.message, /GitHub answered 500 to POST .*\/git\/blobs/);
+      assert.deepEqual(Object.keys(g.state.files), ['README.md']);
+      assert.equal(g.state.commits.length, 1);
+      assert.match(r.out, /is a draft again, and nobody can download it|unchanged/);
+    });
+    it('a folder in the place of a picture in the repository is refused, not overwritten', async () => {
+      const state = withRelease();
+      delete state.files[art('screenshot-1.png')];
+      state.files[art('screenshot-1.png/inside')] = 'x';
+      const g = await github(f, state);
+      const r = await f.run(g);
+      assert.match(r.error?.message, /altstore\/art\/screenshot-1\.png is not a file in gamesbrainiac\/golpo-releases/);
+      assert.equal(g.state.commits.length, 1);
+    });
   });
 });
 

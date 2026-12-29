@@ -3,9 +3,14 @@
 Everything in this folder is what the AltStore / SideStore source of Golpo Open (the sideloaded iPhone edition) shows:
 icon, screenshots, tint colour, description, permission texts. **All of it is a PLACEHOLDER** until the owner replaces it.
 `make release-check-source TAG=v<version>` checks that every picture the source names is here, is a PNG and has the
-right size (it fails with one sentence per problem). The release step (task 4.x) copies the pictures to the releases
-repository under `altstore/art/`; the source names them there (`.../main/altstore/art/<file>`) and the check matches
-them by file name.
+right size (it fails with one sentence per problem). `make release-publish` of a stable release copies the pictures that the source names to the releases
+repository under `altstore/art/`, in the same commit as the source and only when they differ from what is there; the source
+names them there (`.../main/altstore/art/<file>`) and the check matches them by file name. A pre-release does not.
+
+**It refuses the placeholder screenshots** before it asks for anything secret: a picture is a placeholder when its SHA-256 is in
+`placeholders.sha256` (written by `make altstore-art`). To go on, replace the screenshots with real ones, or, if the
+placeholders are what you want shown, delete their lines from that file; commit, and tag the new commit. A placeholder drawn by
+hand is not recognised: do not.
 
 | File | What it is now | Replace with | How it is made now |
 |---|---|---|---|

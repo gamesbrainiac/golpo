@@ -821,7 +821,9 @@ missing `altstore/source.json` when a stable version was released before.
 **What it does then:** it signs private copies of the build result, writes the provenance and `SHA256SUMS`, and checks the whole folder. It
 makes a draft release, uploads the ten files, downloads each again and compares its hash, and checks that app updaters can work with the
 release. It publishes the draft, looks at the release without signing in, and **last** makes one commit in the releases repository:
-`checksums/<version>/` and, for a stable release, the new entry in `altstore/source.json`. A pre-release is never listed there.
+`checksums/<version>/` and, for a stable release, the new entry in `altstore/source.json` and the pictures that it names in `altstore/art/`
+(only those that differ from what is there). A pre-release is never listed there and brings no pictures. A stable release is refused, before
+anything secret is read, while a screenshot is still a placeholder: see [tools/release/altstore/README.md](../tools/release/altstore/README.md).
 The signed files stay in `build/release/<version>/public`.
 
 **When something fails**, or you press ctrl-C, it takes back what it did and says so in its last lines:
