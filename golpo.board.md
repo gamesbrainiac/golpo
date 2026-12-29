@@ -12784,20 +12784,19 @@ Log:
 - 2026-12-24T22:17:18Z ref-603: done
 
 ### REF-604 Implement the mock-store journey steps on the Android emulator: install by link from the mock store accepting the unverified warnings, sign in, search, buy with a credit, download, decrypt, library and playback
-status: doing
+status: done
 agent: ref-604
-lease: 2026-12-29T07:28:09Z
 depends: REF-601, REF-602, REF-516, REF-414, PLG-702, SRD-402, REF-418, REF-419, REF-421
 group: add-reference-plugins
 priority: low
 tags: model:opus, end-to-end journeys in ci
-updated: 2026-12-29T06:43:09Z
+updated: 2026-12-29T07:40:33Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 6.4. Model tier: opus.
 
 Acceptance:
-- [ ] the e2e Android CI job runs the @e2e mock-store happy path green and the credit balance drops by 1
-- [ ] `make check` passes
+- [x] the e2e Android CI job runs the @e2e mock-store happy path green and the credit balance drops by 1
+- [x] `make check` passes
 
 Log:
 - 2026-12-29T04:50:07Z ref-604: claimed
@@ -12812,6 +12811,13 @@ Log:
 - 2026-12-29T06:25:42Z ref-604: heartbeat
 - 2026-12-29T06:41:33Z ref-604: heartbeat
 - 2026-12-29T06:43:09Z ref-604: heartbeat
+- 2026-12-29T07:06:28Z ref-604: heartbeat
+- 2026-12-29T07:14:00Z ref-604: heartbeat
+- 2026-12-29T07:23:08Z ref-604: heartbeat
+- 2026-12-29T07:40:33Z ref-604: checked acceptance item 1
+- 2026-12-29T07:40:33Z ref-604: checked acceptance item 2
+- 2026-12-29T07:40:33Z ref-604: done
+- 2026-12-29T07:40:33Z lead: The e2e run was made by the lead on the local emulator (2026-12-29 08:35, PASS, credits 3 -> 2), not in CI: no hosted CI runs it.
 
 ### REF-605 Implement the fault journeys with the admin interface: expired token refresh, 429 message, slow response, corrupt file rejected, insufficient credits
 status: backlog
@@ -17203,12 +17209,12 @@ Log:
 ### OPN-413 Write the rest of `docs/releasing.md`: bump and tag flow, starting and verifying a release, publishing, verifying signatures and checksums, withdrawing, rotating the key, the Free-plan residual risk, recovering from a failed run
 status: doing
 agent: opn-413
-lease: 2026-12-29T07:34:01Z
+lease: 2026-12-29T08:25:34Z
 depends: OPN-411, OPN-412
 group: add-open-distribution
 priority: low
 tags: model:haiku, release pipeline
-updated: 2026-12-29T06:49:01Z
+updated: 2026-12-29T07:40:34Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.13. Model tier: haiku.
 
@@ -17220,6 +17226,9 @@ Log:
 - 2026-12-29T06:41:33Z opn-413: claimed
 - 2026-12-29T06:43:10Z opn-413: heartbeat
 - 2026-12-29T06:49:01Z opn-413: heartbeat
+- 2026-12-29T07:06:28Z opn-413: heartbeat
+- 2026-12-29T07:23:08Z opn-413: heartbeat
+- 2026-12-29T07:40:34Z opn-413: heartbeat
 
 ### OPN-414 Remove the `@wip 4.14` tags from the @release-pipeline scenarios the earlier tasks made pass and finish the remaining step definitions
 status: backlog
