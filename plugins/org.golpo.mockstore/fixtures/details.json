@@ -26,6 +26,7 @@
             "releaseDate": "1851",
             "durationSeconds": 34,
             "creditEligible": true,
+            "audioMimeType": "audio/mpeg",
             "marketplaces": [
               "us"
             ],
@@ -164,6 +165,7 @@
             "releaseDate": "1897",
             "durationSeconds": 30,
             "creditEligible": true,
+            "audioMimeType": "audio/mpeg",
             "marketplaces": [
               "us",
               "uk",

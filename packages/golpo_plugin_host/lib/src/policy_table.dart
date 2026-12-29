@@ -192,6 +192,8 @@ const Map<String, Map<String, Object>> policyTable = {
     'maxChapters': ContractLimits.maxChapters,
     'maxPeople': ContractLimits.maxPeople,
     'maxAcquireMethods': ContractLimits.maxAcquireMethods,
+    'maxItemTags': ContractLimits.maxItemTags,
+    'itemTagMaxLength': ContractLimits.itemTagMaxLength,
     'idMaxLength': ContractLimits.idMaxLength,
     'pageTokenMaxLength': ContractLimits.pageTokenMaxLength,
     'titleMaxLength': ContractLimits.titleMaxLength,

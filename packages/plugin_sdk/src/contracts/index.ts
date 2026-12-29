@@ -12,6 +12,7 @@ export type {
   FaultReason,
   IssueKind,
 } from './result.js';
+export { itemTagsAllowed } from './tags.js';
 export { canonicalLanguageTag, isValidOpaqueId, parseContractTimestamp, sanitizeDisplayText } from './text.js';
 export { checkContractUrl } from './url.js';
 export {

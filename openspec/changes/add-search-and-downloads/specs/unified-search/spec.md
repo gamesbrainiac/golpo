@@ -253,6 +253,8 @@ The host SHALL render only items that passed contract validation, SHALL display 
 ### Requirement: Availability badges
 Each result row SHALL show a badge derived from the item: "Play" for a book in the library, "Owned" for `owned`, "1 credit" or "N credits" for `credits`, and "Free text" for a text result. A `free` audiobook has no badge at all and nothing is read in its place. A result with a price availability is dropped, so no price is ever shown. A badge SHALL never be the only carrier of meaning: it SHALL include text and a screen reader label.
 
+The tags of a plugin item SHALL be shown as text after the badge and the library hint, in a style of their own (a filled box without an outline), so that no plugin can imitate a badge, with AA contrast in both themes and wrapping at 200% text. They SHALL be read after the title, the authors, the source, the badge and the library hint. A result keeps its own tags: results of different plugins are not merged, and a result that is also a library book shows "In your library" beside its tags. The remembered results of a plugin SHALL include the tags. The details screen shows no tags.
+
 #### Scenario: Each availability maps to a badge
 - **WHEN** results include owned, credits 1 and credits 2
 - **THEN** the badges read "Owned", "1 credit", and "2 credits"
@@ -272,6 +274,14 @@ Each result row SHALL show a badge derived from the item: "Play" for a book in t
 #### Scenario: Badge is spoken in context
 - **WHEN** a screen reader focuses a result row
 - **THEN** it reads title, author, source and availability, for example "Dracula, Bram Stoker, Mock Store, 1 credit"
+
+#### Scenario: Plugin tags are read after the badge
+- **WHEN** a plugin gives a result that costs 1 credit the tags "M4B" and "Unabridged"
+- **THEN** the row shows both tags beside the badge and reads "Dracula, Bram Stoker, Mock Store, 1 credit, M4B, Unabridged"
+
+#### Scenario: A plugin cannot imitate a badge
+- **WHEN** a plugin gives a free result the tags "Owned", "In library" and "2 credits"
+- **THEN** its row has no badge and no tag, and the result stays
 
 ### Requirement: Source filter chips
 The tab SHALL show filter chips "All", "In your library" and one chip per queried plugin, with exactly one selected at a time, defaulting to "All". Selecting a source chip SHALL show only that source's section, and the selection SHALL reset to "All" when the query text changes.

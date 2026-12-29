@@ -336,7 +336,7 @@ suite('host.d.ts against host-api-v1.md', () => {
   });
 
   it('keeps the API minor registry to the minors the document describes (1.1 adds only host.settings.secret, 1.2 only the preparing option, 1.3 only a manifest entry)', () => {
-    expect(sorted(literals(declaredType('host.d.ts', 'ApiVersion')))).toEqual(['1.0', '1.1', '1.2', '1.3']);
+    expect(sorted(literals(declaredType('host.d.ts', 'ApiVersion')))).toEqual(['1.0', '1.1', '1.2', '1.3', '1.4']);
     expect(declaredType('host.d.ts', 'PluginErrorRetryOptions').getProperties().map((p) => p.name)).toContain('preparing');
     for (const name of ['HostMembersSince', 'OptionalEntryPointsSince']) {
       const file = name === 'HostMembersSince' ? 'host.d.ts' : 'entry-points.d.ts';

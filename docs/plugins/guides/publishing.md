@@ -1,6 +1,6 @@
 ---
 title: Publishing a plugin
-targets: "1.3"
+targets: "1.4"
 ---
 
 # Publishing a plugin
@@ -86,12 +86,12 @@ This section says which versions of the app run your plugin, and how that can ch
 
 ### What the app supports today
 
-The app supports [host API](glossary.md#host-api) 1.0, 1.1, 1.2 and 1.3. This SDK targets 1.3. `apiVersion` in `manifest.json` names the version that your plugin needs, as `major.minor`. The app runs a plugin when both of these are true:
+The app supports [host API](glossary.md#host-api) 1.0, 1.1, 1.2, 1.3 and 1.4. This SDK targets 1.4. `apiVersion` in `manifest.json` names the version that your plugin needs, as `major.minor`. The app runs a plugin when both of these are true:
 
 - Its major number equals the app's major number.
 - Its minor number is not higher than the app's minor number.
 
-The plugin gets the version it declares. A plugin that declares `1.0` still reads `1.0` in `host.apiVersion` on an app that supports 1.3. Declare the lowest version that has everything you use. Then more versions of the app can run your plugin.
+The plugin gets the version it declares. A plugin that declares `1.0` still reads `1.0` in `host.apiVersion` on an app that supports 1.4. Declare the lowest version that has everything you use. Then more versions of the app can run your plugin.
 
 ### What a new minor version changes
 
@@ -100,6 +100,7 @@ A new minor version only adds optional things. It does not remove or change what
 - API 1.1 added the `secret` setting type and `host.settings.secret`.
 - API 1.2 added the `preparing` detail of a `rate-limited` answer from `getDownload`.
 - API 1.3 added the entry `"*"` of `permissions.network`, which allows any public website. See [Contact any website](security.md#contact-any-website). It needs SDK version 0.2.0 or later. Version 0.1.0 targets 1.2.
+- API 1.4 added the optional `tags` of an item. See [Tags on an item](search.md#tags-on-an-item). It is in the coming release of the SDK. Version 0.2.2 targets 1.3.
 
 Two rules became stricter for every plugin, whatever version it declares. Both are security fixes.
 
@@ -136,7 +137,7 @@ The [sandbox](glossary.md#sandbox), the limits and the permissions are the same 
 
 `golpo-plugin validate` prints a warning, and still exits 0, when `apiVersion` is a newer minor than the SDK targets: "types for API version 1.9 are unavailable". `pack` and `verify` do not check `apiVersion` against the host.
 
-The conformance suite does. `golpo-plugin test --conformance` stops with exit code 2 when the plugin declares a newer API. The message is "plugin declares API 2.0, which is newer; host supports API 1.3". Run it before every release.
+The conformance suite does. `golpo-plugin test --conformance` stops with exit code 2 when the plugin declares a newer API. The message is "plugin declares API 2.0, which is newer; host supports API 1.4". Run it before every release.
 
 The [entry points](glossary.md#entry-point) and host members are in the [host API reference](../reference/host-api.md) and the [entry point reference](../reference/entry-points.md).
 

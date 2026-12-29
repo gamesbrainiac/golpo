@@ -44,6 +44,17 @@ function readerNames(sections: unknown): string[] {
   );
 }
 
+/**
+ * The format tag of a recording, only when the record itself names an MP3 file for every section (`listen_url`): the
+ * same files `getDownload` hands out. A record without sections, or with one file unnamed or in another format, gets no
+ * tag. Nothing is requested to find out, so an archive.org search result (no file names) has none either.
+ */
+function formatTags(sections: unknown): string[] | undefined {
+  if (!Array.isArray(sections) || sections.length === 0) return undefined;
+  const isMp3 = (s: unknown): boolean => isObject(s) && typeof s['listen_url'] === 'string' && /\.mp3$/i.test(s['listen_url'].trim().split(/[?#]/)[0] ?? '');
+  return sections.every(isMp3) ? ['MP3'] : undefined;
+}
+
 /** The identifier is the last path part of `url_iarchive` (`https://archive.org/details/<identifier>`). */
 export function identifierOf(record: unknown): string | undefined {
   const link = isObject(record) ? record['url_iarchive'] : undefined;
@@ -72,5 +83,7 @@ export function toItem(record: unknown): BookItem | undefined {
   if (narrators.length > 0) item.narrators = narrators;
   const seconds = wholeNumber(record['totaltimesecs']);
   if (seconds !== undefined && seconds <= MAX_DURATION_SECONDS) item.durationSeconds = seconds;
+  const tags = formatTags(record['sections']);
+  if (tags !== undefined) item.tags = tags;
   return item;
 }

@@ -7,7 +7,7 @@ Lets the LibriVox plugin download a recording through the listener's own TorBox 
 ## ADDED Requirements
 
 ### Requirement: Download route and key settings
-The LibriVox manifest SHALL declare API `1.3` and three settings, in this order: `downloadRoute` (label "Download from", type `enum`, options `direct` "LibriVox (archive.org)", `torbox` "TorBox", `premiumize` "Premiumize", default `direct`), `torboxApiKey` (label "TorBox API key", type `secret`) and `premiumizeApiKey` (label "Premiumize API key", type `secret`). The route SHALL be read at every `getDownload` call. Search and details SHALL NOT depend on the route.
+The LibriVox manifest SHALL declare API `1.4` and three settings, in this order: `downloadRoute` (label "Download from", type `enum`, options `direct` "LibriVox (archive.org)", `torbox` "TorBox", `premiumize` "Premiumize", default `direct`), `torboxApiKey` (label "TorBox API key", type `secret`) and `premiumizeApiKey` (label "Premiumize API key", type `secret`). The route SHALL be read at every `getDownload` call. Search and details SHALL NOT depend on the route.
 
 #### Scenario: Fresh install downloads directly
 - **WHEN** the plugin is installed and the user never opens its settings

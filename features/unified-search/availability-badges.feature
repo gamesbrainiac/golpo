@@ -25,3 +25,14 @@ Feature: Availability badges
   Scenario: Badge is spoken in context
     Given the plugin "Mock Store" returns the item "Dracula" by "Bram Stoker" with the availability "credits 1"
     Then the spoken label of "Dracula" is "Dracula, Bram Stoker, Mock Store, 1 credit"
+
+  Scenario: Plugin tags are read after the badge
+    Given the plugin "Mock Store" returns the item "Dracula" by "Bram Stoker" with the availability "credits 1" and the tags "M4B, Unabridged"
+    Then the item "Dracula" has the tags "M4B, Unabridged"
+    And the spoken label of "Dracula" is "Dracula, Bram Stoker, Mock Store, 1 credit, M4B, Unabridged"
+
+  Scenario: A plugin cannot imitate a badge
+    Given the plugin "Mock Store" returns the item "Dracula" by "Bram Stoker" with the availability "free" and the tags "Owned, In library, 2 credits"
+    Then the item "Dracula" has no badge
+    And the item "Dracula" has the tags ""
+    And the spoken label of "Dracula" is "Dracula, Bram Stoker, Mock Store"

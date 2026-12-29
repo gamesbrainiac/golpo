@@ -55,11 +55,14 @@ void main() {
         );
         // LibriVox moved to API 1.1 with its debrid settings (add-librivox-debrid
         // 4.3), to 1.2 with the preparing detail (7.3) and to 1.3 with
-        // any-website access for the providers' links (NET-102).
-        final isLibrivox = file.path.contains('org.golpo.librivox');
+        // any-website access for the providers' links (NET-102). It and the mock
+        // store send item tags, which need 1.4.
+        final sendsTags =
+            file.path.contains('org.golpo.librivox') ||
+            file.path.contains('org.golpo.mockstore');
         expect(
           result.manifest!.apiVersion,
-          isLibrivox ? const ApiVersion(1, 3) : const ApiVersion(1, 0),
+          sendsTags ? const ApiVersion(1, 4) : const ApiVersion(1, 0),
         );
       });
     }

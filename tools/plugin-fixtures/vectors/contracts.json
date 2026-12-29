@@ -8,6 +8,8 @@
     "maxChapters": 1000,
     "maxPeople": 20,
     "maxAcquireMethods": 16,
+    "maxItemTags": 3,
+    "itemTagMaxLength": 16,
     "idMaxLength": 256,
     "pageTokenMaxLength": 512,
     "titleMaxLength": 300,
@@ -3569,6 +3571,1707 @@
               "narrators": [],
               "coverUrl": "https://covers.example.org/%C3%A9_.jpg",
               "availability": "free"
+            }
+          ]
+        },
+        "issues": [],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "search/tags-kept",
+      "description": "three tags are kept in the order given",
+      "contract": "search",
+      "input": {
+        "items": [
+          {
+            "id": "B001",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "availability": "free",
+            "tags": [
+              "M4B",
+              "64 kbps",
+              "Full cast"
+            ]
+          }
+        ]
+      },
+      "options": {
+        "itemTagsAllowed": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "items": [
+            {
+              "id": "B001",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "narrators": [],
+              "availability": "free",
+              "tags": [
+                "M4B",
+                "64 kbps",
+                "Full cast"
+              ]
+            }
+          ]
+        },
+        "issues": [],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "details/tags-details",
+      "description": "details keep the tags of the item",
+      "contract": "details",
+      "input": {
+        "id": "B001",
+        "title": "Dracula",
+        "authors": [
+          "Bram Stoker"
+        ],
+        "availability": "free",
+        "tags": [
+          "M4B"
+        ]
+      },
+      "options": {
+        "itemTagsAllowed": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "id": "B001",
+          "title": "Dracula",
+          "authors": [
+            "Bram Stoker"
+          ],
+          "narrators": [],
+          "availability": "free",
+          "tags": [
+            "M4B"
+          ],
+          "chapters": [],
+          "acquireMethods": []
+        },
+        "issues": [],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "metadata/tags-metadata",
+      "description": "a metadata candidate keeps the tags of the item",
+      "contract": "metadata",
+      "input": [
+        {
+          "id": "B001",
+          "title": "Dracula",
+          "authors": [
+            "Bram Stoker"
+          ],
+          "availability": "free",
+          "tags": [
+            "MP3"
+          ],
+          "confidence": 0.5
+        }
+      ],
+      "options": {
+        "itemTagsAllowed": true
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          {
+            "id": "B001",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "narrators": [],
+            "availability": "free",
+            "tags": [
+              "MP3"
+            ],
+            "chapters": [],
+            "acquireMethods": [],
+            "confidence": 0.5
+          }
+        ],
+        "issues": [],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "search/tags-older-api",
+      "description": "below API 1.4 the field is dropped and the item kept",
+      "contract": "search",
+      "input": {
+        "items": [
+          {
+            "id": "B001",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "availability": "free",
+            "tags": [
+              "M4B"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "items": [
+            {
+              "id": "B001",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "narrators": [],
+              "availability": "free"
+            }
+          ]
+        },
+        "issues": [
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags",
+            "reason": "needs-newer-api",
+            "index": 0
+          }
+        ],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "search/tags-null",
+      "description": "null is absent",
+      "contract": "search",
+      "input": {
+        "items": [
+          {
+            "id": "B001",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "availability": "free",
+            "tags": null
+          }
+        ]
+      },
+      "options": {
+        "itemTagsAllowed": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "items": [
+            {
+              "id": "B001",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "narrators": [],
+              "availability": "free"
+            }
+          ]
+        },
+        "issues": [],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "search/tags-null-older-api",
+      "description": "null is absent below API 1.4 too",
+      "contract": "search",
+      "input": {
+        "items": [
+          {
+            "id": "B001",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "availability": "free",
+            "tags": null
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "items": [
+            {
+              "id": "B001",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "narrators": [],
+              "availability": "free"
+            }
+          ]
+        },
+        "issues": [],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "search/tags-empty-list",
+      "description": "an empty list is no tag",
+      "contract": "search",
+      "input": {
+        "items": [
+          {
+            "id": "B001",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "availability": "free",
+            "tags": []
+          }
+        ]
+      },
+      "options": {
+        "itemTagsAllowed": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "items": [
+            {
+              "id": "B001",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "narrators": [],
+              "availability": "free"
+            }
+          ]
+        },
+        "issues": [],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "search/tags-not-a-list",
+      "description": "a string is not a list",
+      "contract": "search",
+      "input": {
+        "items": [
+          {
+            "id": "B001",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "availability": "free",
+            "tags": "M4B"
+          }
+        ]
+      },
+      "options": {
+        "itemTagsAllowed": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "items": [
+            {
+              "id": "B001",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "narrators": [],
+              "availability": "free"
+            }
+          ]
+        },
+        "issues": [
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags",
+            "reason": "not-a-list",
+            "index": 0
+          }
+        ],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "search/tags-four",
+      "description": "the fourth good tag is cut",
+      "contract": "search",
+      "input": {
+        "items": [
+          {
+            "id": "B001",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "availability": "free",
+            "tags": [
+              "A1",
+              "B2",
+              "C3",
+              "D4",
+              "E5"
+            ]
+          }
+        ]
+      },
+      "options": {
+        "itemTagsAllowed": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "items": [
+            {
+              "id": "B001",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "narrators": [],
+              "availability": "free",
+              "tags": [
+                "A1",
+                "B2",
+                "C3"
+              ]
+            }
+          ]
+        },
+        "issues": [
+          {
+            "kind": "truncated",
+            "path": "items[0].tags",
+            "reason": "too-many",
+            "index": 0
+          }
+        ],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "search/tags-bad-ones-do-not-count",
+      "description": "dropped tags leave room for good ones",
+      "contract": "search",
+      "input": {
+        "items": [
+          {
+            "id": "B001",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "availability": "free",
+            "tags": [
+              "",
+              "Owned",
+              "$5",
+              7,
+              "M4B",
+              "MP3",
+              "Unabridged"
+            ]
+          }
+        ]
+      },
+      "options": {
+        "itemTagsAllowed": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "items": [
+            {
+              "id": "B001",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "narrators": [],
+              "availability": "free",
+              "tags": [
+                "M4B",
+                "MP3",
+                "Unabridged"
+              ]
+            }
+          ]
+        },
+        "issues": [
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[0]",
+            "reason": "empty",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[1]",
+            "reason": "reserved-tag",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[2]",
+            "reason": "price-tag",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[3]",
+            "reason": "wrong-type",
+            "index": 0
+          }
+        ],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "search/tags-sixteen",
+      "description": "16 code points are kept",
+      "contract": "search",
+      "input": {
+        "items": [
+          {
+            "id": "B001",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "availability": "free",
+            "tags": [
+              "1234567890123456"
+            ]
+          }
+        ]
+      },
+      "options": {
+        "itemTagsAllowed": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "items": [
+            {
+              "id": "B001",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "narrators": [],
+              "availability": "free",
+              "tags": [
+                "1234567890123456"
+              ]
+            }
+          ]
+        },
+        "issues": [],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "search/tags-seventeen",
+      "description": "17 code points are dropped, not cut",
+      "contract": "search",
+      "input": {
+        "items": [
+          {
+            "id": "B001",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "availability": "free",
+            "tags": [
+              "12345678901234567",
+              "M4B"
+            ]
+          }
+        ]
+      },
+      "options": {
+        "itemTagsAllowed": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "items": [
+            {
+              "id": "B001",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "narrators": [],
+              "availability": "free",
+              "tags": [
+                "M4B"
+              ]
+            }
+          ]
+        },
+        "issues": [
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[0]",
+            "reason": "too-long",
+            "index": 0
+          }
+        ],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "search/tags-sixteen-emoji",
+      "description": "length counts code points",
+      "contract": "search",
+      "input": {
+        "items": [
+          {
+            "id": "B001",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "availability": "free",
+            "tags": [
+              {
+                "$repeat": [
+                  "\ud83c\udfa7",
+                  16
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "itemTagsAllowed": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "items": [
+            {
+              "id": "B001",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "narrators": [],
+              "availability": "free",
+              "tags": [
+                "\ud83c\udfa7\ud83c\udfa7\ud83c\udfa7\ud83c\udfa7\ud83c\udfa7\ud83c\udfa7\ud83c\udfa7\ud83c\udfa7\ud83c\udfa7\ud83c\udfa7\ud83c\udfa7\ud83c\udfa7\ud83c\udfa7\ud83c\udfa7\ud83c\udfa7\ud83c\udfa7"
+              ]
+            }
+          ]
+        },
+        "issues": [],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "search/tags-huge",
+      "description": "a huge tag is dropped unread",
+      "contract": "search",
+      "input": {
+        "items": [
+          {
+            "id": "B001",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "availability": "free",
+            "tags": [
+              {
+                "$repeat": [
+                  "a",
+                  100000
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "itemTagsAllowed": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "items": [
+            {
+              "id": "B001",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "narrators": [],
+              "availability": "free"
+            }
+          ]
+        },
+        "issues": [
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[0]",
+            "reason": "too-long",
+            "index": 0
+          }
+        ],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "search/tags-cleaned",
+      "description": "line breaks, bidi and zero-width characters go",
+      "contract": "search",
+      "input": {
+        "items": [
+          {
+            "id": "B001",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "availability": "free",
+            "tags": [
+              " M4B\n",
+              "\u202eMP3\u200b",
+              "Full\tcast\u0007"
+            ]
+          }
+        ]
+      },
+      "options": {
+        "itemTagsAllowed": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "items": [
+            {
+              "id": "B001",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "narrators": [],
+              "availability": "free",
+              "tags": [
+                "M4B",
+                "MP3",
+                "Full cast"
+              ]
+            }
+          ]
+        },
+        "issues": [],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "search/tags-only-invisible",
+      "description": "a tag of invisible characters is empty",
+      "contract": "search",
+      "input": {
+        "items": [
+          {
+            "id": "B001",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "availability": "free",
+            "tags": [
+              "\u200b\u202e",
+              "   "
+            ]
+          }
+        ]
+      },
+      "options": {
+        "itemTagsAllowed": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "items": [
+            {
+              "id": "B001",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "narrators": [],
+              "availability": "free"
+            }
+          ]
+        },
+        "issues": [
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[0]",
+            "reason": "empty",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[1]",
+            "reason": "empty",
+            "index": 0
+          }
+        ],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "search/tags-duplicates",
+      "description": "duplicates go, ignoring case and full width",
+      "contract": "search",
+      "input": {
+        "items": [
+          {
+            "id": "B001",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "availability": "free",
+            "tags": [
+              "M4B",
+              "m4b",
+              "\uff2d\uff14\uff22",
+              "\u00c9T\u00c9",
+              "\u00e9t\u00e9"
+            ]
+          }
+        ]
+      },
+      "options": {
+        "itemTagsAllowed": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "items": [
+            {
+              "id": "B001",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "narrators": [],
+              "availability": "free",
+              "tags": [
+                "M4B",
+                "\u00c9T\u00c9"
+              ]
+            }
+          ]
+        },
+        "issues": [
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[1]",
+            "reason": "duplicate-tag",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[2]",
+            "reason": "duplicate-tag",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[4]",
+            "reason": "duplicate-tag",
+            "index": 0
+          }
+        ],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "search/tags-wrong-types",
+      "description": "only strings are tags",
+      "contract": "search",
+      "input": {
+        "items": [
+          {
+            "id": "B001",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "availability": "free",
+            "tags": [
+              1,
+              null,
+              true,
+              [
+                "M4B"
+              ],
+              {
+                "text": "M4B"
+              },
+              "MP3"
+            ]
+          }
+        ]
+      },
+      "options": {
+        "itemTagsAllowed": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "items": [
+            {
+              "id": "B001",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "narrators": [],
+              "availability": "free",
+              "tags": [
+                "MP3"
+              ]
+            }
+          ]
+        },
+        "issues": [
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[0]",
+            "reason": "wrong-type",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[1]",
+            "reason": "wrong-type",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[2]",
+            "reason": "wrong-type",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[3]",
+            "reason": "wrong-type",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[4]",
+            "reason": "wrong-type",
+            "index": 0
+          }
+        ],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "search/tags-reserved-play",
+      "description": "a tag of the app itself is dropped",
+      "contract": "search",
+      "input": {
+        "items": [
+          {
+            "id": "B001",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "availability": "free",
+            "tags": [
+              "Play",
+              "PLAY",
+              "play!"
+            ]
+          }
+        ]
+      },
+      "options": {
+        "itemTagsAllowed": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "items": [
+            {
+              "id": "B001",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "narrators": [],
+              "availability": "free"
+            }
+          ]
+        },
+        "issues": [
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[0]",
+            "reason": "reserved-tag",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[1]",
+            "reason": "reserved-tag",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[2]",
+            "reason": "reserved-tag",
+            "index": 0
+          }
+        ],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "search/tags-reserved-owned",
+      "description": "a tag of the app itself is dropped",
+      "contract": "search",
+      "input": {
+        "items": [
+          {
+            "id": "B001",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "availability": "free",
+            "tags": [
+              "Owned",
+              "owned",
+              "\u2713 Owned",
+              "\uff2f\uff57\uff4e\uff45\uff44",
+              "Ow\u200bned",
+              "Owne\u0301d"
+            ]
+          }
+        ]
+      },
+      "options": {
+        "itemTagsAllowed": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "items": [
+            {
+              "id": "B001",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "narrators": [],
+              "availability": "free"
+            }
+          ]
+        },
+        "issues": [
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[0]",
+            "reason": "reserved-tag",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[1]",
+            "reason": "reserved-tag",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[2]",
+            "reason": "reserved-tag",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[3]",
+            "reason": "reserved-tag",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[4]",
+            "reason": "reserved-tag",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[5]",
+            "reason": "reserved-tag",
+            "index": 0
+          }
+        ],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "search/tags-reserved-library",
+      "description": "a tag of the app itself is dropped",
+      "contract": "search",
+      "input": {
+        "items": [
+          {
+            "id": "B001",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "availability": "free",
+            "tags": [
+              "In library",
+              "In  your-library",
+              "in your library"
+            ]
+          }
+        ]
+      },
+      "options": {
+        "itemTagsAllowed": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "items": [
+            {
+              "id": "B001",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "narrators": [],
+              "availability": "free"
+            }
+          ]
+        },
+        "issues": [
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[0]",
+            "reason": "reserved-tag",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[1]",
+            "reason": "reserved-tag",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[2]",
+            "reason": "reserved-tag",
+            "index": 0
+          }
+        ],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "search/tags-reserved-free",
+      "description": "a tag of the app itself is dropped",
+      "contract": "search",
+      "input": {
+        "items": [
+          {
+            "id": "B001",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "availability": "free",
+            "tags": [
+              "Free",
+              "Free text",
+              "FREE-TEXT"
+            ]
+          }
+        ]
+      },
+      "options": {
+        "itemTagsAllowed": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "items": [
+            {
+              "id": "B001",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "narrators": [],
+              "availability": "free"
+            }
+          ]
+        },
+        "issues": [
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[0]",
+            "reason": "reserved-tag",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[1]",
+            "reason": "reserved-tag",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[2]",
+            "reason": "reserved-tag",
+            "index": 0
+          }
+        ],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "search/tags-reserved-credits",
+      "description": "a tag of the app itself is dropped",
+      "contract": "search",
+      "input": {
+        "items": [
+          {
+            "id": "B001",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "availability": "free",
+            "tags": [
+              "1 credit",
+              "2 Credits",
+              "3credits",
+              "Credit"
+            ]
+          }
+        ]
+      },
+      "options": {
+        "itemTagsAllowed": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "items": [
+            {
+              "id": "B001",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "narrators": [],
+              "availability": "free"
+            }
+          ]
+        },
+        "issues": [
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[0]",
+            "reason": "reserved-tag",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[1]",
+            "reason": "reserved-tag",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[2]",
+            "reason": "reserved-tag",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[3]",
+            "reason": "reserved-tag",
+            "index": 0
+          }
+        ],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "search/tags-reserved-inside",
+      "description": "the words of the app inside a longer tag are kept",
+      "contract": "search",
+      "input": {
+        "items": [
+          {
+            "id": "B001",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "availability": "free",
+            "tags": [
+              "Free verse",
+              "Radio play",
+              "Library copy"
+            ]
+          }
+        ]
+      },
+      "options": {
+        "itemTagsAllowed": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "items": [
+            {
+              "id": "B001",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "narrators": [],
+              "availability": "free",
+              "tags": [
+                "Free verse",
+                "Radio play",
+                "Library copy"
+              ]
+            }
+          ]
+        },
+        "issues": [],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "search/tags-price-signs",
+      "description": "a tag that names a price is dropped",
+      "contract": "search",
+      "input": {
+        "items": [
+          {
+            "id": "B001",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "availability": "free",
+            "tags": [
+              "$5",
+              "5 \u20ac",
+              "\u00a3",
+              "\u09f3 200",
+              "\uff045",
+              "\u20bf1"
+            ]
+          }
+        ]
+      },
+      "options": {
+        "itemTagsAllowed": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "items": [
+            {
+              "id": "B001",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "narrators": [],
+              "availability": "free"
+            }
+          ]
+        },
+        "issues": [
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[0]",
+            "reason": "price-tag",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[1]",
+            "reason": "price-tag",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[2]",
+            "reason": "price-tag",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[3]",
+            "reason": "price-tag",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[4]",
+            "reason": "price-tag",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[5]",
+            "reason": "price-tag",
+            "index": 0
+          }
+        ],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "search/tags-price-words",
+      "description": "a tag that names a price is dropped",
+      "contract": "search",
+      "input": {
+        "items": [
+          {
+            "id": "B001",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "availability": "free",
+            "tags": [
+              "5 dollars",
+              "Half price",
+              "Euro 5",
+              "99 cents"
+            ]
+          }
+        ]
+      },
+      "options": {
+        "itemTagsAllowed": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "items": [
+            {
+              "id": "B001",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "narrators": [],
+              "availability": "free"
+            }
+          ]
+        },
+        "issues": [
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[0]",
+            "reason": "price-tag",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[1]",
+            "reason": "price-tag",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[2]",
+            "reason": "price-tag",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[3]",
+            "reason": "price-tag",
+            "index": 0
+          }
+        ],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "search/tags-price-codes",
+      "description": "a tag that names a price is dropped",
+      "contract": "search",
+      "input": {
+        "items": [
+          {
+            "id": "B001",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "availability": "free",
+            "tags": [
+              "USD 5",
+              "5eur",
+              "GBP"
+            ]
+          }
+        ]
+      },
+      "options": {
+        "itemTagsAllowed": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "items": [
+            {
+              "id": "B001",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "narrators": [],
+              "availability": "free"
+            }
+          ]
+        },
+        "issues": [
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[0]",
+            "reason": "price-tag",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[1]",
+            "reason": "price-tag",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[2]",
+            "reason": "price-tag",
+            "index": 0
+          }
+        ],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "search/tags-price-beside-digit",
+      "description": "a tag that names a price is dropped",
+      "contract": "search",
+      "input": {
+        "items": [
+          {
+            "id": "B001",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "availability": "free",
+            "tags": [
+              "99 kr",
+              "Rs. 99",
+              "20 z\u0142",
+              "99K\u010d"
+            ]
+          }
+        ]
+      },
+      "options": {
+        "itemTagsAllowed": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "items": [
+            {
+              "id": "B001",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "narrators": [],
+              "availability": "free"
+            }
+          ]
+        },
+        "issues": [
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[0]",
+            "reason": "price-tag",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[1]",
+            "reason": "price-tag",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[2]",
+            "reason": "price-tag",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[3]",
+            "reason": "price-tag",
+            "index": 0
+          }
+        ],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "search/tags-price-amounts",
+      "description": "a tag that names a price is dropped",
+      "contract": "search",
+      "input": {
+        "items": [
+          {
+            "id": "B001",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "availability": "free",
+            "tags": [
+              "9.99",
+              "4,50",
+              "\uff11.\uff10\uff10"
+            ]
+          }
+        ]
+      },
+      "options": {
+        "itemTagsAllowed": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "items": [
+            {
+              "id": "B001",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "narrators": [],
+              "availability": "free"
+            }
+          ]
+        },
+        "issues": [
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[0]",
+            "reason": "price-tag",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[1]",
+            "reason": "price-tag",
+            "index": 0
+          },
+          {
+            "kind": "field-dropped",
+            "path": "items[0].tags[2]",
+            "reason": "price-tag",
+            "index": 0
+          }
+        ],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "search/tags-price-lookalikes",
+      "description": "numbers and words that are no price are kept",
+      "contract": "search",
+      "input": {
+        "items": [
+          {
+            "id": "B001",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "availability": "free",
+            "tags": [
+              "5.1",
+              "All ages",
+              "KR"
+            ]
+          }
+        ]
+      },
+      "options": {
+        "itemTagsAllowed": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "items": [
+            {
+              "id": "B001",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "narrators": [],
+              "availability": "free",
+              "tags": [
+                "5.1",
+                "All ages",
+                "KR"
+              ]
             }
           ]
         },

@@ -1,12 +1,12 @@
 {
   "id": "org.golpo.mockstore",
   "name": "Mock Store",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": {
     "name": "Golpo"
   },
   "description": "Reference plugin for the repository's test store. Works only against mock-store.golpo.test; development builds only.",
-  "apiVersion": "1.0",
+  "apiVersion": "1.4",
   "capabilities": [
     "account",
     "search",

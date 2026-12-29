@@ -72,6 +72,32 @@ void main() {
       expect(vm.spokenLabel, 'Dracula, Bram Stoker, In your library, Play');
     });
 
+    test('tags stay beside the library hint and are read last', () {
+      final row = SearchResultVm.fromPluginItem(
+        _mock,
+        const PluginBookItem(
+          id: 'b',
+          title: 'Dracula',
+          authors: ['Bram Stoker'],
+          availability: CreditAvailability(1),
+          tags: ['M4B', 'Unabridged'],
+        ),
+      );
+      expect(
+        row.spokenLabel,
+        'Dracula, Bram Stoker, Mock Store, 1 credit, M4B, Unabridged',
+      );
+      final memory = SearchMemory(clock: const SystemClock());
+      const key = (query: 'dracula', sourceId: 'mock-store', revision: '1');
+      memory.remember(
+        key,
+        'mock-store',
+        RememberedSection([row]),
+        memory.stampOf('mock-store'),
+      );
+      expect(memory.recall(key)!.rows.single.tags, ['M4B', 'Unabridged']);
+    });
+
     test('a text result reads Free text and is spoken in lower case', () {
       expect(SearchBadge.freeText.label, 'Free text');
       expect(SearchBadge.freeText.spokenLabel, 'free text');

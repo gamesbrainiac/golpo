@@ -259,6 +259,9 @@ void main() {
                 title: 'Dracula',
                 authors: ['Bram Stoker'],
                 availability: FreeAvailability(),
+                // The plugin sends it: the catalogue names an MP3 file for
+                // every section.
+                tags: ['MP3'],
               ),
               PluginBookItem(
                 id: 'dracula-guest',

@@ -18,7 +18,7 @@ const kept = (raw: unknown, over: Partial<PreparingRules> = {}) => judgePreparin
 
 describe('the app rules for the preparing detail', () => {
   it('is part of API 1.2, which the SDK\'s target includes', () => {
-    expect(formatApiVersion(HOST_API)).toBe('1.3');
+    expect(formatApiVersion(HOST_API)).toBe('1.4');
     expect(preparingAllowed('1.2')).toBe(true);
     expect(preparingAllowed('1.9')).toBe(true);
     expect(preparingAllowed('1.1')).toBe(false);

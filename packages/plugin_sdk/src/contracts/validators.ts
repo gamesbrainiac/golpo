@@ -19,6 +19,7 @@ import {
   reject,
   UNSUPPORTED_CIPHER,
 } from './result.js';
+import { readItemTags } from './tags.js';
 import { canonicalLanguageTag, isoTimestamp, isValidOpaqueId, parseContractTimestamp, parseReleaseDate, readDisplayText } from './text.js';
 
 const limits = () => getLimits().contracts;
@@ -35,6 +36,8 @@ export interface BookItem {
   readonly durationSeconds?: number;
   readonly coverUrl?: string;
   readonly availability: Availability;
+  /** Left out when no tag is kept. */
+  readonly tags?: readonly string[];
 }
 
 export interface SearchPage {
@@ -192,6 +195,7 @@ function readBookItem(r: ObjectReader, context: ContractContext): BookItem | und
   const durationSeconds = r.integer('durationSeconds', { max: c.maxDurationSeconds });
   const coverUrl = r.url('coverUrl', { allowlist: context.coverUrlsMustBeAllowlisted === true ? context.allowlist : undefined });
   const availability = readAvailability(r);
+  const tags = readItemTags(r, context.itemTagsAllowed === true);
   if (r.fatal !== undefined || id === undefined || title === undefined || authors === undefined || availability === undefined) return undefined;
   return {
     id,
@@ -201,6 +205,7 @@ function readBookItem(r: ObjectReader, context: ContractContext): BookItem | und
     ...(durationSeconds === undefined ? {} : { durationSeconds }),
     ...(coverUrl === undefined ? {} : { coverUrl }),
     availability,
+    ...(tags.length === 0 ? {} : { tags }),
   };
 }
 

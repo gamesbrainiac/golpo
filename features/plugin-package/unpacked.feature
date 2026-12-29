@@ -75,8 +75,8 @@ Feature: Unpacked package form
     Then the package is attributed to that publisher
 
   Scenario: Newer API minor
-    Given the host supports API "1.3"
-    And an unpacked package whose manifest declares apiVersion "1.4"
+    Given the host supports API "1.4"
+    And an unpacked package whose manifest declares apiVersion "1.5"
     When compatibility is checked
     Then the host fails with error "package.api-too-new"
 

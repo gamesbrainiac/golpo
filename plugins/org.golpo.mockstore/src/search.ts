@@ -11,7 +11,7 @@
 // Paging: the store's own opaque nextPage token (at most 512 characters) is passed through as nextPage and sent back
 // as pageToken. A token the store rejects (400) is network with no reason, as every status this entry point does not
 // handle (see status.ts); there is no other plugin error for it.
-import { availabilityOf, ownedIds, query, signedIn } from './availability.js';
+import { availabilityOf, formatTags, ownedIds, query, signedIn } from './availability.js';
 import { STORE_ORIGIN } from './keys.js';
 import { marketplace } from './settings.js';
 import { throwOnFault, unusable } from './status.js';
@@ -25,6 +25,7 @@ interface StoreTitle {
   durationSeconds?: unknown;
   creditEligible?: unknown;
   coverPath?: unknown;
+  audioMimeType?: unknown;
 }
 
 const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string');
@@ -52,6 +53,8 @@ export async function search(q: SearchQuery, page: PageToken): Promise<SearchPag
     if (isStrings(raw.narrators)) item.narrators = raw.narrators;
     if (typeof raw.durationSeconds === 'number' && Number.isInteger(raw.durationSeconds) && raw.durationSeconds >= 0) item.durationSeconds = raw.durationSeconds;
     if (typeof raw.coverPath === 'string' && raw.coverPath.startsWith('/')) item.coverUrl = STORE_ORIGIN + raw.coverPath;
+    const tags = formatTags(raw.audioMimeType);
+    if (tags !== undefined) item.tags = tags;
     items.push(item);
   }
   const result: SearchPage = { items };

@@ -229,6 +229,8 @@ The host SHALL invoke only entry points belonging to capabilities the plugin dec
 ### Requirement: Search contract
 `search(query, page)` SHALL receive `{ text, author?, narrator? }` and an opaque page token (or `null` for the first page) and resolve to `{ items, nextPage }`. Each item SHALL have a stable `id`, `title`, `authors`, optional `narrators`, optional `durationSeconds`, optional HTTPS `coverUrl`, and `availability` of `owned`, `free`, or `{ credits: n }`. Prices and money amounts are not supported. Items failing validation, including any with a `price` availability, SHALL be dropped individually.
 
+Since API 1.4 an item MAY have `tags`: at most 3 short words of the plugin, each at most 16 characters of plain text on one line, cleaned like other plugin text. The host SHALL drop, never cut, a tag that is empty, longer, a repeat (ignoring case), one that repeats a badge of Golpo ("Play", "Owned", "In library", "In your library", "Free", "Free text", or any with the word "credit" or "credits"), and one that names a price or a currency. The item SHALL be kept, and the plugin log SHALL say why, with one entry per result. The `tags` of a plugin that declares an earlier API SHALL be dropped as a whole.
+
 #### Scenario: Valid first page
 - **WHEN** the host calls `search({ text: 'dracula' }, null)` and the plugin returns 20 valid items and `nextPage: 'p2'`
 - **THEN** the host receives 20 results and can request the next page with `'p2'`
@@ -240,6 +242,18 @@ The host SHALL invoke only entry points belonging to capabilities the plugin dec
 #### Scenario: Price availability is rejected
 - **WHEN** a plugin returns an item with `availability: { price: { amount: 9.99, currency: 'USD' } }`
 - **THEN** the host drops that item, logs it to the plugin log, and displays no price
+
+#### Scenario: Item tags are kept
+- **WHEN** a plugin that declares API 1.4 returns an item with the tags "M4B" and "Unabridged"
+- **THEN** the host keeps both tags in that order
+
+#### Scenario: Bad item tag is dropped
+- **WHEN** a plugin that declares API 1.4 returns an item with the tags "Owned", "$5", "Longer than sixteen" and "M4B"
+- **THEN** the host keeps the item with the tag "M4B" only, and one plugin log entry gives the reasons
+
+#### Scenario: Item tags need API 1.4
+- **WHEN** a plugin that declares API 1.3 returns an item with the tag "M4B"
+- **THEN** the host keeps the item without tags and logs that they need a newer API
 
 #### Scenario: Stable ids
 - **WHEN** the same query is repeated

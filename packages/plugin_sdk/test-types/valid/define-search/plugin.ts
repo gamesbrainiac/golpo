@@ -13,7 +13,7 @@ export default definePlugin(
       const token: string | null = page;
       host.log.info('search', { text, author: author ?? null, narrator: narrator ?? null, page: token });
       return {
-        items: [{ id: 'b1', title: 'A Book', authors: ['An Author'], availability: 'free' }],
+        items: [{ id: 'b1', title: 'A Book', authors: ['An Author'], availability: 'free', tags: ['M4B'] }],
         nextPage: token === null ? 'p2' : undefined,
       };
     },

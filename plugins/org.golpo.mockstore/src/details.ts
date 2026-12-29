@@ -12,7 +12,7 @@
 // nor credit-eligible (search omits it too) reject with not-entitled reason not-found. Other statuses are mapped as
 // everywhere else (status.ts).
 import { getAccount } from './account.js';
-import { availabilityOf, ownedIds, query, signedIn } from './availability.js';
+import { availabilityOf, formatTags, ownedIds, query, signedIn } from './availability.js';
 import { STORE_ORIGIN } from './keys.js';
 import { marketplace, quality } from './settings.js';
 import { throwOnFault, unusable } from './status.js';
@@ -39,6 +39,7 @@ interface StoreDetails {
   creditEligible?: unknown;
   coverPath?: unknown;
   samplePath?: unknown;
+  audioMimeType?: unknown;
   series?: { name?: unknown; position?: unknown };
   qualities?: Record<string, { sizeBytes?: unknown } | undefined>;
   chapters?: unknown;
@@ -80,6 +81,8 @@ export async function getDetails(id: string): Promise<BookDetails> {
   if (isStrings(raw.narrators)) details.narrators = raw.narrators;
   if (isCount(raw.durationSeconds)) details.durationSeconds = raw.durationSeconds;
   if (typeof raw.coverPath === 'string' && raw.coverPath.startsWith('/')) details.coverUrl = STORE_ORIGIN + raw.coverPath;
+  const tags = formatTags(raw.audioMimeType);
+  if (tags !== undefined) details.tags = tags;
   if (typeof raw.description === 'string') details.description = raw.description;
   if (typeof raw.language === 'string') details.language = raw.language;
   if (typeof raw.releaseDate === 'string') details.releaseDate = raw.releaseDate;

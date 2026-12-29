@@ -1,13 +1,13 @@
 ---
 title: Search guide
-targets: "1.3"
+targets: "1.4"
 ---
 
 # Search guide
 
 This guide shows you how to write a [plugin](glossary.md#plugin) with the `search` [capability](glossary.md#capability). The [manifest](glossary.md#manifest) declares the capability. The capability needs two [entry points](glossary.md#entry-point): `search` and `getDetails`.
 
-The guide targets [host API](glossary.md#host-api) 1.3. It builds one small plugin, included from `examples/search/`, and explains each part. If you have not made a plugin yet, do [getting-started.md](getting-started.md) first.
+The guide targets [host API](glossary.md#host-api) 1.4. It builds one small plugin, included from `examples/search/`, and explains each part. If you have not made a plugin yet, do [getting-started.md](getting-started.md) first.
 
 The tables below cover the fields you must get right. For every field and limit, see [entry-points.md](../reference/entry-points.md), [errors.md](../reference/errors.md) and [host-api.md](../reference/host-api.md).
 
@@ -56,10 +56,38 @@ Each item has these fields:
 | `durationSeconds` | integer | Optional. From 0 to 31536000. |
 | `coverUrl` | string | Optional. HTTPS, printable ASCII, at most 2048 characters, no user name or password, default port. |
 | `availability` | see below | Required. What the title costs the user. |
+| `tags` | list of strings | Optional, since API 1.4. Your own short words, such as `M4B`. See [Tags on an item](#tags-on-an-item). |
 
 `availability` is `'free'`, `'owned'`, or `{ credits: n }` where `n` is a whole number from 1 to 1000. A [credit](glossary.md#credit) is the unit that a title can cost. A price in money is not supported: an object with a `price` key drops the item.
 
 The host drops an item that has a bad required field. It logs one warning for the whole page, and it does not count as a fault. A bad optional field is dropped alone, and the item stays. The `null` value counts as a field that is left out.
+
+### Tags on an item
+
+A tag is a short word about the title that your plugin knows, such as the file format `M4B` or `MP3`. The app shows your tags beside its own badges, in another style. A screen reader reads them after the title, the authors, the source and the app's own badge.
+
+Set `apiVersion` to `1.4` in the manifest to use tags. Then return them on the item:
+
+```json
+{ "id": "dune", "title": "Dune", "authors": ["Frank Herbert"], "availability": "free", "tags": ["M4B", "Unabridged"] }
+```
+
+The rules for `tags`:
+
+- At most 3 tags for each item. The app keeps the first 3 good ones, in your order.
+- At most 16 characters in each tag.
+- Plain text on one line. The app removes control, bidi and zero-width characters, as in a title.
+- No tag that reads like a badge of the app: `Play`, `Owned`, `In library`, `In your library`, `Free`, `Free text`, or any tag with the word `credit` or `credits`. Case, punctuation and accents added to a letter do not matter.
+- No price: no currency sign, no currency name or code such as `USD`, no word `price`, and no bare amount such as `9.99`.
+- No tag twice. Case does not matter.
+
+A tag that breaks a rule is dropped. It is never cut, and the item always stays. The activity log of the plugin holds one warning for the whole answer, with the reasons. They are `empty`, `too-long`, `wrong-type`, `reserved-tag`, `price-tag`, `duplicate-tag`, and `too-many` for tags after the third. `golpo-plugin test --conformance` shows the same reasons as warnings.
+
+Send a tag only when the source tells you the fact. Do not guess a format, and do not make a request for each item to find it out. Leave `tags` out when you do not know.
+
+**Older versions.** With an `apiVersion` below `1.4` the app drops the whole list with the reason `needs-newer-api` and keeps the item. An app that supports only API 1.3 does not know tags and refuses a plugin that declares `1.4`. If tags are not worth that to you, keep the lower `apiVersion` and leave them out.
+
+The app also keeps the tags of an item in its 10-minute memory of search results. When two plugins find the same book, each result keeps its own tags. The details screen does not show tags.
 
 ### `getDetails(id)`
 

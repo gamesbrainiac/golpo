@@ -136,6 +136,17 @@ A source may deliver every format an item has, and Golpo joins all files of a do
 
 **No Undo.** The app's `PendingDelete` markers are a crash sweep, not a bin: a delete removes files at once. Keeping gigabytes for an Undo would withhold the space the listener asked for, so the confirmation says that it cannot be undone. Linked files are never deleted.
 
+### D19. Tags from plugins on a result (task 4.24)
+An item may carry `tags`, at most 3 of at most 16 characters ("M4B", "MP3"), since host API 1.4. The app's validator in
+`golpo_core` decides (`item_tags.dart`) and the SDK repeats it from shared vectors. A tag is dropped, never cut, when it is
+empty, too long, a repeat, a badge of Golpo or a price; the item stays, and the plugin log gets one entry per result.
+- Style: a filled box without outline or rounded corners, in the secondary text colour, after the badge and the library hint.
+  A badge is an outline without a fill, so a plugin cannot draw one, and it cannot use a badge's word either.
+- Search results only. The details screen shows no tags: it already names size, chapters and the way to get the book.
+- The 10-minute memory of plugin results holds the rows, so it holds the tags. Results of two plugins are not merged: each
+  keeps its own tags, and one that is also a library book shows "In your library" beside them.
+- The LibriVox plugin tags `MP3` only when the record names an MP3 file for every section; the mock store states its format.
+
 ## Risks / Trade-offs
 
 - [iOS background transfers finalise late because decrypt and hand-off need app time] → files show "Finishing" until processed; finalisation runs at next launch; documented in the device checklist.

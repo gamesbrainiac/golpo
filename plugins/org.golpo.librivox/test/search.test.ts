@@ -105,6 +105,25 @@ describe('search by title', () => {
     expect(s.urls()).toEqual([`${API}&title=%5Edracula`, archiveUrl('dracula')]);
   });
 
+  it('tags a recording MP3 only when its record names an MP3 file for every section, with no request to find out', async () => {
+    const url = `${API}&title=%5Etagged`;
+    const record = (id: number, sections: unknown) => ({ id, title: `Tagged ${id}`, authors: [], ...(sections === undefined ? {} : { sections }) });
+    const mp3 = { listen_url: 'https://www.archive.org/download/x/x_01_64kb.mp3' };
+    const books = [
+      record(1, [mp3, { listen_url: 'https://www.archive.org/download/x/X_02.MP3?a=1' }]),
+      record(2, undefined),
+      record(3, []),
+      record(4, [mp3, { listen_url: '' }]),
+      record(5, [mp3, { listen_url: 'https://www.archive.org/download/x/x_02.ogg' }]),
+      record(6, 'mp3'),
+    ];
+    const docs = [{ call_number: '7', title: 'Tagged 7', creator: 'A' }];
+    const s = await session(answer(url, 200, { json: { books } }).concat(archiveAnswer(['tagged'], docs)));
+    const page = await s.search({ text: 'tagged' });
+    expect(page.items.map((i) => [i.id, i.tags])).toEqual([['1', ['MP3']], ...['2', '3', '4', '5', '6', '7'].map((id) => [id, undefined])]);
+    expect(s.urls()).toEqual([url, archiveUrl('tagged')]);
+  });
+
   it('gives the same ids on a repeat', async () => {
     const s = await session();
     const first = await s.search({ text: 'dracula' });

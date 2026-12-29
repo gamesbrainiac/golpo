@@ -9,7 +9,7 @@ import { probeFactory } from './probe-provider.js';
 
 export default definePlugin(
   {
-    apiVersion: '1.3',
+    apiVersion: '1.4',
     capabilities: ['search', 'source'],
     permissions: {
       network: [

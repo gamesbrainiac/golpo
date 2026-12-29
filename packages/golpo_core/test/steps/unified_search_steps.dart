@@ -423,11 +423,23 @@ final class _StepConnectivity implements SearchConnectivity {
 /// One item a fake plugin offers: the availability is the scenario's wording,
 /// `owned`, `free`, `credits N` or `price`.
 final class _Offer {
-  const _Offer(this.title, this.author, this.availability);
+  const _Offer(
+    this.title,
+    this.author,
+    this.availability, {
+    this.tags = const [],
+  });
   final String title;
   final String author;
   final String availability;
+  final List<String> tags;
 }
+
+/// "M4B, MP3" as a list; an empty text is no tag.
+List<String> _tagList(Object? text) => [
+  for (final t in (text! as String).split(', '))
+    if (t.isNotEmpty) t,
+];
 
 const _waitedKey = 'unified-search.waited';
 const _rowsKey = 'unified-search.rows';
@@ -462,9 +474,10 @@ void _offerItems(ScenarioContext ctx, String plugin, List<_Offer> offers) {
           'title': offers[i].title,
           'authors': [offers[i].author],
           'availability': _availabilityJson(offers[i].availability),
+          'tags': offers[i].tags,
         },
     ],
-  }, ContractContext(allowlist: DomainAllowlist.none));
+  }, ContractContext(allowlist: DomainAllowlist.none, itemTagsAllowed: true));
   final accepted = page as ContractAccepted<PluginSearchPage>;
   final source = SearchSource.plugin(
     id: plugin.toLowerCase().replaceAll(' ', '-'),
@@ -1269,6 +1282,21 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
         _Offer(args[1]! as String, args[2]! as String, args[3]! as String),
       ]),
     )
+    ..define(
+      'the plugin {string} returns the item {string} by {string} with the availability {string} and the tags {string}',
+      (ctx, args) => _offerItems(ctx, args[0]! as String, [
+        _Offer(
+          args[1]! as String,
+          args[2]! as String,
+          args[3]! as String,
+          tags: _tagList(args[4]),
+        ),
+      ]),
+    )
+    ..define('the item {string} has the tags {string}', (ctx, args) {
+      final row = _rows(ctx).singleWhere((r) => r.title == args[0]);
+      expect(row.tags, _tagList(args[1]));
+    })
     ..define(
       'the plugin {string} returns the item {string} titled {string} by {string}',
       (ctx, args) => _world(ctx).addHintedPlugin(args[0]! as String, [

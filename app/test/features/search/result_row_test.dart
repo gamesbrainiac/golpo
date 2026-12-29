@@ -223,6 +223,47 @@ void main() {
       expect(find.byKey(searchResultBadgeKey('mock-store', 'b')), findsNothing);
     });
 
+    testWidgets('tags of the plugin come after the badge and do not look like '
+        'one', (tester) async {
+      await showSearchItem(
+        tester,
+        title: 'Dracula',
+        availability: const OwnedAvailability(),
+        tags: const ['M4B', 'Unabridged'],
+      );
+      final badge = find.byKey(searchResultBadgeKey('mock-store', 'item-1'));
+      final tag = find.byKey(searchResultTagKey('mock-store', 'item-1', 0));
+      expect(
+        find.descendant(of: tag, matching: find.text('M4B')),
+        findsOneWidget,
+      );
+      expect(inRow('Dracula', find.text('Unabridged')), findsOneWidget);
+      expect(
+        tester.getTopLeft(tag).dx,
+        greaterThan(tester.getTopRight(badge).dx),
+      );
+      // The badge has an outline; a tag has none, only a filled box.
+      Finder outline(Finder of) => find.descendant(
+        of: of,
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is DecoratedBox &&
+              w.decoration is BoxDecoration &&
+              (w.decoration as BoxDecoration).border != null,
+        ),
+      );
+      expect(outline(badge), findsOneWidget);
+      expect(outline(tag), findsNothing);
+      expect(
+        find.descendant(of: tag, matching: find.byType(ColoredBox)),
+        findsOneWidget,
+      );
+      expect(
+        tester.getSemantics(searchRowFinder('Dracula')).label,
+        'Dracula, Bram Stoker, Mock Store, Owned, M4B, Unabridged',
+      );
+    });
+
     testWidgets('a library row shows Play', (tester) async {
       await testLibrary.addBook('Dracula', author: 'Bram Stoker');
       pluginScenario.plugin('Mock Store');

@@ -69,6 +69,32 @@ void main() {
       expect(item.availability, const CreditAvailability(2));
     });
 
+    test('tags are kept in order, and none are read below API 1.4', () {
+      final raw = {
+        'items': [
+          _item({
+            'tags': ['M4B', 'm4b', 'Owned', '9.99', 'MP3'],
+          }),
+        ],
+      };
+      ContractResult<PluginSearchPage> read({required bool allowed}) =>
+          validateSearchResult(
+            raw,
+            ContractContext(
+              allowlist: DomainAllowlist.none,
+              itemTagsAllowed: allowed,
+            ),
+          );
+      final kept = read(allowed: true);
+      expect(_accepted(kept).items.single.tags, ['M4B', 'MP3']);
+      expect(_issues(kept), hasLength(3));
+      final old = read(allowed: false);
+      expect(_accepted(old).items.single.tags, isEmpty);
+      expect(_issues(old), hasLength(1));
+      expect(itemTagsAllowedFor(const ApiVersion(1, 3)), isFalse);
+      expect(itemTagsAllowedFor(const ApiVersion(1, 4)), isTrue);
+    });
+
     test('an item without a title is dropped and reported', () {
       final items = [
         for (var i = 0; i < 20; i++)

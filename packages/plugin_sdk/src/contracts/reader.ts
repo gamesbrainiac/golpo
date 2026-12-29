@@ -15,6 +15,8 @@ export interface ContractContext {
   readonly now?: number;
   /** A cover URL must only be HTTPS; set this to also require the allowlist. */
   readonly coverUrlsMustBeAllowlisted?: boolean;
+  /** Whether the plugin declares API 1.4 or later (`itemTagsAllowed`); without it the `tags` of an item are dropped. */
+  readonly itemTagsAllowed?: boolean;
 }
 
 /** Collects the issues of one result, capped at `maxReportedIssues`. */

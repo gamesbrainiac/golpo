@@ -1123,7 +1123,11 @@ final class PluginGateway {
       );
     }
     _endWait(pluginId, entryPoint, logSubject);
-    final context = ContractContext(allowlist: plugin.allowlist, now: _now());
+    final context = ContractContext(
+      allowlist: plugin.allowlist,
+      now: _now(),
+      itemTagsAllowed: itemTagsAllowedFor(plugin.apiVersion),
+    );
     switch (validate(raw, context)) {
       case ContractAccepted<T>(
         :final value,

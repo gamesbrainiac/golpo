@@ -65,6 +65,7 @@ function listItem(title: CatalogueTitle) {
     durationSeconds: titleDurationSeconds(title),
     ...(title.series ? { series: title.series } : {}),
     creditEligible: title.creditEligible,
+    audioMimeType: AUDIO_MIME_TYPE,
     marketplaces: title.marketplaces,
     coverPath: `/v1/titles/${title.id}/cover`,
     samplePath: `/v1/titles/${title.id}/sample`,

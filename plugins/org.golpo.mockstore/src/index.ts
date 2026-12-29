@@ -15,7 +15,7 @@ import type { AccountSummary } from '@golpoaudio/plugin-sdk';
 
 export default definePlugin(
   {
-    apiVersion: '1.0',
+    apiVersion: '1.4',
     capabilities: ['account', 'search', 'source'],
     permissions: {
       network: ['mock-store.golpo.test'],

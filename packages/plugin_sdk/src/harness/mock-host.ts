@@ -152,7 +152,7 @@ export interface MockHostOptions {
   /** The plugin's manifest: a validated PluginManifest, or the manifest's JSON. */
   readonly manifest: PluginManifest | ManifestJson;
   /**
-   * The API the mock host supports (default: the SDK's `HOST_API`, 1.3). Pass `'1.1'` to test what a plugin that
+   * The API the mock host supports (default: the SDK's `HOST_API`, 1.4). Pass `'1.1'` to test what a plugin that
    * declares 1.2 meets on an app that supports only 1.1: no host at all (`IncompatibleApiError`).
    */
   readonly hostApi?: string;

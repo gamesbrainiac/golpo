@@ -273,7 +273,7 @@ describe("the generator", () => {
       expect(first).not.toMatch(/\b20\d\d-\d\d-\d\d/);
       expect(
         first.startsWith(
-          '---\ntitle: Limits, permissions and trust levels\ntargets: "1.3"\n---\n',
+          '---\ntitle: Limits, permissions and trust levels\ntargets: "1.4"\n---\n',
         ),
       ).toBe(true);
       expect(limitsGenerator.script).toBe("docs:gen:limits");

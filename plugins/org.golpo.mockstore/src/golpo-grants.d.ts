@@ -2,7 +2,7 @@
 // definePlugin checks the statement against the declaration, and the types of host.fetch, host.secureStorage
 // and host.auth depend on it.
 interface GolpoHostGrants {
-  apiVersion: '1.0';
+  apiVersion: '1.4';
   network: true;
   secureStorage: true;
   account: true;

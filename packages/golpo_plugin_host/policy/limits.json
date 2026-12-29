@@ -181,6 +181,8 @@
       "maxChapters": 1000,
       "maxPeople": 20,
       "maxAcquireMethods": 16,
+      "maxItemTags": 3,
+      "itemTagMaxLength": 16,
       "idMaxLength": 256,
       "pageTokenMaxLength": 512,
       "titleMaxLength": 300,

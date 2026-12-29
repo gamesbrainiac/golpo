@@ -29,6 +29,12 @@ abstract final class ContractLimits {
   /// Most acquire methods read (only `free` and `credit` are kept anyway).
   static const maxAcquireMethods = 16;
 
+  /// Most `tags` kept of one item (SRD-424).
+  static const maxItemTags = 3;
+
+  /// Longest tag of an item. A longer one is dropped, not cut.
+  static const itemTagMaxLength = 16;
+
   /// Ids (items, books) are opaque but must be usable as keys.
   static const idMaxLength = 256;
 
