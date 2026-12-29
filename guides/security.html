@@ -24,6 +24,8 @@ a:hover { text-decoration-thickness: 3px; text-decoration-color: var(--mark); }
 .brand svg { width: 2.75rem; height: 2.75rem; }
 .top :focus-visible { outline-color: var(--head-fg); }
 .banner { margin: 0; font-size: 0.95rem; }
+.site-link { margin-left: auto; color: var(--head-fg); font-weight: 600; min-height: 2.75rem; display: inline-flex; align-items: center; }
+.site-link:hover { text-decoration-color: var(--head-fg); }
 .layout { display: grid; grid-template-columns: 17rem minmax(0, 1fr); min-height: 80vh; }
 .side { padding: 1.5rem 1rem 3rem 1.5rem; background: var(--side); }
 .nav-group + .nav-group { margin-top: 1.6rem; }
@@ -68,8 +70,9 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <body>
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="top">
-<a class="brand" href="../index.html"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#F7AE33"/><rect x="136" y="112" width="250" height="304" rx="34" fill="#0E6B5E"/><path d="M166 372 H386 V398 a18 18 0 0 1 -18 18 H166 a22 22 0 0 1 0 -44 Z" fill="#FFF4DC"/><path d="M318 372 V446 L340 428 L362 446 V372 Z" fill="#F0785A"/><path d="M112 258 C112 140 176 76 261 76 C346 76 410 140 410 258" fill="none" stroke="#1B2233" stroke-width="26" stroke-linecap="round"/><rect x="80" y="206" width="62" height="112" rx="31" fill="#F0785A"/><rect x="380" y="206" width="62" height="112" rx="31" fill="#F0785A"/><g fill="#FFF4DC"><circle cx="216" cy="234" r="17"/><circle cx="306" cy="234" r="17"/></g><path d="M231 272 q30 30 60 0" fill="none" stroke="#FFF4DC" stroke-width="14" stroke-linecap="round"/><g fill="#F0785A" opacity=".8"><ellipse cx="186" cy="274" rx="18" ry="12"/><ellipse cx="336" cy="274" rx="18" ry="12"/></g></svg>Golpo plugin docs</a>
+<a class="brand" href="../README.html"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#F7AE33"/><rect x="136" y="112" width="250" height="304" rx="34" fill="#0E6B5E"/><path d="M166 372 H386 V398 a18 18 0 0 1 -18 18 H166 a22 22 0 0 1 0 -44 Z" fill="#FFF4DC"/><path d="M318 372 V446 L340 428 L362 446 V372 Z" fill="#F0785A"/><path d="M112 258 C112 140 176 76 261 76 C346 76 410 140 410 258" fill="none" stroke="#1B2233" stroke-width="26" stroke-linecap="round"/><rect x="80" y="206" width="62" height="112" rx="31" fill="#F0785A"/><rect x="380" y="206" width="62" height="112" rx="31" fill="#F0785A"/><g fill="#FFF4DC"><circle cx="216" cy="234" r="17"/><circle cx="306" cy="234" r="17"/></g><path d="M231 272 q30 30 60 0" fill="none" stroke="#FFF4DC" stroke-width="14" stroke-linecap="round"/><g fill="#F0785A" opacity=".8"><ellipse cx="186" cy="274" rx="18" ry="12"/><ellipse cx="336" cy="274" rx="18" ry="12"/></g></svg>Golpo plugin docs</a>
 <p class="banner">For host API <strong>1.3</strong></p>
+<a class="site-link" href="../index.html">Golpo home</a>
 </header>
 <div class="layout">
 <div class="side">
@@ -248,10 +251,11 @@ export async function saveSession(tokens: Tokens): Promise&lt;{ stored: boolean 
   await host.storage.remove(&#39;expiresAt&#39;);
 }</code></pre>
 <h3 id="sign-in-through-the-host">Sign in through the host</h3>
-<p>Never ask the user for a password in your own words, and never ask a settings field for one. A <code>secret</code> setting is for a key the user types, not for a password they sign in with. The <code>account</code> capability gives you <code>host.auth.openSignIn</code>, which opens a sheet that the host owns. See <code>guides/account.md</code> for the full flow. Four rules belong here:</p>
+<p>Never ask the user for a password in your own words, and never ask a settings field for one. A <code>secret</code> setting is for a key the user types, not for a password they sign in with. The <code>account</code> capability gives you <code>host.auth.openSignIn</code>, which opens a sheet that the host owns. See <code>guides/account.md</code> for the full flow. Five rules belong here:</p>
 <ul>
 <li>Send <code>host.auth.callbackUrl</code> to the store as the redirect address, as given. Do not build it yourself. It differs between the store edition and the open edition of the app.</li>
 <li>Always send an OAuth <code>state</code> and a PKCE challenge. Check <code>state</code> before you use the code. On Android another app can register the same custom scheme.</li>
+<li>Open the sheet from <code>signIn</code>, never from <code>acquire</code>. The host refuses it there, so that no other account can pay for a confirmed purchase.</li>
 <li>Ask <code>captureCookies</code> only for the cookie names you need. The host returns those cookies from your sign-in hosts and puts them in your cookie jar.</li>
 <li>You never see the page, what the user typed or any other cookie.</li>
 </ul>

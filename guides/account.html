@@ -24,6 +24,8 @@ a:hover { text-decoration-thickness: 3px; text-decoration-color: var(--mark); }
 .brand svg { width: 2.75rem; height: 2.75rem; }
 .top :focus-visible { outline-color: var(--head-fg); }
 .banner { margin: 0; font-size: 0.95rem; }
+.site-link { margin-left: auto; color: var(--head-fg); font-weight: 600; min-height: 2.75rem; display: inline-flex; align-items: center; }
+.site-link:hover { text-decoration-color: var(--head-fg); }
 .layout { display: grid; grid-template-columns: 17rem minmax(0, 1fr); min-height: 80vh; }
 .side { padding: 1.5rem 1rem 3rem 1.5rem; background: var(--side); }
 .nav-group + .nav-group { margin-top: 1.6rem; }
@@ -68,8 +70,9 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <body>
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="top">
-<a class="brand" href="../index.html"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#F7AE33"/><rect x="136" y="112" width="250" height="304" rx="34" fill="#0E6B5E"/><path d="M166 372 H386 V398 a18 18 0 0 1 -18 18 H166 a22 22 0 0 1 0 -44 Z" fill="#FFF4DC"/><path d="M318 372 V446 L340 428 L362 446 V372 Z" fill="#F0785A"/><path d="M112 258 C112 140 176 76 261 76 C346 76 410 140 410 258" fill="none" stroke="#1B2233" stroke-width="26" stroke-linecap="round"/><rect x="80" y="206" width="62" height="112" rx="31" fill="#F0785A"/><rect x="380" y="206" width="62" height="112" rx="31" fill="#F0785A"/><g fill="#FFF4DC"><circle cx="216" cy="234" r="17"/><circle cx="306" cy="234" r="17"/></g><path d="M231 272 q30 30 60 0" fill="none" stroke="#FFF4DC" stroke-width="14" stroke-linecap="round"/><g fill="#F0785A" opacity=".8"><ellipse cx="186" cy="274" rx="18" ry="12"/><ellipse cx="336" cy="274" rx="18" ry="12"/></g></svg>Golpo plugin docs</a>
+<a class="brand" href="../README.html"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#F7AE33"/><rect x="136" y="112" width="250" height="304" rx="34" fill="#0E6B5E"/><path d="M166 372 H386 V398 a18 18 0 0 1 -18 18 H166 a22 22 0 0 1 0 -44 Z" fill="#FFF4DC"/><path d="M318 372 V446 L340 428 L362 446 V372 Z" fill="#F0785A"/><path d="M112 258 C112 140 176 76 261 76 C346 76 410 140 410 258" fill="none" stroke="#1B2233" stroke-width="26" stroke-linecap="round"/><rect x="80" y="206" width="62" height="112" rx="31" fill="#F0785A"/><rect x="380" y="206" width="62" height="112" rx="31" fill="#F0785A"/><g fill="#FFF4DC"><circle cx="216" cy="234" r="17"/><circle cx="306" cy="234" r="17"/></g><path d="M231 272 q30 30 60 0" fill="none" stroke="#FFF4DC" stroke-width="14" stroke-linecap="round"/><g fill="#F0785A" opacity=".8"><ellipse cx="186" cy="274" rx="18" ry="12"/><ellipse cx="336" cy="274" rx="18" ry="12"/></g></svg>Golpo plugin docs</a>
 <p class="banner">For host API <strong>1.3</strong></p>
+<a class="site-link" href="../index.html">Golpo home</a>
 </header>
 <div class="layout">
 <div class="side">
@@ -187,6 +190,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <p><code>host.auth.openSignIn({ url, captureCookies })</code> opens a sheet that the host owns. Your plugin never sees the page, the password or any other cookie. The call resolves only when the page goes to your callback address.</p>
 <p>The <code>url</code> must use <code>https</code> on port 443, have no user name and have at most 4096 characters. Its host must be exactly one entry of <code>permissions.signIn</code>. A subdomain does not match. Any other <code>url</code> rejects with <code>plugin-fault</code>, and no sheet opens.</p>
 <p>Without <code>captureCookies</code> the sheet is the platform's own sign-in session. Golpo never sees the page. With a list of cookie names the sheet is Golpo's isolated web view, and the answer carries those cookies from your sign-in hosts. Most OAuth stores need no cookie.</p>
+<p>Open the sheet from <code>signIn</code>, never from <code>acquire</code>. While <code>acquire</code> runs, no sheet opens. See <a href="#an-expired-session-during-a-purchase">An expired session during a purchase</a>.</p>
 <p>The call waits for the user. Its deadline is paused while the sheet is open, for at most 15 minutes. Only one sheet is open in the whole app. A second request is refused at once.</p>
 <h4 id="the-callback-address">The callback address</h4>
 <p>Send <code>host.auth.callbackUrl</code> to the store as the OAuth redirect address, exactly as given. It is a string, not a function. It differs by app edition and by plugin id:</p>
@@ -359,6 +363,14 @@ export async function makeSignInValues(): Promise&lt;{ state: number; verifier: 
 <li>A retry that the user starts after a failure goes through a new confirmation and carries a new token.</li>
 </ul>
 <p>Use the token as the store's idempotency key, for example in an <code>Idempotency-Key</code> header. Then a repeat of the same request, such as the one resend after a 401, can never charge twice. Do not charge a call that has no usable token.</p>
+<h4 id="an-expired-session-during-a-purchase">An expired session during a purchase</h4>
+<p>The user confirms a spend for the account that is signed in at that moment. If a sign-in sheet opened during the purchase, the user could sign in to another account, and that account would pay. So the host refuses <code>host.auth.openSignIn</code> while <code>acquire</code> runs. It rejects with <code>auth-required</code> reason <code>sign-in-during-acquire</code>, and no sheet opens. This holds for every plugin, whatever <code>apiVersion</code> it declares.</p>
+<p>When the session has expired, or the store wants a new sign-in for a purchase, do this:</p>
+<ol>
+<li>Refresh the token if you can. A refresh keeps the same account and needs no sheet.</li>
+<li>If you cannot, throw <code>auth-required</code> before you charge anything.</li>
+</ol>
+<p>The purchase then ends, and nothing is spent. The app offers the sign-in and calls your <code>signIn</code>. After that the user confirms again, and <code>acquire</code> gets a new token. Throw <code>auth-required</code> from <code>acquire</code> only when you know that nothing was charged.</p>
 <h4 id="what-the-host-checks-about-the-balance">What the host checks about the balance</h4>
 <p>Around every <code>acquire</code> the host reads the account twice. It calls <code>getAccount</code>, calls <code>acquire</code>, and calls <code>getAccount</code> again, even when <code>acquire</code> failed. It compares each balance with the credits the user confirmed.</p>
 <div class="table-wrap" tabindex="0"><table>
@@ -682,7 +694,7 @@ export default definePlugin(
 </tbody>
 </table>
 </div>
-<p>Some errors are the host's, and your code cannot set them. <code>host.auth.openSignIn</code> rejects with <code>auth-required</code> reason <code>sign-in-unavailable</code> when no sheet can be shown. It rejects with <code>rate-limited</code> reason <code>sign-in-busy</code> when another sheet is open. A <code>url</code> off your <code>permissions.signIn</code> list rejects with <code>plugin-fault</code>, and that counts toward suspension. Let these errors pass through. <code>host.secureStorage</code> rejects with <code>rate-limited</code> reason <code>secure-storage-locked</code> while the keychain is locked.</p>
+<p>Some errors are the host's, and your code cannot set them. <code>host.auth.openSignIn</code> rejects with <code>auth-required</code> reason <code>sign-in-unavailable</code> when no sheet can be shown, and with reason <code>sign-in-during-acquire</code> when <code>acquire</code> made the call. It rejects with <code>rate-limited</code> reason <code>sign-in-busy</code> when another sheet is open. A <code>url</code> off your <code>permissions.signIn</code> list rejects with <code>plugin-fault</code>, and that counts toward suspension. Let these errors pass through. <code>host.secureStorage</code> rejects with <code>rate-limited</code> reason <code>secure-storage-locked</code> while the keychain is locked.</p>
 <p>A request that fails inside <code>host.fetch</code> rejects with a <code>network</code> error that the host made, with a reason such as <code>offline</code> or <code>timeout</code>. Let it pass through. Do not catch it and throw a new one.</p>
 <p>After a failed or timed-out <code>acquire</code> the store may still have charged. The host reads the balance again and explains a drop by the confirmation. Your plugin must not send a second purchase request in the same call. The user's retry is a new confirmation with a new token. Before that retry's request, check whether the title is already owned.</p>
 <p>Do not put a token, a code, a verifier or a confirmation token in a message. Do not throw <code>plugin-fault</code> or a value that is not a <code>host.PluginError</code>. The host reports both as a fault with the reason <code>exception</code>. A plugin that makes 5 faults within 10 minutes is suspended.</p>
@@ -748,12 +760,13 @@ npm test</code></pre>
 }</code></pre>
 <p>Each <code>host.fetch</code> request needs a fixture in <code>fixtures/</code>, or the call fails. A fixture pins the headers it names. The example's fixtures pin <code>authorization</code> and <code>idempotency-key</code>, so they prove that the plugin sends the token. Replace a secret in a recorded fixture with <code>[REDACTED]</code> to match any value. Check each fixture before you commit it.</p>
 <p>A <code>host.fetch</code> call with <code>responseType: 'json'</code> rejects with <code>network</code> reason <code>invalid-json</code> for an empty body. Give every fixture of such a request a JSON body, as a real store does.</p>
-<p>The conformance suite judges only the calls that <code>conformance.json</code> and the fixtures reach. The example has its own tests in <code>test/account.test.ts</code>. They use <code>bundlePlugin</code> and <code>MockHost</code> from the SDK. <code>MockHost</code> gives you a mock clock, a fake secure storage that you can seed and read, and an <code>openSignIn</code> option that plays the sheet. They check the sign-in values, the state check, the cancel, signed-out answers, refresh and rotation, the 401 retry, the wipe and the purchase mapping. Copy the pattern for your own plugin: add <code>vitest</code> to your project and run <code>npx vitest run</code>.</p>
+<p>The conformance suite judges only the calls that <code>conformance.json</code> and the fixtures reach. The example has its own tests in <code>test/account.test.ts</code>. They use <code>bundlePlugin</code> and <code>MockHost</code> from the SDK. <code>MockHost</code> gives you a mock clock, a fake secure storage that you can seed and read, and an <code>openSignIn</code> option that plays the sheet. During <code>acquire</code> it refuses the call as the app does. They check the sign-in values, the state check, the cancel, signed-out answers, refresh and rotation, the 401 retry, the wipe and the purchase mapping. Copy the pattern for your own plugin: add <code>vitest</code> to your project and run <code>npx vitest run</code>.</p>
 <p>A test cannot show the real sheet, the warning or the confirmation. Those belong to the host. Install the plugin in the app to see them. Sign in once in each edition, because each uses its own callback address.</p>
 <h2 id="common-mistakes">Common mistakes</h2>
 <ul>
 <li><strong>Checking no <code>state</code>.</strong> Another app can be offered the redirect on Android. Compare <code>state</code> before you use the code, and never retry on a mismatch.</li>
 <li><strong>Making secrets with <code>Math.random</code>.</strong> The sandbox seeds it from the clock. Use <code>host.crypto.randomBytes</code>.</li>
+<li><strong>Opening the sign-in sheet from <code>acquire</code>.</strong> The host refuses it. Throw <code>auth-required</code> before you charge, and the app offers the sign-in.</li>
 <li><strong>Building the redirect address by hand.</strong> The address differs by edition. Send <code>host.auth.callbackUrl</code> as given.</li>
 <li><strong>Registering one callback address.</strong> Sign-in then works in one edition only. Register both.</li>
 <li><strong>Leaving a sign-in host out of <code>permissions.network</code>.</strong> The manifest is refused. Every <code>permissions.signIn</code> host must be matched by a network entry.</li>
