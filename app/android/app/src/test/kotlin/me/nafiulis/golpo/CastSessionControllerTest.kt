@@ -127,10 +127,26 @@ class CastSessionControllerTest {
         }
     }
 
+    private class Wifi : CastWifi {
+        val calls = mutableListOf<String>()
+        var throwing = false
+
+        override fun keep() {
+            calls += "keep"
+            check(!throwing)
+        }
+
+        override fun letGo() {
+            calls += "letGo"
+            check(!throwing)
+        }
+    }
+
     private val gateway = Gateway()
     private val clock = Clock()
     private val events = Events()
-    private val cast = CastSessionController(gateway, clock, events)
+    private val wifi = Wifi()
+    private val cast = CastSessionController(gateway, clock, events, wifi = wifi)
     private val session = Any()
 
     private fun media(state: CastPlayerState, positionMs: Long = 1_000, rate: Double = 1.0, url: String? = "u") =
@@ -753,5 +769,117 @@ class CastSessionControllerTest {
         now += StoredCastMemory.TOUCH_MS
         memory.touch()
         assertEquals(2, writes)
+    }
+
+    // Keeping Wi-Fi awake (PLY-727).
+
+    private fun reports(state: CastPlayerState, url: String? = "u") {
+        gateway.media = media(state, url = url)
+        cast.onMediaChanged()
+    }
+
+    /** A session that plays the file at "u", which the phone serves. */
+    private fun playing(session: Any = this.session) {
+        connected(session = session)
+        cast.load("u", 0, null, Reply())
+        reports(CastPlayerState.PAUSED)
+        assertTrue("connected and loaded is not enough", wifi.calls.isEmpty())
+        reports(CastPlayerState.PLAYING)
+        assertEquals(listOf("keep"), wifi.calls)
+    }
+
+    private val once = listOf("keep", "letGo")
+
+    @Test
+    fun `Wi-Fi is taken once while the receiver plays, however long, and let go on pause`() {
+        playing()
+        repeat(1_800) {
+            clock.advance(CastLimits.POLL_MS)
+            reports(if (it % 60 == 0) CastPlayerState.BUFFERING else CastPlayerState.PLAYING)
+        }
+        assertEquals(listOf("keep"), wifi.calls)
+        reports(CastPlayerState.PAUSED)
+        assertEquals(once, wifi.calls)
+        clock.advance(CastLimits.WIFI_MS)
+        assertEquals(once, wifi.calls)
+        reports(CastPlayerState.PLAYING)
+        assertEquals(once + "keep", wifi.calls)
+    }
+
+    @Test
+    fun `Wi-Fi is let go when the file ends, fails or is gone`() {
+        for (state in listOf(CastPlayerState.FINISHED, CastPlayerState.FAILED, CastPlayerState.NONE)) {
+            wifi.calls.clear()
+            val own = Any()
+            playing(own)
+            reports(state)
+            assertEquals("$state", once, wifi.calls)
+            cast.disconnect(true, Reply())
+            ended(own)
+            assertEquals("$state", once, wifi.calls)
+        }
+    }
+
+    @Test
+    fun `Wi-Fi is let go when the session is left, lost, replaced or its engine is gone`() {
+        val ways = listOf<Pair<String, (Any) -> Unit>>(
+            "left" to { cast.disconnect(true, Reply()) },
+            "lost" to { ended(it) },
+            "lost while suspended" to {
+                cast.onSuspended(it)
+                ended(it)
+            },
+            "replaced" to { cast.connect(2, "bedroom", Reply()) },
+            "closed" to { cast.close() },
+        )
+        for ((name, end) in ways) {
+            wifi.calls.clear()
+            val own = Any()
+            playing(own)
+            end(own)
+            assertEquals(name, once, wifi.calls)
+            if (name != "closed") {
+                cast.disconnect(true, Reply())
+                ended(own)
+                clock.advance(CastLimits.CONNECT_MS)
+            }
+            assertEquals(name, once, wifi.calls)
+        }
+    }
+
+    @Test
+    fun `Wi-Fi is kept through a short drop, and not for a receiver that stays silent`() {
+        playing()
+        cast.onSuspended(session)
+        clock.advance(30_000)
+        assertEquals("Dart waits this long", listOf("keep"), wifi.calls)
+        cast.onResumed(session)
+        reports(CastPlayerState.PLAYING)
+        clock.advance(CastLimits.WIFI_MS - 1)
+        assertEquals(listOf("keep"), wifi.calls)
+        clock.advance(1)
+        assertEquals(once, wifi.calls)
+    }
+
+    @Test
+    fun `Wi-Fi is not kept for an item this phone does not serve`() {
+        connected()
+        reports(CastPlayerState.PLAYING, url = "other")
+        assertTrue("nothing was loaded", wifi.calls.isEmpty())
+        cast.load("u", 0, null, Reply())
+        reports(CastPlayerState.PLAYING, url = "other")
+        assertTrue(wifi.calls.isEmpty())
+        reports(CastPlayerState.PLAYING)
+        reports(CastPlayerState.PLAYING, url = "other")
+        assertEquals(once, wifi.calls)
+    }
+
+    @Test
+    fun `a Wi-Fi lock that Android refuses breaks nothing`() {
+        wifi.throwing = true
+        playing()
+        reports(CastPlayerState.PAUSED)
+        assertEquals(once, wifi.calls)
+        assertEquals(3, events.statuses.size)
     }
 }

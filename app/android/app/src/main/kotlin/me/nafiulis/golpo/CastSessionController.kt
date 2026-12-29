@@ -15,6 +15,10 @@ package me.nafiulis.golpo
  *   ([CastMemory]) is ended as soon as the SDK joins it ([endLeftover]).
  * - **A receiver in use is not taken** unless the call says so: [connect] asks what runs there first and
  *   answers [CastFailure.BUSY], with nothing changed on the receiver.
+ * - **The phone's Wi-Fi is kept awake ([CastWifi]) only while the receiver plays the file this phone
+ *   serves** (task 7.27): from the first report that it plays, until one that it does not (pause, end,
+ *   error, another app's item), the end of the session or [close]. Every such report renews it, and
+ *   without one it goes after [CastLimits.WIFI_MS]. So it lasts through a short drop of the connection.
  * - A failure is a fixed word. No address, title, device name or SDK message is passed on or logged.
  */
 class CastSessionController(
@@ -22,6 +26,7 @@ class CastSessionController(
     private val timers: CastTimers,
     private val events: CastEvents,
     private val memory: CastMemory = NoCastMemory,
+    private val wifi: CastWifi = NoCastWifi,
 ) : CastGatewayListener {
     private enum class Phase {
         /** No session of ours. */
@@ -254,6 +259,8 @@ class CastSessionController(
     private fun dropSession(why: CastFailure) {
         failCommands(why)
         stopPolling()
+        letWifiGo()
+        served = null
         statusCalls.clear()
         volumeCalls.clear()
         lastEnd = null
@@ -403,6 +410,7 @@ class CastSessionController(
             wantsPlay = false
             lastEnd = null
             lastRate = 1.0
+            served = url
         }
         send(reply) { gateway.load(url, positionMs.coerceAtLeast(0), contentType, it) }
     }
@@ -554,6 +562,30 @@ class CastSessionController(
             events.status(token, status)
         }
         if (playing) startPolling() else stopPolling()
+        // Without an address the report is about the item loaded last, as in Dart.
+        val ours = served != null && (status?.url == null || status.url == served)
+        if (playing && ours) keepWifi() else letWifiGo()
+    }
+
+    /** The address of the item loaded last. The phone serves every item: Dart loads no other address. */
+    private var served: String? = null
+    private var wifiKept = false
+    private var wifiLimit: CastTimer? = null
+
+    private fun keepWifi() {
+        wifiLimit?.cancel()
+        wifiLimit = timers.schedule(CastLimits.WIFI_MS) { letWifiGo() }
+        if (wifiKept) return
+        wifiKept = true
+        guarded(Unit) { wifi.keep() }
+    }
+
+    private fun letWifiGo() {
+        wifiLimit?.cancel()
+        wifiLimit = null
+        if (!wifiKept) return
+        wifiKept = false
+        guarded(Unit) { wifi.letGo() }
     }
 
     private var poll: CastTimer? = null
@@ -610,6 +642,12 @@ object CastLimits {
     /** How long the SDK may take to join and stop the session of an earlier run. */
     const val LEFTOVER_MS = 8_000L
     const val POLL_MS = 1_000L
+
+    /**
+     * How long Wi-Fi is kept awake after the last report that the receiver plays. Longer than Dart waits
+     * for a dropped session (`CastSessionLimits.reconnectTimeout`, 30 seconds).
+     */
+    const val WIFI_MS = 120_000L
 
     /** Below Dart's `CastSessionLimits.volumeTolerance`. */
     const val VOLUME_TOLERANCE = 0.02
@@ -732,6 +770,19 @@ private object NoCastMemory : CastMemory {
     override fun touch() {}
 
     override fun forget() {}
+}
+
+/** Keeps the phone's Wi-Fi out of power saving. Both calls may be made twice, and may throw. */
+interface CastWifi {
+    fun keep()
+
+    fun letGo()
+}
+
+private object NoCastWifi : CastWifi {
+    override fun keep() {}
+
+    override fun letGo() {}
 }
 
 /** [CastMemory] over one stored number ([load] and [save], 0 for none) and the wall clock. */

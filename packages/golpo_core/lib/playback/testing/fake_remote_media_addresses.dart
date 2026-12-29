@@ -4,6 +4,7 @@ library;
 import 'dart:async';
 
 import '../audio_backend.dart';
+import '../output/cast_media.dart';
 import '../output/remote_audio_backend.dart';
 import '../output/remote_transport.dart';
 
@@ -42,6 +43,12 @@ final class FakeRemoteMediaAddresses implements RemoteMediaAddresses {
   /// The address of the file at [index] with [location].
   static Uri uriOf(int index, String location) =>
       Uri.parse('http://phone.test/$index$location');
+
+  @override
+  Future<List<String>> formatsOf(List<BackendSource> sources) async => [
+    for (final source in sources)
+      CastReceiverFormats.extensionOf(source.location).toLowerCase(),
+  ];
 
   @override
   Future<Uri> addressOf(

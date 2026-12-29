@@ -491,15 +491,15 @@ final class RemotePlaybackSession {
       return _refuse(RemoteStartFailureKind.unavailable, shown);
     }
     final sources = output.sources;
-    for (final source in sources) {
-      if (CastReceiverFormats.defaultMediaReceiver.contentTypeOf(
-            source.location,
-          ) ==
-          null) {
+    final formats = await addresses.formatsOf(sources);
+    if (stale()) return RemoteStartOutcome.superseded;
+    const playable = CastReceiverFormats.defaultMediaReceiver;
+    for (final format in formats) {
+      if (!playable.contentTypes.containsKey(format)) {
         return _refuse(
           RemoteStartFailureKind.unsupportedFormat,
           shown,
-          format: UnsupportedCastFormat(source.location).format,
+          format: UnsupportedCastFormat('.$format').format,
         );
       }
     }
