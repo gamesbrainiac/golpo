@@ -23,7 +23,6 @@ import 'package:golpo/features/player/text/reader/reader_column.dart';
 import 'package:golpo/features/player/text/reader/reader_limits.dart';
 import 'package:golpo/features/player/text/reader/reader_view.dart';
 import 'package:golpo/features/player/text/reader_text_styles.dart';
-import 'package:golpo/shell/shell_layout.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -113,20 +112,17 @@ void main() {
           expect(slot.top, greaterThanOrEqualTo(0));
           expect(slot.height, greaterThan(100), reason: 'the text has room');
           expect(slot.width, greaterThan(100));
-          if (ShellLayout.isLandscape(size)) {
-            expect(slot.right, lessThanOrEqualTo(window.width / 2));
-          }
+          expect(slot.center.dx, closeTo(window.width / 2, 0.5));
+          expect(slot.bottom, window.height, reason: 'to the lower edge');
           // The reader and its chrome fill the slot; nothing sticks out.
           expect(tester.getRect(find.byType(ReaderScreenBody)), slot);
-          // In portrait the panel lies over the lower part of it.
-          final open = ShellLayout.isLandscape(size)
-              ? slot
-              : Rect.fromLTRB(
-                  slot.left,
-                  slot.top,
-                  slot.right,
-                  panelRect(tester).top,
-                );
+          // The panel lies over the lower part of it.
+          final open = Rect.fromLTRB(
+            slot.left,
+            slot.top,
+            slot.right,
+            panelRect(tester).top,
+          );
           for (final key in [
             readerContentsButtonKey,
             readerAppearanceButtonKey,
@@ -139,11 +135,7 @@ void main() {
           }
           // The switch and every control stay reachable.
           expect(find.byKey(playerTabTextKey).hitTestable(), findsOneWidget);
-          if (ShellLayout.isLandscape(size)) {
-            await expectPlayerUsable(tester, '$name $scale');
-          } else {
-            await expectControlsOnPanel(tester);
-          }
+          await expectControlsOnPanel(tester);
           expect(
             tester.getRect(find.byKey(playerPlayPauseKey)).bottom,
             greaterThan(0),
@@ -276,12 +268,38 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('landscape: title and author stay with Text on', (
+    testWidgets('landscape: title and author are hidden while Text is on', (
       tester,
     ) async {
       await openTextTabAt(tester, const Size(844, 390));
+      for (final key in [playerTitleKey, playerAuthorKey]) {
+        expect(find.byKey(key), findsNothing, reason: '$key');
+      }
+      await tapTab(tester, playerTabCoverKey);
       expect(find.byKey(playerTitleKey).hitTestable(), findsOneWidget);
     });
+
+    for (final (name, size) in const [
+      ('phone', Size(844, 390)),
+      ('tablet', Size(1280, 800)),
+    ]) {
+      testWidgets('landscape $name: Cover stays as it was, and choosing Text '
+          'does not move the place', (tester) async {
+        setWindow(tester, size);
+        await openPlayerOnLongText(tester);
+        final cover = await _partRects(tester);
+        await tapTab(tester, playerTabTextKey);
+        await settleText(tester);
+        final top = readerTop(tester);
+        await tapTab(tester, playerTabCoverKey);
+        expect(await _partRects(tester), cover);
+        await expectPlayerUsable(tester, name);
+        await tapTab(tester, playerTabTextKey);
+        await settleText(tester);
+        expect(readerTop(tester), top);
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     testWidgets('portrait: the chapter list stays reachable in Text', (
       tester,
@@ -314,14 +332,14 @@ void main() {
       expect(opacity.opacity, 1);
     });
 
-    testWidgets('landscape: the text sits beside the controls', (tester) async {
+    testWidgets('landscape: the text is in the middle, the controls under it', (
+      tester,
+    ) async {
       await openTextTabAt(tester, const Size(844, 390));
-      final slot = tester.getRect(find.byKey(playerTextSlotKey));
-      final play = tester.getRect(find.byKey(playerPlayPauseKey));
-      final title = tester.getRect(find.byKey(playerTitleKey));
-      expect(slot.right, lessThanOrEqualTo(play.left));
-      expect(slot.right, lessThanOrEqualTo(title.left));
-      expect(slot.height, greaterThan(250), reason: 'the whole left pane');
+      final text = paragraphRect(tester, 'C1P12S1');
+      expect((text.center.dx - 422).abs(), lessThan(30));
+      expect(text.width, greaterThan(422), reason: 'wider than half');
+      expectOneSlimRow(tester);
     });
 
     testWidgets('the Cover tab is unchanged: the cover keeps its size', (
@@ -351,9 +369,9 @@ void main() {
       expectTopHolds(tester, layoutStart, 'in landscape');
       expect(tester.state(find.byType(ReaderView)), same(state));
       expect(
-        tester.getRect(find.byKey(playerTextSlotKey)).right,
-        lessThanOrEqualTo(320),
-        reason: 'left pane',
+        tester.getRect(find.byKey(playerTextSlotKey)).center.dx,
+        320,
+        reason: 'the middle of the window',
       );
 
       await resizeWindow(tester, const Size(360, 640));
