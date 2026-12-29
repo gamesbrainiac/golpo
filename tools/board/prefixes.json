@@ -12,5 +12,6 @@
   "ANY": "allow-any-host",
   "LOC": "locate-by-listening",
   "NRL": "log-plugin-requests",
-  "MET": "complete-book-details"
+  "MET": "complete-book-details",
+  "SUM": "add-book-summaries"
 }

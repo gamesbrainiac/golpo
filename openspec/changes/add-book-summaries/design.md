@@ -1,0 +1,39 @@
+# Design
+
+## What was tried and read (2026-12-29)
+
+Four models summarised the first six chapters of "The Man Who Was Thursday" on a Mac: Gemma 4 E2B and E4B, Qwen 3.5 2B and 4B.
+
+- Places were good, characters mostly right. Every model made clear mistakes about the plot, and the story so far inherits the mistakes of the chapter summaries. Gemma 4 E4B was the best of the four. Larger models were not tried: that is 1.1.
+- No spoiler was seen when a model got only the text up to that point and was told to use nothing else.
+- Asked about a place that the passages do not mention, both 2B models described another place. So Golpo itself checks that a name occurs before it asks (D6).
+
+| Server | Finding |
+| --- | --- |
+| Ollama | OpenAI-compatible under `/v1`. Listens on `127.0.0.1:11434` until the user sets `OLLAMA_HOST`. The local server checks no token. Its context is 4,096 tokens unless `OLLAMA_CONTEXT_LENGTH` says otherwise ([FAQ](https://docs.ollama.com/faq), [authentication](https://docs.ollama.com/api/authentication)). |
+| LM Studio | OpenAI-compatible under `/v1`, on the computer or the network. Tokens are optional from 0.4.0 and sent as `Authorization: Bearer` ([authentication](https://lmstudio.ai/docs/developer/core/authentication)). |
+
+Android 17 asks for the permission `ACCESS_LOCAL_NETWORK` before an app that targets it may reach the home network ([Android](https://developer.android.com/privacy-and-security/local-network-permission)). iOS asks the user about the local network; Apple's pages could not be read by a tool, so 1.2 checks this on a device.
+
+## Decisions
+
+- **D1 One protocol first.** `GET {base}/models` and `POST {base}/chat/completions`, not streamed at first. The code asks an interface (`SummaryModel`: text in, text out, its context size), so that a company's own API or a model on the device can be added without touching the summaries.
+- **D2 Plain HTTP only at home.** HTTPS is required, with one exception: an address that the user has typed and that is loopback, private (10/8, 172.16/12, 192.168/16, fc00::/7), link-local, or a name whose every resolved address is one of these. The check is made on the address that is really connected to, for every connection. Redirects are not followed. The screen says that text and token are readable for others on that network. This exception belongs to the AI client alone: plugins, downloads and updates keep their HTTPS-only rule, and a guard test holds that.
+- **D3 The token** is kept in the secure storage of the device. It is never shown again, logged, put into a backup or an error message, and goes only to the address it was entered for. Changing the scheme, host or port removes it.
+- **D4 What is sent**: the passages needed for the summary and the instruction. Not the title, author, file names, the library or the position. Before the first request to an address the user sees this and agrees; a new address asks again. Book text, requests and answers are never logged.
+- **D5 No spoilers.** The text ends at the paragraph the listener has reached, by the existing position map and at the cautious end of its estimate. The chapter that is playing is summarised only up to there. The furthest place heard counts, not the place after jumping back. Someone who only jumped ahead has not heard what lies between, so the furthest place comes from played audio.
+- **D6 How a summary is made.** Chapter: its text; if that is longer than the context, in parts that are then joined. Story so far: from the stored chapter summaries. Character and place: Golpo searches the heard text for the name and sends the paragraphs, first and latest ones first when they do not all fit; if the name does not occur, it says so and asks nobody. The model is told to use only the passages.
+- **D7 Context size.** A server that cuts a text off does so silently, and a summary of half a chapter looks right. Golpo assumes 4,096 tokens, counts cautiously, and lets the user raise it. When the server reports how many tokens it read, a number far below the expected one is an error with the advice to raise the server's context.
+- **D8 Storage.** A summary is kept with the book: kind, name or chapter, the place it reaches, model, date and a fingerprint of the text. It is reused until the listener has gone on, the text or its matching has changed, or the user asks for a new one. Removing the book or its text removes them. They are not in backups, because they can be made again. The schema change comes after version 10 of `complete-book-details`.
+- **D9 Honest labels.** Every summary says that an AI made it, that it can be wrong, which model it was and how far it reaches.
+- **D10 Reading aloud** uses the voice of the system on Android and iOS through our own small platform code, without a new dependency. The book pauses and goes on afterwards only if it was playing.
+- **D11 Ahead of time** is off by default. It works only while charging and on an unmetered network, one chapter at a time, only for chapters already finished, and only for books the user has started. iOS decides when it runs, so a recap may also have to be made when it is asked for.
+- **D12 Model on the device** only after a trial on the owner's tablet and iPhone passes the bar set in 1.1, and then as an optional download.
+- **D13 A Recap tab** beside Cover and Text (owner, 2026-12-29, idea B of the [mockups](https://claude.ai/artifact/N5TxyvSPJEQpQD5vvfwvL4)). From top to bottom: the story so far with its first lines, "Read aloud" and "Read all"; people and places with a field for a name and the names asked before; the chapters heard, the newest first. A summary opens inside the tab with a way back, and the player controls stay. The tab appears once a server is set up; for a book without a text it says that a text is needed. Before that, Settings is the only place that mentions summaries. The mockups also show the settings and the question before text is sent. Three tabs must fit a small phone with large text.
+
+## Risks
+
+- A summary that is wrong and sounds sure. D9 helps; the bar of 1.1 decides which models we recommend.
+- A slow home server: a chapter can take minutes. Every request can be stopped, and leaving the screen does not lose a finished one.
+- Reviewers of the stores ask for clear consent before text goes to an AI company. D4 is that consent.
+- Book text belongs to its publisher. It goes only where the user sends it, and nowhere by default.

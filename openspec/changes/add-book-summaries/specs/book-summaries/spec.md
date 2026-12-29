@@ -1,0 +1,81 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: Your own AI server
+The user SHALL be able to enter the address of an AI server, an optional token and a model, to test the connection, and to remove all of it again. Without this, no summary SHALL be offered and nothing SHALL be sent.
+
+#### Scenario: A server on the home network
+- **WHEN** the user enters `http://192.168.1.20:11434/v1`, leaves the token empty and tests the connection
+- **THEN** the models of that server are listed to choose from
+
+#### Scenario: Plain HTTP to the internet is refused
+- **WHEN** the user enters an `http` address that leads outside the home network
+- **THEN** nothing is sent and the user is told that this address needs HTTPS
+
+#### Scenario: The token goes to no other address
+- **WHEN** the user changes the host of a server that has a token
+- **THEN** the token is removed and the new host receives none
+
+#### Scenario: Wrong token
+- **WHEN** the server refuses the token
+- **THEN** the user is told so, and the message does not contain the token
+
+### Requirement: Consent before text is sent
+Before the first request to an address the user SHALL see which text is sent to which address and agree to it. Text, answers and tokens SHALL never appear in a log or a backup.
+
+#### Scenario: First summary with a new address
+- **WHEN** the user asks for a summary for the first time with this address
+- **THEN** no text is sent until the user has agreed
+
+### Requirement: Summaries of what was heard
+For a book with an attached text the user SHALL be able to get a summary of a chapter, of the story so far, of a character and of a place. Only text up to the furthest place heard SHALL be used.
+
+#### Scenario: Story so far without spoilers
+- **WHEN** the user has heard up to the middle of chapter 6 and asks for the story so far
+- **THEN** no text after that place is sent
+
+#### Scenario: A name that has not occurred
+- **WHEN** the user asks about a character whose name does not occur in the text heard so far
+- **THEN** the user is told so and no request is sent
+
+#### Scenario: A chapter longer than the model can read
+- **WHEN** a chapter does not fit the context size
+- **THEN** it is summarised in parts and the summary covers the whole chapter
+
+#### Scenario: The server cut the text off
+- **WHEN** the server reports that it read far less than was sent
+- **THEN** no summary is shown and the user is told to raise the context size of the server
+
+#### Scenario: Asked again
+- **WHEN** the user asks for the same summary again and has not listened further
+- **THEN** the stored one is shown without a request
+
+#### Scenario: A book without a text
+- **WHEN** a book has no attached text
+- **THEN** no summary is offered and the user is told that a text is needed
+
+### Requirement: Honest labels
+Every summary SHALL say that an AI made it and that it can be wrong, and SHALL name the model and how far in the book it reaches.
+
+#### Scenario: Label of a summary
+- **WHEN** a summary of the story so far is shown
+- **THEN** it names the model, the chapter it reaches and that it can be wrong
+
+### Requirement: Reading a summary aloud
+The user SHALL be able to have a summary read aloud by a voice of the device, offline and without a voice shipped by Golpo.
+
+#### Scenario: The book goes on afterwards
+- **WHEN** a summary is read aloud while the book is playing
+- **THEN** the book pauses, and plays on when the summary ends
+
+### Requirement: Summaries ahead of time
+If the user has switched it on, Golpo SHALL summarise finished chapters while the device charges on an unmetered network. It SHALL be off by default.
+
+#### Scenario: A recap after a long break
+- **WHEN** the switch is on and chapters 1 to 5 were summarised while charging
+- **THEN** the story so far up to chapter 5 is made from the stored summaries
+
+#### Scenario: Not while on battery
+- **WHEN** the device is not charging
+- **THEN** no summary is made ahead of time
