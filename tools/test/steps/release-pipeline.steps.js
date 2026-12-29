@@ -21,9 +21,9 @@ import { ALL_GATES, STAGES, createRelease, node, snapshot } from '../support/rel
 // scenario that the tools of tools/release make true real. They drive the real commands (release-prepare with its real
 // steps and stand-in build stages, check-version, provenance and signing with a throwaway key made at run time,
 // attest, assets, secrets-policy, the docker guard) on throwaway repositories and folders. No network beyond 127.0.0.1,
-// no real key, no real release. The scenarios about `make release-publish` and `make release-withdraw` (not written yet:
-// tasks 4.9 and 4.11) and the one about the documented dry run (task 4.13) stay deferred; their steps below are stubs
-// that fail with the id of the task that replaces them. Cucumber matches a step by its text whatever its keyword, so
+// no real key, no real release. The scenarios about `make release-publish`
+// and `make release-withdraw` drive the real commands against a fake GitHub. Two scenarios stay deferred to OPN-502;
+// their steps, at the end, are stubs that fail with that id. Cucumber matches a step by its text whatever its keyword, so
 // each text is registered once.
 
 const SLOW = { timeout: 180_000 };

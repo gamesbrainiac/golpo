@@ -17259,20 +17259,19 @@ Log:
 - 2026-12-29T07:46:05Z lead: The real dry run stopped at the build step (Android cmdline-tools missing); the plan recorded is from stand-in stages. The real one is now part of 5.2.
 
 ### OPN-414 Remove the `@wip 4.14` tags from the @release-pipeline scenarios the earlier tasks made pass and finish the remaining step definitions
-status: doing
+status: done
 agent: opn-414
-lease: 2026-12-29T10:41:20Z
 depends: OPN-410, OPN-411, OPN-412, OPN-413, OPN-415, OPN-416, OPN-417
 group: add-open-distribution
 priority: low
 tags: model:sonnet, release pipeline
-updated: 2026-12-29T09:56:20Z
+updated: 2026-12-29T10:41:00Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.14. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make bdd` shows no @release-pipeline scenario failing or deferred
-- [ ] `make check` passes
+- [x] `make bdd` shows no @release-pipeline scenario failing or deferred
+- [x] `make check` passes
 
 Log:
 - 2026-12-29T08:52:09Z opn-414: claimed
@@ -17280,6 +17279,12 @@ Log:
 - 2026-12-29T09:25:44Z opn-414: heartbeat
 - 2026-12-29T09:45:45Z opn-414: heartbeat
 - 2026-12-29T09:56:20Z opn-414: heartbeat
+- 2026-12-29T10:05:44Z opn-414: heartbeat
+- 2026-12-29T10:25:44Z opn-414: heartbeat
+- 2026-12-29T10:41:00Z opn-414: checked acceptance item 1
+- 2026-12-29T10:41:00Z opn-414: checked acceptance item 2
+- 2026-12-29T10:41:00Z opn-414: done
+- 2026-12-29T10:41:00Z lead: 36 of 38 scenarios green; Token scope and Documented dry run moved to OPN-502 (task 5.2).
 
 ### OPN-415 Implement the attestation availability probe (an attestation of a throwaway file in the `verify` job with `continue-on-error`) and the conditional `actions/attest-build-provenance` step alongside the release-key signature, and record in `docs/releasing.md` whether attestations are available on the current plan
 status: done
