@@ -57,6 +57,7 @@ final remoteMediaAddressesProvider = Provider<RemoteMediaAddresses>((ref) {
     network: network,
     receiverAddress: (device) async => client?.receiverAddress(device.id),
     mediaOf: (source) => castMediaOf(source, documents),
+    formatsOf: (sources) => castFormatsOf(sources, documents),
   );
   ref.onDispose(() => unawaited(addresses.dispose()));
   return addresses;

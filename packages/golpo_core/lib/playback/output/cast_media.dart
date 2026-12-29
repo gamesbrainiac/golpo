@@ -108,6 +108,93 @@ final class CastReceiverFormats {
   }
 }
 
+/// Which format a linked document has, by what its provider says of it
+/// (add-playback task 7.26). Its address says nothing: it is an identifier,
+/// and most providers put no file name in it. Nothing here is a guess: what is
+/// not said, or said in two ways, has no format.
+abstract final class DocumentFormat {
+  /// The lower-case extension of the audio format that [displayName] or
+  /// [mimeType] names, or an empty string when neither does or when they
+  /// contradict each other.
+  ///
+  /// - A name counts by its extension, and only by one of an audio format: the
+  ///   end of "Chapter 1. Loomings" is no extension, and it must not be shown
+  ///   as one.
+  /// - A MIME type that only says "a file" or "some audio" says nothing. Any
+  ///   other one that is not the type of the named format contradicts it.
+  /// - A format the receiver cannot play is returned too ("wma"), so the
+  ///   message can name it.
+  static String of({String? displayName, String? mimeType}) {
+    final named = extensionIn(displayName ?? '');
+    final type = (mimeType ?? '').split(';').first.trim().toLowerCase();
+    if (type.isEmpty || _unspecific.contains(type)) return named;
+    final typed = _byMimeType[type] ?? '';
+    if (named.isEmpty) return typed;
+    if (typed.isEmpty) return '';
+    return _typeOf(named) == _typeOf(typed) ? named : '';
+  }
+
+  /// The lower-case extension of [text] when it is one of an audio format,
+  /// else an empty string.
+  static String extensionIn(String text) {
+    final extension = CastReceiverFormats.extensionOf(text).toLowerCase();
+    return _typeOf(extension) == null ? '' : extension;
+  }
+
+  static String? _typeOf(String extension) =>
+      CastReceiverFormats.defaultMediaReceiver.contentTypes[extension] ??
+      _notPlayed[extension];
+
+  /// Audio formats a receiver does not play, known only so that the message
+  /// can name them.
+  static const _notPlayed = {
+    'aif': 'audio/aiff',
+    'aiff': 'audio/aiff',
+    'amr': 'audio/amr',
+    'mka': 'audio/x-matroska',
+    'mp4': 'video/mp4',
+    'wma': 'audio/x-ms-wma',
+  };
+
+  static const _unspecific = {
+    '*/*',
+    'application/octet-stream',
+    'audio/*',
+    'binary/octet-stream',
+  };
+
+  /// The MIME types providers use, each with an extension of its format.
+  static const _byMimeType = {
+    'application/ogg': 'ogg',
+    'audio/aac': 'aac',
+    'audio/aac-adts': 'aac',
+    'audio/aacp': 'aac',
+    'audio/aiff': 'aiff',
+    'audio/amr': 'amr',
+    'audio/flac': 'flac',
+    'audio/m4a': 'm4a',
+    'audio/m4b': 'm4b',
+    'audio/mp3': 'mp3',
+    'audio/mp4': 'm4a',
+    'audio/mpeg': 'mp3',
+    'audio/mpeg3': 'mp3',
+    'audio/ogg': 'ogg',
+    'audio/opus': 'opus',
+    'audio/vnd.wave': 'wav',
+    'audio/wav': 'wav',
+    'audio/wave': 'wav',
+    'audio/x-aac': 'aac',
+    'audio/x-aiff': 'aiff',
+    'audio/x-flac': 'flac',
+    'audio/x-m4a': 'm4a',
+    'audio/x-m4b': 'm4b',
+    'audio/x-matroska': 'mka',
+    'audio/x-ms-wma': 'wma',
+    'audio/x-wav': 'wav',
+    'video/mp4': 'mp4',
+  };
+}
+
 /// Thrown before a Cast session starts when one of its files has a format
 /// the receiver cannot play. Nothing is served and no port is opened.
 final class UnsupportedCastFormat implements Exception {

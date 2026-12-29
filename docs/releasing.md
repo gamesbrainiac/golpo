@@ -551,6 +551,49 @@ Then commit `app/release_plugins` and `app/assets/plugins`, before the tag. Ever
 `app/release_plugins`; the commands below refuse to build when that folder is not signed with the key in the app, and check that
 the finished file holds exactly its files. **The key does not exist yet**, so a release built today has no plugin inside.
 
+## The secrets of a release (task 4.8): what there is, where it is kept, who reads it
+
+Only the owner creates these, and only the owner has them. **None of them exists yet.** They are kept outside every repository
+and on no hosted service: no GitHub secret, no cloud folder, no notes app. This page names no real place, account or value.
+
+| secret | what it can do | where it is kept | when it is lost |
+|---|---|---|---|
+| the Android key | sign updates of Golpo Open | an encrypted file on the owner's Mac, and an offline backup on a stick in another building | cannot be replaced |
+| the release signing key | sign `SHA256SUMS` and `provenance.json` | the same two places | make a new one |
+| the first-party plugin key | make a plugin that the app trusts as Golpo's own | the same two places | make a new one; it needs a new version of the app |
+| the password of these files (one for all; the Android keystore and the key in it have the same one) | open them | on paper, two sheets in two places, never beside the files | the keys are lost with it |
+| the releases token | change releases and files of the public releases repository | encrypted, on the owner's Mac only; no backup | revoke it and make another |
+
+**The scope of the token.** A fine-grained GitHub token with access to **only the releases repository**, the permission
+`Contents: read and write` and no other (GitHub adds `Metadata: read-only` itself), and an end date. It must not reach the
+repository of the source code: a request there has to be refused. The login of the `gh` command is not a replacement, because
+it reaches every repository of the account.
+
+**Who reads them.** Two commands, both run only by the owner, both **planned, not built**: `release-publish` (task 4.9) and
+`release-withdraw` (task 4.11, the token only). They take each secret from a path or a variable that the owner gives at that
+moment. They have no usual place to look in and no value to fall back on, and they do not ask a keychain or `gh` for one. Until
+then, and as steps of `release-publish` later, the owner starts the signing commands alone:
+
+| command | secret | how it gets it |
+|---|---|---|
+| `tools/release/sign-apk.sh` | the Android key | the file is an argument, the password is typed |
+| `tools/release/sign-release.sh` | the release signing key | the same |
+| `make sign-first-party` (`tools/release/sign-first-party.sh`) | the first-party plugin key | the same; it is run before the tag, because the signed plugins are part of the tagged source |
+
+`make release-prepare`, every build, every test and everything on GitHub work without any secret.
+
+**Do not `export` a secret** in a Terminal window: every program that you start there afterwards could read it. Give it to the one
+command that needs it, and close the window when you are done.
+
+**The check.** `tools/release/secrets-policy.mjs` looks through every script, workflow and document of the project, and
+`make check` fails when another file reads a secret, starts a signing command, names the place of a key or holds one. The files that
+may, each with its reason, are in the list `ENTRIES` there. A change to that file is shown to the owner before a push
+(`CODEOWNERS`). It finds mistakes, not somebody who hides something; what it cannot see is written at its top.
+
+```sh
+node tools/release/secrets-policy.mjs
+```
+
 ## Signing (task 2.5): only the owner, on the owner's Mac
 
 ```sh no-check

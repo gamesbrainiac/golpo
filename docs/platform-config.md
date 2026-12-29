@@ -8,7 +8,7 @@ Native configuration for background audio (task PLY-202). Configured for `audio_
 |---|---|---|---|
 | Android manifest | `FOREGROUND_SERVICE` | Foreground playback service | audio_service |
 | Android manifest | `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | Mandatory for the `mediaPlayback` service type on API 34+ | audio_service |
-| Android manifest | `WAKE_LOCK` | Keep the CPU awake while playing | audio_service, just_audio |
+| Android manifest | `WAKE_LOCK` | Keep the CPU awake while playing, and Wi-Fi while a Cast speaker plays a file this phone serves | audio_service, just_audio, `WifiLockHold.kt` |
 | Android manifest | `POST_NOTIFICATIONS` | Media notification on API 33+; requested at runtime at the first play by `MainActivity` (method channel `me.nafiulis.golpo/notification_permission`, task 2.7; no plugin) | playback notification |
 | Android manifest | `<service com.ryanheise.audioservice.AudioService>` with `foregroundServiceType="mediaPlayback"`, `exported="true"`, `MediaBrowserService` intent filter | Media session and foreground service | audio_service |
 | Android manifest | `<receiver ...MediaButtonReceiver>` with `MEDIA_BUTTON` filter, exported | Headset and Bluetooth buttons | audio_service |

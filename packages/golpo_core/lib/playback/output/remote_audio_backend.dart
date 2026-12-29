@@ -23,6 +23,10 @@ abstract interface class RemoteMediaAddresses {
   /// addresses are needed). A broadcast stream.
   Stream<bool> get networkChanges;
 
+  /// The format of each of [sources], in order: a lower-case file extension,
+  /// or an empty string when it is not known. Never throws.
+  Future<List<String>> formatsOf(List<BackendSource> sources);
+
   /// The address [receiver] can fetch the file at [index] of [sources] from.
   /// Asked for each time a file is opened. Throws when the file cannot be
   /// offered (a format the receiver cannot play, no Wi-Fi).
@@ -355,15 +359,15 @@ final class RemoteAudioBackend
       return;
     }
     final Uri url;
+    final String format;
     try {
+      format = (await addresses.formatsOf([_sources[index]])).single;
       url = await addresses.addressOf(receiver, _sources, index);
     } on Object catch (e) {
       return _fail('No address for the receiver: $e');
     }
     if (_disposed) return;
-    final type = CastReceiverFormats.defaultMediaReceiver.contentTypeOf(
-      _sources[index].location,
-    );
+    final type = CastReceiverFormats.defaultMediaReceiver.contentTypes[format];
     final loaded = await _send(
       () => transport.load(url, _anchor, contentType: type),
     );

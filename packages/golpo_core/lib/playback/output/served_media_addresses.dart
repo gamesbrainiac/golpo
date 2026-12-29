@@ -24,6 +24,11 @@ typedef ReceiverAddressOf = Future<String?> Function(RemoteDevice receiver);
 /// means the file cannot be offered.
 typedef CastMediaOf = FutureOr<CastMedia> Function(BackendSource source);
 
+/// The formats of `sources`, as [RemoteMediaAddresses.formatsOf] answers them.
+typedef CastFormatsOf = Future<List<String>> Function(
+  List<BackendSource> sources,
+);
+
 /// Serves **one file at a time**, the one the receiver plays, to the receiver
 /// and to nobody else:
 ///
@@ -41,13 +46,17 @@ typedef CastMediaOf = FutureOr<CastMedia> Function(BackendSource source);
 ///   [addressOf] as a throw.
 final class ServedMediaAddresses implements RemoteMediaAddresses {
   /// Creates addresses over [server]. [network] must be the monitor the server
-  /// was made with.
+  /// was made with. [formatsOf] is needed where a location does not end in the
+  /// file's extension (a linked document); [mediaOf] must then give the media a
+  /// name of the same format.
   ServedMediaAddresses({
     required this._server,
     required this._network,
     required this._receiverAddress,
     CastMediaOf? mediaOf,
+    CastFormatsOf? formatsOf,
   }) : _mediaOf = mediaOf ?? _fileOf,
+       _formatsOf = formatsOf ?? _extensionsOf,
        _address = _network.wifiAddress {
     _subscription = _network.wifiAddressChanges.listen(_onWifiAddress);
   }
@@ -56,6 +65,7 @@ final class ServedMediaAddresses implements RemoteMediaAddresses {
   final LocalNetworkMonitor _network;
   final ReceiverAddressOf _receiverAddress;
   final CastMediaOf _mediaOf;
+  final CastFormatsOf _formatsOf;
   final _changes = StreamController<bool>.broadcast(sync: true);
   late final StreamSubscription<String?> _subscription;
   String? _address;
@@ -73,6 +83,17 @@ final class ServedMediaAddresses implements RemoteMediaAddresses {
       uri != null && uri.scheme == 'file' ? uri.toFilePath() : location,
     );
   }
+
+  static Future<List<String>> _extensionsOf(
+    List<BackendSource> sources,
+  ) async => [
+    for (final source in sources)
+      CastReceiverFormats.extensionOf(source.location).toLowerCase(),
+  ];
+
+  @override
+  Future<List<String>> formatsOf(List<BackendSource> sources) =>
+      _formatsOf(sources);
 
   @override
   bool get onNetwork => _network.wifiAddress != null;
