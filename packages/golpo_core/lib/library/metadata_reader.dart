@@ -105,6 +105,8 @@ final class AudioMetadata {
     this.narrator,
     this.album,
     this.series,
+    this.seriesNumber,
+    this.isbn,
     this.trackNumber,
     this.discNumber,
     this.year,
@@ -132,6 +134,13 @@ final class AudioMetadata {
 
   /// Series tag, when the file carries one.
   final String? series;
+
+  /// The book's place in [series] as written (`2`, `0.5`), when the file
+  /// carries one.
+  final String? seriesNumber;
+
+  /// The ISBN tag as written (not checked); the details code normalizes it.
+  final String? isbn;
 
   /// Track number within the album.
   final int? trackNumber;
@@ -162,6 +171,8 @@ final class AudioMetadata {
         other.narrator == narrator &&
         other.album == album &&
         other.series == series &&
+        other.seriesNumber == seriesNumber &&
+        other.isbn == isbn &&
         other.trackNumber == trackNumber &&
         other.discNumber == discNumber &&
         other.year == year &&
@@ -177,6 +188,8 @@ final class AudioMetadata {
     narrator,
     album,
     series,
+    seriesNumber,
+    isbn,
     trackNumber,
     discNumber,
     year,

@@ -41,7 +41,7 @@ companion text tables and the `companionTexts` backup section in use), [chapter-
 | `linked_grants` (v2) | the access grants Golpo holds for linked files and folders: `uri` (key), `kind` (`document` or `tree`), `taken_at` | none |
 | `chapters` | chapters on the book's own timeline: `book_id`, `chapter_index` (unique with `book_id`), `title`, `start_ms`, `end_ms` | `book_id`, cascade |
 | `progress` | one row per book: `position_ms`, `finished`, `position_before_finish_ms`, `last_pause_at`, `speed`, `last_played_at` | `book_id` (the key), cascade |
-| `settings` | key and value, both text, unknown keys kept | none |
+| `settings` | key and value, both text, unknown keys kept. `details.file-read.<book id>` is `true` once the tags of that book's files were read for narrator, series and ISBN (task 2.3); not backed up | none |
 | `acquisition_attempts` (v4) | the audit record of search-and-download attempts: plugin, source id, title, method, credit cost, outcome, error code, times, `library_book_id` | none on purpose: the history outlives plugin removal and book deletion; no column for a token, cookie, header, response or URL |
 | `companion_texts` (v5) | one row per companion text (see [companion-texts.md](companion-texts.md)); `book_id` is nullable and unique | `book_id` to `items`, **set null** on delete: the text becomes an unlinked text instead of disappearing |
 | `text_chapter_matches`, `text_reading_positions`, `text_correction_points` (v5) | what belongs to the pair (audiobook, text) | `book_id`, cascade (`audio_chapter_id` in the corrections is plain text, not a reference) |

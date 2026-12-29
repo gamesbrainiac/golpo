@@ -4,8 +4,10 @@ library;
 import 'dart:async';
 import 'dart:typed_data';
 
+import '../book_metadata.dart';
 import '../cover_reencoder.dart';
 import '../drift_library_repository.dart' show IdGenerator, generateUuidV4;
+import '../file_details.dart';
 import '../library_repository.dart';
 import '../linked/document_access.dart';
 import '../linked/grant_budget.dart';
@@ -1614,6 +1616,7 @@ final class _ImportRun {
       }
     }
     coverCreated.clear();
+    await _keepFileDetails(book.id, imported);
     final dir = createdDir;
     createdDir = null;
     if (dir != null) {
@@ -1626,6 +1629,24 @@ final class _ImportRun {
       }
     }
     return book;
+  }
+
+  /// Stores the narrator, series and ISBN the files' tags carry, as the
+  /// file's own values (complete-book-details D1). A failure here never fails
+  /// an import: the details are filled again by the one-time reading of the
+  /// existing books, which does not mark a book done before it succeeded.
+  Future<void> _keepFileDetails(String id, List<ImportedFile> imported) async {
+    final details = fileDetailsOf([for (final f in imported) f.metadata]);
+    if (details == null) return;
+    try {
+      await p._repo.fillMissingDetails(
+        id,
+        details: details,
+        source: const DetailSource.file(),
+      );
+    } on Object {
+      // Best effort; see above. Nothing of the tags goes into a message.
+    }
   }
 
   /// The book's chapters on its own timeline: each file's embedded chapters
