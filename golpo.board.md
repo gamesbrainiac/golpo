@@ -22204,11 +22204,11 @@ Log:
 ### MET-203 Keep narrator, series and ISBN from the file's own tags
 status: doing
 agent: met-203
-lease: 2026-12-29T22:50:05Z
+lease: 2026-12-29T23:30:05Z
 depends: MET-202
 group: complete-book-details
 priority: medium
-updated: 2026-12-29T22:05:05Z
+updated: 2026-12-29T22:45:05Z
 
 Log:
 - 2026-12-29T17:26:45Z lead: added by lead
@@ -22216,15 +22216,16 @@ Log:
 - 2026-12-29T21:27:24Z met-203: heartbeat
 - 2026-12-29T21:45:12Z met-203: heartbeat
 - 2026-12-29T22:05:05Z met-203: heartbeat
+- 2026-12-29T22:45:05Z met-203: heartbeat
 
 ### MET-301 Enrichment fills every missing detail and compares lengths
 status: doing
 agent: met-301
-lease: 2026-12-29T22:50:03Z
+lease: 2026-12-29T23:30:03Z
 depends: MET-202
 group: complete-book-details
 priority: medium
-updated: 2026-12-29T22:05:03Z
+updated: 2026-12-29T22:45:03Z
 
 Log:
 - 2026-12-29T17:26:46Z lead: added by lead
@@ -22234,6 +22235,7 @@ Log:
 - 2026-12-29T21:36:51Z met-301: heartbeat
 - 2026-12-29T21:45:09Z met-301: heartbeat
 - 2026-12-29T22:05:03Z met-301: heartbeat
+- 2026-12-29T22:45:03Z met-301: heartbeat
 
 ### MET-302 Find missing details for one book, several or the whole library
 status: backlog
@@ -22323,11 +22325,11 @@ Log:
 ### SUM-201 AI server client: address rule, token, limits
 status: review
 agent: sum-201
-lease: 2026-12-29T23:29:24Z
+lease: 2026-12-29T23:30:07Z
 depends: SUM-102
 group: add-book-summaries
 priority: medium
-updated: 2026-12-29T22:44:24Z
+updated: 2026-12-29T22:53:10Z
 
 Log:
 - 2026-12-29T19:20:22Z lead: added by lead
@@ -22342,6 +22344,8 @@ Log:
 - 2026-12-29T22:23:52Z sum-201: Built on ca68073b; ready for the security review, not done
 - 2026-12-29T22:23:54Z sum-201: sent to review
 - 2026-12-29T22:44:24Z sum-201: heartbeat
+- 2026-12-29T22:45:07Z sum-201: heartbeat
+- 2026-12-29T22:53:10Z lead: Security review: APPROVE, no must-fix. Consent object, guard blind spot, model names and late connection are added before the merge.
 
 ### SUM-202 Settings: address, token, model, test, consent
 status: backlog
@@ -22387,15 +22391,16 @@ Log:
 ### SUM-302 Store summaries (schema after version 10)
 status: doing
 agent: sum-302
-lease: 2026-12-29T23:29:23Z
+lease: 2026-12-29T23:30:06Z
 depends: SUM-102,MET-202
 group: add-book-summaries
 priority: medium
-updated: 2026-12-29T22:44:23Z
+updated: 2026-12-29T22:45:06Z
 
 Log:
 - 2026-12-29T19:20:23Z lead: added by lead
 - 2026-12-29T22:44:23Z sum-302: claimed
+- 2026-12-29T22:45:06Z sum-302: heartbeat
 
 ### SUM-303 Make the four summaries
 status: backlog
@@ -22534,11 +22539,11 @@ Log:
 ### LOC-612 Listening is on from the start and asks once
 status: doing
 agent: loc-612
-lease: 2026-12-29T22:50:01Z
+lease: 2026-12-29T23:30:01Z
 depends: LOC-611
 group: locate-by-listening
 priority: high
-updated: 2026-12-29T22:05:01Z
+updated: 2026-12-29T22:45:01Z
 
 Log:
 - 2026-12-29T19:28:04Z lead: added by lead
@@ -22546,4 +22551,5 @@ Log:
 - 2026-12-29T21:27:22Z loc-612: heartbeat
 - 2026-12-29T21:45:05Z loc-612: heartbeat
 - 2026-12-29T22:05:01Z loc-612: heartbeat
+- 2026-12-29T22:45:01Z loc-612: heartbeat
 
