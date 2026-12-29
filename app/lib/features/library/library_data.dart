@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show immutable, listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/library/widgets/book_row.dart';
@@ -21,6 +22,7 @@ import 'package:golpo_core/golpo_core.dart' hide BookProgress;
 const libraryPageSize = 50;
 
 /// The children of one folder and, for a folder, where it sits.
+@immutable
 class LibraryLevel {
   const LibraryLevel({
     required this.items,
@@ -36,6 +38,19 @@ class LibraryLevel {
 
   /// True when the folder id does not exist (any more) or is not a folder.
   final bool missing;
+
+  // The queries run again for every saved position while a book plays; equal
+  // levels let the provider drop those, so the shelf is not built again.
+  @override
+  bool operator ==(Object other) =>
+      other is LibraryLevel &&
+      missing == other.missing &&
+      listEquals(items, other.items) &&
+      listEquals(path, other.path);
+
+  @override
+  int get hashCode =>
+      Object.hash(missing, Object.hashAll(items), Object.hashAll(path));
 
   /// The title bar text of a folder: its names joined with " / ".
   String get pathTitle => path.map((f) => f.title).join(' / ');

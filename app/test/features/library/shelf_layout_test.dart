@@ -1,7 +1,7 @@
 // The library shelf (LIB-323): tiles as high as their content needs, one
 // height per line of columns, a cover as wide as its tile, only the tiles
 // near the screen built, the scroll position kept when the columns change,
-// and the continue card scrolling away with the books. Drawn with the app's
+// and the highlighted tile scrolling away with the books. Drawn with the app's
 // real fonts.
 @Timeout(Duration(seconds: 60))
 library;
@@ -10,10 +10,10 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/library/widgets/book_cover.dart';
 import 'package:golpo/features/library/widgets/book_row.dart';
-import 'package:golpo/features/library/widgets/continue_card.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/highlighted_harness.dart';
 import '../../support/library_checks.dart';
 import '../../support/library_harness.dart';
 import '../../support/library_reveal.dart';
@@ -116,33 +116,21 @@ void main() {
     expect(after.position.pixels, 900);
   });
 
-  testWidgets('the continue card is the first thing in the scroll view', (
+  testWidgets('the highlighted tile scrolls away with the books', (
     tester,
   ) async {
     useRealFontWindow(tester, const Size(390, 844), 1.0, Brightness.dark);
+    await testLibrary.addBooks(30);
     await testLibrary.addBook('Treasure Island', percent: 54);
     await testLibrary.markPlayed('Treasure Island');
-    await testLibrary.addBooks(30);
     await pumpGolpoApp(tester, location: '/library');
-    expect(find.byKey(continueCardKey), findsOneWidget);
-    // On a phone the cover is 104 points and a progress bar shows.
+    // In the first line, beside the first book of the order.
     expect(
-      tester.getSize(
-        find.descendant(
-          of: find.byKey(continueCardKey),
-          matching: find.byType(BookCover),
-        ),
-      ),
-      const Size(104, 104),
+      tester.getTopLeft(highlightedTile).dy,
+      tester.getTopLeft(bookRowFinder('Book 1')).dy,
     );
-    // The first book tile is under the card, and both scroll away together.
-    final tileTop = tester.getTopLeft(bookRowFinder('Book 1')).dy;
-    expect(
-      tileTop,
-      greaterThan(tester.getRect(find.byKey(continueCardKey)).bottom),
-    );
-    await tester.drag(libraryScrollable, const Offset(0, -600));
+    await tester.drag(libraryScrollable, const Offset(0, -900));
     await tester.pumpAndSettle();
-    expect(find.byKey(continueCardKey), findsNothing);
+    expect(highlightedTile.hitTestable(), findsNothing);
   });
 }

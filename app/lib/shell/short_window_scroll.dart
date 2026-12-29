@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
+import 'package:golpo/widgets/adaptive_columns.dart' show shelfTileBleed;
 import 'package:material_ui/material_ui.dart';
 
 /// Lays [child] out in the room it is given, and when that room is shorter
@@ -143,7 +144,7 @@ class RenderShortWindowScroll extends RenderBox
     _clipLayer.layer = context.pushClipRect(
       needsCompositing,
       offset,
-      Offset.zero & size,
+      _clip,
       (context, offset) =>
           context.paintChild(child, offset - Offset(0, _offset)),
       oldLayer: _clipLayer.layer,
@@ -157,7 +158,16 @@ class RenderShortWindowScroll extends RenderBox
 
   @override
   Rect? describeApproximatePaintClip(RenderObject child) =>
-      _scrolls ? Offset.zero & size : null;
+      _scrolls ? _clip : null;
+
+  /// What shows while it scrolls: cut above and below only. A shelf tile's
+  /// background reaches into the screen's padding at the sides.
+  Rect get _clip => Rect.fromLTRB(
+    -shelfTileBleed,
+    0,
+    size.width + shelfTileBleed,
+    size.height,
+  );
 
   @override
   bool hitTestSelf(Offset position) => _scrolls;

@@ -1,17 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:golpo/features/library/widgets/continue_card.dart';
 
+import '../support/highlighted_harness.dart';
 import '../support/shell_harness.dart';
 
-/// Usage: the resume control is at least {44} points high and wide
+/// Usage: the highlighted tile is at least {48} points high and wide
 ///
 /// Releases the screen reader handle the focus step opened.
-Future<void> theResumeControlIsAtLeastPointsHighAndWide(
+Future<void> theHighlightedTileIsAtLeastPointsHighAndWide(
   WidgetTester tester,
   num param1,
 ) async {
   try {
-    final size = tester.getSize(find.byKey(continueResumeKey));
+    final size = tester.getSize(highlightedTile);
     expect(size.width, greaterThanOrEqualTo(param1));
     expect(size.height, greaterThanOrEqualTo(param1));
   } finally {

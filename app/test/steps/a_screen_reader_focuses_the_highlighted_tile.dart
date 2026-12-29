@@ -1,15 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:golpo/features/library/widgets/continue_card.dart';
 
+import '../support/highlighted_harness.dart';
 import '../support/library_checks.dart';
 import '../support/shell_harness.dart';
 
-/// Usage: a screen reader focuses the resume control
+/// Usage: a screen reader focuses the highlighted tile
 ///
 /// Turns the semantics tree on and opens the app; the handle is released by
-/// the step that checks the control's size.
-Future<void> aScreenReaderFocusesTheResumeControl(WidgetTester tester) async {
+/// the step that checks the tile's size.
+Future<void> aScreenReaderFocusesTheHighlightedTile(WidgetTester tester) async {
   screenReaderHandle = tester.ensureSemantics();
   await ensureLibraryWithFakeLauncher(tester);
-  expect(find.byKey(continueResumeKey), findsOneWidget);
+  expect(highlightedTile, findsOneWidget);
 }

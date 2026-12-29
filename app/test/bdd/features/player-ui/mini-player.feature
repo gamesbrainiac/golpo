@@ -22,3 +22,9 @@ Feature: Mini player
     Given the mini player is visible and playing
     When the user taps its play/pause button
     Then playback pauses and the full-screen player does not open
+
+  Scenario: Mini player with large text on a narrow phone
+    Given a phone 360 points wide at 200% text with a book loaded
+    When the Library tab is shown
+    Then the mini player's cover and play/pause button are 54 points and every control is inside the window
+    And a library tile can be tapped above the mini player

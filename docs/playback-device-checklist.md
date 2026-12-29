@@ -1547,7 +1547,7 @@ Which control opens the output list: the **Output control** in the full-screen
 player (in the landscape player too). It shows the icon and the name of the
 kind, for example "Bluetooth", and its hint says "Opens the output list". The
 mini player has the same control as an icon beside play and pause, but only
-when the mini player is wide enough (about 340 points); on a narrow screen it
+when the mini player is wide enough (about 380 points); on a narrow screen it
 is not there, so open the full-screen player to change the output.
 
 | Output | Android (the Tab, or an Android 13+ phone) | iPhone |

@@ -30,9 +30,9 @@ const missingFileRemoveKey = ValueKey('missing-file-remove');
 /// player is not asked. A partly missing book opens (the player skips or
 /// retries the absent parts).
 ///
-/// With [resume] (the continue-listening card) the launcher is asked to
+/// With [resume] (the highlighted book) the launcher is asked to
 /// resume instead: a book that is loaded already only starts playing; the
-/// rest of the flow is the same, so the card and the row behave alike.
+/// rest of the flow is the same, so every tile behaves alike.
 Future<void> openBook(
   BuildContext context,
   WidgetRef ref,

@@ -1,6 +1,8 @@
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
+import 'package:golpo/features/library/widgets/book_highlight.dart';
 import 'package:golpo/features/library/widgets/row_actions.dart';
 import 'package:golpo/theme/golpo_palette.dart';
+import 'package:golpo/widgets/adaptive_columns.dart' show shelfTileBleed;
 import 'package:golpo/widgets/text_metrics.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,6 +25,9 @@ const libraryTileSubtitleLines = 3;
 /// drag handle above it).
 const libraryTileMenuWidth = 48.0;
 
+/// Key of the background of a tile; it has a colour when highlighted.
+const libraryTileHighlightKey = ValueKey('library-tile-highlight');
+
 /// The height of the progress bar of a tile.
 const libraryTileBarHeight = 4.0;
 
@@ -35,6 +40,10 @@ const libraryTileBarHeight = 4.0;
 /// [RowWithActions] above the tile hands over the menu, the drag handle and
 /// the selection checkbox ([RowActionsScope]); the checkbox and the handle sit
 /// on the cover, the menu beside the title.
+///
+/// A [highlighted] tile has a coloured background that reaches
+/// [shelfTileBleed] beyond it on every side, so its cover keeps the size and
+/// place of its neighbours' covers.
 class LibraryTile extends StatefulWidget {
   const LibraryTile({
     super.key,
@@ -46,6 +55,7 @@ class LibraryTile extends StatefulWidget {
     required this.onTap,
     this.onLongPress,
     this.selected,
+    this.highlighted = false,
     this.customActions = const {},
   });
 
@@ -63,6 +73,9 @@ class LibraryTile extends StatefulWidget {
 
   /// Whether the tile is selected, or null outside selection mode.
   final bool? selected;
+
+  /// Whether the tile stands on the highlight colour.
+  final bool highlighted;
   final Map<CustomSemanticsAction, VoidCallback> customActions;
 
   @override
@@ -93,147 +106,188 @@ class _LibraryTileState extends State<LibraryTile> {
       onTap: w.onTap,
       onLongPress: w.onLongPress,
       customSemanticsActions: w.customActions,
-      child: Stack(
-        children: [
-          ExcludeSemantics(
-            child: InkWell(
-              onTap: w.onTap,
-              onLongPress: w.onLongPress,
-              borderRadius: radius,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Stack(
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          LayoutBuilder(
-                            builder: (context, constraints) {
-                              final size = constraints.maxWidth;
-                              return SizedBox(
-                                width: size,
-                                height: size,
-                                child: Stack(
-                                  fit: StackFit.expand,
-                                  children: [
-                                    w.coverBuilder(context, size),
-                                    if (w.selected ?? false)
-                                      IgnorePointer(
-                                        child: DecoratedBox(
-                                          decoration: BoxDecoration(
-                                            borderRadius: radius,
-                                            border: Border.all(
-                                              color: palette.accent,
-                                              width: 3,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    if (scope?.checkbox case final checkbox?)
-                                      PositionedDirectional(
-                                        top: GolpoSpacing.xs,
-                                        start: GolpoSpacing.xs,
-                                        child: DecoratedBox(
-                                          decoration: BoxDecoration(
-                                            color: palette.ground.withValues(
-                                              alpha: 0.7,
-                                            ),
-                                            shape: BoxShape.circle,
-                                          ),
-                                          child: checkbox,
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              );
-                            },
-                          ),
-                          Padding(
-                            // The end of the line is the handle's, in the
-                            // column of the menu below it.
-                            padding: EdgeInsetsDirectional.only(
-                              top: GolpoSpacing.md,
-                              end: scope?.handle == null
-                                  ? 0
-                                  : libraryTileMenuWidth,
-                            ),
-                            child: w.status,
-                          ),
-                        ],
-                      ),
-                      // The handle stands in the column of the menu below it,
-                      // at the end of the progress line; its target reaches
-                      // up over the lower edge of the cover without showing
-                      // there.
-                      if (scope?.handle case final handle?)
-                        PositionedDirectional(bottom: 0, end: 0, child: handle),
-                    ],
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(top: GolpoSpacing.xs),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  w.title,
-                                  maxLines: libraryTileTitleLines,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.titleSmall,
-                                ),
-                                if (w.subtitle.isNotEmpty) ...[
-                                  const SizedBox(height: libraryRowLineGap),
-                                  Text(
-                                    w.subtitle,
-                                    maxLines: libraryTileSubtitleLines,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: theme.textTheme.bodySmall,
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ),
-                        if (menu != null)
-                          CompositedTransformTarget(
-                            link: _menuLink,
-                            child: const SizedBox(
-                              width: libraryTileMenuWidth,
-                              height: 48,
-                            ),
-                          ),
-                      ],
-                    ),
+      child: DecoratedBox(
+        key: libraryTileHighlightKey,
+        // The background, and as much of it again around the tile.
+        decoration: w.highlighted
+            ? BoxDecoration(
+                color: palette.playing,
+                // The shadow keeps this radius for its own, outer edge.
+                borderRadius: BorderRadius.circular(
+                  libraryTileRadius + shelfTileBleed - 2,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: palette.playing,
+                    spreadRadius: shelfTileBleed,
                   ),
                 ],
-              ),
-            ),
-          ),
-          if (menu != null)
-            CompositedTransformFollower(
-              link: _menuLink,
-              showWhenUnlinked: false,
-              child: Align(
-                alignment: AlignmentDirectional.topStart,
-                widthFactor: 1,
-                heightFactor: 1,
-                child: SizedBox(
-                  width: libraryTileMenuWidth,
-                  height: 48,
-                  child: menu,
+              )
+            : const BoxDecoration(),
+        child: Stack(
+          children: [
+            // Its own material, so a touch shows above the highlight.
+            Material(
+              key: const ValueKey('library-tile-content'),
+              type: MaterialType.transparency,
+              child: ExcludeSemantics(
+                child: InkWell(
+                  onTap: w.onTap,
+                  onLongPress: w.onLongPress,
+                  borderRadius: radius,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Stack(
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              LayoutBuilder(
+                                builder: (context, constraints) {
+                                  final size = constraints.maxWidth;
+                                  return SizedBox(
+                                    width: size,
+                                    height: size,
+                                    child: Stack(
+                                      fit: StackFit.expand,
+                                      children: [
+                                        w.coverBuilder(context, size),
+                                        if (w.selected ?? false)
+                                          IgnorePointer(
+                                            child: DecoratedBox(
+                                              decoration: BoxDecoration(
+                                                borderRadius: radius,
+                                                border: Border.all(
+                                                  color: w.highlighted
+                                                      ? palette.onPlaying
+                                                      : palette.accent,
+                                                  width: 3,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        if (scope?.checkbox
+                                            case final checkbox?)
+                                          PositionedDirectional(
+                                            top: GolpoSpacing.xs,
+                                            start: GolpoSpacing.xs,
+                                            child: DecoratedBox(
+                                              decoration: BoxDecoration(
+                                                color: palette.ground
+                                                    .withValues(alpha: 0.7),
+                                                shape: BoxShape.circle,
+                                              ),
+                                              child: checkbox,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  );
+                                },
+                              ),
+                              Padding(
+                                // The end of the line is the handle's, in the
+                                // column of the menu below it.
+                                padding: EdgeInsetsDirectional.only(
+                                  top: GolpoSpacing.md,
+                                  end: scope?.handle == null
+                                      ? 0
+                                      : libraryTileMenuWidth,
+                                ),
+                                child: w.status,
+                              ),
+                            ],
+                          ),
+                          // The handle stands in the column of the menu below it,
+                          // at the end of the progress line; its target reaches
+                          // up over the lower edge of the cover without showing
+                          // there.
+                          if (scope?.handle case final handle?)
+                            PositionedDirectional(
+                              bottom: 0,
+                              end: 0,
+                              child: handle,
+                            ),
+                        ],
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(top: GolpoSpacing.xs),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      w.title,
+                                      maxLines: libraryTileTitleLines,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: w.highlighted
+                                          ? theme.textTheme.titleSmall
+                                                ?.copyWith(
+                                                  color: palette.onPlaying,
+                                                )
+                                          : theme.textTheme.titleSmall,
+                                    ),
+                                    if (w.subtitle.isNotEmpty) ...[
+                                      const SizedBox(height: libraryRowLineGap),
+                                      Text(
+                                        w.subtitle,
+                                        maxLines: libraryTileSubtitleLines,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: w.highlighted
+                                            ? theme.textTheme.bodySmall
+                                                  ?.copyWith(
+                                                    color: palette
+                                                        .onPlayingSecondary,
+                                                  )
+                                            : theme.textTheme.bodySmall,
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ),
+                            if (menu != null)
+                              CompositedTransformTarget(
+                                link: _menuLink,
+                                child: const SizedBox(
+                                  width: libraryTileMenuWidth,
+                                  height: 48,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-        ],
+            if (menu != null)
+              CompositedTransformFollower(
+                link: _menuLink,
+                showWhenUnlinked: false,
+                child: Align(
+                  alignment: AlignmentDirectional.topStart,
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: SizedBox(
+                    width: libraryTileMenuWidth,
+                    height: 48,
+                    child: menu,
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -242,20 +296,29 @@ class _LibraryTileState extends State<LibraryTile> {
 /// The line under a cover: a thin progress bar ([fraction] 0 to 1, none when
 /// null) with [text] at its end. Without a fraction (a file is missing, a
 /// download is due) only the text shows, so no bar says something untrue.
+/// With a [highlight] it wears the colours of the highlighted tile, and while
+/// that book plays the sound symbol stands before the text.
 class LibraryTileStatus extends StatelessWidget {
-  const LibraryTileStatus({super.key, required this.fraction, this.text});
+  const LibraryTileStatus({
+    super.key,
+    required this.fraction,
+    this.text,
+    this.highlight,
+  });
 
   final double? fraction;
   final String? text;
+  final BookHighlight? highlight;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
+    final highlighted = highlight != null;
     final fraction = this.fraction;
     final style = theme.textTheme.bodySmall?.copyWith(
       fontWeight: FontWeight.w600,
-      color: palette.textSecondary,
+      color: highlighted ? palette.onPlayingSecondary : palette.textSecondary,
     );
     final text = this.text;
     // As high as a line of status text, with or without the text, so the
@@ -269,12 +332,16 @@ class LibraryTileStatus extends StatelessWidget {
               Expanded(
                 child: ProgressBar(
                   fraction: fraction,
-                  track: palette.raised,
-                  color: palette.accent,
+                  track: highlighted ? palette.playingTrack : palette.raised,
+                  color: highlighted ? palette.onPlaying : palette.accent,
                 ),
               ),
             if (fraction != null && text != null)
               const SizedBox(width: GolpoSpacing.md),
+            if (highlight == BookHighlight.playing) ...[
+              const NowPlayingSymbol(),
+              const SizedBox(width: GolpoSpacing.xs),
+            ],
             // The text takes the width it needs (up to most of the line) and
             // stands at the end; the bar has all the rest.
             if (text != null)
@@ -283,7 +350,7 @@ class LibraryTileStatus extends StatelessWidget {
               else
                 ConstrainedBox(
                   constraints: BoxConstraints(
-                    maxWidth: constraints.maxWidth * 0.6,
+                    maxWidth: constraints.maxWidth * (highlighted ? 0.5 : 0.6),
                   ),
                   child: Text(text, style: style),
                 ),

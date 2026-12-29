@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:golpo/features/library/widgets/book_cover.dart';
+import 'package:golpo/features/library/widgets/book_highlight.dart';
 import 'package:golpo/features/library/widgets/library_tile.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,6 +22,13 @@ final class BookInProgress extends BookProgress {
   const BookInProgress(this.fraction);
 
   final double fraction;
+
+  @override
+  bool operator ==(Object other) =>
+      other is BookInProgress && other.fraction == fraction;
+
+  @override
+  int get hashCode => fraction.hashCode;
 }
 
 /// Finished: shown as "Done".
@@ -47,6 +55,7 @@ class BookRow extends StatelessWidget {
     required this.onTap,
     this.onLongPress,
     this.selected,
+    this.highlight,
     this.customActions = const {},
   });
 
@@ -73,6 +82,9 @@ class BookRow extends StatelessWidget {
   /// Whether the row is selected, or null outside selection mode.
   final bool? selected;
 
+  /// How the book is highlighted, or null for a book that is not.
+  final BookHighlight? highlight;
+
   /// Screen reader actions of the row (move and reorder).
   final Map<CustomSemanticsAction, VoidCallback> customActions;
 
@@ -85,7 +97,7 @@ class BookRow extends StatelessWidget {
     final needsDownload = availability?.needsDownload ?? false;
     return LibraryTile(
       semanticLabel: [
-        title,
+        highlight?.label(title) ?? title,
         ?(noticeSpoken ?? notice),
         ?author,
         ?source,
@@ -93,6 +105,7 @@ class BookRow extends StatelessWidget {
         if (selected != null) selected! ? 'selected' : 'not selected',
       ].join(', '),
       selected: selected,
+      highlighted: highlight != null,
       onTap: onTap,
       onLongPress: onLongPress,
       customActions: customActions,
@@ -108,6 +121,7 @@ class BookRow extends StatelessWidget {
             ? bookProgressFraction(progress)
             : null,
         text: bookStatusText(progress, state, needsDownload),
+        highlight: highlight,
       ),
       title: title,
       subtitle: subtitle,

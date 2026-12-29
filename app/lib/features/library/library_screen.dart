@@ -1,9 +1,9 @@
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:golpo/features/library/continue_listening.dart';
 import 'package:golpo/features/library/copies/copies_providers.dart';
 import 'package:golpo/features/library/delete_book.dart';
+import 'package:golpo/features/library/highlighted_book.dart';
 import 'package:golpo/features/library/import/import_widgets.dart';
 import 'package:golpo/features/library/import/library_importer.dart';
 import 'package:golpo/features/library/library_availability_providers.dart';
@@ -75,6 +75,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         children: [Expanded(child: LibraryOpenProblemView(outcome: problem))],
       );
     }
+    // Read beside the books, so the highlighted one stands first from the
+    // start and does not push the others aside a moment later.
+    final last = ref.watch(lastUnfinishedBookProvider);
+    final lastUnknown = !last.hasValue && !last.hasError;
     final searchOpen = ref.watch(librarySearchOpenProvider(null));
     final searching =
         searchOpen && ref.watch(librarySearchQueryProvider(null)).isNotEmpty;
@@ -110,11 +114,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                               returnFocusTo: _addFocus,
                             ),
                           )
-                        : LibraryItemsList(
-                            parentId: null,
-                            items: data.items,
-                            header: const ContinueListening(),
-                          ),
+                        : lastUnknown
+                        ? const LibraryLoading()
+                        : LibraryItemsList(parentId: null, items: data.items),
                   ),
           ),
         ],

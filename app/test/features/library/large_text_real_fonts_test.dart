@@ -1,4 +1,4 @@
-// Rows, covers, the continue card, search results, Downloads and the mini
+// Rows, covers, the highlighted tile, search results, Downloads and the mini
 // player at the device's own font and the device's own text scaling (LIB-321).
 //
 // The rest of the suite draws the stand-in test font and scales it linearly,
@@ -281,7 +281,7 @@ void main() {
             await _expectFits(tester, errors, 'search results');
           });
 
-          _case('the continue card and the mini player', (
+          _case('the highlighted tile and the mini player', (
             tester,
             errors,
           ) async {
@@ -291,7 +291,11 @@ void main() {
             await pumpGolpoApp(tester);
             await ensureBookLoaded(tester);
             expect(find.byKey(miniPlayerKey), findsOneWidget);
-            await _expectFits(tester, errors, 'continue card and mini player');
+            await _expectFits(
+              tester,
+              errors,
+              'highlighted tile and mini player',
+            );
           });
 
           _case('downloads rows', (tester, errors) async {

@@ -109,9 +109,9 @@ abstract interface class ProgressStore {
 
   /// Resets [bookId] to "not started" in one transaction: position 0, not
   /// finished, no position before finish, no last-played or last-pause time
-  /// (so the book leaves the continue card and reads as never played). The
-  /// per-book speed and the book's bookmarks are kept. Pending positions are
-  /// flushed first, then overwritten.
+  /// (so the book is no longer the one to continue and reads as never
+  /// played). The per-book speed and the book's bookmarks are kept. Pending
+  /// positions are flushed first, then overwritten.
   Future<void> resetProgress(String bookId);
 
   /// Records that playback paused now (also flushes the position).
@@ -130,7 +130,7 @@ abstract interface class ProgressStore {
 
   /// [lastPlayedBook] as it changes: emits the current answer, then again
   /// whenever a play, a finish or a deletion changes it (the library's
-  /// continue-listening card). The same answer can arrive again (any progress
+  /// highlighted book). The same answer can arrive again (any progress
   /// write re-runs the query); a listener that cares compares.
   Stream<LibraryBook?> watchLastPlayedBook();
 }

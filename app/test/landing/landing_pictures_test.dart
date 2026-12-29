@@ -14,7 +14,8 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:golpo/features/library/book_launcher_provider.dart';
+import 'package:golpo/features/player/full_screen_player.dart'
+    show playerCloseKey;
 import 'package:golpo/features/player/text/cover_text_switch.dart';
 import 'package:golpo/features/player/text/reader/reader_highlight.dart';
 import 'package:golpo/features/player/text/reader_appearance_providers.dart';
@@ -29,6 +30,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../support/bookmark_harness.dart';
 import '../support/downloads_harness.dart';
+import '../support/highlighted_harness.dart';
 import '../support/library_harness.dart';
 import '../support/player_text_harness.dart';
 import '../support/player_text_layout_harness.dart'
@@ -109,7 +111,6 @@ void main() {
           ('Walden', 'Henry David Thoreau', 23),
           ('Middlemarch', 'George Eliot', 77),
           ('Jane Eyre', 'Charlotte Brontë', 0),
-          ('Treasure Island', 'Robert Louis Stevenson', 54),
           if (name == 'tablet') ...[
             ('Little Women', 'Louisa May Alcott', 100),
             ('The Odyssey', 'Homer', 35),
@@ -128,10 +129,37 @@ void main() {
             durationMs: 36000000,
           );
         }
-        await pumpGolpoApp(
-          tester,
-          overrides: [bookLauncherProvider.overrideWithValue(testLauncher)],
+        // One book plays: its tile stands first in its own colour, and the
+        // mini player is under the shelf. The test player's files are an hour
+        // long.
+        final playing = await testLibrary.repository.createBook(
+          NewBook(
+            title: 'Treasure Island',
+            author: 'Robert Louis Stevenson',
+            coverPath: coverFor('Treasure Island'),
+            files: const [
+              NewBookFile(relativePath: 'a.mp3', durationMs: 3600000),
+            ],
+            chapters: [
+              for (var i = 0; i < 34; i++)
+                NewBookChapter(
+                  title: 'Chapter ${i + 1}',
+                  startMs: i * 3600000 ~/ 34,
+                  endMs: (i + 1) * 3600000 ~/ 34,
+                ),
+            ],
+          ),
         );
+        testLibrary.bookIds['Treasure Island'] = playing.id;
+        await testLibrary.progress.setPosition(playing.id, 3600000 * 54 ~/ 100);
+        await testLibrary.progress.flush();
+        await testLibrary.markPlayed('Treasure Island');
+        await pumpGolpoApp(tester);
+        await tester.tap(highlightedTile);
+        await settlePlayer(tester);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(playerCloseKey));
+        await tester.pumpAndSettle();
         await _picture(tester, 'library-$name');
       });
     }

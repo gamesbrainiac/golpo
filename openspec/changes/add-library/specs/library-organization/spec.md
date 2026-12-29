@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines how the Library tab shows and manages books and folders: listing, nesting, sorting, filtering, search, editing, deletion, multi-select and the continue-listening card.
+Defines how the Library tab shows and manages books and folders: listing, nesting, sorting, filtering, search, editing, deletion, multi-select and the highlighted book.
 
 ## ADDED Requirements
 
@@ -236,29 +236,63 @@ The system SHALL support selecting several items and applying move, bind, mark f
 - **WHEN** a screen reader focuses a row in selection mode
 - **THEN** it announces "selected" or "not selected" and exposes a select action
 
-### Requirement: Continue listening card
-The system SHALL show a continue-listening card for the most recently played unfinished book at the top of the library, with a progress bar. The card SHALL scroll away with the books.
+### Requirement: Highlighted book
+The system SHALL highlight one book in the library with a background colour of its own: the book loaded in the player, else the most recently played unfinished book. A book in the player that is finished and silent, or that the library does not have, SHALL give way to the most recently played unfinished one. Without such a book no tile SHALL be highlighted. There SHALL be no separate card for that book.
 
-#### Scenario: Card shows last played
-- **GIVEN** the last played book is "Dune" at 42%
+At the Library root the highlighted tile SHALL come first, before the folders, at the size of every other tile, also when the book is in a folder. It SHALL NOT be repeated in its usual place, and it cannot be dragged; every other tile keeps the chosen order. Inside a folder, in search and filter results and in selection mode the book SHALL keep its usual place and only have the colour.
+
+A sound symbol SHALL stand beside the percentage only while its audio plays, and a screen reader SHALL hear "Playing" or "Continue listening" with the title, so the state never depends on colour alone. The title and the second line SHALL have a contrast of at least 4.5:1 on the background in both themes. A tap SHALL resume the book and open the player.
+
+#### Scenario: Highlighted tile shows the last played book
+- **GIVEN** the last played book is "Dune" at 42% and nothing plays
 - **WHEN** the library is opened
-- **THEN** the card shows its cover, title, progress and a resume control
+- **THEN** the highlighted tile shows its cover, title and progress
 
-#### Scenario: No unfinished book played
+#### Scenario: Highlighted tile comes first
+- **GIVEN** the Library root holds a folder and three books, and the second book was played last
+- **WHEN** the library is opened
+- **THEN** its tile comes first, before the folder, is not repeated, and the other tiles keep their order
+
+#### Scenario: Highlighted book in a folder
+- **GIVEN** a folder holds three books and the second one was played last
+- **WHEN** the user opens the folder
+- **THEN** the books keep their usual order and only the second one is highlighted
+
+#### Scenario: Highlighted book in search results
+- **GIVEN** the Library root holds three books and the second one was played last
+- **WHEN** the user searches for something all three match
+- **THEN** the results keep their usual order and only that book is highlighted
+
+#### Scenario: Highlighted book in selection mode
+- **GIVEN** the Library root holds a folder and three books, and the second book was played last
+- **WHEN** the user starts selection mode
+- **THEN** every tile is in its usual place and the book is still highlighted
+
+#### Scenario: Reorder around the highlighted tile
+- **GIVEN** manual order, and the highlighted book is in the middle of the order
+- **WHEN** the user drags another tile across its usual place
+- **THEN** the stored order is the one the shelf showed, and the highlighted book keeps its place in the middle
+
+#### Scenario: Sound symbol only while playing
+- **GIVEN** a book is playing and its tile shows the sound symbol
+- **WHEN** the user pauses it
+- **THEN** the tile stays highlighted without the sound symbol
+
+#### Scenario: No book to highlight
 - **WHEN** no book has been played or the last played is finished
-- **THEN** the card is not shown
+- **THEN** no tile is highlighted
 
 #### Scenario: Last played book deleted
 - **WHEN** the last played book is deleted
-- **THEN** the card shows the next most recently played unfinished book or is hidden
+- **THEN** the next most recently played unfinished book is highlighted, or none
 
-#### Scenario: Resume starts playback
-- **WHEN** the user taps the resume control
+#### Scenario: Highlighted tile resumes playback
+- **WHEN** the user taps the highlighted tile
 - **THEN** the player is asked to play that book from its saved position and opens
 
-#### Scenario: Resume control labelled
-- **WHEN** a screen reader focuses the resume control
-- **THEN** it announces "Resume Dune" and the control is at least 44pt
+#### Scenario: Highlighted tile labelled
+- **WHEN** a screen reader focuses the highlighted tile
+- **THEN** it announces "Continue listening: Dune", or "Playing: Dune" while it plays, and the tile is at least 48pt high and wide
 
 ### Requirement: Storage used per book
 The system SHALL show the disk space used by each book and the total used by the library.

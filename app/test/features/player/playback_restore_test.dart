@@ -271,7 +271,6 @@ void main() {
       expect(find.byKey(miniPlayerKey), findsNothing);
       expect(testPlayer.backend.calls, isEmpty);
 
-      // The book is also on the continue-listening card; tap its row.
       await tester.tap(bookRowFinder('Dune'));
       for (var i = 0; i < 5; i++) {
         await tester.pump(const Duration(milliseconds: 10));
