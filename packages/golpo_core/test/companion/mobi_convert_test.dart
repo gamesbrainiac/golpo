@@ -576,7 +576,7 @@ void main() {
         }
       },
     );
-  });
+  }, tags: 'security');
 
   group('variants', () {
     test('a KF8-only file has no MOBI 6 part; the KF8 path converts it '

@@ -212,7 +212,7 @@ void main() {
       expect(blocks[0].layout.spacingBeforeSteps, 0);
       expect(blocks[1].layout, BlockLayout.none);
       expect(blocks[2].layout, BlockLayout.none);
-    });
+    }, tags: 'security');
   });
 
   group('clamping', () {

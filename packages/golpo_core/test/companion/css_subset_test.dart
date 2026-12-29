@@ -401,7 +401,7 @@ void main() {
           returnsNormally,
         );
       }
-    });
+    }, tags: 'security');
   });
 
   group('@media', () {

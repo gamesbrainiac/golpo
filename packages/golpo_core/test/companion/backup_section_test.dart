@@ -201,7 +201,7 @@ void main() {
         'books': <Object?>[],
       }),
     );
-  });
+  }, tags: 'security');
 
   test('bad entries are dropped and counted; others restored', () async {
     await a.book('x');

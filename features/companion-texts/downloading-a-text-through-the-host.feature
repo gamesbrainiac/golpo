@@ -21,6 +21,7 @@ Feature: Downloading a text through the host
     When connectivity returns
     Then the transfer resumes and the file is validated before "Dracula" is linked
 
+  @security
   Scenario: Checksum mismatch
     Given the library contains the book "Dracula"
     And the enabled texts plugin "Project Gutenberg" offers the EPUB "g345" with a wrong SHA-256

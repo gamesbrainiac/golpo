@@ -3,6 +3,7 @@
 // dropped at conversion, so the model cannot express them"; spec "Ebook
 // content is never executed or fetched"). Each test converts hostile input
 // and asserts over the WHOLE resulting model.
+@Tags(['security'])
 @Timeout(Duration(seconds: 30))
 library;
 

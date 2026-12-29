@@ -21,6 +21,7 @@ Feature: Text search contract
     Then the host drops the item
     And the dropped item is logged to the plugin log
 
+  @security
   Scenario: Price or credit cost is rejected
     Given a plugin whose text search returns an item with a credit cost of 1 or a price
     When the host searches texts for "dracula" on the first page

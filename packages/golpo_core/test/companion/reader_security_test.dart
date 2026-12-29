@@ -5,6 +5,7 @@
 // and server socket refused and counted; and a scan of the code that the
 // isolate entry point reaches proves it has nothing that could fetch and
 // installs nothing that could change that.
+@Tags(['security'])
 @Timeout(Duration(seconds: 60))
 library;
 
@@ -17,6 +18,7 @@ import 'package:golpo_core/library_import_io.dart'
 import 'package:test/test.dart';
 
 import '../support/epub_convert_support.dart' show epubWithChapters;
+import '../support/mobi_fixtures.dart' show buildKf8Content, buildMobi;
 import '../support/text_reader_fixtures.dart';
 
 /// Refuses and counts every attempt to reach the network, and records every
@@ -147,6 +149,25 @@ const _hostileMobiHtml =
     '<script src=https://tracker.example/s.js></script>'
     '<a href="https://example.org/ok">ok</a></body></html>';
 
+/// A KF8 book: its own style sheet flow and its markup name remote resources.
+List<int> _hostileKf8() => buildMobi(
+  kf8: buildKf8Content(
+    files: [
+      '<html xmlns="http://www.w3.org/1999/xhtml"><head>'
+          '<link rel="stylesheet" href="https://tracker.example/k.css"/>'
+          '<link rel="stylesheet" type="text/css" '
+          'href="kindle:flow:0001?mime=text/css"/>'
+          '<script src="https://tracker.example/k.js"></script></head>'
+          '<body><h1>One</h1>{{frag}}<p>Visible KF8 text.</p>'
+          '<img src="https://tracker.example/k.gif"/>'
+          '<iframe src="https://tracker.example/k"></iframe>'
+          '<a href="https://example.org/ok">ok</a></body></html>',
+    ],
+    flows: const [_sheet],
+  ),
+  kf8Only: true,
+);
+
 void main() {
   late Directory root;
   late String canary;
@@ -209,6 +230,7 @@ void main() {
         stylesheets: {'s.css': _sheet},
       ),
       'hostile.mobi': (_) => sampleMobi(html: _hostileMobiHtml),
+      'hostile.azw3': (_) => _hostileKf8(),
       'hostile.txt': (_) => _hostileTxt.codeUnits,
     };
     for (final MapEntry(key: name, value: build) in books.entries) {

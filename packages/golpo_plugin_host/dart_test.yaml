@@ -8,6 +8,7 @@ tags:
   plugin-gutenberg:
   plugin-librivox:
   plugin-open-library:
+  security:
   # Fuzz tests (test/fuzz/): never part of the normal run. tools/test.sh passes `-x fuzz`;
   # `make fuzz` and `dart test <file> --tags fuzz` run them (docs/ci.md, "Fuzz tests").
   fuzz:

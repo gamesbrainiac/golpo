@@ -10,6 +10,8 @@ tags:
   host:
   owner-run:
   extra:
+  # Security regressions (docs/bdd.md, "Tags"): flutter test --tags security.
+  security:
   SRD-341:
   # Capability tags (features/<capability>/); add one per capability with @widget features.
   app-shell:

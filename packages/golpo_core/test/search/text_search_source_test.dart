@@ -288,7 +288,7 @@ void main() {
       await run('dracula');
       expect(of('Garbage').status, SourceStatus.empty);
     });
-  });
+  }, tags: 'security');
 
   group('the format filter', () {
     setUp(() {

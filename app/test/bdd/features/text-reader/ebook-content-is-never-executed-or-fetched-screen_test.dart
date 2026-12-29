@@ -26,11 +26,11 @@ void main() {
         'https://example.org/page',
       );
       await thePageOpensInTheSystemBrowserOnlyAfterTheUserConfirms(tester);
-    });
+    }, tags: ['security']);
     testWidgets('''Offline reading makes no requests''', (tester) async {
       await networkMonitoringIsOn(tester);
       await aBookIsReadInTheTextTab(tester);
       await theReaderMakesNoNetworkRequest(tester);
-    });
+    }, tags: ['security']);
   });
 }

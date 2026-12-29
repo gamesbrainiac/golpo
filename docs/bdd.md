@@ -96,6 +96,7 @@ them in `shouldSkip` (`packages/golpo_bdd/lib/src/runner.dart`); the two must be
 | `@host` | scenario or feature | Runs on the host. When `GOLPO_IN_CONTAINER=1` (set inside the dev container) it is skipped and reported as `host-skipped`. Use it for scenarios that need podman, macOS or a toolchain the container does not have. |
 | `@owner-run` | scenario or feature | Never executed by `make bdd` or CI; listed as `owner-run`. Use it for scenarios that need a real device or a person. |
 | `@extra` | scenario | A feature scenario that has no spec scenario on purpose. It is not reported as an orphan by `make trace`. |
+| `@security` | scenario | A security regression: the generated or domain test also gets the test tag `security` (`dart test --tags security`). For companion texts, `packages/golpo_core/test/security/companion_security_index_test.dart` checks that the right scenarios carry it. |
 | `@<capability>` (for example `@downloads`) | `Feature:` line | A label naming the capability folder. Nothing in `tools/` reads it, but Flutter tags the generated widget test with it, so every capability that has `@widget` features must be declared under `tags:` in `app/dart_test.yaml`. |
 | `@e2e`, `@android`, `@ios` | `Feature:` line or scenario | Descriptive labels only (a journey that crosses tools; an Android or iOS build step). Nothing reads them. |
 

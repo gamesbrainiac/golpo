@@ -211,6 +211,10 @@ enum DownloadLimitViolation {
   /// A `text` entry whose descriptor is not exactly one file.
   textNeedsOneFile('A text is one file.'),
 
+  /// A `text` entry whose descriptor carries a content key or an IV: texts
+  /// are never encrypted, and no key is ever kept for one.
+  textContentKey('A text cannot be encrypted.'),
+
   /// A file with no size (zero or less) that is not the one file of a text.
   fileSizeMissing('This download has a file with no size.');
 
@@ -263,11 +267,18 @@ DownloadLimitViolation? checkDownloadSizes(
 /// with `unsupported-cipher`.
 ///
 /// Only a [DownloadKind.text] descriptor of exactly one file may leave the
-/// size out ([DownloadLimits.unknownFileSize]).
+/// size out ([DownloadLimits.unknownFileSize]), and none may carry a content
+/// key or an IV. The contract parser of `getTextDownload` refuses the key
+/// too; here it is refused however the descriptor was made.
 DownloadLimitViolation? checkDownloadDescriptor(
   DownloadDescriptor descriptor, {
   DownloadKind kind = DownloadKind.audiobook,
 }) {
+  if (kind == DownloadKind.text &&
+      (descriptor.contentKey != null ||
+          descriptor.files.any((f) => f.iv != null))) {
+    return DownloadLimitViolation.textContentKey;
+  }
   final sizes = checkDownloadSizes([
     for (final f in descriptor.files) f.sizeBytes,
   ], allowUnknownSize: kind == DownloadKind.text);

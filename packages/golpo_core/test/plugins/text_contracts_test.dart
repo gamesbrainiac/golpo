@@ -1,3 +1,6 @@
+@Tags(['security'])
+library;
+
 import 'dart:math';
 
 import 'package:golpo_core/golpo_core.dart';

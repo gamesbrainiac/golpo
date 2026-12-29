@@ -850,7 +850,7 @@ void main() {
       expect(r.snapshot!.stored.meta!.audioTitles.single.length, lessThan(600));
       expect((await _matcher.ensure(_book)).status, MatchStatus.unchanged);
     });
-  });
+  }, tags: 'security');
 
   group('link lifecycle', () {
     late CompanionTextService service;

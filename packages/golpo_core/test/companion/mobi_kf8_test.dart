@@ -809,7 +809,7 @@ void main() {
       }
       _expectWellFormed(d);
     });
-  });
+  }, tags: 'security');
 
   group('fuzzing', () {
     Uint8List mutate(Random r, List<int> source) {

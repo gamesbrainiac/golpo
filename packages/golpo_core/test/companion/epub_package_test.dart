@@ -687,7 +687,7 @@ void main() {
         }
       },
     );
-  });
+  }, tags: 'security');
 
   group('resolveEpubHref', () {
     test('resolves, decodes and refuses', () {

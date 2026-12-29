@@ -260,7 +260,7 @@ void main() {
     test('the same input gives the same answer', () {
       expect(c('Preface', index: 3), c('Preface', index: 3));
     });
-  });
+  }, tags: 'security');
 
   group('fixtures', () {
     for (final name in chapterMatchingFixtureNames()) {

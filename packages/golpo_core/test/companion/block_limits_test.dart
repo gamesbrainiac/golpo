@@ -519,7 +519,7 @@ void main() {
         expect(blockCost(block).links, lessThanOrEqualTo(_maxLinks));
       }
     });
-  });
+  }, tags: 'security');
 
   group('reading positions', () {
     test('a place inside a split block names the same text in the piece '
