@@ -15731,12 +15731,12 @@ Log:
 ### TXT-503 Add fault-injection tests: process kill during a text download, converted cache deleted, plugin removed mid-download, corrupt file replacing a good link, and audio uninterrupted throughout
 status: doing
 agent: txt-503
-lease: 2026-12-29T12:36:51Z
+lease: 2026-12-29T13:14:43Z
 depends: TXT-502
 group: add-companion-texts
 priority: low
 tags: model:opus, end-to-end integration
-updated: 2026-12-29T11:51:51Z
+updated: 2026-12-29T12:29:43Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 5.3. Model tier: opus.
 
@@ -15750,6 +15750,8 @@ Log:
 - 2026-12-29T11:29:46Z txt-503: heartbeat
 - 2026-12-29T11:46:11Z txt-503: heartbeat
 - 2026-12-29T11:51:51Z txt-503: heartbeat
+- 2026-12-29T12:09:43Z txt-503: heartbeat
+- 2026-12-29T12:29:43Z txt-503: heartbeat
 
 ### TXT-504 Add the cross-capability security regression: every hostile corpus case is tagged, the reader makes no network requests, and a text descriptor with a content key never reaches the download manager
 status: backlog
@@ -16111,12 +16113,12 @@ Log:
 ### OPN-114 Remove the `@wip 1.14` tags from the @build-flavours scenarios whose steps the earlier tasks made pass and finish the remaining step definitions
 status: doing
 agent: opn-114
-lease: 2026-12-29T12:42:39Z
+lease: 2026-12-29T13:14:44Z
 depends: OPN-108, OPN-109, OPN-110, OPN-112, OPN-115, OPN-116, OPN-117
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
-updated: 2026-12-29T11:57:39Z
+updated: 2026-12-29T12:29:44Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.14. Model tier: sonnet.
 
@@ -16127,6 +16129,8 @@ Acceptance:
 Log:
 - 2026-12-29T11:57:39Z lead: moved to ready
 - 2026-12-29T11:57:39Z opn-114: claimed
+- 2026-12-29T12:09:44Z opn-114: heartbeat
+- 2026-12-29T12:29:44Z opn-114: heartbeat
 
 ### OPN-115 Add the sentence that flavours keep separate data to the library backup export and import screens
 status: done
@@ -17403,20 +17407,19 @@ Log:
 - 2026-12-26T05:27:51Z lead: done
 
 ### OPN-501 Write `features/open-distribution-android/release_journey.feature` and `features/open-distribution-ios/release_journey.feature` covering a pre-release from tag to published assets, install of the APK on the emulator, update announcement (stable only) and withdrawal, tagged `@wip 5.5` and the AltStore steps `@owner-run`
-status: doing
+status: done
 agent: opn-501
-lease: 2026-12-29T12:36:52Z
 depends: FND-208, OPN-214, OPN-312, OPN-414
 group: add-open-distribution
 priority: low
 tags: model:sonnet, integration
-updated: 2026-12-29T11:51:52Z
+updated: 2026-12-29T12:35:25Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 5.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make trace` passes and `make bdd` lists the journey scenarios as deferred or owner-run, none undefined
-- [ ] `make check` passes
+- [x] `make trace` passes and `make bdd` lists the journey scenarios as deferred or owner-run, none undefined
+- [x] `make check` passes
 
 Log:
 - 2026-12-29T10:41:52Z opn-501: claimed
@@ -17424,6 +17427,12 @@ Log:
 - 2026-12-29T11:29:49Z opn-501: heartbeat
 - 2026-12-29T11:46:12Z opn-501: heartbeat
 - 2026-12-29T11:51:52Z opn-501: heartbeat
+- 2026-12-29T12:09:43Z opn-501: heartbeat
+- 2026-12-29T12:29:44Z opn-501: heartbeat
+- 2026-12-29T12:35:24Z opn-501: checked acceptance item 1
+- 2026-12-29T12:35:25Z opn-501: checked acceptance item 2
+- 2026-12-29T12:35:25Z opn-501: done
+- 2026-12-29T12:35:25Z lead: 18 scenarios merged; gate green but for the mock store journeys in a fresh worktree (fixed on main in 7abf20be, 7/7 pass on rerun).
 
 ### OPN-502 Create the public releases repository, its `README.md`, the first `altstore/source.json`, a secret scan workflow, the repository secrets and `tools/release/verify-release.mjs`, then run a full pipeline with the owner's publish dispatch on `v0.1.0-rc.1` into it
 status: backlog
