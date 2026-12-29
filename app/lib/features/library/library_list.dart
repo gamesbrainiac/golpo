@@ -9,6 +9,7 @@ import 'package:golpo/features/library/copies/copies_text.dart';
 import 'package:golpo/features/library/copies/copy_choice.dart';
 import 'package:golpo/features/library/delete_flow.dart';
 import 'package:golpo/features/library/edit/edit_item_screen.dart';
+import 'package:golpo/features/library/highlighted_book.dart';
 import 'package:golpo/features/library/library_availability_providers.dart';
 import 'package:golpo/features/library/library_data.dart';
 import 'package:golpo/features/library/library_providers.dart';
@@ -19,6 +20,7 @@ import 'package:golpo/features/library/progress_actions.dart';
 import 'package:golpo/features/library/relocate_flow.dart';
 import 'package:golpo/features/library/selection/selection_bar.dart';
 import 'package:golpo/features/library/selection/selection_state.dart';
+import 'package:golpo/features/library/widgets/book_highlight.dart';
 import 'package:golpo/features/library/widgets/book_row.dart';
 import 'package:golpo/features/library/widgets/compact_book_row.dart';
 import 'package:golpo/features/library/widgets/compact_folder_row.dart';
@@ -133,19 +135,18 @@ class LibraryError extends ConsumerWidget {
 
 /// The rows of one level: a windowed, multi-column list that loads another
 /// page when scrolled near its end.
+///
+/// At the Library root the highlighted book comes first, whichever folder it
+/// is in, and is not repeated in its usual place.
 class LibraryItemsList extends ConsumerStatefulWidget {
   const LibraryItemsList({
     super.key,
     required this.parentId,
     required this.items,
-    this.header,
   });
 
   final String? parentId;
   final List<LibraryItem> items;
-
-  /// Shown first inside the scroll view (the continue card), scrolls away.
-  final Widget? header;
 
   @override
   ConsumerState<LibraryItemsList> createState() => _LibraryItemsListState();
@@ -207,11 +208,13 @@ class _LibraryItemsListState extends ConsumerState<LibraryItemsList> {
     final window = ref.watch(libraryWindowProvider(parentId));
     // Order can change only in manual order and with no status filter, when
     // the list is the folder's whole stored order.
-    final manual =
-        (ref.watch(librarySortProvider).value ?? defaultLibrarySort) ==
-            LibrarySort.manual &&
+    final unfiltered =
         (ref.watch(libraryFilterProvider).value ?? defaultLibraryFilter) ==
-            LibraryStatusFilter.all;
+        LibraryStatusFilter.all;
+    final manual =
+        unfiltered &&
+        (ref.watch(librarySortProvider).value ?? defaultLibrarySort) ==
+            LibrarySort.manual;
     final ids = [for (final i in items) i.id];
     final selection = ref.watch(librarySelectionProvider(parentId));
     // Items that moved or went are no longer selected.
@@ -222,11 +225,32 @@ class _LibraryItemsListState extends ConsumerState<LibraryItemsList> {
         }
       });
     }
-    final count = window < items.length ? window : items.length;
+    // In filter results and in selection mode it keeps its usual place.
+    final first = parentId == null && unfiltered && !selection.active
+        ? ref.watch(
+            highlightedBookProvider.select(
+              (h) => h == null
+                  ? null
+                  // The row of this level is the freshest; a book in a folder
+                  // comes with the highlight.
+                  : items.where((i) => i.id == h.id).firstOrNull ?? h.book,
+            ),
+          )
+        : null;
+    final order = ShelfOrder(ids, first: first?.id);
+    final shown = first == null
+        ? items
+        : [
+            first,
+            for (final item in items)
+              if (item.id != first.id) item,
+          ];
+    final before = first == null ? 0 : 1;
+    final count = window < shown.length ? window : shown.length;
 
     bool nearEnd(ScrollMetrics m) => m.extentAfter < 600;
     void loadMore() {
-      if (count < items.length) {
+      if (count < shown.length) {
         ref.read(libraryWindowProvider(parentId).notifier).loadMore();
       }
     }
@@ -250,20 +274,33 @@ class _LibraryItemsListState extends ConsumerState<LibraryItemsList> {
             onEnd: _dragEnded,
             child: AdaptiveColumnList(
               controller: _controller,
-              header: widget.header,
               key: parentId == null ? libraryListKey : libraryFolderListKey,
               itemCount: count,
               itemBuilder: (context, i) => LibraryRow(
-                key: ValueKey(items[i].id),
-                item: items[i],
-                position: LibraryRowPosition(
-                  i,
-                  ids,
-                  manual: manual,
-                  handle: manual,
-                  onDrop: (from) =>
-                      unawaited(_dragged(context, ref, items, ids, from, i)),
-                ),
+                key: ValueKey(shown[i].id),
+                item: shown[i],
+                position: i < before
+                    ? LibraryRowPosition.first(
+                        order,
+                        // Selecting it is for the folder it is in.
+                        selectable: shown[i].parentId == parentId,
+                      )
+                    : LibraryRowPosition(
+                        i - before,
+                        order,
+                        manual: manual,
+                        handle: manual,
+                        onDrop: (from) => unawaited(
+                          moveOnShelf(
+                            context,
+                            ref,
+                            shown[from + before],
+                            order,
+                            from,
+                            i - before,
+                          ),
+                        ),
+                      ),
               ),
             ),
           );
@@ -300,41 +337,31 @@ class _LibraryItemsListState extends ConsumerState<LibraryItemsList> {
   }
 }
 
-Future<void> _dragged(
-  BuildContext context,
-  WidgetRef ref,
-  List<LibraryItem> items,
-  List<String> ids,
-  int from,
-  int to,
-) async {
-  final target = to;
-  if (target == from) return;
-  final stored = await storeOrder(
-    context,
-    ref,
-    items[from].parentId,
-    movedWithin(ids, from, target),
-  );
-  if (stored && context.mounted) {
-    announceMoved(context, items[from].title, target + 1, ids.length);
-  }
-}
-
 /// Where a row sits in its list, for the move and reorder actions.
 class LibraryRowPosition {
   const LibraryRowPosition(
     this.index,
-    this.ids, {
+    this.order, {
     required this.manual,
     required this.handle,
     this.onDrop,
-  });
+  }) : isFirst = false,
+       selectable = true;
 
+  /// The highlighted book before all others: it cannot be moved or dropped
+  /// on.
+  const LibraryRowPosition.first(this.order, {required this.selectable})
+    : index = 0,
+      manual = false,
+      handle = false,
+      onDrop = null,
+      isFirst = true;
+
+  /// The place among the movable tiles of [order].
   final int index;
 
-  /// Every id of the list in display order.
-  final List<String> ids;
+  /// The order of the level.
+  final ShelfOrder order;
 
   /// The list is in manual order, unfiltered, so its order can be changed.
   final bool manual;
@@ -345,6 +372,12 @@ class LibraryRowPosition {
   /// Called with the index of the tile that was dragged onto this one; null
   /// where tiles cannot be dropped on.
   final void Function(int from)? onDrop;
+
+  /// Whether this is the highlighted book standing first, out of its place.
+  final bool isFirst;
+
+  /// Whether the row can start selection mode.
+  final bool selectable;
 }
 
 /// One row: a [BookRow] or a [FolderRow] filled from its providers.
@@ -361,7 +394,7 @@ class LibraryRow extends ConsumerWidget {
     final pos = position;
     // Selection belongs to the level's list; a search hit (no position) has
     // none.
-    final selectable = pos != null;
+    final selectable = pos?.selectable ?? false;
     final selectionNotifier = ref.read(
       librarySelectionProvider(item.parentId).notifier,
     );
@@ -393,12 +426,13 @@ class LibraryRow extends ConsumerWidget {
         : RowOrganize(
             onMoveTo: () => unawaited(showMoveSheet(context, ref, item)),
             index: pos.manual ? pos.index : null,
-            count: pos.ids.length,
+            count: pos.order.movable.length,
             onStep: pos.manual
                 ? (step) =>
-                      unawaited(stepItem(context, ref, item, pos.ids, step))
+                      unawaited(stepItem(context, ref, item, pos.order, step))
                 : null,
             dragIndex: pos.handle ? pos.index : null,
+            hint: !pos.isFirst,
           );
     final customActions = {
       if (organize != null && !selecting)
@@ -414,11 +448,14 @@ class LibraryRow extends ConsumerWidget {
     final onSelect = selectable && !selecting ? start : null;
     final onToggle = selecting ? toggle : null;
     final onLongPress = selectable && !selecting ? start : null;
+    final highlight = ref.watch(bookHighlightProvider(item.id));
     // A tile dragged by its handle is dropped on another tile.
     Widget dropTarget(Widget tile) {
       final onDrop = pos?.onDrop;
       final index = pos?.index;
       if (onDrop == null || index == null) return tile;
+      final palette =
+          Theme.of(context).extension<GolpoPalette>() ?? GolpoPalette.dark;
       return DragTarget<int>(
         onWillAcceptWithDetails: (d) => d.data != index,
         onAcceptWithDetails: (d) => onDrop(d.data),
@@ -429,10 +466,9 @@ class LibraryRow extends ConsumerWidget {
             border: candidates.isEmpty
                 ? null
                 : Border.all(
-                    color:
-                        (Theme.of(context).extension<GolpoPalette>() ??
-                                GolpoPalette.dark)
-                            .accent,
+                    color: highlight == null
+                        ? palette.accent
+                        : palette.onPlaying,
                     width: 3,
                   ),
           ),
@@ -478,11 +514,17 @@ class LibraryRow extends ConsumerWidget {
         final copies = ref.watch(
           undecidedCopiesProvider.select((v) => v.value?[book.id]),
         );
-        final isFinished =
-            ref.watch(bookRowProvider(book)).value is BookFinished;
+        final stored = ref.watch(bookRowProvider(book)).value;
+        final isFinished = stored is BookFinished;
+        // While it plays the player knows better than the last saved
+        // position. Only this tile watches it.
+        final live = highlight == BookHighlight.playing
+            ? ref.watch(livePlaybackFractionProvider(book.id))
+            : null;
         return dropTarget(
           RowWithActions(
             compact: pos == null,
+            highlighted: highlight != null,
             title: book.title,
             onDetails: () =>
                 unawaited(context.push(libraryBookLocation(book.id))),
@@ -557,11 +599,16 @@ class LibraryRow extends ConsumerWidget {
               imageBytes: coverPath == null
                   ? null
                   : ref.watch(coverBytesProvider(coverPath)).value,
-              progress:
-                  ref.watch(bookRowProvider(book)).value ??
-                  const BookNotStarted(),
+              progress: live != null && live > 0
+                  ? BookInProgress(live)
+                  : stored ?? const BookNotStarted(),
               availability: availability,
-              onTap: onToggle ?? () => unawaited(openBook(context, ref, book)),
+              highlight: highlight,
+              onTap:
+                  onToggle ??
+                  () => unawaited(
+                    openBook(context, ref, book, resume: highlight != null),
+                  ),
             ),
           ),
         );

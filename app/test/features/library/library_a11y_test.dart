@@ -25,8 +25,6 @@ import 'package:golpo/features/library/library_screen.dart'
 import 'package:golpo/features/library/organize/move_sheet.dart';
 import 'package:golpo/features/library/selection/bulk_actions.dart';
 import 'package:golpo/features/library/selection/selection_bar.dart';
-import 'package:golpo/features/library/widgets/continue_card.dart'
-    show continueCardKey;
 import 'package:golpo/features/library/widgets/library_search_field.dart';
 import 'package:golpo/features/library/widgets/library_sort_button.dart';
 import 'package:golpo/features/library/widgets/row_actions.dart';
@@ -34,6 +32,7 @@ import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/highlighted_harness.dart';
 import '../../support/import_harness.dart';
 import '../../support/landscape_harness.dart';
 import '../../support/library_checks.dart';
@@ -366,16 +365,19 @@ void main() {
         handle.dispose();
       });
 
-      testWidgets('the continue card names the book and its resume control', (
+      testWidgets('the highlighted tile says that the book is to continue', (
         tester,
       ) async {
         final handle = tester.ensureSemantics();
         await _seed();
         await testLibrary.markPlayed('Dune');
         await _pump(tester, brightness);
-        expect(find.byKey(continueCardKey), findsOneWidget);
-        await _audit(tester, 'continue card');
-        expect(find.bySemanticsLabel(RegExp('^Resume Dune')), findsOneWidget);
+        expect(highlightedTile, findsOneWidget);
+        await _audit(tester, 'highlighted tile');
+        expect(
+          find.bySemanticsLabel(RegExp('^Continue listening: Dune')),
+          findsOneWidget,
+        );
         handle.dispose();
       });
 

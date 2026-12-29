@@ -75,6 +75,8 @@ The speed control SHALL show the current speed, open a picker with a 0.05 step s
 ### Requirement: Mini player
 The system SHALL show a mini player above the tab bar, or in landscape at the bottom of the content area beside the navigation rail, whenever a book is loaded, with cover, title, chapter, a progress line and play/pause, and SHALL open the full-screen player when tapped or swiped up.
 
+The cover SHALL be 64 points in a window at least 600 points on its shortest side and 54 points on a phone, the filled play/pause button 60 and 54 points, and the progress line 4 points. At 200% text and 360 points width nothing SHALL be clipped and the library above it SHALL stay usable.
+
 #### Scenario: Mini player appears
 - **GIVEN** no book is loaded
 - **WHEN** the user starts a book
@@ -94,6 +96,11 @@ The system SHALL show a mini player above the tab bar, or in landscape at the bo
 - **GIVEN** the mini player is visible and playing
 - **WHEN** the user taps its play/pause button
 - **THEN** playback pauses and the full-screen player does not open
+
+#### Scenario: Mini player with large text on a narrow phone
+- **GIVEN** a phone 360 points wide at 200% text with a book loaded
+- **WHEN** the Library tab is shown
+- **THEN** the cover is 54 points, the play/pause button 54 points, every control is inside the window, and a library tile can be tapped above it
 
 ### Requirement: Dismissal and state
 The full-screen player SHALL close by swiping down or tapping a close control, and playback SHALL continue unaffected. Opening a book from the library SHALL show the player in the paused or playing state matching the engine.
@@ -220,8 +227,8 @@ The system SHALL start or open playback when the library asks to open or resume 
 - **WHEN** the user taps a book row
 - **THEN** the book loads at its saved position, the mini player appears and the full-screen player opens
 
-#### Scenario: Resume from the continue card
-- **WHEN** the user taps the resume control on the continue-listening card
+#### Scenario: Resume from the highlighted tile
+- **WHEN** the user taps the highlighted tile of the library
 - **THEN** playback starts from the saved position
 
 #### Scenario: Book deleted while loaded

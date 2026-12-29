@@ -163,7 +163,7 @@ void main({
       await tester.pumpAndSettle();
     }
 
-    // The row, not the "continue listening" card above the list.
+    // The tile in the library, not the title in the mini player.
     Finder rowOf(String title) => find
         .descendant(of: find.byType(BookRow), matching: find.text(title))
         .hitTestable();

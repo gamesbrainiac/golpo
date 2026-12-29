@@ -6,8 +6,8 @@ Feature: Open the player from the library
     When the user taps a book row
     Then the book loads at its saved position, the mini player appears and the full-screen player opens
 
-  Scenario: Resume from the continue card
-    When the user taps the resume control on the continue-listening card
+  Scenario: Resume from the highlighted tile
+    When the user taps the highlighted tile of the library
     Then playback starts from the saved position
 
   Scenario: Book deleted while loaded

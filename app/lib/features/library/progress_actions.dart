@@ -28,7 +28,7 @@ enum ProgressChange { markFinished, markUnfinished, reset }
 /// (`BookLauncher.unload`: playback stops and its position is saved), so the
 /// position saver cannot write the old position over the change afterwards.
 /// The change itself is one transaction in the progress store. The list, the
-/// continue card and the row read the store live, so they follow by
+/// highlighted book and the row read the store live, so they follow by
 /// themselves; opening the book again starts from the new position.
 final changeProgressProvider =
     Provider<Future<void> Function(String bookId, ProgressChange change)>((

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/library/widgets/book_cover.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
 import 'package:golpo/features/player/mini_player.dart';
 import 'package:golpo/features/player/playback_restore.dart';
@@ -259,6 +260,25 @@ void main() {
     }
     handle.dispose();
   });
+
+  for (final (name, model, landscape, cover, play) in [
+    ('phone', phone, false, 54.0, 54.0),
+    ('phone landscape', phone, true, 54.0, 54.0),
+    ('tablet', tablet, false, 64.0, 60.0),
+    ('tablet landscape', tablet, true, 64.0, 60.0),
+  ]) {
+    testWidgets('sizes on a $name', (tester) async {
+      useDevice(tester, model, landscape: landscape);
+      await testLibrary.addBook('Dune');
+      await pumpGolpoApp(tester);
+      await _tapBook(tester, 'Dune');
+      final art = find.descendant(of: _bar, matching: find.byType(BookCover));
+      expect(tester.getSize(art), Size.square(cover));
+      expect(tester.getSize(_playPause), Size.square(play));
+      expect(tester.getSize(_skipForward).shortestSide, greaterThan(48));
+      expect(tester.getSize(find.byKey(miniPlayerProgressKey)).height, 4);
+    });
+  }
 
   group('layouts at 200% text', () {
     for (final (name, model, landscape) in [

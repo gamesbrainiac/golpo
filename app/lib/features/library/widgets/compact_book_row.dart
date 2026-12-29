@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:golpo/features/library/widgets/book_cover.dart';
+import 'package:golpo/features/library/widgets/book_highlight.dart';
 import 'package:golpo/features/library/widgets/book_row.dart';
 import 'package:golpo/features/library/widgets/library_tile.dart';
 import 'package:golpo/shell/shell_layout.dart';
@@ -68,8 +69,8 @@ bool compactRowStacksStatus(
           : compactRowMinTitleCharacters);
 }
 
-TextStyle? _statusStyle(TextTheme text, GolpoPalette? palette) => text.bodySmall
-    ?.copyWith(fontWeight: FontWeight.w600, color: palette?.textSecondary);
+TextStyle? _statusStyle(TextTheme text, Color? color) =>
+    text.bodySmall?.copyWith(fontWeight: FontWeight.w600, color: color);
 
 /// The side of the cover of a compact row.
 const compactRowCoverSize = 52.0;
@@ -90,6 +91,7 @@ class CompactBookRow extends StatelessWidget {
     required this.onTap,
     this.onLongPress,
     this.selected,
+    this.highlight,
     this.customActions = const {},
   });
 
@@ -116,6 +118,9 @@ class CompactBookRow extends StatelessWidget {
   /// Whether the row is selected, or null outside selection mode.
   final bool? selected;
 
+  /// How the book is highlighted, or null for a book that is not.
+  final BookHighlight? highlight;
+
   /// Screen reader actions of the row (move and reorder).
   final Map<CustomSemanticsAction, VoidCallback> customActions;
 
@@ -128,13 +133,14 @@ class CompactBookRow extends StatelessWidget {
     final subtitle = [?notice, ?author, ?source].join(' · ');
     final state = availability?.status ?? AvailabilityStatus.available;
     final needsDownload = availability?.needsDownload ?? false;
+    final highlighted = highlight != null;
     final status = bookStatusText(progress, state, needsDownload);
 
     return Semantics(
       container: true,
       button: true,
       label: [
-        title,
+        highlight?.label(title) ?? title,
         ?(noticeSpoken ?? notice),
         ?author,
         ?source,
@@ -171,11 +177,26 @@ class CompactBookRow extends StatelessWidget {
                         title: title,
                         status: status,
                       );
-                      final statusText = Text(
+                      final words = Text(
                         status,
                         textWidthBasis: TextWidthBasis.longestLine,
-                        style: _statusStyle(theme.textTheme, palette),
+                        style: _statusStyle(
+                          theme.textTheme,
+                          highlighted
+                              ? palette.onPlayingSecondary
+                              : palette.textSecondary,
+                        ),
                       );
+                      final statusText = highlight == BookHighlight.playing
+                          ? Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const NowPlayingSymbol(),
+                                const SizedBox(width: GolpoSpacing.xs),
+                                Flexible(child: words),
+                              ],
+                            )
+                          : words;
                       return Row(
                         children: [
                           BookCover(title: title, imageBytes: imageBytes),
@@ -189,7 +210,11 @@ class CompactBookRow extends StatelessWidget {
                                   title,
                                   maxLines: stacked ? 2 : 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.titleSmall,
+                                  style: highlighted
+                                      ? theme.textTheme.titleSmall?.copyWith(
+                                          color: palette.onPlaying,
+                                        )
+                                      : theme.textTheme.titleSmall,
                                 ),
                                 // A title with no room for twelve characters
                                 // gives the status the line under it.
@@ -207,7 +232,11 @@ class CompactBookRow extends StatelessWidget {
                                     subtitle,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: theme.textTheme.bodySmall,
+                                    style: highlighted
+                                        ? theme.textTheme.bodySmall?.copyWith(
+                                            color: palette.onPlayingSecondary,
+                                          )
+                                        : theme.textTheme.bodySmall,
                                   ),
                                 ],
                               ],
@@ -230,7 +259,11 @@ class CompactBookRow extends StatelessWidget {
                   ),
                 ),
               ),
-              Container(height: 1, color: palette.divider),
+              Container(
+                height: 1,
+                // The highlight has an edge of its own.
+                color: highlighted ? null : palette.divider,
+              ),
             ],
           ),
         ),

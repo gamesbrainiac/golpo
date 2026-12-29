@@ -17,6 +17,9 @@ import './../../../steps/the_fullscreen_player_opens.dart';
 import './../../../steps/the_mini_player_is_visible_and_playing.dart';
 import './../../../steps/the_user_taps_its_playpause_button.dart';
 import './../../../steps/playback_pauses_and_the_fullscreen_player_does_not_open.dart';
+import './../../../steps/a_phone_points_wide_at_text_with_a_book_loaded.dart';
+import './../../../steps/the_mini_players_cover_and_playpause_button_are_points_and_every_control_is_inside_the_window.dart';
+import './../../../steps/a_library_tile_can_be_tapped_above_the_mini_player.dart';
 
 void main() {
   group('''Mini player''', () {
@@ -41,6 +44,17 @@ void main() {
       await theMiniPlayerIsVisibleAndPlaying(tester);
       await theUserTapsItsPlaypauseButton(tester);
       await playbackPausesAndTheFullscreenPlayerDoesNotOpen(tester);
+    });
+    testWidgets('''Mini player with large text on a narrow phone''', (
+      tester,
+    ) async {
+      await aPhonePointsWideAtTextWithABookLoaded(tester, 360, 200);
+      await theLibraryTabIsShown(tester);
+      await theMiniPlayersCoverAndPlaypauseButtonArePointsAndEveryControlIsInsideTheWindow(
+        tester,
+        54,
+      );
+      await aLibraryTileCanBeTappedAboveTheMiniPlayer(tester);
     });
   });
 }

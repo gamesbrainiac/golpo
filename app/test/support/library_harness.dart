@@ -221,7 +221,9 @@ TestLibrary get testLibrary {
     final library = _current = TestLibrary();
     addTearDown(() {
       _current = null;
-      unawaited(library.db.close());
+      // One turn later: drift forgets streams the app has just left in a
+      // timer, and its close() fails when that happens while it runs.
+      unawaited(Future(library.db.close));
     });
   }
   return _current!;
