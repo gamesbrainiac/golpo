@@ -47,6 +47,10 @@ final class NameQuery {
   bool _kanaEnd = false;
   bool _afterApostrophe = false;
 
+  /// The same for every way to write the name that finds the same places
+  /// ("Dr. Bull", "dr bull").
+  String get key => _name;
+
   /// Whether the name has no letter or digit: it occurs nowhere.
   bool get isEmpty => _name.isEmpty;
 

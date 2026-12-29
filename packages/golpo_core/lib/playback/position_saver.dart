@@ -4,8 +4,10 @@ library;
 import 'dart:async';
 import 'dart:collection';
 
+import '../src/summaries/played_audio.dart';
 import 'clock.dart';
 import 'playback_store.dart';
+import 'played_tracker.dart';
 
 /// Why a save was asked for.
 enum SaveTrigger {
@@ -94,6 +96,11 @@ enum SaveTrigger {
 /// least the real downtime (never under-rewinds) and at most one cadence
 /// period more (the same bound as the lost audio).
 ///
+/// **Played audio.** Each position write also carries the audio played since
+/// the book was opened that is not stored yet ([PlayedTracker]), so recording
+/// it needs no timer and no write of its own. A crash loses of it what it
+/// loses of the position.
+///
 /// Writes run one at a time in order; consecutive position writes of a book
 /// that are still queued are coalesced into the newest. Store failures are
 /// swallowed (a lost write must not stop playback); a failed position write
@@ -131,6 +138,7 @@ final class PositionSaver {
   int? _lastSavedMs;
   bool _playing = false;
   double _speed = 1;
+  PlayedTracker _played = PlayedTracker();
   Timer? _timer;
 
   final _queue = ListQueue<_Write>();
@@ -171,6 +179,7 @@ final class PositionSaver {
     _generation = generation;
     _latest = stored;
     _lastSavedMs = stored.inMilliseconds;
+    _played = PlayedTracker();
   }
 
   /// Reports the newest [position] of [bookId] at [generation]. Ignored for
@@ -178,6 +187,13 @@ final class PositionSaver {
   void update(String bookId, int generation, Duration position) {
     if (!isCurrent(bookId, generation)) return;
     _latest = position;
+    if (_playing) _played.at(position, _clock.now(), speed: _speed);
+  }
+
+  /// Reports that the position of [bookId] at [generation] is about to change
+  /// by a jump and not by playing: the audio between is not heard.
+  void moved(String bookId, int generation) {
+    if (isCurrent(bookId, generation)) _played.stop();
   }
 
   /// Reports that the book plays at [speed]. Starts the cadence (and records
@@ -188,6 +204,7 @@ final class PositionSaver {
     if (!_playing) {
       _playing = true;
       _speed = speed;
+      _played.at(_latest, _clock.now(), speed: speed);
       _add(_Write.other(bookId, (s) => s.recordPause(bookId)));
       _startTimer();
       return;
@@ -207,6 +224,7 @@ final class PositionSaver {
     if (!isCurrent(bookId, generation)) return Future.value();
     if (!_playing) return save(bookId, generation, trigger);
     _playing = false;
+    _played.stop();
     _cancelTimer();
     _queuePosition();
     if (trigger == SaveTrigger.pause) {
@@ -240,6 +258,7 @@ final class PositionSaver {
     if (!isCurrent(bookId, generation)) return Future.value();
     final wasPlaying = _playing;
     _playing = false;
+    _played.stop();
     _cancelTimer();
     _queuePosition();
     if (wasPlaying) _add(_Write.other(bookId, (s) => s.recordPause(bookId)));
@@ -296,11 +315,16 @@ final class PositionSaver {
     // behind it (every save ends with one), so it still becomes durable.
     for (final queued in _queue) {
       if (queued.bookId == bookId && queued.positionMs != null) {
-        queued.positionMs = ms;
+        queued
+          ..positionMs = ms
+          // An earlier session of the same book may still wait to be written.
+          ..played = identical(queued.tracker, _played)
+              ? _played.unsaved
+              : [...queued.played, ..._played.unsaved];
         return true;
       }
     }
-    _add(_Write.position(bookId, ms, _generation!));
+    _add(_Write.position(bookId, ms, _generation!, _played));
     return true;
   }
 
@@ -319,6 +343,7 @@ final class PositionSaver {
       final write = _queue.removeFirst();
       try {
         await write.run(_store);
+        write.tracker?.saved(write.played);
       } on Object {
         // A lost write must not stop playback. A failed position is written
         // again by the next save of the same session.
@@ -353,17 +378,26 @@ final class PositionSaver {
 
 /// One queued store write.
 final class _Write {
-  _Write.position(this.bookId, int this.positionMs, int this.generation)
-    : _run = null;
+  _Write.position(
+    this.bookId,
+    int this.positionMs,
+    int this.generation,
+    PlayedTracker this.tracker,
+  ) : played = tracker.unsaved,
+      _run = null;
 
   _Write.other(this.bookId, Future<void> Function(PlaybackStore) run)
     : _run = run,
       positionMs = null,
+      played = const [],
+      tracker = null,
       generation = null;
 
   _Write.flush()
     : bookId = null,
       positionMs = null,
+      played = const [],
+      tracker = null,
       generation = null,
       _run = _flush;
 
@@ -375,6 +409,11 @@ final class _Write {
   /// The position to write (updated while queued); null for other writes.
   int? positionMs;
 
+  /// The played audio a position write carries (updated while queued), and
+  /// where it is from.
+  List<PlayedSpan> played;
+  final PlayedTracker? tracker;
+
   /// The session generation of a position write.
   final int? generation;
 
@@ -383,7 +422,7 @@ final class _Write {
 
   Future<void> run(PlaybackStore store) {
     final ms = positionMs;
-    if (ms != null) return store.savePosition(bookId!, ms);
+    if (ms != null) return store.savePosition(bookId!, ms, played: played);
     return _run!(store);
   }
 }

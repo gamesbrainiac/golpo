@@ -451,7 +451,7 @@ class CompanionTextService {
   /// Removes the link of [bookId]; the audiobook itself is untouched. With
   /// [UnlinkChoice.keepFile] the book's chapter matches, correction points
   /// and reading position are preserved for this (book, text) pair; places
-  /// found by listening are not. With [UnlinkChoice.deleteFile] the row, the
+  /// found by listening and summaries are not. With [UnlinkChoice.deleteFile] the row, the
   /// text directory (original and converted cache) and all derived data go,
   /// including what other books had preserved for this text.
   Future<CompanionUnlinkOutcome> unlink(
@@ -472,6 +472,7 @@ class CompanionTextService {
       } else {
         await _db.markPreserved(bookId, row.id);
         await _db.dropHeardPoints(bookId);
+        await _db.dropSummaries(bookId);
         await (_db.update(_db.companionTexts)
               ..where((t) => t.id.equals(row.id)))
             .write(const CompanionTextsCompanion(bookId: Value(null)));

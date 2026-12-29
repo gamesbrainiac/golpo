@@ -2,6 +2,7 @@
 /// per-book speed and last played time.
 library;
 
+import '../src/summaries/played_audio.dart';
 import 'models.dart';
 
 /// Lowest per-book playback speed accepted.
@@ -77,12 +78,13 @@ final class BookProgress {
       'BookProgress($bookId, ${positionMs}ms, finished: $finished)';
 }
 
-/// Reads and writes [BookProgress].
+/// Reads and writes [BookProgress], and with it what was really played of a
+/// book ([PlayedAudio]).
 ///
 /// Position updates are coalesced (see implementations); every other write is
 /// immediate and also flushes the book's pending position first, so writes
 /// never reorder.
-abstract interface class ProgressStore {
+abstract interface class ProgressStore implements PlayedAudio {
   /// The progress of [bookId], or null when no such book exists. A book that
   /// was never played reads as a default (position 0). A pending unwritten
   /// position is included, and the position is clamped to the current book
@@ -93,9 +95,15 @@ abstract interface class ProgressStore {
   /// values, not pending ones); null when the book does not exist.
   Stream<BookProgress?> watchProgress(String bookId);
 
-  /// Records [positionMs] for [bookId], clamped to 0..duration. The write is
-  /// debounced; call [flush] to force it.
-  Future<void> setPosition(String bookId, int positionMs);
+  /// Records [positionMs] for [bookId], clamped to 0..duration, and the
+  /// audio [played] on the way there. The write is debounced; call [flush] to
+  /// force it. Stretches that touch stored ones are joined with them, so
+  /// giving one again, or giving it longer, is fine.
+  Future<void> setPosition(
+    String bookId,
+    int positionMs, {
+    List<PlayedSpan> played = const [],
+  });
 
   /// Writes every pending position now (pause, book switch, backgrounding).
   Future<void> flush();
@@ -110,9 +118,24 @@ abstract interface class ProgressStore {
   /// Resets [bookId] to "not started" in one transaction: position 0, not
   /// finished, no position before finish, no last-played or last-pause time
   /// (so the book is no longer the one to continue and reads as never
-  /// played). The per-book speed and the book's bookmarks are kept. Pending
+  /// played), and nothing played ([playedSpans]) or answered
+  /// ([heardBefore]). The per-book speed and the book's bookmarks are kept. Pending
   /// positions are flushed first, then overwritten.
   Future<void> resetProgress(String bookId);
+
+  /// The listener's answer to "Have you heard everything up to here?" about a
+  /// book begun before Golpo recorded what is played, or null when they were
+  /// not asked. Ask through `HeardBefore`, which knows when.
+  Future<bool?> heardBefore(String bookId);
+
+  /// Stores that answer; when [heard], the audio before [upToMs] counts as
+  /// played. The first answer stays: another one changes nothing, nor does
+  /// one for a book that is gone.
+  Future<void> answerHeardBefore(
+    String bookId, {
+    required bool heard,
+    required int upToMs,
+  });
 
   /// Records that playback paused now (also flushes the position).
   Future<void> recordPause(String bookId);

@@ -49,7 +49,7 @@ enum LibraryErrorKind {
   /// A release date, language or ISBN is not one.
   invalidDetail,
 
-  /// The database refused a detail of a book.
+  /// The database refused a detail of a book, or a summary.
   writeFailed,
 }
 
