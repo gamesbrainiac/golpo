@@ -9,7 +9,8 @@ All the checks, when each runs and the rules for a push to `main` are on one pag
 
 Every job runs in the same Debian 12 slim image the development container uses, pinned by digest, with the pinned
 toolchain installed by `tools/ci/install-toolchain.sh` (cached by `tools/versions.env` and the checksums file). Project
-commands run as the non-root user `golpo`. No secrets are used and the token can only read the repository. The jobs:
+commands run as the non-root user `golpo`. No secrets are used and the token can only read the repository. The last job,
+`prerelease`, is the exception to all of this: see [The releases page](#the-releases-page). The jobs:
 
 | Job | What it runs |
 | --- | --- |
@@ -18,6 +19,7 @@ commands run as the non-root user `golpo`. No secrets are used and the token can
 | `sdk` | lint, type check and the snapshot checks of the plugin SDK; its unit tests (without the files described below); the walkthrough and tutorial; the pack check |
 | `mock-store` | the mock store as plain Node: health check, its contract tests, and the conformance run of the reference plugin against it |
 | `apk` | `make build-android-open-test`: builds a test APK of Golpo Open, checks the finished file and offers it for download. No test runs. See [The test APK](#the-test-apk) |
+| `prerelease` | only for a push to `main`, after all the others have passed: puts that APK on the releases page as a pre-release. It runs no code of the repository. See [The releases page](#the-releases-page) |
 
 ## What runs only locally, and why
 
@@ -36,14 +38,14 @@ it on 2026-12-29. That changes the decision of 2026-12-26 that no build runs on 
 **It is a test build, not a release.**
 
 - **What it is.** The same optimised build (Flutter's profile mode) that the lead installs on the owner's tablet. It is
-  signed with a debug key, uses no secret and no key of the owner, is attached to no GitHub release, and the app never
-  offers it as an update.
+  signed with a debug key, uses no secret and no key of the owner, and the app never offers it as an update.
 - **One build cannot be installed over another.** Every run makes a debug key of its own, and Android refuses an update
   that is signed with another key. Remove the installed Golpo Open first. That deletes its library and settings, so make
   a backup in the app before.
 - **Its data can be read over USB.** A profile build stays open to debugging tools, so a computer that the phone trusts
   for USB debugging can read what the app has stored.
-- **Where it is.** On the page of the run, under "Artifacts": `golpo-open-test-<commit>`, a zip with one APK. Anyone who
+- **Where it is.** After a push to `main`, on the [releases page](#the-releases-page), for anyone and without a login. Also
+  on the page of the run, under "Artifacts": `golpo-open-test-<commit>`, a zip with one APK. Anyone who
   is logged in to GitHub can download it, for 14 days. The summary of the run gives the size and the SHA-256.
 - **What is checked before it is offered.** The application id and the name are those of Golpo Open, the bundled plugins
   are the committed ones, the icon is the edition's, it is not the test copy of the device tests, and it holds no
@@ -59,7 +61,81 @@ make build-android-open-test
 node tools/build-check/test-apk.mjs <file.apk> open
 ```
 
-The job installs the JDK from Debian and the Android SDK, NDK and CMake with `tools/ci/install-android.sh`: pinned in
+### The releases page
+
+The job `prerelease` adds the test APK of every push to `main` to the repository's releases page (owner decision of
+2026-12-29, for test builds only: real releases, signing and publishing stay with the owner). It makes one pre-release
+for the commit that was pushed: tag `test-<8 characters of the commit>`, title "Golpo Open test build <8 characters>",
+file `Golpo-Open-test-<8 characters>.apk`, and a description with [what's new](#whats-new) first, then what a test build is, the
+commit and the SHA-256. It is never marked as the latest release. The app looks for updates in another repository, asks there for the
+latest release only, and refuses a tag of this form, so it never offers a test build.
+
+**When it runs.** Only for a push to `main` of this repository, and only when every other job has passed. "Run workflow",
+another branch and a fork make no pre-release. When several pushes wait for their turn, GitHub drops all but the newest,
+and a dropped run makes none.
+
+**What it may do.** It is the only job whose token may write (`contents: write`; `actions: read` lets it fetch the
+artifact). So it does not check out the repository, uses no action, and starts only `gh`, `unzip` and `sha256sum` of
+GitHub's own runner, which are not pinned. It takes the artifact by the number that the job `apk` hands over, checks that
+it belongs to this run, and compares its SHA-256 with the one that `apk` measured.
+
+**What it never does.** It does not change or delete a release or tag that was there before:
+
+| What is there | What happens |
+| --- | --- |
+| the pre-release of this commit | nothing changes and the job passes, also when the run built the APK again and the new file differs |
+| a release with this tag that is something else, or the tag on another commit | nothing changes and the job fails |
+| a draft of a run that was cut off | it stays, only the owner sees it and may delete it; the job makes a new one and publishes that |
+| GitHub does not answer | the job fails; it never takes that for "there is none" |
+
+`gh release create` with a file makes a draft, uploads the file, and publishes the draft last; if a step fails, it removes
+the draft that it has just made. So a release without its APK is never public, and "Re-run failed jobs" on the page of the
+run is always safe. It works for 14 days, as long as the artifact exists. GitHub can refuse the tag when `main` has moved on
+in the meantime and the commit changed a file under `.github/workflows`: then that commit gets no pre-release.
+
+**Why the script stands in the workflow, and twice.** The job must not check out the repository, so it cannot start a script
+of it. The script is therefore inside `ci.yml`, and the same text is in `tools/ci/prerelease-job.yml`. The guard compares
+the two byte for byte instead of judging the commands one by one, and so does the secrets policy
+(`tools/release/secrets-policy.mjs`), because the job uses the token that GitHub makes for the run. The job must be the end of
+`ci.yml`, must wait for every other job, and no unusual variable may be set for the whole workflow. To change it, change both
+files; `make push-report` then shows the owner both. `tools/ci/test/prerelease-job.test.mjs` runs the script from `ci.yml`
+against a fake `gh`.
+
+### What's new
+
+Owner decision of 2026-12-29: every test build says in plain words what is new for the people who use the app. The lead
+writes it in [whats-new.md](whats-new.md) before each push, as a new section at the top. It is not the
+[change list of a finished release](releasing.md#the-change-list-of-a-release-task-43-drafted-by-a-command-approved-by-the-owner):
+that one starts as a draft from the commit messages, covers everything since the last release, and is approved by the
+owner. The sections here are good material for rewriting it, and no command copies them.
+
+```sh no-check
+make whats-new-check                 # the committed text against origin/main: checks it and shows what the page will say
+make whats-new-check BASE=<commit>   # against another commit
+```
+
+It exits 1 for a text that is not allowed. It only warns when files that reach the Android app changed and there is no new
+section. It is not part of `make check`; there, a test only checks that the newest section may be published.
+
+**Which sections are shown.** Those that the last test build on the releases page did not have, at most 5. That build is the
+nearest earlier commit with a tag `test-<8 characters>`, not the commit before the push, because the run of an earlier push
+may have failed. Without a new section the page says
+"No notes were written for this build." and does not repeat old news. "Nothing that you would notice in the app." stands there
+only when the lead wrote it.
+
+**What is allowed.** Sentences, simple lists, bold, `code`, and links to this repository or to `nafiulis.me/golpo`; at most
+1500 characters in a section. HTML, pictures, other links, `@`, blocks of code, invisible characters and internal numbers
+such as tickets are refused. Then the job `apk` fails before it builds, and says why.
+
+**How the text stays text.** The job `apk` can only read the repository. It checks the text before the build starts, so that nothing
+the build downloads can change it, and hands it on as one job output with a random end mark, so that no line of the text can
+add another output. The job `prerelease` gets it in an environment variable, never inside the script. It refuses
+HTML, `@`, pictures, other links and a text that is too long once more, in case the output of `apk` was forged, writes it into a file with `printf '%s'`, and gives `gh` that file. The shell does not
+read the text as a command at any point.
+
+### How it is built
+
+The job `apk` installs the JDK from Debian and the Android SDK, NDK and CMake with `tools/ci/install-android.sh`: pinned in
 `tools/versions.env`, each download checked against the SHA-256 in `tools/container/checksums.txt`, and cached. The build
 cannot change that folder and no licence is accepted in it, so Gradle cannot fetch a part that is not pinned. When a
 Flutter or plugin update needs another part, the job fails and names it: add the version and its checksum row. Gradle
@@ -75,6 +151,7 @@ The lead runs these on the developer's Mac. A target with a task number in the l
 | before every push and before a release | `make audit`: licences and known vulnerabilities of every dependency; the lead runs it and reports a finding to the owner (no scheduled job, no issue creation) | built |
 | before every push | `make build-check`: the Android and iPhone apps are built and checked, each only when a changed path can reach it | built |
 | before every push | `make push-report`: changed guardrail files, deleted tests and commit subjects, shown to the owner, does not hold up the push | built |
+| before every push | `make whats-new-check`: the text for the releases page ([What's new](#whats-new)); warns when the app changed and the text did not | built |
 | before every push | `make secret-scan`: secrets and keystores in the commits to be pushed, also those a skipped hook, a cherry-pick or a merge let through; it exits 1 on a finding, and then nothing is pushed | built |
 | before a push, with the tablet connected | `make e2e-android`: the journeys on the device | built |
 | before a release | `make coverage`: line coverage of the Dart and Flutter packages against `tools/coverage/thresholds.json` and the baseline | built |
@@ -126,7 +203,10 @@ rights on the repository.
 | --- | --- | --- | --- |
 | Squash merging only | `gh api -X PATCH repos/OWNER/NAME -F allow_squash_merge=true -F allow_merge_commit=false -F allow_rebase_merge=false` | The merge button of a pull request offers only "Squash and merge" | It does not stop a push to `main`: the lead pushes `main` directly, and there is no branch protection or ruleset. It does not change the title or message of the squash commit |
 | Merged branches are deleted | `... -F delete_branch_on_merge=true` (same call) | The branch of a pull request is deleted when it is merged | It does not delete a branch that was merged outside GitHub, and not an old branch |
-| Outside contributors need approval | `gh api -X PUT repos/OWNER/NAME/actions/permissions/fork-pr-contributor-approval -f approval_policy=all_external_contributors` | A workflow run started by a pull request of anyone who is not a collaborator waits until a person with write access approves it | It runs nothing and approves nothing; the repository has no pull request workflow today. It does not limit what an approved run may do, and it does not cover the workflows' own token or secrets (there are none and the token is read-only) |
+| Outside contributors need approval | `gh api -X PUT repos/OWNER/NAME/actions/permissions/fork-pr-contributor-approval -f approval_policy=all_external_contributors` | A workflow run started by a pull request of anyone who is not a collaborator waits until a person with write access approves it | It runs nothing and approves nothing; the repository has no pull request workflow today. It does not limit what an approved run may do, and it does not cover the workflows' own token or secrets (there are no secrets, and the token is read-only except in the job `prerelease`, which never runs for a pull request) |
+
+The default permission of the workflow token (Settings, Actions, General, "Workflow permissions") can stay at read-only: the job
+`prerelease` asks for its own, and `ci.yml` gives every other job `contents: read` whatever the default is.
 
 Settings that need no call are not set: no branch protection, no required review and no required status check, because
 `main` is pushed by the lead after the local gate and the owner's word. If GitHub rejects the third call (the policy
@@ -269,8 +349,8 @@ What it refuses:
   `GOLPO_CHECK_STEPS` set to a subset of `format`, `analyze` and `trace`, `make bdd`, `make flavour-parity`,
   `make audit`, `npm test` in `tools` or in a plugin, `dart test`, `flutter test`, and a plugin's `vitest`;
 - a reusable workflow, a third-party action, or an action that is not pinned to a full commit;
-- another trigger than `push` on `main` and `workflow_dispatch`, a token wider than `contents: read`, secrets,
-  podman or docker, an image that is not pinned by digest, a project command that does not run as `golpo`;
+- another trigger than `push` on `main` and `workflow_dispatch`, a token wider than `contents: read` in any place but the job
+  `prerelease`, that job with any change ([why](#the-releases-page)), secrets, podman or docker, an image that is not pinned by digest, a project command that does not run as `golpo`;
 - an allowed suite whose files mention torrents, magnet links or debrid providers: the SDK unit tests must be started
   with the `grep -rliE` exclusion list the `sdk` job builds, the mock store's tests and the reference plugin are
   scanned, and so are the SDK scripts, templates and documentation samples that the allowed scripts run;
@@ -286,6 +366,7 @@ What it refuses:
    run a torrent or debrid test, add the content check that proves it, and add a refusal test and an acceptance test
    to `tools/ci/test/no-torrent-tests.test.mjs`. A suite that runs tests needs a content check of its files.
 3. Pin every action to a full commit sha, run project commands with `runuser -u golpo --`, and keep the token read-only.
+   Put the job before `prerelease`, and add its name to `needs` of that job in `ci.yml` and in `tools/ci/prerelease-job.yml`.
 4. Run `node --test tools/ci/test/no-torrent-tests.test.mjs`. A new workflow is unproven until it has run on GitHub;
    an agent never pushes for that, the owner does.
 

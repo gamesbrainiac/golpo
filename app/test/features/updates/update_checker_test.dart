@@ -7,6 +7,7 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -118,6 +119,35 @@ void main() {
         );
       }
     });
+  });
+
+  group('the test builds on the releases page (bootstrap-foundation 7.32)', () {
+    test('sit in the code repository, which the check never asks', () {
+      final versions = File('../tools/versions.env').readAsLinesSync();
+      expect(versions, contains('RELEASES_REPO=$testReleasesRepo'));
+      final job = File('../tools/ci/prerelease-job.yml').readAsStringSync();
+      expect(job, contains("github.repository == 'gamesbrainiac/golpo'"));
+      expect(testReleasesRepo, isNot('gamesbrainiac/golpo'));
+    });
+
+    for (final prerelease in [true, false]) {
+      test('are never offered, even as an answer '
+          '(prerelease: $prerelease)', () async {
+        transport.then(
+          okJson({
+            'tag_name': 'test-71bc829d',
+            'name': 'Golpo Open test build 71bc829d',
+            'draft': false,
+            'prerelease': prerelease,
+            'body': 'This is a **test build**',
+            'assets': <Object?>[],
+          }),
+        );
+        final state = await checker(installed: '0.0.1').check(manual: true);
+        expect(state, isNot(isA<UpdateAvailable>()));
+        expect(await settings.getString(UpdateCheckKeys.latest), isNull);
+      });
+    }
   });
 
   group('states', () {

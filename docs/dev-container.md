@@ -157,7 +157,7 @@ since 2026-12-29 builds a test APK (`.github/workflows/ci.yml`, described in [`c
 digest the Containerfile uses, runs `tools/ci/install-toolchain.sh` as root (pinned Node and Flutter through
 `tools/container/fetch.sh` and `checksums.txt`, versions from `tools/versions.env`, clang, `/bin/sh` as bash, user
 `golpo` uid 1000; no gitleaks or lefthook because no job uses them; only the job `apk` adds the JDK and the Android SDK,
-with `tools/ci/install-android.sh`) and the project commands as `golpo` with `GOLPO_IN_CONTAINER=1`. No secrets and no tokens beyond a read-only one; no docker command is
+with `tools/ci/install-android.sh`) and the project commands as `golpo` with `GOLPO_IN_CONTAINER=1`. No secrets and no tokens beyond a read-only one (but for the job `prerelease`, which uses no container and none of this, see [`ci.md`](ci.md#the-releases-page)); no docker command is
 ever run. The toolchain (`/opt/flutter`, `/opt/node`) is cached on `tools/versions.env` and `checksums.txt`, the pub
 and npm caches on `pubspec.lock` and the lock files.
 

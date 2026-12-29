@@ -50,10 +50,26 @@ npm publish
 - Turn on two-factor authentication for the account and for publishing (`npm profile enable-2fa auth-and-writes`). npm then asks for a one-time code at `npm publish`. Do not use a long-lived token on a shared machine.
 - `npm publish` runs `prepack`, which builds `dist/`, `docs-dist/` and `docs-src/` again. It publishes with public access because of `publishConfig`; you do not need `--access public`.
 - The first release was made from the `golpoaudio` organisation on npmjs.com.
-- Tag the commit after the publish succeeds, for example `git tag sdk-v0.2.0`, and push the tag. The tag is for people. The registry is the record.
+- Make the GitHub release after the publish succeeds (see "The GitHub release"). The release is for people. The registry is the record.
 - Check the result from a clean folder: `npm view @golpoaudio/plugin-sdk version` and then, in an empty project, `npm install --save-dev @golpoaudio/plugin-sdk` and `npx golpo-plugin --version`.
 
 A published version cannot be changed or reused. If something is wrong, you publish a new version.
+
+## The GitHub release
+
+Every version on npm also gets a release on GitHub, so that plugin authors can read what is new. [sdk-v0.3.0](https://github.com/gamesbrainiac/golpo/releases/tag/sdk-v0.3.0) is an example. An agent makes it only when the owner asks for it.
+
+- The tag is `sdk-v<version>`, on the exact commit that you published from. The title is `Plugin SDK <version>`.
+- The text starts with the install command and the link to the guides. Then comes the section of this version from `packages/plugin_sdk/CHANGELOG.md`, which states the host API version.
+- The attached file is the one that npm serves. Download it from the registry. Do not pack it again.
+- The release is marked as the latest one. The test builds of the app on the same page are pre-releases, so they never take that mark.
+
+Write the text to a file first. Then run these commands in an empty folder, with your version, commit and file:
+
+```sh
+npm pack @golpoaudio/plugin-sdk@0.3.0
+gh release create sdk-v0.3.0 golpoaudio-plugin-sdk-0.3.0.tgz --repo gamesbrainiac/golpo --target <full commit> --title "Plugin SDK 0.3.0" --notes-file <file> --latest
+```
 
 ## The version rule
 

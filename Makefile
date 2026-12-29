@@ -86,9 +86,13 @@ test-tools-build-check: ## Test make build-check with fake build commands (no re
 # bootstrap-foundation 7.7 (FND-707): the owner's list before a push: changed guardrail files (CODEOWNERS), removed tests, commit subjects.
 # BASE=<ref> (default origin/main), HEAD=<commit> (default HEAD; the lead pushes an exact commit). Reads git only; exit 1 only for a
 # non-conventional subject or a report that could not be made.
-.PHONY: push-report test-tools-push-report
+.PHONY: push-report test-tools-push-report whats-new-check
 push-report: ## What the owner should look at before a push (guardrail files, removed tests, commit subjects); BASE=, HEAD=; does not hold a push up
 	@node tools/push-report/run.mjs
+
+# bootstrap-foundation 7.32 (FND-732): the text that GitHub puts on the releases page with the test build of the push.
+whats-new-check: ## Show and check docs/whats-new.md, and warn when the app changed since BASE (default origin/main) and the notes did not; run before a push
+	@node tools/ci/whats-new.mjs check "$(or $(BASE),origin/main)" "$(or $(HEAD),HEAD)"
 
 test-tools-push-report: ## Test make push-report against fixture repositories
 	node --test tools/push-report/test/*.test.mjs
