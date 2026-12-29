@@ -1,13 +1,381 @@
 <!-- docs-check -->
-# Releasing the open edition for Android
+# Releasing Golpo Open
 
-Releases are built **on the owner's Mac** with one command and published **by the owner**; there is no hosted build, and
-the signing keys belong to the owner alone (an encrypted file on the owner's Mac plus an offline backup). This page says
-what is built today. **Planned, not built** is marked as such; the tasks are in `openspec/changes/add-open-distribution/`.
+This page is for the owner, who makes a release a few times a year and does not remember the last one. It is made to be
+followed from the top. The first parts are the normal path, in order. After that come the special cases: a run that
+failed or was cut off, taking a release back, changing a key, losing a key. The rest of the page says how each command
+works, for when you want to know why it refused.
 
-The guide for the people who install a release is [Installing Golpo Open on Android](installing-open.md). When a release is
-published, its status notice, the public key and the fingerprint (placeholders in the guide) must be filled in first; see
-the last section of this page.
+A release is built and signed **on the owner's Mac** with a few commands, and published **by the owner**. No hosted
+service builds or signs anything. The tasks are in `openspec/changes/add-open-distribution/`.
+
+The guide for the people who install a release is [Installing Golpo Open on Android](installing-open.md).
+
+## What is not ready (2026-12-29)
+
+Read this first. These things do not exist yet, so a real release cannot be made today.
+
+- **No release has been made.** Every command below that publishes has only run against a fake GitHub on a Mac, with
+  throwaway keys. None has touched the real releases repository.
+- **The keys do not exist.** Not the Android key, not the release signing key, not the plugin key. You make them once, with
+  [The release key](#the-release-key-create-it-back-it-up-use-it-task-27). Until `tools/release/signing-fingerprint.txt`
+  and `tools/release/golpo-release.pub` are committed, nothing can be signed or checked.
+- **The public releases repository and its token do not exist.** You make the repository, its `README.md` and a
+  fine-grained token that reaches only that repository ([the token](#the-secrets-of-a-release-task-48-what-there-is-where-it-is-kept-who-reads-it)).
+  `tools/release/verify-release.mjs` (task 5.2) does not exist either, so after publishing you check by hand (step 8).
+- **A real build needs the Android command-line tools** (`cmdline-tools` with `apkanalyzer`). They are not installed on
+  this Mac. The build stops at once without them. Installing them is a change to your Mac, so you are asked first.
+- **Three screenshots of the AltStore page are placeholders** (`tools/release/altstore/screenshot-1.png` to `-3.png`). A
+  stable release is refused while they are. A pre-release does not use them. See
+  [the AltStore pictures](../tools/release/altstore/README.md).
+- **The install guide still says "no release yet"**, and shows placeholders for the key and fingerprint
+  ([the last part of this page](#before-the-first-release-is-published-the-install-guide)).
+- **Nobody has installed a published file yet**, on Android or on an iPhone. What an iPhone needs is in
+  [What only a signed install can show](#what-only-a-signed-install-can-show).
+
+The first release is meant to be a **pre-release**, `v0.1.0-rc.1`. A pre-release is public, but no phone is told about it and
+the AltStore source does not list it. It needs no pictures. It is the safe way to try the whole path once.
+
+## Checklist for one release
+
+1. Plugins changed since the last release? Sign them and commit (`make sign-first-party`, `make bundle-plugins RELEASE=1`).
+2. `make release-notes-draft`, then rewrite the text in plain words.
+3. `make release-notes-approve FILE=build/release/notes-draft.md` (you type `approve`).
+4. `make release-bump VERSION=1.4.0`, read the diff, commit.
+5. Push `main` (your word, agents never push), tag the commit: `git tag v1.4.0`, push the tag.
+6. `make release-prepare TAG=v1.4.0` (long; no password). Read the plan. Write down the **plan code**.
+7. `make release-publish TAG=v1.4.0 KEYSTORE=... SIGNING_KEY=...` (you type the plan code, the tag, the token and two passwords).
+8. Look for `PASS: v1.4.0 is public`. Check the files as a stranger.
+9. Eject the stick, close the Terminal window.
+
+Something stopped? Go to [When a run stops](#when-a-run-stops). A bad release? [Take it back](#taking-a-release-back).
+
+## The normal path
+
+Open the Terminal app yourself (not an agent's terminal) in the Golpo folder. Do each step in order. A step says what
+to type, what it asks and what you see when it worked. If you see something else, stop and read
+[When a run stops](#when-a-run-stops).
+
+**1. Sign the plugins, if one changed.** `make check` names a changed first-party plugin in a line with `NOTICE`.
+`make release-prepare` refuses until it is done. How: [The plugins inside the app](#the-plugins-inside-the-app-a-third-key).
+You see nothing special. Commit `app/release_plugins` and `app/assets/plugins`. Skip this step when nothing changed.
+
+**2. Draft the notes.** This reads the commit messages since the last stable tag.
+
+```sh no-check
+make release-notes-draft
+```
+```text
+wrote …/build/release/notes-draft.md
+  since …: N breaking, N new, N fixed, N other, N left out
+  it is a DRAFT, NOT APPROVED: the lead rewrites it, the owner reads it and approves it (make release-notes-approve)
+```
+
+It asks nothing. It refuses to overwrite a file that is there (`FORCE=1` does, `OUT=<file>` writes elsewhere). Rewrite
+the text in plain language and delete the words `DRAFT, NOT APPROVED`. More: [the change list](#the-change-list-of-a-release-task-43-drafted-by-a-command-approved-by-the-owner).
+
+**3. Approve the notes.** Only you, at a terminal.
+
+```sh no-check
+make release-notes-approve FILE=build/release/notes-draft.md
+```
+```text
+This is the text that will be published. Type "approve" to approve it, anything else cancels:
+approved …notes-draft.md (if it is edited again, it must be approved again)
+```
+
+It prints the whole text first. Any change to the file afterwards, even one character, undoes the approval.
+
+**4. Bump the version.** The version has no `v` here.
+
+```sh no-check
+make release-bump VERSION=1.4.0
+```
+```text
+release-bump: app/pubspec.yaml is now 1.4.0+1040099 and CHANGELOG.md starts with "## 1.4.0". Nothing is committed: …
+```
+
+For a release candidate: `VERSION=0.1.0-rc.1`. It asks nothing. It stops and changes nothing when the notes are not
+approved or changed, when the version has the wrong shape, or when the changelog has that version already. Read the
+change (`git diff`), then commit it.
+
+**5. Push and tag.** `make release-prepare` wants the tag to be the commit you have checked out, and that commit to be
+in `origin/main`. So the commit must be pushed to `main` first. Pushing is your decision: no agent does it. Then:
+
+```sh no-check
+git tag v1.4.0
+```
+
+Push the tag too, so that anybody can read `golpo-release.pub` at that tag (the check in
+[Checking a release as a stranger](#checking-a-release-as-a-stranger) does). No command of this repository pushes a tag.
+
+**6. Prepare.** It reads no secret and publishes nothing. It takes long (the full tests, then a build of about 16 minutes and
+about 40 GB of free disk), so start it and leave the window.
+
+```sh no-check
+make release-prepare TAG=v1.4.0
+```
+```text
+release-prepare v1.4.0
+step 1/4 notes: …
+step 2/4 verify: …
+step 3/4 build: …
+step 4/4 plan: …
+PLAN for v1.4.0
+…
+plan code      xxxx-xxxx-xxxx-xxxx-xxxx
+…
+release-prepare: every step passed.
+```
+
+It asks nothing. The four steps are `notes` (the approved notes, checked first so that a draft costs a second),
+`verify` (tag, version, plugin key, plugins, no APK on the code repository, the tests), `build` and `plan`
+([how each works](#bump-and-verify-tasks-45-and-416-make-release-bump-and-make-release-prepare)). Then **read the plan**:
+the notes, the asset names, the AltStore entry. **Write down the plan code.** It is kept nowhere. If anything is wrong,
+publish nothing: fix it and run `make release-prepare` again, which gives a new code.
+
+The hashes in the plan are those of files that are not signed yet. Never compare them with the published ones.
+
+**7. Publish.** Only you, only after reading the plan. Do [the key steps](#the-release-key-create-it-back-it-up-use-it-task-27)
+first: the keys are on the Mac, in `$KEYS` (step 2 of that part).
+
+```sh no-check
+make release-publish TAG=v1.4.0 KEYSTORE="$KEYS/golpo-open-release.p12" SIGNING_KEY="$KEYS/golpo-release.key"
+```
+
+It prints the release page and says what will be public. It asks, in this order:
+
+1. the **plan code**;
+2. the **tag**, typed;
+3. the **releases token**, pasted, nothing is shown (it begins with `github_pat_`);
+4. the password of the Android key, then the password of the release signing key. The two signing commands ask for these
+   themselves. Nothing is shown while you type.
+
+If an earlier release is immutable it also asks you to look at the settings of the releases repository and to type `off`.
+When it worked you see:
+
+```text
+release-publish: PASS: v1.4.0 is public: https://github.com/…/releases/tag/v1.4.0
+  <sha-256>  golpo-open-1.4.0-universal.apk
+  … (ten files)
+release-publish: the signed files are in …/build/release/1.4.0/public
+```
+
+What it refuses and what it does are in [Publishing](#publishing-task-49-make-release-publish).
+
+**8. Check it as a stranger.** Download the files from the releases page into an empty folder and run the commands of
+[Checking a release as a stranger](#checking-a-release-as-a-stranger). Both signature lines must say `Good`.
+
+**9. For a stable release, look at the AltStore source** (`altstore/source.json` in the releases repository). It must list
+the new version, and the pictures it names must be in `altstore/art/`. A pre-release is not listed.
+
+**10. Finish.** Eject the stick and close the Terminal window (the token and passwords are typed, not stored). At the
+first release only, fill in the install guide
+([the last part](#before-the-first-release-is-published-the-install-guide)). `tools/release/verify-release.mjs`, which
+would check a release for you, is task 5.2 and does not exist yet.
+
+## When a run stops
+
+Every command here stops at the first thing that is wrong and says why in one sentence. Read that sentence. Then find it
+below.
+
+### `release-notes`, `release-bump`, `release-prepare` (before the build)
+
+These change nothing outside this folder. Fix what the sentence says and run the command again. The usual ones:
+
+| the sentence says | what to do |
+|---|---|
+| notes missing, a draft, or changed after approval | step 2 or 3 again (a changed file must be approved again) |
+| the tag does not exist / is not the checked-out commit / is not on `origin/main` | tag the commit, check it out, push `main` (step 5) |
+| the version does not match the tag | `make release-bump` was not done, or not committed (step 4) |
+| the app still holds the TEST ONLY plugin key | the owner's plugin key is not in the app yet: [first-party-key.md](first-party-key.md). A dry run goes on; a real run stops |
+| a plugin is not signed or is not what its sources give | step 1 |
+| a release of the code repository carries an APK | remove that file from that release: the code repository holds no binary |
+| could not check that no release carries an APK | there is no network, or no repository is known: give `CODE_REPO=<owner/name>` |
+| `make check`, `make flavour-parity`, `make coverage` or `make audit` failed | fix it, then run again from the start |
+
+### The build step
+
+A failed build leaves no result (`No build result of this run is left.`). The build works in `/Users/Shared/golpo-build`.
+It **refuses to start when that folder exists**, and never deletes a folder it did not make. Look at the folder. If an
+earlier run died, delete it by hand and run again. A tool that is not the pinned version, or a missing
+`cmdline-tools`, stops it before anything is built, and names the tool.
+
+### `release-publish` failed or was cut off (ctrl-C, the window closed, the Mac slept)
+
+It takes back what it did and says so in its last lines. Read them.
+
+| it failed | what is left |
+|---|---|
+| before the draft was published | nothing: the draft and the signed files are deleted |
+| after it was published | the release is a draft again, which only you can see. Delete that draft on the releases page, then start again |
+| and it could not be taken back | the lines say `LOOK AT` and the address: do what they say at once |
+| GitHub did not answer the last commit | the command looks for the commit for up to 6 minutes. When it stays unknown, the release is a draft again and the lines say `LOOK AT`: if the commit is there, AltStore lists a version whose download answers 404, until you publish the draft or revert the commit |
+| GitHub did not answer the creation of the draft | the command looks for it for about 3 minutes and deletes it only when it is provably its own. A draft can still appear later: look before you start again |
+
+If the Mac or the window died in the middle, look at the releases page yourself: delete a draft of this version there, and
+delete the folders `publishing` and `public` in `build/release/<version>`. Then start again with step 6 (the plan code
+changes when the build is made again).
+
+### The number of a version is used up
+
+Once `checksums/<version>/` is in the releases repository, that number is never used again, also not after a
+withdrawal. To repair a version, release the next one.
+
+## Taking a release back
+
+Use this when a published version is bad (it loses data, for example). It does not delete anything. Only you run it.
+
+```sh no-check
+make release-withdraw TAG=v1.4.0
+```
+
+It asks for the **tag**, typed, then for the **releases token**, pasted. It needs no key and no build. You see
+`release-withdraw: …` lines and at the end `PASS`. The details, and the order it works in, are in
+[Withdrawing](#withdrawing-task-411-make-release-withdraw).
+
+- The app stays on every phone that has it. A phone that read the source minutes ago can still show the version, and its
+  download answers 404 until it reads the source again.
+- The release becomes a draft; the one before it becomes the latest again. The files and `checksums/<version>/` stay.
+- To repair the version, release the next one. Do not publish the draft again.
+- When the only release is withdrawn, Golpo Open on Android announces nothing, and the source lists no version. How AltStore
+  shows that is **not known**.
+
+**When it fails, or you press ctrl-C**, it takes nothing back. The last lines say what is there now, as far as it could be seen. **Run the same command
+again**: it does only what is still missing, and when nothing is missing it changes nothing.
+
+| the lines say | what to do |
+|---|---|
+| the release is `PUBLIC`, and the source lists the version | nothing is withdrawn yet: run it again |
+| the release is `PUBLIC`, and the source does not list the version | only AltStore is done: run it again. If that does not help, edit the release on the releases page and press "Save draft" |
+| AltStore `LISTS` the version and its download answers 404 | run it again at once. This happens only when the release was a draft or deleted before the run, or when somebody changed the repository meanwhile |
+| `NOT KNOWN` | GitHub did not answer: look at the places that the lines name, then run it again |
+| GitHub did not answer, and it `may still` do something | look again after some minutes |
+| do it `by hand` | the source is broken, or offers the version at a place that the command cannot change safely. The line gives the two steps in their order |
+| the release was renamed, or another release holds files of the version | the command changes only the release of the tag you typed: look at the other one on the releases page |
+| the release is `IMMUTABLE` | it cannot become a draft, by nobody. Delete it on the releases page, switch "Immutable releases" off in the settings, and run the command again |
+| the latest release is another one than it must be | edit the release that the line names and tick "Set as the latest release". The command changes no other release |
+
+## Changing or losing a key
+
+All of these are in [The release key](#the-release-key-create-it-back-it-up-use-it-task-27). In short:
+
+| what happened | what to do |
+|---|---|
+| the stick or a file on it is lost or broken | [replace the copy](#when-one-copy-is-lost-or-broken) the same day |
+| the yearly check fails | the same |
+| you want a new password | [change the password](#change-the-password) (it also replaces the signing key) |
+| the signing key is lost or may have leaked | [replace the signing key](#replace-the-signing-key); old signatures stay good |
+| the Android key and its password are lost for good | [it cannot be repaired](#when-a-key-or-the-password-is-lost-for-good): a new application id, a new key |
+| the Android key's file and the password may both be known | [stop publishing](#when-it-may-have-leaked) and write a notice |
+| the releases token leaked or is lost | revoke it on GitHub and make another; it reaches only the releases repository |
+
+## What is left to trust
+
+A release is built and signed on **one machine, by one person**. Nobody else confirms it. The owner decided on
+2026-12-23 that no hosted build attestation is made (`tools/release/attest.mjs` does nothing today, and is the place to add one).
+This is what somebody who downloads can and cannot check.
+
+**They can check:**
+
+- that the files they downloaded are the files in `SHA256SUMS` (`shasum -a 256 -c`). This finds a damaged or swapped
+  download;
+- that `SHA256SUMS` and `provenance.json` were signed by the holder of the release signing key, by comparing the key with
+  `tools/release/golpo-release.pub` in the source code, at the tag of the release;
+- on Android, that an update is signed with the same key as the installed app. Android itself refuses anything else. The
+  first install has nothing to compare with except the published fingerprint;
+- that the source commit, tag and tool versions are the ones `provenance.json` says (the file is the owner's statement).
+
+**They cannot check:**
+
+- that the APK was really built from the published source. Nothing shows that anybody else can build the same bytes, and
+  this guide does not claim it;
+- that the owner's Mac was clean when it built and signed. Whoever controlled the unlocked Mac at that moment could read the
+  keys ([design D5](../openspec/changes/add-open-distribution/design.md));
+- that the signing key was not stolen. A thief of that key alone can make files that pass the signature check, but cannot
+  make an update that Android installs over Golpo Open (that takes the Android key) ([details](#when-it-may-have-leaked));
+- the iPhone file the way the Android files are checked: the IPA is unsigned on purpose, and AltStore signs it for each
+  person with their own Apple ID. Only `SHA256SUMS` and its signature cover it, and the Android key does not;
+- that the key line and the fingerprint in the source code are the real ones, if somebody took over the owner's GitHub
+  account, because the key, the fingerprint, the releases and the source all live under that account. A person who saved
+  the line earlier can notice a change.
+
+## The dry run
+
+A dry run does everything `make release-prepare` does, on a branch with no tag, and publishes, signs and uploads nothing. It
+needs approved notes as well (the notes step comes first). The command:
+
+```sh no-check
+make release-prepare TAG=v0.1.0-rc.1 DRY_RUN=1 NOTES=<an approved practice file>
+```
+
+With `DRY_RUN=1` the tag need not exist and the default branch is not asked. The TEST ONLY plugin key and a "could not
+check" of the APK check are reported and passed. An APK found on a release still stops it. It prints no plan code and
+its next step says it was a rehearsal. A practice notes file is a normal notes file that you approve like any other
+([step 3](#the-normal-path)).
+
+**What was run on 2026-12-29, and what came of it.** The real command was run once, in a throwaway clone of the repository
+that lay below the temporary folder of the task agent (so that no tag, no file and no setting of the real repository
+changed), with a practice notes file and no network (the checks that need the network were not asked). The slow test steps
+of `verify` (`make check`, `make flavour-parity`, `make coverage`, `make audit`) were **not** run in it: `make check` is
+run once by the task, and `make audit` asks the network. Result:
+
+```text
+step 1/4 notes     passed (approved and unchanged)
+step 2/4 verify    the 8 quick checks passed, or were skipped as a dry run skips them (no tag, TEST ONLY plugin key, no repository to ask);
+                   the 4 slow test steps were not run here
+step 3/4 build     STOPPED: a tool the build needs is missing: the Android cmdline-tools (apkanalyzer) are not installed in the Android SDK …
+                   No build result of this run is left.
+```
+
+So **the real dry run ends at the build step on this Mac**, before anything is built, and shows no plan. That is the
+honest state of the matter: the plan can be seen only once the Android command-line tools are installed (the owner is
+asked first). The wording `sdkmanager "cmdline-tools;latest"` in that message needs `sdkmanager`, which is part of the
+tools themselves: in Android Studio, SDK Manager, SDK Tools, tick "Android SDK Command-line Tools".
+
+**The plan, on the release test fixture.** To show the plan anyway, `tools/release/test/sample-plan.mjs` runs the same
+steps `notes`, `build` and `plan` as a dry run on the fixture of the tests: a throwaway git repository, stand-in stages that
+write made-up files instead of building, a practice notes file. `make docs-check` runs it, and checks that the plan lists the
+assets and that it says nothing was published, signed, uploaded or tagged:
+
+```sh
+plan=$(node tools/release/test/sample-plan.mjs)
+grep -q 'PLAN for v1.4.0  (DRY RUN' <<<"$plan"
+grep -q '  golpo-open-1.4.0-universal.apk' <<<"$plan"
+grep -q '  golpo-open-1.4.0.ipa' <<<"$plan"
+grep -q 'release-prepare published, signed, uploaded and tagged nothing, and changed no repository.' <<<"$plan"
+grep -q 'release-prepare: every step passed.' <<<"$plan"
+```
+
+The plan it recorded (hashes, paths and sizes are the fixture's and mean nothing):
+
+```text
+PLAN for v1.4.0  (DRY RUN: it can never be published as it is)
+version        1.4.0 (version code 1040099)
+built from     commit <40 hex digits> (tag v1.4.0), build run <run id>
+
+ASSETS OF THE RELEASE  (the names they have after signing)
+  golpo-open-1.4.0-universal.apk
+  golpo-open-1.4.0-arm64-v8a.apk
+  golpo-open-1.4.0-armeabi-v7a.apk
+  golpo-open-1.4.0-x86_64.apk
+  golpo-open-1.4.0.ipa
+  SHA256SUMS, SHA256SUMS.sig, provenance.json, provenance.json.sig, golpo-release.pub  (made by `make release-publish`)
+
+HASHES OF THE UNSIGNED BUILD OUTPUTS  (never compare them with the published ones)
+CHECKSUM POLICY  (the final SHA256SUMS is made by release-publish after signing)
+ALTSTORE SOURCE PREVIEW  (one entry for 1.4.0, valid against the pinned schema; a pre-release adds nothing)
+
+NEXT STEPS (the owner)
+  1. A dry run is only a rehearsal. Read this plan, fix what it shows, tag the commit, then run `make release-prepare TAG=<tag>` without DRY_RUN.
+release-prepare published, signed, uploaded and tagged nothing, and changed no repository.
+```
+
+The first real release (task 5.2) is the real test of everything above.
+
+# How each part works
+
+What follows is reference. Use it when a command refused and you want to know why, or before you change a command.
 
 ## What exists today: the placeholder build (task 2.3)
 
@@ -753,8 +1121,8 @@ stayed clean at the tagged commit.
 
 **The proof of no path.** `path-scan.mjs` searches the INSIDE of every artefact: the unzipped APKs, the AAB and the IPA,
 archives within archives, the compiled libraries, the dex files and plists, and the file names. It looks for the user
-name of this account exactly as the system spells it, as a word (so `me.nafiulis.golpo` is no hit for the user
-`nafiul`, and neither is "Nafiul Islam" in a licence text), the home folder and the checkout. One hit, or an archive it cannot open, stops the run and removes the result.
+name of this account exactly as the system spells it, as a word (so an application id that holds the name inside a longer word is no hit, and neither is the
+name of a person in a licence text), the home folder and the checkout. One hit, or an archive it cannot open, stops the run and removes the result.
 `node tools/release/path-scan.mjs --root . build/release/<version>/*` runs the same search by hand.
 
 ### The plan step of `make release-prepare` (task 4.7): the run ends with a summary
@@ -826,18 +1194,8 @@ release. It publishes the draft, looks at the release without signing in, and **
 anything secret is read, while a screenshot is still a placeholder: see [tools/release/altstore/README.md](../tools/release/altstore/README.md).
 The signed files stay in `build/release/<version>/public`.
 
-**When something fails**, or you press ctrl-C, it takes back what it did and says so in its last lines:
-
-| it failed | what is left |
-|---|---|
-| before the draft was published | nothing: the draft and the signed files are deleted |
-| after it was published | the release is a draft again, which only you can see. Delete that draft on the releases page, then start again |
-| and it could not be taken back | the lines say `LOOK AT` and the address: do what they say at once |
-| GitHub did not answer the last commit | the command looks for the commit for up to 6 minutes. When it stays unknown, the release is a draft again and the lines say `LOOK AT`: if the commit is there, AltStore lists a version whose download answers 404, until you publish the draft or revert the commit |
-| GitHub did not answer the creation of the draft | the command looks for it for about 3 minutes and deletes it only when it is provably its own. A draft can still appear later: look before you start again |
-
-If the Mac or the window died in the middle, look at the releases page yourself: delete a draft of this version there, and delete the folders
-`publishing` and `public` in `build/release/<version>`.
+**When something fails**, or you press ctrl-C, it takes back what it did and says so in its last lines. What it can leave, and what to do,
+is in [When a run stops](#release-publish-failed-or-was-cut-off-ctrl-c-the-window-closed-the-mac-slept).
 
 ```sh no-check
 cd tools/release && npm test -- publish   # the tests: the refusals, a failure at every step, a whole run on a terminal
@@ -876,20 +1234,7 @@ number again. To repair a withdrawn version, release the next one. Do not publis
 When the only release is withdrawn, there is no latest release, Golpo Open on Android announces nothing, and the source lists no version. **It is not
 known how AltStore shows an app without a version**; it may show an error until the next release.
 
-**When it fails, or you press ctrl-C**, it takes nothing back. The last lines say what is there now, as far as it could be seen. **Run the same command
-again**: it does only what is still missing, and when nothing is missing it changes nothing.
-
-| the lines say | what to do |
-|---|---|
-| the release is `PUBLIC`, and the source lists the version | nothing is withdrawn yet: run it again |
-| the release is `PUBLIC`, and the source does not list the version | only AltStore is done: run it again. If that does not help, edit the release on the releases page and press "Save draft" |
-| AltStore `LISTS` the version and its download answers 404 | run it again at once. This happens only when the release was a draft or deleted before the run, or when somebody changed the repository meanwhile |
-| `NOT KNOWN` | GitHub did not answer: look at the places that the lines name, then run it again |
-| GitHub did not answer, and it `may still` do something | look again after some minutes |
-| do it `by hand` | the source is broken, or offers the version at a place that the command cannot change safely. The line gives the two steps in their order |
-| the release was renamed, or another release holds files of the version | the command changes only the release of the tag you typed: look at the other one on the releases page |
-| the release is `IMMUTABLE` | it cannot become a draft, by nobody. Delete it on the releases page, switch "Immutable releases" off in the settings, and run the command again |
-| the latest release is another one than it must be | edit the release that the line names and tick "Set as the latest release". The command changes no other release |
+**When it fails, or you press ctrl-C**, it takes nothing back. Run the same command again: see the table in [Taking a release back](#taking-a-release-back).
 
 ```sh no-check
 cd tools/release && npm test -- withdraw   # the tests: the refusals, a run cut off at every request, a repeat, a whole run on a terminal
