@@ -1,0 +1,10 @@
+node_modules/
+# Local builds: the bundle, the signature and packages.
+plugin.js
+signature
+dist/
+*.golpo
+# A test key made with `golpo-plugin keygen` (README.md). Never commit it.
+.dev-keys/
+*.key
+*.key.pub

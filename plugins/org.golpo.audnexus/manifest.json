@@ -1,0 +1,78 @@
+{
+  "id": "org.golpo.audnexus",
+  "name": "Audnexus",
+  "version": "0.1.0",
+  "author": {
+    "name": "Golpo"
+  },
+  "description": "Narrators, series, length, descriptions, publishers, dates and covers of audiobooks from the public Audnexus service, to fill in the details of books you have. Metadata only: no search, no downloads, no account.",
+  "apiVersion": "1.0",
+  "capabilities": [
+    "metadata"
+  ],
+  "permissions": {
+    "network": [
+      "api.audnex.us",
+      "m.media-amazon.com"
+    ],
+    "secureStorage": false
+  },
+  "settings": [
+    {
+      "key": "region",
+      "label": "Catalogue region",
+      "type": "enum",
+      "default": "us",
+      "options": [
+        {
+          "value": "us",
+          "label": "United States"
+        },
+        {
+          "value": "uk",
+          "label": "United Kingdom"
+        },
+        {
+          "value": "au",
+          "label": "Australia"
+        },
+        {
+          "value": "ca",
+          "label": "Canada"
+        },
+        {
+          "value": "de",
+          "label": "Germany"
+        },
+        {
+          "value": "es",
+          "label": "Spain"
+        },
+        {
+          "value": "fr",
+          "label": "France"
+        },
+        {
+          "value": "in",
+          "label": "India"
+        },
+        {
+          "value": "it",
+          "label": "Italy"
+        },
+        {
+          "value": "jp",
+          "label": "Japan"
+        }
+      ]
+    }
+  ],
+  "bundle": {
+    "file": "plugin.js",
+    "sha256": "bc6637ffae2562e4cd69cf9220ff346b4b180073cf5245df0a1247cebc9c75bc"
+  },
+  "icon": {
+    "file": "icon.svg",
+    "sha256": "c1c11411f28dab5c34b0b6a2022b8484a74c703f706b7259587e42c496ea9a9b"
+  }
+}

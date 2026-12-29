@@ -21,20 +21,34 @@ Directory _pluginsDir() {
 void main() {
   // A 1.0 plugin must keep installing and running after the host moved to
   // API 1.1 (add-librivox-debrid 1.3).
-  group('bundled plugin manifests on the 1.1 host', () {
+  group('first-party plugin manifests on the 1.1 host', () {
     final manifests = [
       for (final d in _pluginsDir().listSync().whereType<Directory>())
         if (d.uri.pathSegments.reversed.skip(1).first.startsWith('org.golpo.'))
           File('${d.path}/manifest.json'),
     ];
 
-    test('all four bundled plugins are present', () {
-      expect(manifests, hasLength(4));
+    // The plugins of the repository, not those of the app: Audnexus is not
+    // bundled (complete-book-details D8), and neither is the mock store.
+    test('plugins/ holds exactly the five first-party plugins', () {
+      expect(
+        [
+          for (final file in manifests)
+            file.parent.uri.pathSegments.reversed.skip(1).first,
+        ],
+        unorderedEquals([
+          'org.golpo.audnexus',
+          'org.golpo.gutenberg',
+          'org.golpo.librivox',
+          'org.golpo.mockstore',
+          'org.golpo.openlibrary',
+        ]),
+      );
     });
 
-    // Secret-setting keychain names must not overlap (PLG-122): no bundled
-    // plugin id may end in `.setting`.
-    test('no bundled plugin id ends in .setting', () {
+    // Secret-setting keychain names must not overlap (PLG-122): no
+    // first-party plugin id may end in `.setting`.
+    test('no first-party plugin id ends in .setting', () {
       for (final file in manifests) {
         final json =
             jsonDecode(file.readAsStringSync())! as Map<String, Object?>;

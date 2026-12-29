@@ -1,0 +1,341 @@
+{
+ "format": 1,
+ "fixtures": [
+  {
+   "request": {
+    "method": "GET",
+    "url": "https://api.audnex.us/books/search?q=Dracula%20Bram%20Stoker&region=de"
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+     "json": [
+      {
+       "asin": "B004UZKZTC",
+       "title": "Dracula",
+       "authors": [
+        {
+         "name": "Bram Stoker"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Nana Spier"
+        },
+        {
+         "name": "Detlef Bierstedt"
+        },
+        {
+         "name": "Erich Räuker"
+        }
+       ],
+       "runtimeLengthMin": 1009,
+       "formatType": "unabridged",
+       "isbn": "",
+       "publisherName": "Audible Studios",
+       "language": "german",
+       "releaseDate": "2009-10-30T00:00:00.000Z",
+       "region": "de",
+       "image": "https://m.media-amazon.com/images/I/invented-090.jpg",
+       "description": "Invented text 90, the beginning....",
+       "summary": "<p><b>Invented text 90.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0H957RJYF",
+       "title": "Bram Stoker's Dracula",
+       "authors": [
+        {
+         "name": "Bram Stoker"
+        },
+        {
+         "name": "Robyn Ahern - adaptation"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Jonathan Bailey"
+        },
+        {
+         "name": "Ella Purnell"
+        },
+        {
+         "name": "Aimee Lou Wood"
+        },
+        {
+         "name": "Louis Partridge"
+        }
+       ],
+       "runtimeLengthMin": 357,
+       "formatType": "original_recording",
+       "isbn": "",
+       "publisherName": "Audible Originals",
+       "language": "english",
+       "releaseDate": "2026-10-01T00:00:00.000Z",
+       "region": "de",
+       "image": "https://m.media-amazon.com/images/I/invented-091.jpg",
+       "description": "Invented text 91, the beginning....",
+       "summary": "<p><b>Invented text 91.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0078PAGA4",
+       "title": "Dracula",
+       "authors": [
+        {
+         "name": "Bram Stoker"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Alan Cumming"
+        },
+        {
+         "name": "Tim Curry"
+        },
+        {
+         "name": "Simon Vance"
+        },
+        {
+         "name": "Katherine Kellgren"
+        }
+       ],
+       "runtimeLengthMin": 927,
+       "formatType": "unabridged",
+       "isbn": "9781603932660",
+       "publisherName": "Audible Studios",
+       "language": "english",
+       "releaseDate": "2012-02-20T00:00:00.000Z",
+       "region": "de",
+       "image": "https://m.media-amazon.com/images/I/invented-092.jpg",
+       "description": "Invented text 92, the beginning....",
+       "summary": "<p><b>Invented text 92.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "0141993456",
+       "title": "Dracula",
+       "subtitle": "Penguin Classics",
+       "authors": [
+        {
+         "name": "Bram Stoker"
+        },
+        {
+         "name": "Ang Lee"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Mark Gatiss"
+        }
+       ],
+       "runtimeLengthMin": 1054,
+       "formatType": "unabridged",
+       "isbn": "9780141993454",
+       "publisherName": "Penguin",
+       "language": "english",
+       "releaseDate": "2020-06-25T00:00:00.000Z",
+       "region": "de",
+       "image": "https://m.media-amazon.com/images/I/invented-093.jpg",
+       "description": "Invented text 93, the beginning....",
+       "summary": "<p><b>Invented text 93.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B004UVZQOU",
+       "title": "Dracula",
+       "authors": [
+        {
+         "name": "Bram Stoker"
+        },
+        {
+         "name": "Sven Stricker — Other"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Konstantin Graudus"
+        },
+        {
+         "name": "Gerd Baltus"
+        },
+        {
+         "name": "Andreas Fröhlich"
+        }
+       ],
+       "runtimeLengthMin": 155,
+       "formatType": "unabridged",
+       "isbn": "9783844502251",
+       "publisherName": "der Hörverlag",
+       "language": "german",
+       "releaseDate": "2004-12-06T00:00:00.000Z",
+       "region": "de",
+       "image": "https://m.media-amazon.com/images/I/invented-094.jpg",
+       "description": "Invented text 94, the beginning....",
+       "summary": "<p><b>Invented text 94.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B08PZKMSNN",
+       "title": "Bram Stoker's Dracula",
+       "authors": [
+        {
+         "name": "Bram Stoker"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Lutz Riedel"
+        },
+        {
+         "name": "Stephan Schwartz"
+        },
+        {
+         "name": "Robin Brosch"
+        },
+        {
+         "name": "Michael Bideller"
+        }
+       ],
+       "runtimeLengthMin": 376,
+       "formatType": "abridged",
+       "isbn": "",
+       "publisherName": "Folgenreich",
+       "language": "german",
+       "releaseDate": "2020-12-08T00:00:00.000Z",
+       "region": "de",
+       "image": "https://m.media-amazon.com/images/I/invented-095.jpg",
+       "description": "Invented text 95, the beginning....",
+       "summary": "<p><b>Invented text 95.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0C37QXCHG",
+       "title": "Dracula",
+       "authors": [
+        {
+         "name": "Bram Stoker"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Markus Pol"
+        }
+       ],
+       "runtimeLengthMin": 985,
+       "formatType": "unabridged",
+       "isbn": "9783991156147",
+       "publisherName": "Audio Media Digital",
+       "language": "german",
+       "releaseDate": "2023-04-28T00:00:00.000Z",
+       "region": "de",
+       "image": "https://m.media-amazon.com/images/I/invented-096.jpg",
+       "description": "Invented text 96, the beginning....",
+       "summary": "<p><b>Invented text 96.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "3833739002",
+       "title": "Dracula",
+       "authors": [
+        {
+         "name": "Bram Stoker"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Jacob Weigert"
+        },
+        {
+         "name": "Katharina Thalbach"
+        },
+        {
+         "name": "Bernd Stephan"
+        },
+        {
+         "name": "Katja Danowski"
+        }
+       ],
+       "runtimeLengthMin": 395,
+       "formatType": "unabridged",
+       "isbn": "9783833739002",
+       "publisherName": "GOYA",
+       "language": "german",
+       "releaseDate": "2019-09-11T00:00:00.000Z",
+       "region": "de",
+       "image": "https://m.media-amazon.com/images/I/invented-097.jpg",
+       "description": "Invented text 97, the beginning....",
+       "summary": "<p><b>Invented text 97.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0DZDH39VX",
+       "title": "Dracula",
+       "subtitle": "A Deluxe Hardcover Collector’s Edition of the Bestselling Vampire Classic",
+       "authors": [
+        {
+         "name": "Bram Stoker"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Theo Solomon"
+        },
+        {
+         "name": "Shiromi Arserio"
+        },
+        {
+         "name": "Simon Vance"
+        },
+        {
+         "name": "Edoardo Ballerini"
+        }
+       ],
+       "runtimeLengthMin": 1006,
+       "formatType": "unabridged",
+       "isbn": "9798200927760",
+       "publisherName": "Blackstone Publishing",
+       "language": "english",
+       "releaseDate": "2025-10-07T00:00:00.000Z",
+       "region": "de",
+       "image": "https://m.media-amazon.com/images/I/invented-098.jpg",
+       "description": "Invented text 98, the beginning....",
+       "summary": "<p><b>Invented text 98.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      },
+      {
+       "asin": "B0H94RRH8X",
+       "title": "Dracula",
+       "authors": [
+        {
+         "name": "Bram Stoker"
+        },
+        {
+         "name": "Robyn Ahern - adaptation"
+        }
+       ],
+       "narrators": [
+        {
+         "name": "Matthias Schweighöfer"
+        },
+        {
+         "name": "Jeanne Goursaud"
+        },
+        {
+         "name": "Lea van Acken"
+        },
+        {
+         "name": "Pegah Ferydoni"
+        }
+       ],
+       "runtimeLengthMin": 0,
+       "formatType": "original_recording",
+       "isbn": "",
+       "publisherName": "Audible Originals",
+       "language": "german",
+       "releaseDate": "2027-02-02T00:00:00.000Z",
+       "region": "de",
+       "image": "https://m.media-amazon.com/images/I/invented-099.jpg",
+       "description": "Invented text 99, the beginning....",
+       "summary": "<p><b>Invented text 99.</b></p><p>It stands where the publisher&#39;s text was.</p>"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}
