@@ -876,6 +876,8 @@ agents:
   met-301: { model: opus, role: builder }
   met-203: { model: sonnet, role: builder }
   sum-302: { model: opus, role: builder }
+  met-302: { model: opus, role: builder }
+  met-303: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -22202,13 +22204,12 @@ Log:
 - 2026-12-29T21:20:10Z lead: Merged ebd0ca7d, schema 10. MET-301 must pass the source, also for covers.
 
 ### MET-203 Keep narrator, series and ISBN from the file's own tags
-status: doing
+status: done
 agent: met-203
-lease: 2026-12-30T00:33:41Z
 depends: MET-202
 group: complete-book-details
 priority: medium
-updated: 2026-12-29T23:48:41Z
+updated: 2026-12-29T23:52:58Z
 
 Log:
 - 2026-12-29T17:26:45Z lead: added by lead
@@ -22219,15 +22220,16 @@ Log:
 - 2026-12-29T22:45:05Z met-203: heartbeat
 - 2026-12-29T23:04:59Z met-203: heartbeat
 - 2026-12-29T23:48:41Z met-203: heartbeat
+- 2026-12-29T23:52:48Z met-203: heartbeat
+- 2026-12-29T23:52:58Z met-203: done
 
 ### MET-301 Enrichment fills every missing detail and compares lengths
-status: doing
+status: done
 agent: met-301
-lease: 2026-12-30T00:33:40Z
 depends: MET-202
 group: complete-book-details
 priority: medium
-updated: 2026-12-29T23:48:40Z
+updated: 2026-12-29T23:52:59Z
 
 Log:
 - 2026-12-29T17:26:46Z lead: added by lead
@@ -22240,26 +22242,34 @@ Log:
 - 2026-12-29T22:45:03Z met-301: heartbeat
 - 2026-12-29T23:04:57Z met-301: heartbeat
 - 2026-12-29T23:48:40Z met-301: heartbeat
+- 2026-12-29T23:52:46Z met-301: heartbeat
+- 2026-12-29T23:52:59Z met-301: done
 
 ### MET-302 Find missing details for one book, several or the whole library
-status: backlog
+status: doing
+agent: met-302
+lease: 2026-12-30T00:38:00Z
 depends: MET-301
 group: complete-book-details
 priority: medium
-updated: 2026-12-29T17:26:46Z
+updated: 2026-12-29T23:53:00Z
 
 Log:
 - 2026-12-29T17:26:46Z lead: added by lead
+- 2026-12-29T23:53:00Z met-302: claimed
 
 ### MET-303 Details screen shows and edits the new details and their source
-status: backlog
+status: doing
+agent: met-303
+lease: 2026-12-30T00:38:00Z
 depends: MET-202
 group: complete-book-details
 priority: medium
-updated: 2026-12-29T17:26:46Z
+updated: 2026-12-29T23:53:00Z
 
 Log:
 - 2026-12-29T17:26:46Z lead: added by lead
+- 2026-12-29T23:53:00Z met-303: claimed
 
 ### MET-401 Hardcover plugin: sign-in and lookup
 status: done
@@ -22329,11 +22339,11 @@ Log:
 ### SUM-201 AI server client: address rule, token, limits
 status: review
 agent: sum-201
-lease: 2026-12-30T00:33:43Z
+lease: 2026-12-30T00:37:49Z
 depends: SUM-102
 group: add-book-summaries
 priority: medium
-updated: 2026-12-29T23:48:43Z
+updated: 2026-12-29T23:52:49Z
 
 Log:
 - 2026-12-29T19:20:22Z lead: added by lead
@@ -22352,6 +22362,7 @@ Log:
 - 2026-12-29T22:53:10Z lead: Security review: APPROVE, no must-fix. Consent object, guard blind spot, model names and late connection are added before the merge.
 - 2026-12-29T23:05:02Z sum-201: heartbeat
 - 2026-12-29T23:48:43Z sum-201: heartbeat
+- 2026-12-29T23:52:49Z sum-201: heartbeat
 
 ### SUM-202 Settings: address, token, model, test, consent
 status: backlog
@@ -22397,11 +22408,11 @@ Log:
 ### SUM-302 Store summaries (schema after version 10)
 status: doing
 agent: sum-302
-lease: 2026-12-30T00:33:42Z
+lease: 2026-12-30T00:37:49Z
 depends: SUM-102,MET-202
 group: add-book-summaries
 priority: medium
-updated: 2026-12-29T23:48:42Z
+updated: 2026-12-29T23:52:49Z
 
 Log:
 - 2026-12-29T19:20:23Z lead: added by lead
@@ -22410,6 +22421,7 @@ Log:
 - 2026-12-29T23:04:45Z sum-302: heartbeat
 - 2026-12-29T23:05:01Z sum-302: heartbeat
 - 2026-12-29T23:48:42Z sum-302: heartbeat
+- 2026-12-29T23:52:49Z sum-302: heartbeat
 
 ### SUM-303 Make the four summaries
 status: backlog
@@ -22548,11 +22560,11 @@ Log:
 ### LOC-612 Listening is on from the start and asks once
 status: doing
 agent: loc-612
-lease: 2026-12-30T00:33:38Z
+lease: 2026-12-30T00:37:45Z
 depends: LOC-611
 group: locate-by-listening
 priority: high
-updated: 2026-12-29T23:48:38Z
+updated: 2026-12-29T23:52:45Z
 
 Log:
 - 2026-12-29T19:28:04Z lead: added by lead
@@ -22563,4 +22575,5 @@ Log:
 - 2026-12-29T22:45:01Z loc-612: heartbeat
 - 2026-12-29T23:04:55Z loc-612: heartbeat
 - 2026-12-29T23:48:38Z loc-612: heartbeat
+- 2026-12-29T23:52:45Z loc-612: heartbeat
 
