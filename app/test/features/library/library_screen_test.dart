@@ -623,13 +623,13 @@ void main() {
         tester.getTopLeft(find.byWidget(e.widget)).dx.round(),
     };
 
-    testWidgets('a phone in portrait lists one column', (tester) async {
+    testWidgets('a phone in portrait lists two columns', (tester) async {
       await testLibrary.addBooks(12);
       await pumpGolpoApp(tester);
-      expect(columnLefts(tester), hasLength(1));
+      expect(columnLefts(tester), hasLength(2));
     });
 
-    testWidgets('a tablet in landscape (1280x800) lists three columns', (
+    testWidgets('a tablet in landscape (1280x800) lists five columns', (
       tester,
     ) async {
       useDevice(tester, tablet, landscape: true);
@@ -637,15 +637,15 @@ void main() {
       await pumpGolpoApp(tester);
 
       expect(tester.view.physicalSize, const Size(1280, 800));
-      expect(columnLefts(tester), hasLength(3));
+      expect(columnLefts(tester), hasLength(5));
       expectRowsLaidOutCleanly(tester);
     });
 
-    testWidgets('a tablet in portrait lists two columns', (tester) async {
+    testWidgets('a tablet in portrait lists three columns', (tester) async {
       useDevice(tester, tablet);
       await testLibrary.addBooks(12);
       await pumpGolpoApp(tester);
-      expect(columnLefts(tester), hasLength(2));
+      expect(columnLefts(tester), hasLength(3));
     });
 
     for (final (name, model, landscape) in [

@@ -167,7 +167,10 @@ class FolderSummary {
 final folderSummaryProvider = StreamProvider.autoDispose
     .family<FolderSummary, LibraryFolder>((ref, folder) async* {
       final repo = await ref.watch(libraryRepositoryProvider.future);
+      // A tile that scrolled away while this loaded is gone with its ref.
+      if (!ref.mounted) return;
       final store = await ref.watch(progressStoreProvider.future);
+      if (!ref.mounted) return;
       await for (final _ in repo.watchChildren(folder.id)) {
         yield await _summarise(repo, store, folder.id);
       }

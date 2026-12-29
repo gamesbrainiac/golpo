@@ -26,7 +26,6 @@ void main() {
     expect(find.text('Sherlock Holmes'), findsOneWidget);
     expect(find.text('Folder · 4 books · 28% played'), findsOneWidget);
     expect(find.byIcon(Icons.folder), findsOneWidget);
-    expect(find.byIcon(Icons.chevron_right), findsOneWidget);
   });
 
   testWidgets('uses the singular for one book', (tester) async {

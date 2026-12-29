@@ -20,13 +20,17 @@ import 'package:golpo/features/library/relocate_flow.dart';
 import 'package:golpo/features/library/selection/selection_bar.dart';
 import 'package:golpo/features/library/selection/selection_state.dart';
 import 'package:golpo/features/library/widgets/book_row.dart';
+import 'package:golpo/features/library/widgets/compact_book_row.dart';
+import 'package:golpo/features/library/widgets/compact_folder_row.dart';
 import 'package:golpo/features/library/widgets/folder_row.dart';
+import 'package:golpo/features/library/widgets/library_tile.dart'
+    show libraryTileRadius;
 import 'package:golpo/features/library/widgets/row_actions.dart';
 import 'package:golpo/features/player/queue_providers.dart';
 import 'package:golpo/features/plugins/enrichment/candidate_sheet.dart';
 import 'package:golpo/features/plugins/enrichment/details_lookup_port.dart';
 import 'package:golpo/shell/destinations.dart';
-import 'package:golpo/shell/shell_layout.dart';
+import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo/widgets/adaptive_columns.dart';
 import 'package:golpo/widgets/empty_state.dart';
 import 'package:golpo_core/golpo_core.dart' hide BookProgress;
@@ -39,8 +43,9 @@ const libraryFolderRoutePattern = 'folder/:id';
 String libraryFolderLocation(String id) =>
     '${AppRoutes.library}/folder/${Uri.encodeComponent(id)}';
 
-/// Height of one list row at the default text scale: the 52 point cover, the
-/// row's vertical padding and its divider, with a little room to spare.
+/// Height of a compact row (a search result) at the default text scale: the
+/// 52 point cover, the row's vertical padding and its divider, with a little
+/// room to spare.
 const libraryRowHeight = 76.0;
 
 /// Key of the scrollable list of the Library root.
@@ -133,44 +138,66 @@ class LibraryItemsList extends ConsumerStatefulWidget {
     super.key,
     required this.parentId,
     required this.items,
+    this.header,
   });
 
   final String? parentId;
   final List<LibraryItem> items;
+
+  /// Shown first inside the scroll view (the continue card), scrolls away.
+  final Widget? header;
 
   @override
   ConsumerState<LibraryItemsList> createState() => _LibraryItemsListState();
 }
 
 class _LibraryItemsListState extends ConsumerState<LibraryItemsList> {
-  // One controller for both forms of the list (a draggable column in manual
-  // order, a grid otherwise), so a rotation that swaps them keeps the scroll
-  // position.
+  // One controller for the shelf, so a rotation, a change of column count or
+  // the start of selection keeps the scroll position.
   final _controller = ScrollController();
-  double _offset = 0;
-  bool? _dragging;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller.addListener(() {
-      if (_controller.hasClients) _offset = _controller.offset;
-    });
-  }
+  Timer? _autoScroll;
+  double _autoScrollSpeed = 0;
 
   @override
   void dispose() {
+    _autoScroll?.cancel();
     _controller.dispose();
     super.dispose();
   }
 
-  /// Puts the scroll position back after the list changed form.
-  void _restoreOffset() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_controller.hasClients) return;
-      final max = _controller.position.maxScrollExtent;
-      _controller.jumpTo(_offset > max ? max : _offset);
+  /// How near the top or bottom edge of the list a dragged tile scrolls it.
+  static const _edge = 80.0;
+
+  /// A tile is being dragged with the finger at [global]: near an edge the
+  /// list scrolls that way, faster the nearer the edge.
+  void _dragMoved(Offset global) {
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return;
+    final top = box.localToGlobal(Offset.zero).dy;
+    final bottom = top + box.size.height;
+    if (global.dy < top + _edge) {
+      _autoScrollSpeed = -(1 + (top + _edge - global.dy) / _edge * 12);
+    } else if (global.dy > bottom - _edge) {
+      _autoScrollSpeed = 1 + (global.dy - (bottom - _edge)) / _edge * 12;
+    } else {
+      _dragEnded();
+      return;
+    }
+    _autoScroll ??= Timer.periodic(const Duration(milliseconds: 16), (_) {
+      if (!_controller.hasClients || _autoScrollSpeed == 0) return;
+      final p = _controller.position;
+      final to = (p.pixels + _autoScrollSpeed).clamp(
+        p.minScrollExtent,
+        p.maxScrollExtent,
+      );
+      if (to != p.pixels) _controller.jumpTo(to);
     });
+  }
+
+  void _dragEnded() {
+    _autoScrollSpeed = 0;
+    _autoScroll?.cancel();
+    _autoScroll = null;
   }
 
   @override
@@ -218,51 +245,25 @@ class _LibraryItemsListState extends ConsumerState<LibraryItemsList> {
       },
       child: LayoutBuilder(
         builder: (context, constraints) {
-          // Dragging needs one column: a grid has no reorderable form, so in
-          // columns the rows keep the menu and screen reader actions only.
-          final drag =
-              manual &&
-              ShellLayout.columnsFor(
-                    constraints.maxWidth,
-                    textGrowth: ShellLayout.textGrowthOf(
-                      MediaQuery.textScalerOf(context),
-                    ),
-                  ) ==
-                  1;
-          if (_dragging != null && _dragging != drag) _restoreOffset();
-          _dragging = drag;
-          if (drag) {
-            return ReorderableListView.builder(
-              scrollController: _controller,
+          return RowDragScope(
+            onUpdate: _dragMoved,
+            onEnd: _dragEnded,
+            child: AdaptiveColumnList(
+              controller: _controller,
+              header: widget.header,
               key: parentId == null ? libraryListKey : libraryFolderListKey,
-              buildDefaultDragHandles: false,
               itemCount: count,
-              onReorderItem: (from, to) =>
-                  unawaited(_dragged(context, ref, items, ids, from, to)),
               itemBuilder: (context, i) => LibraryRow(
                 key: ValueKey(items[i].id),
                 item: items[i],
                 position: LibraryRowPosition(
                   i,
                   ids,
-                  manual: true,
-                  handle: true,
+                  manual: manual,
+                  handle: manual,
+                  onDrop: (from) =>
+                      unawaited(_dragged(context, ref, items, ids, from, i)),
                 ),
-              ),
-            );
-          }
-          return AdaptiveColumnList(
-            controller: _controller,
-            key: parentId == null ? libraryListKey : libraryFolderListKey,
-            itemCount: count,
-            itemBuilder: (context, i) => LibraryRow(
-              key: ValueKey(items[i].id),
-              item: items[i],
-              position: LibraryRowPosition(
-                i,
-                ids,
-                manual: manual,
-                handle: false,
               ),
             ),
           );
@@ -327,6 +328,7 @@ class LibraryRowPosition {
     this.ids, {
     required this.manual,
     required this.handle,
+    this.onDrop,
   });
 
   final int index;
@@ -339,6 +341,10 @@ class LibraryRowPosition {
 
   /// The row carries a drag handle.
   final bool handle;
+
+  /// Called with the index of the tile that was dragged onto this one; null
+  /// where tiles cannot be dropped on.
+  final void Function(int from)? onDrop;
 }
 
 /// One row: a [BookRow] or a [FolderRow] filled from its providers.
@@ -408,29 +414,59 @@ class LibraryRow extends ConsumerWidget {
     final onSelect = selectable && !selecting ? start : null;
     final onToggle = selecting ? toggle : null;
     final onLongPress = selectable && !selecting ? start : null;
+    // A tile dragged by its handle is dropped on another tile.
+    Widget dropTarget(Widget tile) {
+      final onDrop = pos?.onDrop;
+      final index = pos?.index;
+      if (onDrop == null || index == null) return tile;
+      return DragTarget<int>(
+        onWillAcceptWithDetails: (d) => d.data != index,
+        onAcceptWithDetails: (d) => onDrop(d.data),
+        builder: (context, candidates, _) => DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(libraryTileRadius),
+            border: candidates.isEmpty
+                ? null
+                : Border.all(
+                    color:
+                        (Theme.of(context).extension<GolpoPalette>() ??
+                                GolpoPalette.dark)
+                            .accent,
+                    width: 3,
+                  ),
+          ),
+          child: tile,
+        ),
+      );
+    }
+
     switch (item) {
       case final LibraryFolder folder:
         final summary =
             ref.watch(folderSummaryProvider(folder)).value ??
             FolderSummary.empty;
-        return RowWithActions(
-          title: folder.title,
-          onEdit: () => unawaited(showEditItemScreen(context, folder)),
-          onDelete: () => unawaited(confirmAndDelete(context, ref, folder)),
-          organize: organize,
-          onSelect: onSelect,
-          selected: rowSelected,
-          onToggleSelected: onToggle,
-          child: FolderRow(
-            customActions: customActions,
-            selected: rowSelected,
-            onLongPress: onLongPress,
+        return dropTarget(
+          RowWithActions(
+            compact: pos == null,
             title: folder.title,
-            bookCount: summary.bookCount,
-            playedFraction: summary.playedFraction,
-            onTap:
-                onToggle ??
-                () => context.push(libraryFolderLocation(folder.id)),
+            onEdit: () => unawaited(showEditItemScreen(context, folder)),
+            onDelete: () => unawaited(confirmAndDelete(context, ref, folder)),
+            organize: organize,
+            onSelect: onSelect,
+            selected: rowSelected,
+            onToggleSelected: onToggle,
+            child: (pos == null ? CompactFolderRow.new : FolderRow.new)(
+              customActions: customActions,
+              selected: rowSelected,
+              onLongPress: onLongPress,
+              title: folder.title,
+              bookCount: summary.bookCount,
+              playedFraction: summary.playedFraction,
+              onTap:
+                  onToggle ??
+                  () => context.push(libraryFolderLocation(folder.id)),
+            ),
           ),
         );
       case final LibraryBook book:
@@ -444,85 +480,89 @@ class LibraryRow extends ConsumerWidget {
         );
         final isFinished =
             ref.watch(bookRowProvider(book)).value is BookFinished;
-        return RowWithActions(
-          title: book.title,
-          onDetails: () =>
-              unawaited(context.push(libraryBookLocation(book.id))),
-          onMarkFinished: isFinished
-              ? null
-              : () => unawaited(
-                  changeProgress(
-                    context,
-                    ref,
-                    book,
-                    ProgressChange.markFinished,
-                  ),
-                ),
-          onMarkUnfinished: isFinished
-              ? () => unawaited(
-                  changeProgress(
-                    context,
-                    ref,
-                    book,
-                    ProgressChange.markUnfinished,
-                  ),
-                )
-              : null,
-          onReset: () => unawaited(confirmAndResetProgress(context, ref, book)),
-          onAddToQueue: () => unawaited(
-            addToQueue(context, ref, bookId: book.id, title: book.title),
-          ),
-          onChooseCopy: copies == null
-              ? null
-              : () => unawaited(chooseCopy(context, ref, book, copies)),
-          onEdit: () => unawaited(showEditItemScreen(context, book)),
-          onReview: details.review
-              ? () => unawaited(
-                  showCandidateSheet(
-                    context,
-                    bookId: book.id,
-                    mode: CandidateSheetMode.review,
-                  ),
-                )
-              : null,
-          onFind: details.find
-              ? () => unawaited(
-                  showCandidateSheet(
-                    context,
-                    bookId: book.id,
-                    mode: CandidateSheetMode.find,
-                  ),
-                )
-              : null,
-          onDelete: () => unawaited(confirmAndDelete(context, ref, book)),
-          onLocate: availability == null || availability.isAvailable
-              ? null
-              : () => unawaited(locateMissingFiles(context, ref, book)),
-          organize: organize,
-          onSelect: onSelect,
-          selected: rowSelected,
-          onToggleSelected: onToggle,
-          child: BookRow(
-            customActions: customActions,
-            selected: rowSelected,
-            onLongPress: onLongPress,
+        return dropTarget(
+          RowWithActions(
+            compact: pos == null,
             title: book.title,
-            author: book.author,
-            notice: copies == null
+            onDetails: () =>
+                unawaited(context.push(libraryBookLocation(book.id))),
+            onMarkFinished: isFinished
                 ? null
-                : CopiesText.rowNotice(copies.copies.length),
-            noticeSpoken: copies == null
+                : () => unawaited(
+                    changeProgress(
+                      context,
+                      ref,
+                      book,
+                      ProgressChange.markFinished,
+                    ),
+                  ),
+            onMarkUnfinished: isFinished
+                ? () => unawaited(
+                    changeProgress(
+                      context,
+                      ref,
+                      book,
+                      ProgressChange.markUnfinished,
+                    ),
+                  )
+                : null,
+            onReset: () =>
+                unawaited(confirmAndResetProgress(context, ref, book)),
+            onAddToQueue: () => unawaited(
+              addToQueue(context, ref, bookId: book.id, title: book.title),
+            ),
+            onChooseCopy: copies == null
                 ? null
-                : CopiesText.rowNoticeSpoken(copies.copies.length),
-            sourceLabel: ref.watch(sourceLabelProvider(book.sourceId)),
-            imageBytes: coverPath == null
+                : () => unawaited(chooseCopy(context, ref, book, copies)),
+            onEdit: () => unawaited(showEditItemScreen(context, book)),
+            onReview: details.review
+                ? () => unawaited(
+                    showCandidateSheet(
+                      context,
+                      bookId: book.id,
+                      mode: CandidateSheetMode.review,
+                    ),
+                  )
+                : null,
+            onFind: details.find
+                ? () => unawaited(
+                    showCandidateSheet(
+                      context,
+                      bookId: book.id,
+                      mode: CandidateSheetMode.find,
+                    ),
+                  )
+                : null,
+            onDelete: () => unawaited(confirmAndDelete(context, ref, book)),
+            onLocate: availability == null || availability.isAvailable
                 ? null
-                : ref.watch(coverBytesProvider(coverPath)).value,
-            progress:
-                ref.watch(bookRowProvider(book)).value ??
-                const BookNotStarted(),
-            availability: availability,
-            onTap: onToggle ?? () => unawaited(openBook(context, ref, book)),
+                : () => unawaited(locateMissingFiles(context, ref, book)),
+            organize: organize,
+            onSelect: onSelect,
+            selected: rowSelected,
+            onToggleSelected: onToggle,
+            child: (pos == null ? CompactBookRow.new : BookRow.new)(
+              customActions: customActions,
+              selected: rowSelected,
+              onLongPress: onLongPress,
+              title: book.title,
+              author: book.author,
+              notice: copies == null
+                  ? null
+                  : CopiesText.rowNotice(copies.copies.length),
+              noticeSpoken: copies == null
+                  ? null
+                  : CopiesText.rowNoticeSpoken(copies.copies.length),
+              sourceLabel: ref.watch(sourceLabelProvider(book.sourceId)),
+              imageBytes: coverPath == null
+                  ? null
+                  : ref.watch(coverBytesProvider(coverPath)).value,
+              progress:
+                  ref.watch(bookRowProvider(book)).value ??
+                  const BookNotStarted(),
+              availability: availability,
+              onTap: onToggle ?? () => unawaited(openBook(context, ref, book)),
+            ),
           ),
         );
     }

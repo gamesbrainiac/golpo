@@ -54,7 +54,7 @@ final continueProgressProvider = StreamProvider.autoDispose
       }
     });
 
-/// The card at the top of the Library root; nothing while there is no book
+/// The card at the top of the Library root's scroll view; nothing while there is no book
 /// to continue (or while the library is still opening).
 class ContinueListening extends ConsumerWidget {
   const ContinueListening({super.key});
@@ -65,26 +65,25 @@ class ContinueListening extends ConsumerWidget {
     if (book == null) return const SizedBox.shrink();
     final progress = ref.watch(continueProgressProvider(book)).value;
     final coverPath = book.coverPath;
-    // Large text or a short window scrolls the card instead of overflowing.
-    final maxHeight = MediaQuery.sizeOf(context).height * 0.4;
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: maxHeight),
-      child: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: GolpoSpacing.lg),
-          child: ContinueCard(
-            title: book.title,
-            author: book.author,
-            imageBytes: coverPath == null
-                ? null
-                : ref.watch(coverBytesProvider(coverPath)).value,
-            fraction: progress?.fraction ?? 0,
-            timeLeft: progress?.left,
-            availability: ref.watch(bookAvailabilityProvider(book.id)).value,
-            onResume: () =>
-                unawaited(openBook(context, ref, book, resume: true)),
-          ),
-        ),
+    // The card is the first thing inside the library's scroll view, so large
+    // text or a short window scrolls it away with the books.
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        GolpoSpacing.screenPadding,
+        0,
+        GolpoSpacing.screenPadding,
+        GolpoSpacing.xl,
+      ),
+      child: ContinueCard(
+        title: book.title,
+        author: book.author,
+        imageBytes: coverPath == null
+            ? null
+            : ref.watch(coverBytesProvider(coverPath)).value,
+        fraction: progress?.fraction ?? 0,
+        timeLeft: progress?.left,
+        availability: ref.watch(bookAvailabilityProvider(book.id)).value,
+        onResume: () => unawaited(openBook(context, ref, book, resume: true)),
       ),
     );
   }

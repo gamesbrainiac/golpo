@@ -4,6 +4,7 @@ import 'package:golpo/features/library/selection/selection_bar.dart';
 import 'package:golpo/features/library/widgets/row_actions.dart';
 
 import 'library_checks.dart';
+import 'library_reveal.dart';
 
 /// Whether selection mode shows (its bar is on screen).
 bool get selectionModeShows =>
@@ -11,6 +12,7 @@ bool get selectionModeShows =>
 
 /// Starts selection mode with the row of [title] by a long press.
 Future<void> longPressRow(WidgetTester tester, String title) async {
+  await revealInLibrary(tester, bookRowFinder(title));
   await tester.longPress(bookRowFinder(title));
   await tester.pumpAndSettle();
 }

@@ -38,6 +38,7 @@ import '../../support/import_harness.dart';
 import '../../support/landscape_harness.dart';
 import '../../support/library_checks.dart';
 import '../../support/library_harness.dart';
+import '../../support/library_reveal.dart';
 import '../../support/plugin_ui_harness.dart' show pluginScenario;
 import '../../support/relocate_harness.dart';
 import '../../support/rendered_contrast.dart';
@@ -50,7 +51,7 @@ const _phone = Size(360, 640);
 /// The same width, tall enough for the whole list: at 200% a row of a 360 pt
 /// column takes up to four lines of text (LIB-322), so the five rows of the
 /// seed do not fit in 640 points and a lazy list builds only the first.
-const _tallPhone = Size(360, 1400);
+const _tallPhone = Size(360, 2600);
 const _themes = [('dark', Brightness.dark), ('light', Brightness.light)];
 
 /// The three window shapes of the sweep, all at 200% text.
@@ -220,6 +221,7 @@ Future<void> _pump(
 }
 
 Future<void> _openMenu(WidgetTester tester, String title) async {
+  await revealInLibrary(tester, bookRowFinder(title));
   final row = find.ancestor(
     of: bookRowFinder(title),
     matching: find.byType(RowWithActions),
@@ -228,8 +230,7 @@ Future<void> _openMenu(WidgetTester tester, String title) async {
     of: row.first,
     matching: find.byKey(rowActionsKey),
   );
-  await tester.ensureVisible(button);
-  await tester.pump();
+  await revealInLibrary(tester, button);
   await tester.tap(button);
   await tester.pumpAndSettle();
 }
@@ -241,17 +242,8 @@ Future<void> _tapMenu(WidgetTester tester, Key key) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _scrollTo(WidgetTester tester, Finder finder) async {
-  if (finder.evaluate().isEmpty) {
-    await tester.scrollUntilVisible(
-      finder,
-      -100,
-      scrollable: find.byType(Scrollable).first,
-    );
-  }
-  await tester.ensureVisible(finder);
-  await tester.pump();
-}
+Future<void> _scrollTo(WidgetTester tester, Finder finder) =>
+    revealInLibrary(tester, finder);
 
 /// An import being run by a held importer, five files, at [size].
 Future<({HeldImporter importer, List<String> said})> _startImport(
@@ -318,15 +310,25 @@ void main() {
         await _pump(tester, brightness, size: _tallPhone);
         await _audit(tester, 'list');
 
-        String rowLabel(String title) =>
-            tester.getSemantics(bookRowFinder(title)).getSemanticsData().label;
+        Future<String> rowLabel(String title) async {
+          await revealInLibrary(tester, bookRowFinder(title));
+          return tester
+              .getSemantics(bookRowFinder(title))
+              .getSemanticsData()
+              .label;
+        }
+
         expect(
-          rowLabel('Dune'),
+          await rowLabel('Dune'),
           'Dune, Frank Herbert, local, 40 percent played',
         );
-        expect(rowLabel('Emma'), 'Emma, Jane Austen, local, not started');
-        expect(rowLabel('Walden'), 'Walden, local, finished');
-        expect(rowLabel('Gone'), 'Gone, local, file missing, cannot be played');
+        expect(await rowLabel('Emma'), 'Emma, Jane Austen, local, not started');
+        expect(await rowLabel('Walden'), 'Walden, local, finished');
+        expect(
+          await rowLabel('Gone'),
+          'Gone, local, file missing, cannot be played',
+        );
+        await revealInLibrary(tester, folderRowFinder('Sci-fi'));
         expect(
           tester
               .getSemantics(folderRowFinder('Sci-fi'))
@@ -338,6 +340,7 @@ void main() {
         // One node per title and no cover or status text read on its own:
         // a row is the row node plus its "Actions for" menu button.
         for (final title in ['Dune', 'Emma', 'Walden', 'Gone']) {
+          await revealInLibrary(tester, bookRowFinder(title));
           final said = _walk(tester).where((d) => _spoken(d).contains(title));
           expect(
             said.map(_spoken).toList(),
@@ -475,7 +478,7 @@ void main() {
       ) async {
         final handle = tester.ensureSemantics();
         await _seed();
-        await _pump(tester, brightness);
+        await _pump(tester, brightness, size: _tallPhone);
         await longPressRow(tester, 'Dune');
         // "Bind" is dimmed until two books are chosen, and a dimmed control is
         // exempt from contrast.
@@ -517,7 +520,7 @@ void main() {
       ) async {
         final handle = tester.ensureSemantics();
         await _seed();
-        await _pump(tester, brightness);
+        await _pump(tester, brightness, size: _tallPhone);
         final actions = rowCustomActions(tester, 'Emma');
         expect(actions, contains('Select'));
         expect(actions.any((a) => a.startsWith('Move')), isTrue);

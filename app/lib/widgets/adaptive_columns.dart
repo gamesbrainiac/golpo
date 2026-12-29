@@ -1,30 +1,63 @@
 import 'package:flutter/rendering.dart';
 import 'package:golpo/shell/shell_layout.dart';
+import 'package:golpo/widgets/text_metrics.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A scrollable, lazily built list of rows that uses the width it is given.
+/// The space between two tiles of a line.
+const shelfColumnGap = 20.0;
+
+/// The space between two lines of tiles.
+const shelfLineGap = 24.0;
+
+/// The widest a tile is meant to be at the default text size.
+const shelfTileMaxWidth = 230.0;
+
+/// The room beside a tile's title that the menu button takes.
+const shelfMenuWidth = 48.0;
+
+/// How many columns a shelf [width] wide holds: tiles of at most
+/// [shelfTileMaxWidth] (grown a little with large text, [textGrowth]), so two
+/// on a phone in portrait, five on a tablet in landscape; fewer where a tile
+/// would leave less than [minTitleRoom] beside the menu for its title, down to
+/// one.
+int shelfColumnsFor(
+  double width, {
+  double textGrowth = 1,
+  double minTitleRoom = 0,
+}) {
+  final maxTile = shelfTileMaxWidth * (1 + (textGrowth - 1) * 0.35);
+  var columns = ((width + shelfColumnGap) / (maxTile + shelfColumnGap)).ceil();
+  if (columns < 1) columns = 1;
+  while (columns > 1) {
+    final tile = (width - shelfColumnGap * (columns - 1)) / columns;
+    if (tile - shelfMenuWidth >= minTitleRoom) break;
+    columns--;
+  }
+  return columns;
+}
+
+/// A scrollable, lazily built shelf of tiles that uses the width it is given.
 ///
-/// One column on a phone in portrait, two in phone landscape and tablet
-/// portrait, three on a tablet in landscape, and so on: the number of columns
-/// is [ShellLayout.columnsFor] of the width this widget is laid out in, so it
-/// follows rotation and window resizing; with large text each column needs
-/// more width ([ShellLayout.minColumnWidthFor]).
-///
-/// A row is as high as its content needs. The rows of one line of columns are
-/// given the height of the highest of them (so lines and dividers stay
-/// aligned); another line may be lower. Only the lines near the screen are
-/// built and measured. The scroll position is kept when the column count
-/// changes, because the same scroll view stays in the tree.
+/// The number of columns follows [shelfColumnsFor] of the width this widget is
+/// laid out in, so it follows rotation and window resizing. A tile is as high
+/// as its content needs; the tiles of one line are given the height of the
+/// highest of them (so lines stay aligned), another line may be lower. Only
+/// the lines near the screen are built and measured. The scroll position is
+/// kept when the column count changes, because the same scroll view stays in
+/// the tree.
 ///
 /// The builder's widgets get a tight height when they share a line with a
 /// higher one, and an unbounded one otherwise; they size to their content.
+/// A [header] is the first thing inside the scroll view and scrolls away with
+/// the tiles.
 class AdaptiveColumnList extends StatelessWidget {
   const AdaptiveColumnList({
     super.key,
     required this.itemCount,
     required this.itemBuilder,
     this.controller,
+    this.header,
   });
 
   final int itemCount;
@@ -32,29 +65,52 @@ class AdaptiveColumnList extends StatelessWidget {
 
   final ScrollController? controller;
 
+  /// Shown above the first line, inside the scroll view.
+  final Widget? header;
+
   @override
   Widget build(BuildContext context) {
     final growth = ShellLayout.textGrowthOf(MediaQuery.textScalerOf(context));
+    final titleStyle = Theme.of(context).textTheme.titleSmall;
+    // Room for six characters of a title: a tile gives its title at least
+    // that, or the shelf has fewer columns.
+    final titleRoom = textWidthOf(context, 'abcdef', titleStyle);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columns = ShellLayout.columnsFor(
-          constraints.maxWidth,
+        final width = constraints.maxWidth - 2 * GolpoSpacing.screenPadding;
+        final columns = shelfColumnsFor(
+          width,
           textGrowth: growth,
+          minTitleRoom: titleRoom,
         );
         final lines = (itemCount + columns - 1) ~/ columns;
         return CustomScrollView(
           controller: controller,
           slivers: [
-            SliverList.builder(
-              itemCount: lines,
-              itemBuilder: (context, line) => EqualHeightLine(
-                spacing: GolpoSpacing.xxl,
-                children: [
-                  for (var k = 0; k < columns; k++)
-                    line * columns + k < itemCount
-                        ? itemBuilder(context, line * columns + k)
-                        : const SizedBox.shrink(),
-                ],
+            if (header != null) SliverToBoxAdapter(child: header),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(
+                GolpoSpacing.screenPadding,
+                GolpoSpacing.md,
+                GolpoSpacing.screenPadding,
+                GolpoSpacing.xxl,
+              ),
+              sliver: SliverList.builder(
+                itemCount: lines,
+                itemBuilder: (context, line) => Padding(
+                  padding: EdgeInsets.only(
+                    bottom: line == lines - 1 ? 0 : shelfLineGap,
+                  ),
+                  child: EqualHeightLine(
+                    spacing: shelfColumnGap,
+                    children: [
+                      for (var k = 0; k < columns; k++)
+                        line * columns + k < itemCount
+                            ? itemBuilder(context, line * columns + k)
+                            : const SizedBox.shrink(),
+                    ],
+                  ),
+                ),
               ),
             ),
           ],

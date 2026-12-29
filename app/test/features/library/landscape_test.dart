@@ -20,6 +20,8 @@ import 'package:golpo/features/library/organize/move_sheet.dart';
 import 'package:golpo/features/library/selection/bulk_actions.dart';
 import 'package:golpo/features/library/selection/selection_bar.dart';
 import 'package:golpo/shell/shell_layout.dart';
+import 'package:golpo/widgets/adaptive_columns.dart';
+import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/landscape_harness.dart';
@@ -136,23 +138,27 @@ void main() {
           );
           final list = tester.getSize(find.byKey(libraryListKey));
           final columns = _columns(tester);
+          final growth = ShellLayout.textGrowthOf(TextScaler.linear(scale));
           expect(
             columns,
-            ShellLayout.columnsFor(
-              list.width,
-              textGrowth: ShellLayout.textGrowthOf(TextScaler.linear(scale)),
+            lessThanOrEqualTo(
+              shelfColumnsFor(
+                list.width - 2 * GolpoSpacing.screenPadding,
+                textGrowth: growth,
+              ),
             ),
             reason: 'columns of a ${list.width} point list at $name',
           );
-          // Large text asks for wider columns (LIB-321), so a tablet keeps
-          // its three and two columns at the default size only.
+          // Tiles are about 150 to 230 points wide at the default size, so a
+          // tablet keeps its five and four columns; larger text asks for
+          // wider tiles (LIB-321).
           if (scale == 1) {
-            if (size.width == 1280) expect(columns, 3);
-            if (size.width == 800 && size.height == 1280) expect(columns, 2);
+            if (size.width == 1280) expect(columns, 5);
+            if (size.width == 800 && size.height == 1280) expect(columns, 3);
+            if (size.width == 360) expect(columns, 2);
           } else {
-            expect(columns, lessThanOrEqualTo(size.width == 1280 ? 3 : 2));
+            expect(columns, lessThanOrEqualTo(size.width == 1280 ? 5 : 3));
           }
-          if (size.width == 360) expect(columns, 1);
           expectRowsLaidOutCleanly(tester);
 
           // Rows stay readable and tappable: a book row is a 44 point target.

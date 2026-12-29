@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/app.dart';
+import 'package:golpo/features/library/library_list.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/library/organize/move_sheet.dart';
 import 'package:golpo/features/library/organize/organize_actions.dart';
@@ -15,6 +16,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../support/device_fixtures.dart';
 import '../../support/library_checks.dart';
 import '../../support/library_harness.dart';
+import '../../support/library_reveal.dart';
 import '../../support/shell_harness.dart';
 
 List<String> _spoken = [];
@@ -42,6 +44,7 @@ void _listen(WidgetTester tester) {
 Finder _actions(String title) => find.byTooltip('Actions for $title');
 
 Future<void> _openMenu(WidgetTester tester, String title) async {
+  await revealInLibrary(tester, _actions(title));
   await tester.tap(_actions(title));
   await tester.pumpAndSettle();
 }
@@ -137,9 +140,135 @@ void main() {
       expect(await _order(null), ['Emma', 'Dune', 'Ulysses']);
       expect(_spoken, contains('Moved Emma to position 1 of 3'));
       expect(bookRowFinder('Emma'), findsOneWidget);
+      // In reading order: the same line, to the left.
       expect(
-        tester.getTopLeft(bookRowFinder('Emma')).dy,
-        lessThan(tester.getTopLeft(bookRowFinder('Dune')).dy),
+        tester.getTopLeft(bookRowFinder('Emma')).dx,
+        lessThan(tester.getTopLeft(bookRowFinder('Dune')).dx),
+      );
+    });
+
+    testWidgets('Move down, to top and to bottom', (tester) async {
+      _listen(tester);
+      await _seed3();
+      await pumpGolpoApp(tester);
+
+      await _openMenu(tester, 'Dune');
+      await _tapEntry(tester, rowMoveDownKey);
+      expect(await _order(null), ['Emma', 'Dune', 'Ulysses']);
+      expect(_spoken.last, 'Moved Dune to position 2 of 3');
+
+      await _openMenu(tester, 'Ulysses');
+      await _tapEntry(tester, rowMoveTopKey);
+      expect(await _order(null), ['Ulysses', 'Emma', 'Dune']);
+      expect(_spoken.last, 'Moved Ulysses to position 1 of 3');
+
+      await _openMenu(tester, 'Ulysses');
+      await _tapEntry(tester, rowMoveBottomKey);
+      expect(await _order(null), ['Emma', 'Dune', 'Ulysses']);
+      expect(_spoken.last, 'Moved Ulysses to position 3 of 3');
+    });
+
+    testWidgets('the row exposes the actions to a screen reader', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      _listen(tester);
+      await _seed3();
+      await pumpGolpoApp(tester);
+
+      expect(_customActions(tester, bookRowFinder('Emma')), {
+        moveToText,
+        moveUpText,
+        moveDownText,
+        moveToTopText,
+        moveToBottomText,
+        selectText,
+      });
+      expect(_customActions(tester, bookRowFinder('Dune')), {
+        moveToText,
+        moveDownText,
+        moveToBottomText,
+        selectText,
+      });
+
+      _perform(tester, bookRowFinder('Emma'), moveUpText);
+      await tester.pumpAndSettle();
+      expect(await _order(null), ['Emma', 'Dune', 'Ulysses']);
+      expect(_spoken, contains('Moved Emma to position 1 of 3'));
+      // Still the same row, now first, and it still offers the actions.
+      expect(
+        _customActions(tester, bookRowFinder('Emma')),
+        isNot(contains(moveUpText)),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('folders can be moved too', (tester) async {
+      await testLibrary.addFolder('Sci-fi');
+      await testLibrary.addBook('Dune');
+      await pumpGolpoApp(tester);
+      await _openMenu(tester, 'Sci-fi');
+      await _tapEntry(tester, rowMoveDownKey);
+      expect(await _order(null), ['Dune', 'Sci-fi']);
+    });
+
+    testWidgets('not in manual order: a hint replaces the actions', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await _seed3();
+      await pumpGolpoApp(tester);
+      await _container(tester)
+          .read(librarySortProvider.notifier)
+          .choose(LibrarySort.title);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(rowDragHandleKey), findsNothing);
+      expect(_customActions(tester, bookRowFinder('Emma')), {
+        moveToText,
+        selectText,
+      });
+      await _openMenu(tester, 'Emma');
+      expect(find.text(reorderHintText), findsOneWidget);
+      expect(find.byKey(rowMoveUpKey), findsNothing);
+      expect(find.text(moveToText), findsOneWidget);
+      handle.dispose();
+    });
+  });
+
+  group('reorder by drag', () {
+    testWidgets('dragging a handle stores the new order', (tester) async {
+      _listen(tester);
+      await _seed3();
+      await pumpGolpoApp(tester);
+      expect(find.byKey(rowDragHandleKey), findsNWidgets(3));
+
+      final handle = find.descendant(
+        of: find.ancestor(
+          of: bookRowFinder('Emma'),
+          matching: find.byType(RowWithActions),
+        ),
+        matching: find.byKey(rowDragHandleKey),
+      );
+      final gesture = await tester.startGesture(tester.getCenter(handle));
+      await tester.pump(const Duration(milliseconds: 100));
+      // Onto Dune's tile, which is in the same line, to the left.
+      final target = tester.getCenter(bookRowFinder('Dune'));
+      final from = tester.getCenter(handle);
+      for (var i = 1; i <= 8; i++) {
+        await gesture.moveTo(Offset.lerp(from, target, i / 8)!);
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(await _order(null), ['Emma', 'Dune', 'Ulysses']);
+      expect(_spoken, contains('Moved Emma to position 1 of 3'));
+      expect(bookRowFinder('Emma'), findsOneWidget);
+      // In reading order: the same line, to the left.
+      expect(
+        tester.getTopLeft(bookRowFinder('Emma')).dx,
+        lessThan(tester.getTopLeft(bookRowFinder('Dune')).dx),
       );
     });
 
@@ -257,6 +386,36 @@ void main() {
 
       expect(await _order(null), ['Emma', 'Dune', 'Ulysses']);
       expect(_spoken, contains('Moved Emma to position 1 of 3'));
+    });
+
+    testWidgets('dragging near the lower edge scrolls the shelf', (
+      tester,
+    ) async {
+      await testLibrary.addBooks(40);
+      await pumpGolpoApp(tester);
+      final scrollable = tester.state<ScrollableState>(
+        find
+            .descendant(
+              of: find.byKey(libraryListKey),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      expect(scrollable.position.pixels, 0);
+      final handle = find.byKey(rowDragHandleKey).first;
+      final gesture = await tester.startGesture(tester.getCenter(handle));
+      await tester.pump(const Duration(milliseconds: 100));
+      final bottom =
+          tester.view.physicalSize.height / tester.view.devicePixelRatio;
+      await gesture.moveTo(Offset(100, bottom - 20));
+      await tester.pump(const Duration(milliseconds: 50));
+      await gesture.moveBy(const Offset(0, 1));
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(scrollable.position.pixels, greaterThan(100));
+      await gesture.up();
+      await tester.pumpAndSettle();
     });
 
     testWidgets('the handle is a 44 point target', (tester) async {
@@ -404,13 +563,13 @@ void main() {
   });
 
   group('layout', () {
-    testWidgets('in columns there is no handle, the actions remain', (
+    testWidgets('in columns there is a handle too, and the actions remain', (
       tester,
     ) async {
       useDevice(tester, phone, landscape: true);
       await _seed3();
       await pumpGolpoApp(tester);
-      expect(find.byKey(rowDragHandleKey), findsNothing);
+      expect(find.byKey(rowDragHandleKey), findsNWidgets(3));
       await _openMenu(tester, 'Emma');
       expect(_enabled(tester, rowMoveUpKey), isTrue);
     });

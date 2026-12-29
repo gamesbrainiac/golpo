@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:golpo/features/library/widgets/book_cover.dart';
+import 'package:golpo/features/library/widgets/library_tile.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,7 +13,12 @@ const continueCardKey = ValueKey('continue-card');
 const continueResumeKey = ValueKey('continue-resume');
 
 /// The widest the card grows, so it does not stretch across a tablet.
-const continueCardMaxWidth = 560.0;
+const continueCardMaxWidth = 673.0;
+
+/// The side of the card's cover on a tablet (a card 600 points wide or more)
+/// and on a phone.
+const continueCoverSizeTablet = 152.0;
+const continueCoverSizePhone = 104.0;
 
 /// Size of the resume button: above the 48 dp Android guideline.
 const continueResumeSize = 52.0;
@@ -85,103 +91,123 @@ class ContinueCard extends StatelessWidget {
       alignment: AlignmentDirectional.centerStart,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: continueCardMaxWidth),
-        child: Semantics(
-          container: true,
-          label: 'Continue listening: $title, $spoken$spokenLeft',
-          child: Material(
-            key: continueCardKey,
-            color: palette.raised,
-            borderRadius: BorderRadius.circular(GolpoRadii.card),
-            child: Padding(
-              padding: const EdgeInsetsDirectional.only(
-                start: GolpoSpacing.lg,
-                top: GolpoSpacing.lg,
-                bottom: GolpoSpacing.lg,
-                end: GolpoSpacing.md,
-              ),
-              child: Row(
-                children: [
-                  ExcludeSemantics(
-                    child: BookCover(
-                      title: title,
-                      imageBytes: imageBytes,
-                      size: 56,
-                    ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final coverSize = constraints.maxWidth >= 600
+                ? continueCoverSizeTablet
+                : continueCoverSizePhone;
+            return Semantics(
+              container: true,
+              label: 'Continue listening: $title, $spoken$spokenLeft',
+              child: Material(
+                key: continueCardKey,
+                color: palette.raised,
+                borderRadius: BorderRadius.circular(GolpoRadii.card),
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(
+                    start: GolpoSpacing.lg,
+                    top: GolpoSpacing.lg,
+                    bottom: GolpoSpacing.lg,
+                    end: GolpoSpacing.md,
                   ),
-                  const SizedBox(width: GolpoSpacing.xl),
-                  Expanded(
-                    child: ExcludeSemantics(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Continue listening',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: palette.textSecondary,
-                            ),
-                          ),
-                          Text(
-                            title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleSmall,
-                          ),
-                          if (author != null && author.isNotEmpty)
-                            Text(
-                              author,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodySmall,
-                            ),
-                          const SizedBox(height: GolpoSpacing.xs),
-                          Wrap(
-                            spacing: GolpoSpacing.md,
+                  child: Row(
+                    children: [
+                      ExcludeSemantics(
+                        child: BookCover(
+                          title: title,
+                          imageBytes: imageBytes,
+                          size: coverSize,
+                          radius: 12,
+                        ),
+                      ),
+                      const SizedBox(width: GolpoSpacing.xl),
+                      Expanded(
+                        child: ExcludeSemantics(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                progressText,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  fontWeight: FontWeight.w600,
+                                'Continue listening',
+                                style: theme.textTheme.labelSmall?.copyWith(
                                   color: palette.textSecondary,
                                 ),
                               ),
-                              if (left != null)
+                              Text(
+                                title,
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.titleMedium,
+                              ),
+                              if (author != null && author.isNotEmpty)
                                 Text(
-                                  '${shortDuration(left)} left',
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: palette.textSecondary,
-                                  ),
+                                  author,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodySmall,
                                 ),
+                              const SizedBox(height: GolpoSpacing.xs),
+                              Wrap(
+                                spacing: GolpoSpacing.md,
+                                children: [
+                                  Text(
+                                    progressText,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                      color: palette.textSecondary,
+                                    ),
+                                  ),
+                                  if (left != null)
+                                    Text(
+                                      '${shortDuration(left)} left',
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: palette.textSecondary,
+                                          ),
+                                    ),
+                                ],
+                              ),
+                              // No bar for a book that cannot be played: it
+                              // would say how far along it is when it is not
+                              // there.
+                              if (state == AvailabilityStatus.available) ...[
+                                const SizedBox(height: GolpoSpacing.md),
+                                ProgressBar(
+                                  fraction: fraction,
+                                  track: palette.outline,
+                                  color: palette.accent,
+                                ),
+                              ],
                             ],
                           ),
-                        ],
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: GolpoSpacing.md),
+                      // One label: the icon's; the tooltip is for long-press and
+                      // hover only.
+                      Tooltip(
+                        message: 'Resume $title',
+                        excludeFromSemantics: true,
+                        child: IconButton.filled(
+                          key: continueResumeKey,
+                          onPressed: onResume,
+                          icon: Icon(
+                            Icons.play_arrow,
+                            semanticLabel: 'Resume $title',
+                          ),
+                          style: IconButton.styleFrom(
+                            backgroundColor: palette.accent,
+                            foregroundColor: palette.onAccent,
+                            minimumSize: const Size.square(continueResumeSize),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: GolpoSpacing.md),
-                  // One label: the icon's; the tooltip is for long-press and
-                  // hover only.
-                  Tooltip(
-                    message: 'Resume $title',
-                    excludeFromSemantics: true,
-                    child: IconButton.filled(
-                      key: continueResumeKey,
-                      onPressed: onResume,
-                      icon: Icon(
-                        Icons.play_arrow,
-                        semanticLabel: 'Resume $title',
-                      ),
-                      style: IconButton.styleFrom(
-                        backgroundColor: palette.accent,
-                        foregroundColor: palette.onAccent,
-                        minimumSize: const Size.square(continueResumeSize),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );
