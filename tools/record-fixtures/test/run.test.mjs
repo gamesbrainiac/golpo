@@ -175,7 +175,7 @@ test('a planted difference is reported and git status stays clean', async () => 
     },
   });
   assert.equal(result.stopped, undefined);
-  const planted = result.differences.filter((line) => line.includes('$.books[0].title'));
+  const planted = result.differences.filter((line) => line.includes('$.books[id=56].title'));
   assert.equal(planted.length, 1, result.differences.join('\n'));
   assert.ok(planted[0].includes('(planted)'), planted[0]);
   assert.ok(planted[0].includes('details.json'), planted[0]);
@@ -284,4 +284,13 @@ test('a difference in a status or a header is compared too', () => {
   const recorded = { status: 404, headers: { 'content-type': 'text/html' }, body: { json: { a: 1, extra: true } } };
   const diffs = compareAnswer(committed, recorded).map((d) => d.path);
   assert.deepEqual(diffs.sort(), ['header content-type', 'status']);
+});
+
+test('a trimmed or reordered list is compared by the name of its entries, not by their place', () => {
+  const answer = (files, type = 'application/json') => ({ status: 200, headers: { 'content-type': type }, body: { json: { files } } });
+  const committed = answer([{ name: 'a.mp3', size: '1' }, { name: 'b.mp3', size: '2' }], 'application/json; charset=utf-8');
+  assert.deepEqual(compareAnswer(committed, answer([{ name: 'cover.jpg', size: '9' }, { name: 'b.mp3', size: '2' }, { name: 'a.mp3', size: '1' }])), []);
+  const diffs = compareAnswer(committed, answer([{ name: 'b.mp3', size: '3' }, { name: 'c.mp3', size: '1' }]));
+  assert.deepEqual(diffs.map((d) => d.path), ['$.files[name=a.mp3]', '$.files[name=b.mp3].size']);
+  assert.deepEqual(compareAnswer(committed, answer([{ name: 'a.mp3', size: '1' }, { name: 'b.mp3', size: '2' }], 'text/html')).map((d) => d.path), ['header content-type']);
 });

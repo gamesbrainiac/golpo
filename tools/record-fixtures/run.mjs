@@ -189,12 +189,35 @@ function show(value) {
   return text.length > 100 ? `${text.slice(0, 97)}...` : text;
 }
 
+/** The field that names an entry of a list (a file, a book, a work), or undefined. */
+function identityOf(item) {
+  if (item === null || typeof item !== 'object' || Array.isArray(item)) return undefined;
+  return ['id', 'key', 'name', 'identifier', 'call_number'].find((k) => typeof item[k] === 'string' || typeof item[k] === 'number');
+}
+
 /** Every place where the recorded value is not what the committed one says. A committed field the recording lacks is a difference; a field only the recording has is not (the committed files are trimmed). */
 function subsetDiffs(committed, recorded, path, out) {
   if (Array.isArray(committed)) {
     if (!Array.isArray(recorded)) return out.push({ path, committed, recorded });
     if (recorded.length < committed.length) out.push({ path: `${path} (length)`, committed: committed.length, recorded: recorded.length });
-    for (let i = 0; i < Math.min(committed.length, recorded.length); i += 1) subsetDiffs(committed[i], recorded[i], `${path}[${i}]`, out);
+    if (committed.length > 0 && committed.every((item) => item === null || typeof item !== 'object')) {
+      // A list of plain values (languages, ISBNs): only a value that is gone counts, not its place.
+      const gone = committed.filter((item) => !recorded.includes(item));
+      if (gone.length > 0) out.push({ path: `${path} (missing values)`, committed: gone, recorded: undefined });
+      return out;
+    }
+    committed.forEach((item, i) => {
+      const key = identityOf(item);
+      if (key === undefined) {
+        if (i < recorded.length) subsetDiffs(item, recorded[i], `${path}[${i}]`, out);
+        return;
+      }
+      // The committed lists are trimmed and a service may answer in another order: an entry is found by its identity.
+      const found = recorded.find((r) => r !== null && typeof r === 'object' && r[key] === item[key]);
+      const at = `${path}[${key}=${item[key]}]`;
+      if (found === undefined) out.push({ path: at, committed: item, recorded: undefined });
+      else subsetDiffs(item, found, at, out);
+    });
     return out;
   }
   if (committed !== null && typeof committed === 'object') {
@@ -209,6 +232,8 @@ function subsetDiffs(committed, recorded, path, out) {
   return out;
 }
 
+const mimeType = (value) => String(value).split(';')[0].trim().toLowerCase();
+
 /** The differences of one recorded answer from its committed one: [{ path, committed, recorded }]. */
 export function compareAnswer(committedResponse, recordedResponse) {
   const out = [];
@@ -221,7 +246,9 @@ export function compareAnswer(committedResponse, recordedResponse) {
     const cValue = Array.isArray(c) ? c[0] : c;
     const r = recordedResponse.headers?.[name];
     const rValue = Array.isArray(r) ? r[0] : r;
-    if (cValue !== rValue) out.push({ path: `header ${name}`, committed: cValue, recorded: rValue });
+    // `application/json` and `application/json; charset=utf-8` are read the same way: only the type counts.
+    const same = name === 'content-type' ? mimeType(cValue) === mimeType(rValue) : cValue === rValue;
+    if (!same) out.push({ path: `header ${name}`, committed: cValue, recorded: rValue });
   }
   const contentType = recordedResponse.headers?.['content-type'] ?? committedResponse.headers?.['content-type'];
   const c = bodyValue(committedResponse, Array.isArray(contentType) ? contentType[0] : contentType);
@@ -284,7 +311,7 @@ export async function record({
       try {
         assertAskable(entry.url, plugin, sdk.isSecretName);
         response = await ask(
-          { method: 'GET', url: entry.url, headers: { 'user-agent': `Golpo record-fixtures (plugin ${plugin.id})` }, body: undefined },
+          { method: 'GET', url: entry.url, headers: { 'user-agent': 'record-fixtures/1 (plugin fixture check)' }, body: undefined },
           { maxBytes, deadlineMs: DEADLINE_MS },
         );
         if (response.body.length > maxBytes) throw new Stop(`an answer over the size limit of ${maxBytes} bytes`);

@@ -277,6 +277,14 @@ else
   status=1
 fi
 
+# `make record-fixtures` itself is never run here: its tests ask a stand-in on 127.0.0.1 only (REF-608).
+if node --test "$REPO_ROOT/tools/record-fixtures/test/run.test.mjs"; then
+  echo "record fixtures (node --test): PASS"
+else
+  echo "record fixtures (node --test): FAIL"
+  status=1
+fi
+
 # Release tooling (OPN-202): version name and version code from a tag, in-process unit tests.
 if node --test "$REPO_ROOT/tools/release/test/version.test.mjs" "$REPO_ROOT/tools/release/test/check-version.test.mjs"; then
   echo "release version tool (node --test): PASS"
