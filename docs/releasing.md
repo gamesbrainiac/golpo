@@ -569,10 +569,11 @@ and on no hosted service: no GitHub secret, no cloud folder, no notes app. This 
 repository of the source code: a request there has to be refused. The login of the `gh` command is not a replacement, because
 it reaches every repository of the account.
 
-**Who reads them.** Two commands, both run only by the owner, both **planned, not built**: `release-publish` (task 4.9) and
-`release-withdraw` (task 4.11, the token only). They take each secret from a path or a variable that the owner gives at that
-moment. They have no usual place to look in and no value to fall back on, and they do not ask a keychain or `gh` for one. Until
-then, and as steps of `release-publish` later, the owner starts the signing commands alone:
+**Who reads them.** Two commands, both run only by the owner: `make release-publish` ([below](#publishing-task-49-make-release-publish))
+and `release-withdraw` (task 4.11, the token only; **planned, not built**). The owner gives each secret at that moment: a key as the
+path of its file, a password and the token at a question on the terminal. They have no usual place to look in and no value to
+fall back on, and they do not ask a keychain or `gh` for one. The token is taken from no variable, file or argument either.
+`release-publish` starts the first two of these commands itself, and the owner can start each alone:
 
 | command | secret | how it gets it |
 |---|---|---|
@@ -716,7 +717,7 @@ GitHub API; `CODE_REPO=<owner/name>` names the repository when `origin` does not
 `make audit`. The test steps run on the developer machine whatever the owner chooses. With no network the APK check says
 it could not check and the run stops. `DRY_RUN=1` runs the same steps on a branch with no tag: no tag is needed, the
 default branch is not asked, and the TEST ONLY plugin key (with it no plugin can be signed yet) and a "could not check" of the APK check are reported and
-passed; an APK that is seen still stops it. The `build` step follows `verify` and the `plan` step ends the run (both below). Publishing is a separate command, `make release-publish` (task 4.9).
+passed; an APK that is seen still stops it. The `build` step follows `verify` and the `plan` step ends the run (both below). Publishing is a separate command, [`make release-publish`](#publishing-task-49-make-release-publish).
 
 ### The build step of `make release-prepare` (task 4.6)
 
@@ -778,10 +779,63 @@ The summary lists, in this order:
    A pre-release is never listed, and the summary says so instead;
 7. the owner's next steps: read the plan, then run `make release-publish TAG=<tag>`.
 
+Near the top and again at the end it shows the **plan code**, five groups of four letters and digits. It stands for the tag, the commit, the
+build run, the approved notes and the hash of every build output, and `make release-publish` asks for it. When any of these changes, the code
+changes. A dry run has no code.
+
 Text that comes from the notes or from file names goes through `plain()` before it is printed: control and non-ASCII characters show as `?`
 (the notes themselves are unchanged). **A dry run needs approved notes too** (it performs every step except signing and publishing): with a draft
 or without a notes file it stops in the first step, and the owner or the lead makes and approves a practice file first (`NOTES=<file>`). Its summary says
 that it is a rehearsal and that the owner tags the commit and runs the command again without `DRY_RUN`; it never tells the owner to publish.
+
+## Publishing (task 4.9): `make release-publish`
+
+Only the owner runs it, in a Terminal window on the owner's Mac, after reading the plan of `make release-prepare`:
+
+```sh no-check
+make release-publish TAG=v1.4.0 KEYSTORE="$KEYS/golpo-open-release.p12" SIGNING_KEY="$KEYS/golpo-release.key"
+```
+
+`NOTES=<file>` names another approved notes file, as for `release-prepare`; `ALIAS=<name>` names the key in the keystore when it is not the
+usual one. **It has never run against GitHub**: it is tested with a fake GitHub on the Mac and throwaway keys.
+
+**What must be there first:** the two keys and their published halves (the sections above), the releases repository, the releases token, and
+`gh` signed in with the owner's account. "Immutable releases" must be **off** in the settings of the releases repository, because the
+command could not take a release back otherwise.
+
+**What it asks for**, in this order:
+
+1. the **plan code** of the plan you read;
+2. the **tag**, typed, after it showed the release page;
+3. the **releases token**, pasted; nothing is shown. Only a fine-grained token (it begins with `github_pat_`) is taken;
+4. the password of the keystore, then the password of the release signing key.
+
+**What it refuses before it asks for any secret:** a GitHub account of this Mac that is not the owner's (it reads the name from the settings of
+`gh`, never its login); a run without a terminal; a tag that is not the checked-out, clean commit on the default branch; notes that
+are not approved; a missing or incomplete build result; a plan code that is not the one of these files; a tag that was not typed.
+With the token, and still before the keys, it refuses a token of another account, a releases repository that is private or
+archived, a version that was released before (also a withdrawn one) and one that is not higher than every version before it.
+
+**What it does then:** it signs private copies of the build result, writes the provenance and `SHA256SUMS`, and checks the whole folder. It
+makes a draft release, uploads the ten files, downloads each again and compares its hash, and checks that app updaters can work with the
+release. It publishes the draft, looks at the release without signing in, and **last** makes one commit in the releases repository:
+`checksums/<version>/` and, for a stable release, the new entry in `altstore/source.json`. A pre-release is never listed there.
+The signed files stay in `build/release/<version>/public`.
+
+**When something fails**, or you press ctrl-C, it takes back what it did and says so in its last lines:
+
+| it failed | what is left |
+|---|---|
+| before the draft was published | nothing: the draft and the signed files are deleted |
+| after it was published | the release is a draft again, which only you can see. Delete that draft on the releases page, then start again |
+| and it could not be taken back | the lines say `LOOK AT` and the address: do what they say at once |
+
+If the Mac or the window died in the middle, look at the releases page yourself: delete a draft of this version there, and delete the folders
+`publishing` and `public` in `build/release/<version>`.
+
+```sh no-check
+cd tools/release && npm test -- publish   # the tests: the refusals, a failure at every step, a whole run on a terminal
+```
 
 ## The unsigned IPA for iPhone (task 3.2)
 
@@ -914,8 +968,8 @@ calls it through `attestBeforePublish` in the same file, in this order: checksum
 published. If `attest` throws, nothing is published and the message names the asset (the `asset` property of the error it
 throws; without one, every asset is named). **To add a hosted attestation, implement `attest`**: nothing else changes.
 
-`release-publish` itself is **planned, not built** (task 4.9): the function and the order check exist and are tested with a
-stubbed releases API (`cd tools/release && npm test -- attestations`); the publish step will call `attestBeforePublish`.
+`make release-publish` calls `attestBeforePublish`; the function and the order check are tested with a stubbed releases API
+(`cd tools/release && npm test -- attestations`).
 
 ### Checking a release as a stranger
 

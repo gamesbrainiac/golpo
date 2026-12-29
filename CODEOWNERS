@@ -55,6 +55,11 @@
 /tools/release/sign-release.mjs @gamesbrainiac  # that signing step: it receives the passphrase and opens the release signing key
 /tools/release/release-key.mjs @gamesbrainiac  # how the release signing key is made and encrypted
 /tools/release/release-signature.mjs @gamesbrainiac  # the signature format and the check of a signature
+/tools/release/release-publish.sh @gamesbrainiac  # the start of the publish step: what the process that holds the token inherits
+/tools/release/release-publish.mjs @gamesbrainiac  # the publish step: what is refused, signed, uploaded and taken back
+/tools/release/owner-run.mjs @gamesbrainiac  # who may publish, and how the releases token is asked for
+/tools/release/releases-api.mjs @gamesbrainiac  # where the releases token is sent
+/tools/release/release-structure.mjs @gamesbrainiac  # which files a release must hold so that updaters work
 /tools/release/secrets-policy.mjs @gamesbrainiac  # which files may read a secret of a release, each with its reason
 /tools/release/provenance.mjs @gamesbrainiac  # what the provenance says, and the check of a whole release folder
 /tools/release/golpo-release.pub @gamesbrainiac  # [not yet] which key counts as the release signing key; the owner writes it once

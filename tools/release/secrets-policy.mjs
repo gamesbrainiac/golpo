@@ -41,7 +41,7 @@ import { fileURLToPath } from 'node:url';
 import { parseYaml } from '../ci/no-torrent-tests.mjs';
 import { judge } from '../hooks/keystore-scan.mjs';
 
-/** The commands that read a secret of the owner. They are planned (tasks 4.9 and 4.11): a file that is not there is fine. */
+/** The commands that read a secret of the owner. release-withdraw is planned (task 4.11): a file that is not there is fine. */
 export const RELEASE_COMMANDS = Object.freeze(['release-publish', 'release-withdraw'].flatMap((n) => [`tools/release/${n}.mjs`, `tools/release/${n}.sh`]));
 
 const OWNER_STEP = 'a signing step of release-publish, which the owner can also start alone';
@@ -60,11 +60,12 @@ export const ENTRIES = Object.freeze({
   'tools/release/sign-release.sh': { rules: ['starts'], why: `${OWNER_STEP}: turns core dumps off and hands its arguments on` },
   'tools/release/sign-release.mjs': { rules: ['opens', 'starts'], why: `${OWNER_STEP}: the release signing key, --key FILE; also makes it, once` },
   'tools/release/signing-command.mjs': { rules: ['opens'], why: 'the question for the password that the signing commands share; it knows no key and no place' },
+  'tools/release/owner-run.mjs': { rules: ['login', 'starts'], why: 'what the two release commands share: it asks for the releases token on the terminal, and asks gh for the NAME of its account, never for its token' },
   'tools/release/release-key.mjs': { rules: ['opens', 'starts'], why: 'the part of `new-key` that makes a key file, where the owner says; no other command imports it' },
   // the plugin key is used before a release and not in the publish run, because the signed plugins are part of the tagged source
   'tools/release/sign-first-party.sh': { rules: ['starts'], why: 'the owner signs the plugins before the tag: turns core dumps off and hands its arguments on' },
   'tools/release/sign-first-party.mjs': { rules: ['starts'], variables: ['GOLPO_SIGN_KEY'], why: 'the owner signs the plugins before the tag: --key FILE, or KEY=FILE of make in GOLPO_SIGN_KEY, which holds a path and never a key' },
-  Makefile: { rules: ['starts'], variables: ['KEY', 'GOLPO_SIGN_KEY'], why: '`make sign-first-party KEY=FILE` hands the path that the owner types to sign-first-party.sh' },
+  Makefile: { rules: ['starts'], variables: ['KEY', 'GOLPO_SIGN_KEY', 'KEYSTORE', 'SIGNING_KEY', 'GOLPO_PUBLISH_KEYSTORE', 'GOLPO_PUBLISH_SIGNING_KEY'], why: '`make sign-first-party KEY=FILE` and `make release-publish KEYSTORE=FILE SIGNING_KEY=FILE` hand the paths that the owner types to sign-first-party.sh and release-publish.sh' },
   'tools/release/rehearse-key.mjs': { rules: ['starts'], variables: ['KEYS'], why: 'practises the runbook with two throwaway keys in a temporary home (KEYS is a folder there); it refuses a command that names another place' },
   'tools/release/test/release-key-runbook.test.mjs': { rules: ['fixed', 'inline'], why: 'its places are in a temporary home, and its passwords are examples that the rehearsal must refuse' },
   // no key of the owner
@@ -108,7 +109,7 @@ export function isSecretName(name) {
   return name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase().split(/[^A-Z0-9]+/).some((word) => SECRET_WORDS.has(word));
 }
 
-const HELPERS = 'sign-apk|sign-release|sign-first-party|signing-command|release-key';
+const HELPERS = 'sign-apk|sign-release|sign-first-party|signing-command|release-key|owner-run|release-publish|release-withdraw';
 const TARGETS = 'sign-first-party|release-publish|release-withdraw';
 const SIGNING = "one of the owner's signing commands";
 /** The start of another program from a program. */

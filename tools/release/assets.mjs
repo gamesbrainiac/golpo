@@ -238,8 +238,9 @@ const colons = (hex) => hex.match(/../g).join(':').toUpperCase();
  * The release notes, in plain English. `changes` are user-visible change lines (the changelog, already worded for
  * people); none means "Maintenance release". Refuses without a published fingerprint (never prints an invented one),
  * with a placeholder version, and with a change line that holds a ticket number or is only a commit hash.
+ * `approved` is the text the owner approved (release-notes.mjs); it stands as it is in the place of "What is new".
  */
-export function releaseNotes({ version, changes = [], root }) {
+export function releaseNotes({ version, changes = [], approved, root }) {
   const name = checkedVersion(version);
   const published = readPublishedFingerprint(root);
   if (published.state !== 'ok') {
@@ -256,9 +257,7 @@ export function releaseNotes({ version, changes = [], root }) {
   const pick = 'Most phones want `golpo-open-' + name + '-arm64-v8a.apk`. If you are not sure, take `golpo-open-' + name + '-universal.apk`, which works on every phone and is bigger.';
   return `# Golpo ${name}${prerelease ? ' (pre-release)' : ''}
 
-${prerelease ? 'This is a test version. The Golpo app will not offer it as an update. Install it only if you want to try it early.\n\n' : ''}## What is new
-
-${what}
+${prerelease ? 'This is a test version. The Golpo app will not offer it as an update. Install it only if you want to try it early.\n\n' : ''}${approved === undefined ? `## What is new\n\n${what}` : approved.trim()}
 
 ## Which file do I download?
 

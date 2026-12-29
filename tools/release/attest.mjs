@@ -6,7 +6,7 @@
 // return one record per attestation made, and throw an error with an `asset` property (the name of the asset) when one
 // cannot be made.
 //
-// `attestBeforePublish` is what the publish step (`release-publish`, planned: task 4.9) calls, and the only place where
+// `attestBeforePublish` is what the publish step (`release-publish`, task 4.9) calls, and the only place where
 // the order is enforced: the checksum and signing steps must be done (SHA256SUMS and the two signatures are among the
 // assets), then the hook runs, and only after it returned is the draft release published. A hook that throws means that
 // nothing is published, and the error names the asset. No dependency; the API is passed in, so tests use a stub.
