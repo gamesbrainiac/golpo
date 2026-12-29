@@ -167,6 +167,30 @@ BookProgress _progressOf({required bool finished, required double fraction}) {
   return fraction > 0 ? BookInProgress(fraction) : const BookNotStarted();
 }
 
+/// How many of its children a folder tile shows.
+const folderCoverCount = 4;
+
+/// The first children of the folder with an id, in the order the shelf inside
+/// it has, live. One short query per folder tile on screen.
+final folderCoversProvider = StreamProvider.autoDispose
+    .family<List<LibraryItem>, String>((ref, folderId) async* {
+      if (!ref.mounted) return;
+      final repo = await ref.watch(libraryRepositoryProvider.future);
+      // A tile that scrolled away while this loaded is gone with its ref.
+      if (!ref.mounted) return;
+      final sort = await ref.watch(librarySortProvider.future);
+      if (!ref.mounted) return;
+      List<LibraryItem>? shown;
+      await for (final first in repo.watchChildrenSorted(
+        folderId,
+        sort,
+        limit: folderCoverCount,
+      )) {
+        // Every saved position runs the query again.
+        if (!listEquals(first, shown)) yield shown = first;
+      }
+    });
+
 /// What a folder row shows: the books anywhere inside it and the share of
 /// them that has been played.
 class FolderSummary {

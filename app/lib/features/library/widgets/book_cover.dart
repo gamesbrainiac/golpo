@@ -45,6 +45,7 @@ class BookCover extends StatelessWidget {
     this.imageBytes,
     this.size = 52,
     this.radius = GolpoRadii.sm,
+    this.small = false,
   });
 
   final String title;
@@ -53,6 +54,10 @@ class BookCover extends StatelessWidget {
 
   /// The corner radius.
   final double radius;
+
+  /// Whether the image is decoded at about [size] instead of in full, for a
+  /// place that shows many of them.
+  final bool small;
 
   @override
   Widget build(BuildContext context) {
@@ -64,6 +69,10 @@ class BookCover extends StatelessWidget {
             height: size,
             fit: BoxFit.cover,
             gaplessPlayback: true,
+            // Half as much again for a cover that is wider than high.
+            cacheWidth: small
+                ? (size * MediaQuery.devicePixelRatioOf(context) * 1.5).round()
+                : null,
           )
         : _fallback();
     return ClipRRect(

@@ -29,6 +29,16 @@ Feature: Library list of books and folders
     Then the row of the folder "Sci-fi" shows the folder name
     And the row of the folder "Sci-fi" shows the item count 4
 
+  Scenario: Folder tile shows what is in it
+    Given the folder "Sci-fi" holds "Classics/, Dune, Emma, Ulysses, Walden" in this order
+    When the library is opened
+    Then the tile of the folder "Sci-fi" shows a folder symbol and the covers of "Dune, Emma, Ulysses"
+
+  Scenario: Empty folder tile
+    Given the library has an empty folder "Sci-fi"
+    When the library is opened
+    Then the tile of the folder "Sci-fi" shows the plain folder symbol
+
   Scenario: Row accessibility
     Given the library has the book "Dune" by "Frank Herbert" from the source "local" at 42% progress
     And the system text scale is 200%

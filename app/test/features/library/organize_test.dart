@@ -14,6 +14,7 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/device_fixtures.dart';
+import '../../support/drag_harness.dart' show gapBefore;
 import '../../support/library_checks.dart';
 import '../../support/library_harness.dart';
 import '../../support/library_reveal.dart';
@@ -252,8 +253,8 @@ void main() {
       );
       final gesture = await tester.startGesture(tester.getCenter(handle));
       await tester.pump(const Duration(milliseconds: 100));
-      // Onto Dune's tile, which is in the same line, to the left.
-      final target = tester.getCenter(bookRowFinder('Dune'));
+      // Into the gap before Dune's tile, in the same line, to the left.
+      final target = gapBefore(tester, 'Dune');
       final from = tester.getCenter(handle);
       for (var i = 1; i <= 8; i++) {
         await gesture.moveTo(Offset.lerp(from, target, i / 8)!);
@@ -377,9 +378,9 @@ void main() {
       );
       final gesture = await tester.startGesture(tester.getCenter(handle));
       await tester.pump(const Duration(milliseconds: 100));
-      // Onto Dune's tile, which is in the same line, to the left.
+      // Into the gap before Dune's tile, in the same line, to the left.
       final from = tester.getCenter(handle);
-      final target = tester.getCenter(bookRowFinder('Dune'));
+      final target = gapBefore(tester, 'Dune');
       for (var i = 1; i <= 8; i++) {
         await gesture.moveTo(Offset.lerp(from, target, i / 8)!);
         await tester.pump(const Duration(milliseconds: 50));

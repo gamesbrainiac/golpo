@@ -1,10 +1,10 @@
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
+import 'package:golpo/features/library/widgets/folder_covers.dart';
 import 'package:golpo/features/library/widgets/library_tile.dart';
-import 'package:golpo/theme/golpo_palette.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// One folder in the Library shelf: a tile with the folder picture as large
-/// as a cover, a bar with the share played and its percentage, the name in
+/// One folder in the Library shelf: a tile with a picture of the folder as
+/// large as a cover, a bar with the share played and its percentage, the name in
 /// full and `Folder · N books`. A single tappable semantic node.
 class FolderRow extends StatelessWidget {
   const FolderRow({
@@ -15,6 +15,7 @@ class FolderRow extends StatelessWidget {
     required this.onTap,
     this.onLongPress,
     this.selected,
+    this.coverBuilder,
     this.customActions = const {},
   });
 
@@ -33,13 +34,15 @@ class FolderRow extends StatelessWidget {
   /// Whether the row is selected, or null outside selection mode.
   final bool? selected;
 
+  /// Builds the picture of the folder, a square of the given side: the covers of
+  /// what is in it. Null shows the folder symbol.
+  final Widget Function(double size)? coverBuilder;
+
   /// Screen reader actions of the row (move and reorder).
   final Map<CustomSemanticsAction, VoidCallback> customActions;
 
   @override
   Widget build(BuildContext context) {
-    final palette =
-        Theme.of(context).extension<GolpoPalette>() ?? GolpoPalette.dark;
     final books = bookCount == 1 ? '1 book' : '$bookCount books';
     final percent = (playedFraction.clamp(0.0, 1.0) * 100).round();
     return LibraryTile(
@@ -51,17 +54,9 @@ class FolderRow extends StatelessWidget {
       onTap: onTap,
       onLongPress: onLongPress,
       customActions: customActions,
-      coverBuilder: (context, size) => Container(
-        width: size,
-        height: size,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: palette.surface,
-          borderRadius: BorderRadius.circular(libraryTileRadius),
-          border: Border.all(color: palette.outline),
-        ),
-        child: Icon(Icons.folder, size: size * 0.42, color: palette.accent),
-      ),
+      coverBuilder: (context, size) =>
+          coverBuilder?.call(size) ??
+          FolderPicture(size: size, children: const []),
       status: LibraryTileStatus(fraction: playedFraction, text: '$percent%'),
       title: title,
       subtitle: 'Folder · $books',

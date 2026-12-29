@@ -189,5 +189,59 @@ void registerLibraryFolderSteps(StepRegistry registry) {
       } finally {
         await w.dispose();
       }
+    })
+    ..define('grouping {string} with {string} fails half way', (
+      ctx,
+      args,
+    ) async {
+      final w = LibraryWorld.of(ctx);
+      w.memo['before'] = await w.outline();
+      await w.relaunchCrashingAfter('target-reordered');
+      final dragged = await _rootItem(w, args[0]! as String);
+      final target = await _rootItem(w, args[1]! as String);
+      await expectLater(
+        w.repo.moveIntoNewFolder(
+          [target.id, dragged.id],
+          title: 'New folder',
+          at: target.id,
+        ),
+        throwsStateError,
+      );
+    })
+    ..define('the library is exactly as it was before the grouping', (
+      ctx,
+      args,
+    ) async {
+      final w = LibraryWorld.of(ctx);
+      expect(await w.outline(), w.memo['before']);
+    })
+    ..define(
+      '{string} and {string} are grouped and taking it back fails half way',
+      (ctx, args) async {
+        final w = LibraryWorld.of(ctx);
+        final dragged = await _rootItem(w, args[0]! as String);
+        final target = await _rootItem(w, args[1]! as String);
+        await w.relaunch();
+        final made = await w.repo.moveIntoNewFolder(
+          [target.id, dragged.id],
+          title: 'New folder',
+          at: target.id,
+        );
+        w.memo['grouped'] = await w.outline();
+        await w.relaunchCrashingAfter('folder-removed');
+        await expectLater(w.repo.undoMove(made.undo), throwsStateError);
+      },
+    )
+    ..define('the library is exactly as it was after the grouping', (
+      ctx,
+      args,
+    ) async {
+      final w = LibraryWorld.of(ctx);
+      try {
+        expect(await w.outline(), w.memo['grouped']);
+        expect(w.memo['grouped'], isNot(w.memo['before']));
+      } finally {
+        await w.dispose();
+      }
     });
 }

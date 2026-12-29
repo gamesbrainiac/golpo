@@ -27,6 +27,15 @@ The system SHALL show books and folders in the Library tab as a grid of tiles (c
 - **WHEN** a folder contains four books
 - **THEN** its row shows the folder name and the count of items
 
+#### Scenario: Folder tile shows what is in it
+- **GIVEN** the folder "Sci-fi" holds a folder and four books
+- **WHEN** the library is shown
+- **THEN** its tile shows its first four children in their order: a folder symbol for the folder and the covers of three books
+
+#### Scenario: Empty folder tile
+- **WHEN** a folder holds nothing
+- **THEN** its tile shows the plain folder symbol
+
 #### Scenario: Row accessibility
 - **WHEN** a screen reader focuses a book row
 - **THEN** it reads title, author, progress and source, the row is at least 44pt high, and layout holds at 200% text scale
@@ -70,12 +79,115 @@ The system SHALL let users move books and folders between folders and reorder th
 
 #### Scenario: Manual reorder
 - **GIVEN** sort is set to manual
-- **WHEN** the user drags a book above another
+- **WHEN** the user drags a book into the gap before another
 - **THEN** the new order persists
 
 #### Scenario: Reorder without drag
 - **WHEN** a screen reader user opens the item actions
 - **THEN** "Move up" and "Move down" actions are available
+
+### Requirement: Group by dragging
+The system SHALL let users group books and folders by dragging one tile onto another, in the Library root and inside every folder, in every sort order.
+
+Holding a tile SHALL lift it: its cover follows the finger and its place stays faded. In manual order the drag handle SHALL lift it at once. Holding a tile and letting go without moving SHALL start selection mode. What letting go does SHALL follow from where the finger is, and SHALL be shown before letting go:
+
+- **On another tile**: an outline in the accent colour and the words "Group these two" on a book or "Add to <name>" on a folder. On a book, a new folder at the place of that book SHALL hold both, that book first; on a folder the dragged item SHALL go into it, at its end. A folder SHALL never go into itself or into what it contains. On the folder an item is in already the words are "Already in <name>", without an outline, and nothing happens.
+- **In the gap between two tiles**, in manual order only: a line in the gap; the tile moves there. The gap SHALL be at least 48 points for the finger: the 20 points between two tiles side by side and 16 points of each of them, or, in a single column, the 24 points between two tiles and 12 points of each. The rest of the tile groups, at least 110 points across on a phone with two columns. In other sort orders the whole tile groups and the gaps do nothing.
+- **On its own place or outside the shelf**: nothing.
+
+The shelf SHALL scroll while a tile is held within 80 points of its upper or lower edge.
+
+The new folder SHALL be called "New folder", or "New folder 2" and so on when a folder there has that name. A message SHALL name what happened and offer Undo for 8 seconds (longer for a screen reader), which restores every place and order and removes the folder that was made. Grouping, adding and undoing SHALL each be one transaction that changes nothing when it fails or is refused. Undo SHALL be refused with a message when an item was moved on since.
+
+The highlighted tile at the Library root can be dragged and dropped on; the book moves and the tile stays first. When its book is in another folder, dropping a tile on it SHALL take the book out of that folder into the new one, which is made at the root at the place of the dragged tile. The highlighted tile SHALL go into no gap, because its tile stands first in every order.
+
+There SHALL be no dragging in search results, in filter results and in selection mode.
+
+#### Scenario: Group two books
+- **GIVEN** the Library root holds "Anna", "Dune" and "Emma" in this order
+- **WHEN** the user drags the tile of "Emma" onto the middle of the tile of "Anna"
+- **THEN** a folder "New folder" at the place of "Anna" holds "Anna" and "Emma", and a message says so
+
+#### Scenario: The shelf says what letting go will do
+- **GIVEN** manual order
+- **WHEN** the user holds a tile over the middle of a book, over the middle of a folder and over a gap
+- **THEN** the book says "Group these two", the folder says "Add to" and its name, and the gap shows a line and no words
+
+#### Scenario: Add a book to a folder
+- **WHEN** the user drags a book onto the middle of a folder
+- **THEN** the book is the last item in the folder and a message says so
+
+#### Scenario: Add a folder to a folder
+- **WHEN** the user drags a folder onto the middle of another folder
+- **THEN** the first folder is inside the second with everything it holds
+
+#### Scenario: Group a folder with a book
+- **WHEN** the user drags a folder onto the middle of a book
+- **THEN** a new folder at the place of the book holds the book and the folder
+
+#### Scenario: The gap reorders and the middle groups
+- **GIVEN** manual order
+- **WHEN** the user drags a tile by its handle into the gap before another tile
+- **THEN** the tile stands there and no folder is made
+
+#### Scenario: Only grouping in another sort order
+- **GIVEN** the library is sorted by title
+- **WHEN** the user holds a tile over a gap
+- **THEN** no line shows and letting go changes nothing
+
+#### Scenario: The name of a new folder is taken
+- **GIVEN** the Library root has a folder "New folder"
+- **WHEN** the user groups two books there
+- **THEN** the new folder is called "New folder 2"
+
+#### Scenario: Refused because of a folder name
+- **GIVEN** the folder "Series" holds a folder "Classics" and the Library root holds another folder "Classics"
+- **WHEN** the user drags that one onto the middle of "Series"
+- **THEN** a message says that a folder of that name is there already and nothing changed
+
+#### Scenario: Undo a grouping
+- **GIVEN** the user has grouped two books
+- **WHEN** the user taps "Undo" in the message
+- **THEN** both are back in their places in the same order and the new folder is gone
+
+#### Scenario: A grouping that fails changes nothing
+- **WHEN** storing a grouping or its undo fails half way
+- **THEN** the library is exactly as it was before
+
+#### Scenario: Hold without moving
+- **WHEN** the user holds a tile and lets go without moving
+- **THEN** selection mode starts with that tile selected and nothing moved
+
+#### Scenario: Drop on the highlighted tile
+- **GIVEN** the highlighted book stands first at the Library root and is in the folder "Sci-fi"
+- **WHEN** the user drags another book onto it
+- **THEN** a new folder at the Library root holds both, the highlighted tile still stands first, and "Sci-fi" no longer holds the book
+
+#### Scenario: Drag the highlighted tile
+- **GIVEN** the highlighted book stands first at the Library root
+- **WHEN** the user drags it onto the middle of a folder
+- **THEN** the folder holds the book and its tile still stands first
+
+#### Scenario: No dragging in filter results
+- **GIVEN** the library shows only books that are not started
+- **WHEN** the user holds a book and moves it onto another
+- **THEN** nothing is grouped
+
+### Requirement: Group without dragging
+The list of folders of "Move to", for one item and for several selected ones, SHALL begin with "New folder". It asks for a name and moves the items into a new folder of that name, in one transaction, at the place of the first of them; a name that a folder there has already is refused in the dialog, which stays open. The result SHALL be announced and offers Undo as after dragging. So a screen reader, a keyboard and a switch can do what dragging does.
+
+#### Scenario: Move an item to a new folder
+- **WHEN** the user opens "Move to" for a book, chooses "New folder" and enters "Holiday"
+- **THEN** a folder "Holiday" at the place of the book holds it, and the result is announced
+
+#### Scenario: Move several items to a new folder
+- **GIVEN** three books are selected
+- **WHEN** the user chooses "Move", then "New folder", and enters "Holiday"
+- **THEN** the folder "Holiday" holds the three books and selection mode ends
+
+#### Scenario: A taken name for a new folder
+- **WHEN** the user enters a name that a folder on that level has already
+- **THEN** the dialog asks for a different one and nothing moves
 
 ### Requirement: Create a bound book from several files
 The system SHALL let users combine selected books into one multi-part bound book and unbind it again.
@@ -239,7 +351,7 @@ The system SHALL support selecting several items and applying move, bind, mark f
 ### Requirement: Highlighted book
 The system SHALL highlight one book in the library with a background colour of its own: the book loaded in the player, else the most recently played unfinished book. A book in the player that is finished and silent, or that the library does not have, SHALL give way to the most recently played unfinished one. Without such a book no tile SHALL be highlighted. There SHALL be no separate card for that book.
 
-At the Library root the highlighted tile SHALL come first, before the folders, at the size of every other tile, also when the book is in a folder. It SHALL NOT be repeated in its usual place, and it cannot be dragged; every other tile keeps the chosen order. Inside a folder, in search and filter results and in selection mode the book SHALL keep its usual place and only have the colour.
+At the Library root the highlighted tile SHALL come first, before the folders, at the size of every other tile, also when the book is in a folder. It SHALL NOT be repeated in its usual place; every other tile keeps the chosen order, and no tile can be moved before it. It can be grouped (see "Group by dragging"). Inside a folder, in search and filter results and in selection mode the book SHALL keep its usual place and only have the colour.
 
 A sound symbol SHALL stand beside the percentage only while its audio plays, and a screen reader SHALL hear "Playing" or "Continue listening" with the title, so the state never depends on colour alone. The title and the second line SHALL have a contrast of at least 4.5:1 on the background in both themes. A tap SHALL resume the book and open the player.
 
@@ -270,7 +382,7 @@ A sound symbol SHALL stand beside the percentage only while its audio plays, and
 
 #### Scenario: Reorder around the highlighted tile
 - **GIVEN** manual order, and the highlighted book is in the middle of the order
-- **WHEN** the user drags another tile across its usual place
+- **WHEN** the user drags another tile into a gap across its usual place
 - **THEN** the stored order is the one the shelf showed, and the highlighted book keeps its place in the middle
 
 #### Scenario: Sound symbol only while playing

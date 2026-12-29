@@ -4,6 +4,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/library/organize/organize_text.dart';
+import 'package:golpo/shell/placeholder_screen.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,6 +13,12 @@ const organizeFailureKey = ValueKey('organize-failure');
 
 /// Key of the snack bar that confirms a move.
 const organizeMovedKey = ValueKey('organize-moved');
+
+/// Key of the snack bar that says a move was taken back.
+const organizeUndoneKey = ValueKey('organize-undone');
+
+/// How long the message with Undo stays (a screen reader keeps it longer).
+const organizeUndoDuration = Duration(seconds: 8);
 
 /// A step the order actions take.
 enum ReorderStep { up, down, top, bottom }
@@ -83,7 +90,7 @@ class RowOrganize {
     this.index,
     this.count = 0,
     this.onStep,
-    this.dragIndex,
+    this.handle = false,
     this.hint = true,
   });
 
@@ -100,8 +107,8 @@ class RowOrganize {
   /// Applies an order step; null when the list is not reorderable.
   final void Function(ReorderStep step)? onStep;
 
-  /// The index the row's drag handle drags, or null without a handle.
-  final int? dragIndex;
+  /// Whether the row has a drag handle.
+  final bool handle;
 
   /// Whether the menu says how to get the order actions when there are none
   /// (not for the first tile, which no sort order makes movable).
@@ -166,15 +173,98 @@ void _say(BuildContext context, String message) {
   unawaited(SemanticsService.sendAnnouncement(view, message, direction));
 }
 
-void _fail(ScaffoldMessengerState? messenger, String message) {
-  messenger?.showSnackBar(
-    SnackBar(
-      key: organizeFailureKey,
-      content: Text(message),
-      duration: const Duration(seconds: 6),
-      showCloseIcon: true,
-    ),
-  );
+/// The messages of the move actions. They float above the mini player and the
+/// tab bar, so both stay in reach while Undo is offered. Made from a context of
+/// the shelf before anything is awaited.
+class ShelfMessages {
+  ShelfMessages.of(BuildContext context)
+    : _messenger = ScaffoldMessenger.maybeOf(context),
+      _margin = _marginAt(context);
+
+  final ScaffoldMessengerState? _messenger;
+  final EdgeInsets _margin;
+
+  /// The room around a message: the screen of [context] ends above the mini
+  /// player, or says with its padding how much of it is covered.
+  static EdgeInsets _marginAt(BuildContext context) {
+    const side = GolpoSpacing.lg;
+    var margin = const EdgeInsets.all(side);
+    final window = MediaQuery.sizeOf(context);
+    context.visitAncestorElements((element) {
+      if (element.widget is! PlaceholderScreen) return true;
+      final box = element.findRenderObject();
+      if (box is RenderBox && box.hasSize) {
+        final at = box.localToGlobal(Offset.zero);
+        final bottom =
+            at.dy + box.size.height - MediaQuery.paddingOf(element).bottom;
+        margin = EdgeInsets.fromLTRB(
+          at.dx.clamp(0, window.width / 2) + side,
+          0,
+          side,
+          // Never so high that it leaves a short window.
+          (window.height - bottom).clamp(0, window.height / 2) + side,
+        );
+      }
+      return false;
+    });
+    return margin;
+  }
+
+  bool get _gone => !(_messenger?.mounted ?? false);
+
+  void _show(Key key, String text, Duration duration, {VoidCallback? undo}) {
+    if (_gone) return;
+    _messenger!
+      // At once, not after a message that still offers Undo.
+      ..removeCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          key: key,
+          content: Text(text, maxLines: 4, overflow: TextOverflow.ellipsis),
+          duration: duration,
+          persist: false,
+          behavior: SnackBarBehavior.floating,
+          margin: _margin,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(GolpoRadii.lg),
+          ),
+          showCloseIcon: undo == null,
+          action: undo == null
+              ? null
+              : SnackBarAction(label: undoText, onPressed: undo),
+        ),
+      );
+  }
+
+  /// Says that nothing was changed, and why.
+  void failed(String text) =>
+      _show(organizeFailureKey, text, const Duration(seconds: 6));
+
+  /// Shows and announces [text], what a move did, with Undo.
+  void moved(LibraryRepository repo, String text, LibraryMoveUndo undo) {
+    if (_gone) return;
+    _say(_messenger!.context, text);
+    _show(
+      organizeMovedKey,
+      text,
+      organizeUndoDuration,
+      undo: () => unawaited(_undo(repo, undo)),
+    );
+  }
+
+  Future<void> _undo(LibraryRepository repo, LibraryMoveUndo undo) async {
+    try {
+      await repo.undoMove(undo);
+    } on LibraryException {
+      return failed(undoOutdatedText);
+    } on Object {
+      return failed(undoFailedText);
+    }
+    final messenger = _messenger;
+    if (messenger == null || !messenger.mounted) return;
+    _say(messenger.context, undoneText);
+    _show(organizeUndoneKey, undoneText, const Duration(seconds: 4));
+  }
 }
 
 /// Moves [item] into [target] (the top level when null) and says what
@@ -186,22 +276,42 @@ Future<void> moveItemInto(
   LibraryItem item,
   LibraryFolder? target,
 ) async {
-  final messenger = ScaffoldMessenger.maybeOf(context);
+  final messages = ShelfMessages.of(context);
   try {
     final repo = await ref.read(libraryRepositoryProvider.future);
-    await repo.move(item.id, newParentId: target?.id);
+    final undo = await repo.moveAll([item.id], newParentId: target?.id);
+    messages.moved(repo, movedToFolderText(item.title, target?.title), undo);
   } on Object catch (error) {
-    _fail(messenger, organizeFailureMessage(error, item));
-    return;
+    messages.failed(organizeFailureMessage(error, item));
   }
-  final text = movedToFolderText(item.title, target?.title);
-  messenger?.showSnackBar(
-    SnackBar(
-      key: organizeMovedKey,
-      content: Text(text),
-      duration: const Duration(seconds: 4),
-    ),
-  );
+}
+
+/// Puts [dragged] and [target] into a new folder on the level [parentId], at
+/// the place of [target], and says so.
+///
+/// A target shown on the level but kept in another folder (the highlighted
+/// book) has no place there: the folder takes the place of [dragged].
+Future<void> groupItems(
+  BuildContext context,
+  WidgetRef ref, {
+  required LibraryItem dragged,
+  required LibraryItem target,
+  required String? parentId,
+}) async {
+  final messages = ShelfMessages.of(context);
+  try {
+    final repo = await ref.read(libraryRepositoryProvider.future);
+    final made = await repo.moveIntoNewFolder(
+      [target.id, dragged.id],
+      title: newFolderText,
+      numberTitle: true,
+      parentId: parentId,
+      at: target.id,
+    );
+    messages.moved(repo, groupedText(dragged.title, target.title), made.undo);
+  } on Object catch (error) {
+    messages.failed(organizeFailureMessage(error, dragged));
+  }
 }
 
 /// Persists a new order of the children of [parentId]. [ids] lists every
@@ -212,13 +322,13 @@ Future<bool> storeOrder(
   String? parentId,
   List<String> ids,
 ) async {
-  final messenger = ScaffoldMessenger.maybeOf(context);
+  final messages = ShelfMessages.of(context);
   try {
     final repo = await ref.read(libraryRepositoryProvider.future);
     await repo.reorder(parentId, ids);
     return true;
   } on Object {
-    _fail(messenger, reorderFailedText);
+    messages.failed(reorderFailedText);
     return false;
   }
 }

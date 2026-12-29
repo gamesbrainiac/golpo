@@ -24,6 +24,7 @@ import 'package:golpo_core/library/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/device_fixtures.dart';
+import '../../support/drag_harness.dart';
 import '../../support/highlighted_harness.dart';
 import '../../support/library_checks.dart';
 import '../../support/library_harness.dart';
@@ -331,27 +332,29 @@ void main() {
       expect(shownTitles(tester), ['Dune', 'A', 'B', 'C', 'D']);
     }
 
-    for (final (from, to, shown, stored) in [
-      ('A', 'C', ['B', 'C', 'A', 'D'], ['B', 'Dune', 'C', 'A', 'D']),
-      ('D', 'A', ['D', 'A', 'B', 'C'], ['D', 'A', 'B', 'Dune', 'C']),
-      ('C', 'B', ['A', 'C', 'B', 'D'], ['A', 'C', 'B', 'Dune', 'D']),
-      ('B', 'C', ['A', 'C', 'B', 'D'], ['A', 'Dune', 'C', 'B', 'D']),
+    for (final (from, side, to, shown, stored) in [
+      ('A', 'after', 'C', ['B', 'C', 'A', 'D'], ['B', 'Dune', 'C', 'A', 'D']),
+      ('D', 'before', 'A', ['D', 'A', 'B', 'C'], ['D', 'A', 'B', 'Dune', 'C']),
+      ('C', 'before', 'B', ['A', 'C', 'B', 'D'], ['A', 'C', 'B', 'Dune', 'D']),
+      ('B', 'after', 'C', ['A', 'C', 'B', 'D'], ['A', 'Dune', 'C', 'B', 'D']),
     ]) {
-      testWidgets('dragging $from onto $to', (tester) async {
+      testWidgets('dragging $from into the gap $side $to', (tester) async {
         await open(tester);
-        await dragTileOnto(tester, from, to);
+        final gap = side == 'after' ? gapAfter : gapBefore;
+        await dragByHandle(tester, from, gap(tester, to));
         expect(shownTitles(tester), ['Dune', ...shown]);
         expect(await _stored(), stored);
       });
     }
 
-    testWidgets('the first tile has no handle and takes no drop', (
+    testWidgets('the first tile has no handle and no gap before it', (
       tester,
     ) async {
       await open(tester);
       expect(tileControl('Dune', rowDragHandleKey), findsNothing);
       expect(find.byKey(rowDragHandleKey), findsNWidgets(4));
-      await dragTileOnto(tester, 'C', 'Dune');
+      final left = tester.getRect(bookRowFinder('Dune')).topLeft;
+      await dragByHandle(tester, 'C', left + const Offset(2, 60));
       expect(await _stored(), ['A', 'B', 'Dune', 'C', 'D']);
     });
 

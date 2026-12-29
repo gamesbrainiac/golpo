@@ -170,7 +170,10 @@ class DriftLibraryRepository implements LibraryRepository {
   Future<LibraryFolder> createFolder({
     required String title,
     String? parentId,
-  }) => _db.transaction(() async {
+  }) => _db.transaction(() => _createFolder(title, parentId));
+
+  /// The body of [createFolder], inside the caller's transaction.
+  Future<LibraryFolder> _createFolder(String title, String? parentId) async {
     final valid = _validFolderName(title);
     await _requireFolder(parentId);
     await _requireFreeFolderName(parentId, valid);
@@ -198,7 +201,7 @@ class DriftLibraryRepository implements LibraryRepository {
       title: valid,
       addedAt: addedAt,
     );
-  });
+  }
 
   @override
   Future<List<LibraryBook>> findBooksByContentHash(String contentHash) async {
@@ -589,13 +592,19 @@ class DriftLibraryRepository implements LibraryRepository {
       moveAll([id], newParentId: newParentId, index: index);
 
   @override
-  Future<void> moveAll(
+  Future<LibraryMoveUndo> moveAll(
     List<String> ids, {
     String? newParentId,
     int? index,
-  }) => _db.transaction(() async {
+  }) => _db.transaction(() => _moveAll(ids, newParentId, index));
+
+  /// The body of [moveAll], inside the caller's transaction.
+  Future<LibraryMoveUndo> _moveAll(
+    List<String> ids,
+    String? newParentId, [
+    int? index,
+  ]) async {
     final moving = ids.toSet().toList();
-    if (moving.isEmpty) return;
     final rows = [for (final id in moving) await _requireRow(id)];
     await _requireFolder(newParentId);
     // Cycle check: the destination and its ancestors must not include a moved
@@ -642,7 +651,16 @@ class DriftLibraryRepository implements LibraryRepository {
     final unchanged =
         rows.every((r) => r.parentId == newParentId) &&
         _sameList(currentIds, target);
-    if (unchanged) return;
+    final formerOrders = {newParentId: currentIds};
+    for (final r in rows) {
+      formerOrders[r.parentId] ??= await _childIds(r.parentId);
+    }
+    final undo = LibraryMoveUndo(
+      formerParents: {for (final r in rows) r.id: r.parentId},
+      formerOrders: formerOrders,
+      movedInto: newParentId,
+    );
+    if (unchanged) return undo;
     final oldParents = <String?>{};
     for (final r in rows) {
       if (r.parentId == newParentId) continue;
@@ -657,6 +675,95 @@ class DriftLibraryRepository implements LibraryRepository {
     for (final parent in oldParents) {
       await _closeUp(parent);
     }
+    return undo;
+  }
+
+  @override
+  Future<({LibraryFolder folder, LibraryMoveUndo undo})> moveIntoNewFolder(
+    List<String> ids, {
+    required String title,
+    bool numberTitle = false,
+    String? parentId,
+    String? at,
+  }) => _db.transaction(() async {
+    await _requireFolder(parentId);
+    final before = await _childIds(parentId);
+    final moving = ids.toSet();
+    var place = at == null ? -1 : before.indexOf(at);
+    if (place < 0) place = before.indexWhere(moving.contains);
+    if (place < 0) place = before.length;
+    final created = await _createFolder(
+      numberTitle ? await _freeFolderName(parentId, title) : title,
+      parentId,
+    );
+    final moved = await _moveAll(ids, created.id);
+    // The folder takes the place among those that stay.
+    final order = [
+      for (final id in before)
+        if (!moving.contains(id)) id,
+    ];
+    final index = before.take(place).where((id) => !moving.contains(id)).length;
+    order.insert(index, created.id);
+    await _writeOrder(parentId, order);
+    await _step('folder-placed');
+    return (
+      folder: LibraryFolder(
+        id: created.id,
+        parentId: parentId,
+        sortOrder: index,
+        title: created.title,
+        addedAt: created.addedAt,
+      ),
+      undo: LibraryMoveUndo(
+        formerParents: moved.formerParents,
+        formerOrders: {
+          for (final MapEntry(:key, :value) in moved.formerOrders.entries)
+            if (key != created.id) key: value,
+          parentId: before,
+        },
+        movedInto: created.id,
+        createdFolderId: created.id,
+      ),
+    );
+  });
+
+  @override
+  Future<void> undoMove(LibraryMoveUndo undo) => _db.transaction(() async {
+    final back = <String?, List<String>>{};
+    for (final MapEntry(key: id, value: parent) in undo.formerParents.entries) {
+      final row = await _row(id);
+      if (row == null || row.parentId != undo.movedInto) {
+        throw LibraryException(
+          LibraryErrorKind.changedSince,
+          'Item $id is no longer where the move put it.',
+        );
+      }
+      (back[parent] ??= []).add(id);
+    }
+    for (final MapEntry(key: parent, value: ids) in back.entries) {
+      await _moveAll(ids, parent);
+    }
+    final created = undo.createdFolderId;
+    // Only when it is empty: deleting a folder takes its books along.
+    if (created != null && (await _childIds(created)).isEmpty) {
+      final row = await _requireRow(created);
+      await (_db.delete(_db.items)..where((t) => t.id.equals(created))).go();
+      await _closeUp(row.parentId);
+      await _step('folder-removed');
+    }
+    for (final MapEntry(key: parent, value: former)
+        in undo.formerOrders.entries) {
+      final now = await _childIds(parent);
+      final there = now.toSet();
+      final known = former.toSet();
+      await _writeOrder(parent, [
+        for (final id in former)
+          if (there.contains(id)) id,
+        for (final id in now)
+          if (!known.contains(id)) id,
+      ]);
+    }
+    await _step('order-restored');
   });
 
   @override
@@ -916,6 +1023,20 @@ class DriftLibraryRepository implements LibraryRepository {
     }
   }
 
+  /// [name], or with the first number from 2 that no folder under [parentId]
+  /// has.
+  Future<String> _freeFolderName(String? parentId, String name) async {
+    final taken = {
+      for (final r in await _childrenQuery(parentId).get())
+        if (r.kind == ItemKind.folder) normalizeTitle(r.title),
+    };
+    var free = name;
+    for (var n = 2; taken.contains(normalizeTitle(free)); n++) {
+      free = '$name $n';
+    }
+    return free;
+  }
+
   Future<Item?> _row(String id) =>
       (_db.select(_db.items)..where((t) => t.id.equals(id))).getSingleOrNull();
 
@@ -949,6 +1070,10 @@ class DriftLibraryRepository implements LibraryRepository {
           (t) => OrderingTerm.asc(t.sortOrder),
           (t) => OrderingTerm.asc(t.id),
         ]);
+
+  Future<List<String>> _childIds(String? parentId) async => [
+    for (final r in await _childrenQuery(parentId).get()) r.id,
+  ];
 
   Future<int> _childCount(String? parentId) async {
     final count = _db.items.id.count();
