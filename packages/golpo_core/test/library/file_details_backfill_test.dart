@@ -100,7 +100,7 @@ void main() {
 
   FileDetailsBackfill backfill({
     MetadataReader? using,
-    bool Function()? isBusy,
+    Future<void> Function()? untilFree,
     int batchSize = 3,
   }) => FileDetailsBackfill(
     repository: repo,
@@ -109,9 +109,8 @@ void main() {
     reader: using ?? reader,
     documents: access,
     linkedReader: linked,
-    isBusy: isBusy,
+    untilFree: untilFree,
     batchSize: batchSize,
-    busyWait: const Duration(milliseconds: 5),
     pause: Duration.zero,
   );
 
@@ -291,18 +290,19 @@ void main() {
 
     test('no batch starts while an import is running', () async {
       await copied('queued', tags: _tags());
-      var busy = true;
-      final run = backfill(isBusy: () => busy).run();
+      final free = Completer<void>();
+      final run = backfill(untilFree: () => free.future).run();
       await Future<void>.delayed(const Duration(milliseconds: 50));
       expect(reader.requestedPaths, isEmpty);
-      busy = false;
+      free.complete();
       expect((await run).read, 1);
     });
 
     test('a stop ends the wait', () async {
       await copied('queued', tags: _tags());
       final token = ImportCancelToken();
-      final run = backfill(isBusy: () => true).run(cancelToken: token);
+      final run = backfill(untilFree: () => Completer<void>().future)
+          .run(cancelToken: token);
       await Future<void>.delayed(const Duration(milliseconds: 20));
       token.cancel();
       final result = await run;

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/library/import/import_flow.dart';
 import 'package:golpo/features/library/import/library_importer.dart';
@@ -31,7 +33,7 @@ final fileDetailsBackfillProvider = FutureProvider<void>((ref) async {
       reader: ref.watch(fileDetailsReaderProvider),
       documents: ref.read(documentAccessProvider),
       linkedReader: const FdLinkedDocumentReader(),
-      isBusy: () => ref.mounted && ref.read(importFlowProvider).busy,
+      untilFree: () => _untilNoImport(ref),
     );
     final stop = ImportCancelToken();
     ref.onDispose(stop.cancel);
@@ -40,3 +42,19 @@ final fileDetailsBackfillProvider = FutureProvider<void>((ref) async {
     // The books stay as they are until the next start.
   }
 });
+
+/// Completes when no import is running: at once when none is, else on the
+/// change that ends it. No timer is involved.
+Future<void> _untilNoImport(Ref ref) {
+  if (!ref.mounted || !ref.read(importFlowProvider).busy) {
+    return Future.value();
+  }
+  final done = Completer<void>();
+  final sub = ref.listen(importFlowProvider, (_, next) {
+    if (!next.busy && !done.isCompleted) done.complete();
+  });
+  ref.onDispose(() {
+    if (!done.isCompleted) done.complete();
+  });
+  return done.future.whenComplete(sub.close);
+}

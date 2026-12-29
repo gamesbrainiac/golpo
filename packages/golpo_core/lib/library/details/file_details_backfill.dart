@@ -60,9 +60,8 @@ final class FileDetailsBackfill {
     required this._reader,
     this._documents,
     this._linkedReader,
-    this.isBusy,
+    this.untilFree,
     this.batchSize = 3,
-    this.busyWait = const Duration(seconds: 2),
     this.pause = const Duration(milliseconds: 100),
   }) : _repo = repository;
 
@@ -73,14 +72,12 @@ final class FileDetailsBackfill {
   final DocumentAccess? _documents;
   final LinkedDocumentReader? _linkedReader;
 
-  /// True while a book is being imported; no batch starts then.
-  final bool Function()? isBusy;
+  /// Completes when no book is being imported; asked before every batch, so no
+  /// batch starts during an import. Completing at once means "free".
+  final Future<void> Function()? untilFree;
 
   /// How many books are read at the same time.
   final int batchSize;
-
-  /// How long to wait before asking [isBusy] again.
-  final Duration busyWait;
 
   /// Rest between two batches, so playback and the screen keep their turn.
   final Duration pause;
@@ -138,12 +135,12 @@ final class FileDetailsBackfill {
 
   /// False when the token fired while waiting.
   Future<bool> _waitUntilFree(ImportCancelToken? token) async {
-    while (true) {
-      if (token?.isCancelled ?? false) return false;
-      final busy = isBusy;
-      if (busy == null || !busy()) return true;
-      await Future<void>.delayed(busyWait);
-    }
+    final wait = untilFree;
+    if (wait == null) return !(token?.isCancelled ?? false);
+    final cancelled = token?.whenCancelled.then((_) => false);
+    final free = wait().then((_) => true);
+    final ok = await (cancelled == null ? free : Future.any([free, cancelled]));
+    return ok && !(token?.isCancelled ?? false);
   }
 
   Future<List<String>> _bookIds(ImportCancelToken? token) async {
