@@ -9,6 +9,7 @@ library;
 
 import 'audio_output_steps.dart';
 import 'book_acquisition_steps.dart';
+import 'book_details_steps.dart';
 import 'bookmarks_steps.dart';
 import 'build_flavours_steps.dart';
 import 'chapter_matching_estimate_steps.dart';
@@ -58,6 +59,7 @@ StepRegistry buildDomainRegistry() {
   registerSleepTimerSteps(registry);
   registerUnifiedSearchSteps(registry);
   registerBookAcquisitionSteps(registry);
+  registerBookDetailsSteps(registry);
   registerCompanionTextsSteps(registry);
   registerDownloadsSteps(registry);
   registerDownloadsCopiesSteps(registry);

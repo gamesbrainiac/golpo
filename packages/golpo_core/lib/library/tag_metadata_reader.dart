@@ -9,6 +9,7 @@ import 'chapters/byte_source.dart';
 import 'chapters/chapter_reader.dart';
 import 'cover_reencoder.dart';
 import 'metadata_reader.dart';
+import 'mp4_text_tags.dart';
 import 'stream_duration.dart';
 
 /// Reads [AudioMetadata] from mp3, m4a, m4b, opus, flac, wav and aac files.
@@ -70,7 +71,7 @@ final class TagMetadataReader implements MetadataReader {
         );
       }
       final chapters = _chapters(file, format, duration);
-      return _build(format, duration, tag, chapters);
+      return _build(file, format, duration, tag, chapters);
     } on MetadataReadException {
       rethrow;
     } on FileSystemException catch (e) {
@@ -146,7 +147,25 @@ final class TagMetadataReader implements MetadataReader {
     }
   }
 
+  /// The narrator, series and ISBN of an MP4 file; none when unreadable.
+  Mp4TextTags _mp4Tags(File file) {
+    RandomAccessFile? handle;
+    try {
+      handle = file.openSync();
+      return readMp4TextTags(FileByteSource(handle));
+    } on Object {
+      return const Mp4TextTags();
+    } finally {
+      try {
+        handle?.closeSync();
+      } on FileSystemException {
+        // Nothing more to do with a handle that will not close.
+      }
+    }
+  }
+
   AudioMetadata _build(
+    File file,
     AudioFormat format,
     Duration duration,
     Object? tag,
@@ -164,6 +183,9 @@ final class TagMetadataReader implements MetadataReader {
               _text(m.bandOrOrchestra) ??
               _text(m.originalArtist),
           narrator: _text(m.composer),
+          series: _custom(m.customMetadata, _seriesKeys),
+          seriesNumber: _custom(m.customMetadata, _seriesNumberKeys),
+          isbn: _custom(m.customMetadata, const ['isbn']),
           album: _text(m.album),
           trackNumber: _positive(m.trackNumber),
           discNumber: _positive(m.discNumber),
@@ -171,12 +193,17 @@ final class TagMetadataReader implements MetadataReader {
           cover: _cover(m.pictures),
         );
       case final tags.Mp4Metadata m:
+        final extra = _mp4Tags(file);
         return AudioMetadata(
           format: format,
           duration: duration,
           chapters: chapters,
           title: _text(m.title),
           author: _text(m.artist),
+          narrator: _text(extra.narrator),
+          series: _text(extra.series),
+          seriesNumber: _text(extra.seriesNumber),
+          isbn: _text(extra.isbn),
           album: _text(m.album),
           trackNumber: _positive(m.trackNumber),
           discNumber: _positive(m.discNumber),
@@ -246,6 +273,27 @@ final class TagMetadataReader implements MetadataReader {
     for (final picture in ordered.take(3)) {
       final cover = reencodeCover(picture.bytes);
       if (cover != null) return cover;
+    }
+    return null;
+  }
+
+  static const _seriesKeys = ['series'];
+  static const _seriesNumberKeys = [
+    'series-part',
+    'series_part',
+    'seriespart',
+    'series-number',
+  ];
+
+  /// The first custom (`TXXX`) frame whose description is one of [keys],
+  /// compared without case.
+  static String? _custom(Map<String, String> custom, List<String> keys) {
+    for (final key in keys) {
+      for (final entry in custom.entries) {
+        if (entry.key.toLowerCase().trim() != key) continue;
+        final text = _text(entry.value);
+        if (text != null) return text;
+      }
     }
     return null;
   }

@@ -74,6 +74,7 @@ const String requestLogDetailSettingPrefix = 'requestLog.detailUntil.';
 /// watched folder's `content://` tree address (only the exporting device holds
 /// a permission grant for it), the per-install update-check memory
 /// (`updates.`), the download hand-off memory (`download.handoff.`), the
+/// memory of books whose file tags were read (`details.file-read.`), the
 /// switch of the detailed request log ([requestLogDetailSettingPrefix]) and
 /// values that contain [storageRootPath] (a device-specific absolute
 /// path; backups hold relative paths only).
@@ -95,6 +96,9 @@ bool isBackupSettingExcluded(
   if (lower.startsWith('updates.') || lower.startsWith('download.handoff.')) {
     return true;
   }
+  // Which books of this device had their files' tags read for details; a
+  // restored library is read again, which costs one quiet pass.
+  if (lower.startsWith('details.file-read.')) return true;
   // Download network choices (Wi-Fi only, per plugin) describe this device.
   if (key == DownloadNetworkSettings.wifiOnlyKey ||
       key.startsWith(DownloadNetworkSettings.pluginKeyPrefix)) {
