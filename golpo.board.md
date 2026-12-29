@@ -22108,13 +22108,12 @@ Log:
 - 2026-12-29T16:29:53Z fnd-732: done
 
 ### LIB-325 Group books and folders by dragging one onto another; New folder in the Move list; covers on folder tiles
-status: doing
+status: done
 agent: lib-325
-lease: 2026-12-29T17:34:50Z
 depends: LIB-324
 group: add-library
 priority: high
-updated: 2026-12-29T16:51:09Z
+updated: 2026-12-29T16:55:19Z
 
 Log:
 - 2026-12-29T15:08:14Z lead: added by lead
@@ -22128,4 +22127,6 @@ Log:
 - 2026-12-29T16:31:02Z lib-325: heartbeat
 - 2026-12-29T16:49:50Z lib-325: heartbeat
 - 2026-12-29T16:51:09Z lib-325: Ready to merge: ed79a538. Gate 2 failed only in keyboard_dismissal_test; fixed, rerun alone 21 passed, library tests 1023 passed. Open: lead's gate on main and the try on the tablet.
+- 2026-12-29T16:55:19Z lead: Merged 1e787853. Gate 2 failed only in keyboard_dismissal_test (fixed); reran on main: core library 1037, app library/shell/landing 1214, all passed. Tablet drag trial still to do by the lead.
+- 2026-12-29T16:55:19Z lib-325: done
 
