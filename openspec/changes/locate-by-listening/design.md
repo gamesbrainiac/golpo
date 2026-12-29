@@ -215,6 +215,19 @@ The owner said: "When the user presses the button to sync audio and text, the te
 
 *Undo.* It went with the button: `ListeningService.undo`, `canUndo`, and the rule about not listening for 60 s near a place that was taken back. A cancelled run still takes its own point back. The Undo of "Match this chapter" stays, because it undoes a change of the matches.
 
+### D9g. No button: play and pause listen (owner, 2026-12-29)
+
+The owner: "I think its good enough that it no longer needs a dedicated button. Just have it automatically turn on when the user hits play or pause. If this affects older devices, that doesn't matter; they simply won't have this feature." Asked for details, they chose: on from the start and asked once; play brings the text back to the narrator; the sentence is highlighted every time.
+
+- **The ear goes**, with its states and messages. Nothing takes its place in the top row while listening works. Listening starts when the listener plays, when they pause, and when the Text tab is opened, always only while the text is showing. It is one short recognition each time, never a continuous one.
+- **Play** turns following on and brings the text to the estimated place at once, wherever the listener had scrolled to. **Pause** never moves a text that was scrolled away. This holds wherever play or pause was pressed: in Golpo, on a headset or in the system's controls.
+- **A recognition that a pause started** goes on when the listener plays on, because its window is still true; a second one is not started beside it. Seeking, another book, leaving the app and the screen going off still cancel it.
+- **The highlight** of D9f comes for 3 seconds after each play and pause when the place is sure: found just now, or already sure because a point lies within 60 seconds, in which case nothing is recognised. It marks the sentence at the place the audio has reached when the highlight appears, not the one that was heard: on Android the answer takes several seconds while the book plays on. Where the text is scrolled away after a pause, nothing is highlighted. Without a sure place there is no highlight. The end rules of D9f stay.
+- **What saves battery stays**: low power mode, a hot device, the limits of time, the sleep timer. There is no longer a way to listen anyway in these cases; the estimate serves.
+- **By hand** remains "I'm hearing this" on a paragraph. The last attempts in Settings remain, because they now are the only explanation of a failure.
+- **On from the start.** The switch in Settings is on unless the listener has turned it off; a choice made earlier is kept, both ways. The first time the text of a book is shown on a device that can do it, Golpo says in a sentence what it does and the system asks for its permission; on Android the explanation of D6 comes before it. Missing language data is asked for in the same step. After a no to any of these the switch is off and Golpo never asks again by itself; Settings can turn it on. A restored backup does not bring permission with it, so the question comes once on the new device.
+- **Devices that cannot do it** are not asked and see nothing about it: the estimate and the position button stay as they are.
+
 ### D10. Privacy declarations
 - Nothing that was recognised is stored, logged, shown or exported. The attempts of D9b hold counts and technical names only, stay in memory, and leave the app only when the listener copies them.
 - iPhone privacy manifest: no change. Speech recognition is not named among the categories on Apple's page about required reason APIs that we could read; `NSPrivacyCollectedDataTypes` stays empty.
@@ -251,7 +264,7 @@ Not found: a statement by Apple on use in the background or on limits for the on
 
 ## Migration Plan
 
-Additive: one new table, one new switch that is off. Removing the feature means removing the switch; the table can stay empty.
+Additive: one new table, one new switch (off until D9g). Removing the feature means removing the switch; the table can stay empty.
 
 ## Open Questions
 

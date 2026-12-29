@@ -869,6 +869,7 @@ agents:
   met-401: { model: opus, role: builder }
   met-202: { model: opus, role: builder }
   sum-102: { model: sonnet, role: builder }
+  loc-611: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -22171,11 +22172,11 @@ Log:
 ### MET-202 Library keeps narrator, series, description, dates and where they came from (schema change)
 status: doing
 agent: met-202
-lease: 2026-12-29T20:05:27Z
+lease: 2026-12-29T20:13:07Z
 depends: MET-201
 group: complete-book-details
 priority: medium
-updated: 2026-12-29T19:20:27Z
+updated: 2026-12-29T19:28:07Z
 
 Log:
 - 2026-12-29T17:26:45Z lead: added by lead
@@ -22183,6 +22184,7 @@ Log:
 - 2026-12-29T19:13:54Z met-202: heartbeat
 - 2026-12-29T19:18:59Z met-202: heartbeat
 - 2026-12-29T19:20:27Z met-202: heartbeat
+- 2026-12-29T19:28:07Z met-202: heartbeat
 
 ### MET-203 Keep narrator, series and ISBN from the file's own tags
 status: backlog
@@ -22276,14 +22278,15 @@ Log:
 ### SUM-102 Feature files for AI summaries
 status: doing
 agent: sum-102
-lease: 2026-12-29T20:05:27Z
+lease: 2026-12-29T20:13:07Z
 group: add-book-summaries
 priority: medium
-updated: 2026-12-29T19:20:27Z
+updated: 2026-12-29T19:28:07Z
 
 Log:
 - 2026-12-29T19:20:22Z lead: added by lead
 - 2026-12-29T19:20:27Z sum-102: claimed
+- 2026-12-29T19:28:07Z sum-102: heartbeat
 
 ### SUM-201 AI server client: address rule, token, limits
 status: backlog
@@ -22346,13 +22349,17 @@ Log:
 - 2026-12-29T19:20:24Z lead: added by lead
 
 ### SUM-304 Lead: mockups of the summaries for the owner
-status: ready
+status: done
+agent: lead
 group: add-book-summaries
 priority: medium
-updated: 2026-12-29T19:20:24Z
+updated: 2026-12-29T19:28:06Z
 
 Log:
 - 2026-12-29T19:20:24Z lead: added by lead
+- 2026-12-29T19:28:05Z lead: claimed
+- 2026-12-29T19:28:06Z lead: done
+- 2026-12-29T19:28:06Z lead: Owner chose idea B, the Recap tab (design D13).
 
 ### SUM-305 Summary screens after the chosen mockup
 status: backlog
@@ -22442,4 +22449,26 @@ updated: 2026-12-29T19:20:26Z
 
 Log:
 - 2026-12-29T19:20:26Z lead: added by lead
+
+### LOC-611 No ear button: listen on play and pause, play brings the text back
+status: doing
+agent: loc-611
+lease: 2026-12-29T20:13:05Z
+group: locate-by-listening
+priority: high
+updated: 2026-12-29T19:28:05Z
+
+Log:
+- 2026-12-29T19:28:03Z lead: added by lead
+- 2026-12-29T19:28:05Z loc-611: claimed
+
+### LOC-612 Listening is on from the start and asks once
+status: backlog
+depends: LOC-611
+group: locate-by-listening
+priority: high
+updated: 2026-12-29T19:28:04Z
+
+Log:
+- 2026-12-29T19:28:04Z lead: added by lead
 

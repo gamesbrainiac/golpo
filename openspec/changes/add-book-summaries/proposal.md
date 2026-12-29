@@ -9,7 +9,7 @@ Small models that run on a phone were tried the same day and make too many mista
 ## What Changes
 
 - **Your own AI server**: in Settings the user enters an address, an optional token and a model. It works with every server that speaks the OpenAI-compatible chat API, such as Ollama and LM Studio, on the home network or behind HTTPS.
-- **Four summaries** in the Text tab: this chapter, the story so far, a character, a place. They use only the text up to where the user has listened.
+- **Four summaries** in a Recap tab beside Cover and Text: this chapter, the story so far, a character, a place. They use only the text up to where the user has listened.
 - **Read aloud** with the voices of the device. No voice is shipped.
 - **Ahead of time**, if the user switches it on: finished chapters are summarised while the device charges, so that a recap is ready after a long break.
 - **AI companies** with the user's own key come next, on the same base.
