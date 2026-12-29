@@ -190,7 +190,7 @@ These change nothing outside this folder. Fix what the sentence says and run the
 | the version does not match the tag | `make release-bump` was not done, or not committed (step 4) |
 | the app still holds the TEST ONLY plugin key | the owner's plugin key is not in the app yet: [first-party-key.md](first-party-key.md). A dry run goes on; a real run stops |
 | a plugin is not signed or is not what its sources give | step 1 |
-| a release of the code repository carries an APK | remove that file from that release: the code repository holds no binary |
+| a release of the code repository carries an APK | remove that file from that release: the code repository holds no binary but the [test builds](ci.md#the-releases-page) that GitHub adds by itself, which are not counted |
 | could not check that no release carries an APK | there is no network, or no repository is known: give `CODE_REPO=<owner/name>` |
 | `make check`, `make flavour-parity`, `make coverage` or `make audit` failed | fix it, then run again from the start |
 
@@ -1079,7 +1079,7 @@ a draft costs a second, not the hour of `verify` and the 16 minutes of the build
 that the tag exists, is the checked-out commit and is on the default branch (`origin/main`); that `app/pubspec.yaml` and
 `CHANGELOG.md` agree with the tag; that the app holds the owner's plugin key and not the TEST ONLY one
 ([how to put it in](first-party-key.md)); that every plugin of the release bundle (`app/release_plugins`) is signed with that key and is what its sources give now
-(it names the ones that are not); that no release of the code repository carries an APK (read from the public
+(it names the ones that are not); that no release of the code repository carries an APK, the test builds of [ci.md](ci.md#the-releases-page) not counted (read from the public
 GitHub API; `CODE_REPO=<owner/name>` names the repository when `origin` does not); the docker guard; that no deferred
 (`@wip`) scenario belongs to a released capability; then `make check`, `make flavour-parity`, `make coverage` and
 `make audit`. The test steps run on the developer machine whatever the owner chooses. With no network the APK check says

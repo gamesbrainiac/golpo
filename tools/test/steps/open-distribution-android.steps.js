@@ -401,7 +401,7 @@ Given(/^the minimum SDK is 26$/, function () {
 });
 
 // Real steps (OPN-416): the release run is the `verify` step only (the build step has its own tests) of release-prepare on a fixture repository (slow commands
-// replaced by stubs) against a fake releases API; one code repository without an APK, and one that carries an APK.
+// replaced by stubs) against a fake releases API; one code repository without an APK (but with a test build of a push, which is no release), and one that carries an APK.
 async function verifyRun(releases) {
   const repo = createPrepareRepo();
   const api = await startFakeApi({ releases });
@@ -412,7 +412,7 @@ async function verifyRun(releases) {
 }
 
 When('the release run completes', async function () {
-  this.cleanRun = await verifyRun([{ tag_name: 'v1.3.0', assets: [{ name: 'SHA256SUMS' }, { name: 'notes.md' }] }]);
+  this.cleanRun = await verifyRun([{ tag_name: 'v1.3.0', assets: [{ name: 'SHA256SUMS' }, { name: 'notes.md' }] }, { tag_name: 'test-71bc829d', prerelease: true, assets: [{ name: 'Golpo-Open-test-71bc829d.apk' }] }]);
   this.apkRun = await verifyRun([{ tag_name: 'v1.3.0', assets: [{ name: 'golpo-open-1.3.0-universal.apk' }] }]);
 });
 

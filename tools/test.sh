@@ -596,6 +596,14 @@ else
   status=1
 fi
 
+# The CI job that adds the test APK to the releases page (FND-732): its script from ci.yml, a fake gh, never GitHub.
+if node --test "$REPO_ROOT/tools/ci/test/prerelease-job.test.mjs"; then
+  echo "prerelease job (node --test): PASS"
+else
+  echo "prerelease job (node --test): FAIL"
+  status=1
+fi
+
 # Repository settings script (FND-708): a fake gh, never GitHub; the dry run and the typed confirmation are proven there.
 if node --test "$REPO_ROOT/tools/ci/test/repo-settings.test.mjs"; then
   echo "repo settings (node --test): PASS"

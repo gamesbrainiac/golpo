@@ -1,0 +1,83 @@
+  # Owner decision of 2026-12-29 (bootstrap-foundation 7.32): the test APK of every push to `main` goes to the releases page, as
+  # a pre-release that is never "latest". THE ONE JOB THAT MAY WRITE to the repository. It therefore checks out nothing, uses no
+  # action, and starts only the bash, gh and unzip of GitHub's runner. The text is kept twice, here and in
+  # tools/ci/prerelease-job.yml, and must be the last thing in ci.yml: the guard tools/ci/no-torrent-tests.mjs and
+  # tools/release/secrets-policy.mjs allow it only word for word. docs/ci.md, "The releases page".
+  prerelease:
+    needs: [static, docs, sdk, mock-store, apk]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'gamesbrainiac/golpo'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Add the test APK of this run to the releases page
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK_SHA256: ${{ needs.apk.outputs.sha256 }}
+          ARTIFACT_ID: ${{ needs.apk.outputs.artifact }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]] || fail "The commit of this run cannot be read."
+          [[ "$APK_SHA256" =~ ^[0-9a-f]{64}$ && "$ARTIFACT_ID" =~ ^[0-9]+$ ]] || fail "The job apk did not say which file it made."
+          short="${GITHUB_SHA:0:8}"
+          tag="test-$short"
+          name="Golpo-Open-test-$short.apk"
+          repo="repos/$GITHUB_REPOSITORY"
+          page="https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag"
+
+          # The published release of this tag as "<is it a pre-release> <digest of its APK>"; nothing when there is none.
+          # A draft does not count: it is what a run that was cut off leaves behind, only the owner sees it, and it stays as it is.
+          published() {
+            gh api --paginate "$repo/releases?per_page=100" --jq ".[] | select(.tag_name == \"$tag\" and .draft == false) | \"\(.prerelease) \([.assets[] | select(.name == \"$name\") | .digest][0])\""
+          }
+          there="$(published)"
+          if [[ "$there" =~ ^true\ sha256:[0-9a-f]{64}$ ]]; then
+            echo "The test build of this commit was already on the [releases page]($page). Nothing was changed." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          [[ -z "$there" ]] || fail "The release $tag exists and is not the pre-release with $name. Nothing was changed."
+          at="$(gh api "$repo/git/matching-refs/tags/$tag" --jq ".[] | select(.ref == \"refs/tags/$tag\") | .object.sha")"
+          [[ -z "$at" || "$at" == "$GITHUB_SHA" ]] || fail "The tag $tag exists and is not this commit. Nothing was changed."
+
+          # Only the artifact of this run, and only the bytes that the job apk measured. The zip is never unpacked by its own names.
+          cd "$RUNNER_TEMP"
+          from="$(gh api "$repo/actions/artifacts/$ARTIFACT_ID" --jq '"\(.workflow_run.id) \(.name)"')"
+          [[ "$from" == "$GITHUB_RUN_ID golpo-open-test-$GITHUB_SHA" ]] || fail "The artifact is not the test APK of this run."
+          gh api "$repo/actions/artifacts/$ARTIFACT_ID/zip" > artifact.zip
+          unzip -p artifact.zip > "$name"
+          sum="$(sha256sum < "$name")"
+          [[ "${sum%% *}" == "$APK_SHA256" ]] || fail "The artifact is not the file that the job apk checked."
+
+          cat > notes.md <<'TEXT'
+          This is a **test build** of Golpo Open for Android, for trying the app out. It is not a finished release.
+
+          **Before you install it**
+
+          - Android asks you to allow installing apps from your browser or file manager. That is normal for an app from outside a store.
+          - **It cannot update another Golpo Open, and later builds cannot update it.** Every test build is signed with its own temporary key. To change to another build you have to remove the app first, and that deletes its library and settings. Make a backup in the app before you do.
+          - The app does not offer this build, or later test builds, as an update.
+          - A computer that your phone trusts for USB debugging can read what this build has stored.
+          - GitHub built this file by itself and checked what is in it. Nobody has started this exact file.
+
+          **What it is**
+
+          Golpo plays audiobooks: your own files, and free books found through plugins. It can show the text of a book next to the audio.
+
+          TEXT
+          printf 'Built from commit `%s`.\n\nSHA-256 of the APK: `%s`\n' "$GITHUB_SHA" "$APK_SHA256" >> notes.md
+
+          # With a file, gh makes a draft, uploads, and only then publishes that same draft; when one of these fails it removes the
+          # draft it made. So nobody sees a release without its APK, and the next run starts again.
+          gh release create "$tag" "$name" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Golpo Open test build $short" --notes-file notes.md --prerelease --latest=false
+
+          for pause in 2 5 10 0; do
+            there="$(published)"
+            [[ "$there" != "true sha256:$APK_SHA256" ]] || break
+            sleep "$pause"
+          done
+          [[ "$there" == "true sha256:$APK_SHA256" ]] || fail "The releases page does not show the file that was uploaded. Look at $page"
+          echo "The test build is on the [releases page]($page), as \`$name\`, SHA-256 \`$APK_SHA256\`. It is a pre-release for trying out, not a release." | tee -a "$GITHUB_STEP_SUMMARY"

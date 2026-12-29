@@ -24,6 +24,7 @@ lead and the owner know a push is safe.
 | before a release | the journeys on an iOS simulator | `make e2e-ios` |
 | on GitHub, for a push to `main` | formatting, analysis, traceability, documentation checks, plugin SDK, mock store | the workflow `.github/workflows/ci.yml` |
 | on GitHub, for a push to `main` | a test APK of Golpo Open is built and the file is checked; no test runs | the job `apk` of the same workflow (`make build-android-open-test`) |
+| on GitHub, for a push to `main`, when all of that passed | the test APK is added to the releases page as a pre-release | the job `prerelease` ([ci.md](ci.md#the-releases-page)) |
 
 "Before every push" is the lead's job, on the lead's machine. Nothing runs on a schedule, and nothing runs by itself on
 a pull request from an outsider: see [ci.md](ci.md#pull-requests-from-outsiders).
@@ -126,7 +127,7 @@ in: the Flutter tool picks it as the target. See [device-tests.md](device-tests.
 
 A small set, for a push to `main` and by hand: formatting, analysis and traceability, the documentation checks, the
 plugin SDK without the files that mention torrents or debrid, the mock store, and one build: a test APK of Golpo Open,
-which is not a release ([ci.md](ci.md#the-test-apk)). No test suite of the app runs there,
+which is not a release and which GitHub then adds to the releases page as a pre-release ([ci.md](ci.md#the-test-apk)). No test suite of the app runs there,
 and no torrent or debrid test ever runs on a hosted service. The rule and the guard that keeps it
 (`tools/ci/no-torrent-tests.mjs`) are in [ci.md](ci.md#what-runs-only-locally-and-why). Release builds and signing are
 on the owner's Mac: see [releasing.md](releasing.md).
