@@ -333,6 +333,26 @@ void main() {
       expectRemoveOnly(e, textUnsupportedCode);
     });
 
+    test(
+      'a web page in place of the book leaves the good text linked',
+      () async {
+        final w = await TextDownloadWorld.create();
+        final book = await w.book();
+        final good = await w.texts.pick('good.txt', _txt());
+        await w.texts.service.link(good, bookId: book).outcome;
+        final before = (await w.texts.service.linkOf(book))!;
+        final page = utf8.encode(
+          '<!DOCTYPE html><html><body><p>Too many requests.</p></body></html>',
+        );
+        await w.enqueue(book, w.descriptor(page));
+        await w.serve(page);
+
+        expectRemoveOnly(await w.entry(), textUnsupportedCode);
+        expect((await w.texts.service.linkOf(book))!.id, before.id);
+        expect(await w.textRows(), 1);
+      },
+    );
+
     test('corrupt archive', () async {
       final bytes = [...probe.fixture('sample-book.epub').take(300)];
       final (_, _, e) = await refused(bytes);

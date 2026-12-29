@@ -7,6 +7,7 @@
 @Timeout(Duration(seconds: 60))
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -413,6 +414,30 @@ void main() {
         );
       }
       expect(opener.isRebuilding(l.textId), isFalse);
+    });
+
+    test('a reader that joins late is told how far the rebuild is', () async {
+      final l = await linked();
+      Directory(_cacheDir(l.textId)).deleteSync(recursive: true);
+      // The converter is done and says no more; the rebuild is not over.
+      final converted = Completer<void>();
+      final goOn = Completer<void>();
+      _w.worker.afterPrepare = () {
+        converted.complete();
+        return goOn.future;
+      };
+      addTearDown(() => _w.worker.afterPrepare = null);
+      final first = opener.open(l.textId);
+      await converted.future;
+      final told = Completer<void>();
+      final second = opener.open(
+        l.textId,
+        onRebuildProgress: (_) => told.isCompleted ? null : told.complete(),
+      );
+      await told.future.timeout(const Duration(seconds: 5));
+      goOn.complete();
+      expect(await first, isA<CompanionTextOpened>());
+      expect(await second, isA<CompanionTextOpened>());
     });
 
     test('a missing original with a missing cache is file-missing', () async {
