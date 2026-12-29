@@ -11,7 +11,7 @@ import { ipaName } from '../assets.mjs';
 import { planCode, readBuildResult } from '../plan-step.mjs';
 import { IDENTITY_NAME, PIN_FILES } from '../provenance.mjs';
 import { PUBLIC_KEY_FILE, SIGNED_FILES, publicKeyLine, signFile, signatureName } from '../release-signature.mjs';
-import { addresses } from '../releases-api.mjs';
+import { addresses, gitBlobSha } from '../releases-api.mjs';
 import { runPublish } from '../release-publish.mjs';
 import { computeVersion } from '../version.mjs';
 import { REAL_ROOT, runCommand } from './android-open-fixture.mjs';
@@ -23,6 +23,21 @@ export const NOTES = '## What is new\n\n- You can now jump between chapters.\n- 
 /** Shaped like a token, made up anew in every run. */
 export const makeToken = () => `github_pat_${randomBytes(24).toString('hex')}`;
 const sha = (data) => createHash('sha256').update(data).digest('hex');
+/** A PNG as far as the checks look (signature, header chunk with the size); `seed` makes the bytes differ. */
+export function fakePng(width, height, seed) {
+  const head = Buffer.alloc(33);
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(head);
+  head.writeUInt32BE(13, 8);
+  head.write('IHDR', 12, 'latin1');
+  head.writeUInt32BE(width, 16);
+  head.writeUInt32BE(height, 20);
+  return Buffer.concat([head, Buffer.from(`not a real picture: ${seed}`)]);
+}
+/** The pictures of the source as the owner's real ones: file name -> bytes. None of them is a placeholder. */
+export const artFiles = (seed = 'real') => ({
+  'icon.png': fakePng(512, 512, `${seed} icon`),
+  ...Object.fromEntries([1, 2, 3].map((n) => [`screenshot-${n}.png`, fakePng(1290, 2796, `${seed} ${n}`)])),
+});
 const base = JSON.parse(readFileSync(join(REAL_ROOT, 'tools/release/altstore/base.json'), 'utf8'));
 
 /** A release as it was published earlier, with all its assets. */
@@ -39,7 +54,7 @@ export function oldRelease(version, { id, draft = false, createdAt = '2026-12-01
  * just before the n-th request after it) or a function (state, request) -> void that changes the state before the normal answer.
  */
 export async function startFakeGitHub({ token, releases = [], files = { 'README.md': 'releases\n' } } = {}) {
-  const state = { releases: [...releases], files: { ...files }, commits: [], login: OWNER, repo: { full_name: REPO, private: false, archived: false, default_branch: 'main' }, blobs: new Map() };
+  const state = { releases: [...releases], files: { ...files }, commits: [], login: OWNER, repo: { full_name: REPO, private: false, archived: false, default_branch: 'main' }, blobs: new Map(), gitBlobs: new Map() };
   let next = 1000;
   const commitId = () => sha(`commit ${next++}`).slice(0, 40);
   state.head = commitId();
@@ -150,7 +165,7 @@ export async function startFakeGitHub({ token, releases = [], files = { 'README.
         const text = state.files[found[1]];
         if (text !== undefined) return send(200, { type: 'file', encoding: 'base64', content: Buffer.from(text).toString('base64') });
         const inside = Object.keys(state.files).filter((f) => f.startsWith(`${found[1]}/`)).map((f) => f.slice(found[1].length + 1));
-        return inside.length ? send(200, [...new Set(inside.map((f) => f.split('/')[0]))].map((name) => ({ name, type: inside.includes(name) ? 'file' : 'dir' }))) : none();
+        return inside.length ? send(200, [...new Set(inside.map((f) => f.split('/')[0]))].map((name) => ({ name, type: inside.includes(name) ? 'file' : 'dir', sha: inside.includes(name) ? gitBlobSha(Buffer.from(state.files[`${found[1]}/${name}`])) : 'f'.repeat(40) }))) : none();
       }
       if ((found = m('GET', '/compare/([0-9a-f]{40})\\.\\.\\.([0-9a-f]{40})'))) {
         const line_ = (id) => (id ? [id, ...line_(made.get(id)?.parents[0])] : []);
@@ -158,9 +173,15 @@ export async function startFakeGitHub({ token, releases = [], files = { 'README.
         return send(200, { status: from[0] === to[0] ? 'identical' : to.includes(from[0]) ? 'ahead' : from.includes(to[0]) ? 'behind' : 'diverged' });
       }
       if (m('GET', '/git/commits/[0-9a-f]{40}')) return send(200, { tree: { sha: 'base' } });
+      if (m('POST', '/git/blobs')) {
+        const { content, encoding } = json();
+        const bytes = Buffer.from(content, encoding === 'base64' ? 'base64' : 'utf8');
+        state.gitBlobs.set(gitBlobSha(bytes), bytes);
+        return send(201, { sha: gitBlobSha(bytes) });
+      }
       if (m('POST', '/git/trees')) {
         const id = commitId();
-        trees.set(id, json().tree);
+        trees.set(id, json().tree.map((e) => (e.sha ? { ...e, content: state.gitBlobs.get(e.sha) } : e)));
         return send(201, { sha: id });
       }
       if (m('POST', '/git/commits')) {
@@ -224,6 +245,9 @@ export function createPublishFixture({ tag = 'v1.4.0' } = {}) {
   for (const n of [...PIN_FILES, 'tools/docs-check', 'tools/ci', 'tools/hooks']) {
     if (n === 'app/android/settings.gradle.kts' || existsSync(join(REAL_ROOT, n))) cpSync(join(REAL_ROOT, n), join(f.root, n), { recursive: true });
   }
+  // the pictures of the source: real ones (not the placeholders of the repository), in their own folder that the run is told about
+  f.artDir = join(f.root, 'tools/release/altstore');
+  for (const [name, bytes] of Object.entries(artFiles())) writeFileSync(join(f.artDir, name), bytes);
   put(join(f.root, PUBLIC_KEY_FILE), publicKeyLine(f.signingKey.raw));
   put(join(f.root, 'app/pubspec.yaml'), `name: golpo\nversion: ${version.name}+${version.code}\n`);
   put(join(f.root, 'CHANGELOG.md'), `# Changelog\n\n## ${version.name}\n\nThings.\n`);
@@ -307,7 +331,7 @@ export function createPublishFixture({ tag = 'v1.4.0' } = {}) {
     const sign = { apks: (o) => log('apks', f.sign.apks(o)), release: (o) => log('release', f.sign.release(o)) };
     const error = await f.inEnv(() => runPublish({
       root: f.root, tag, keystore: f.key.file, signingKey: f.signingKey.file, defaultBranch: 'main', io, sign, account: async () => OWNER,
-      at: addresses(github.url), now: () => new Date('2027-01-15T10:00:00Z'), wait: async () => {}, ...options,
+      artDir: f.artDir, placeholders: join(f.artDir, 'placeholders.sha256'), at: addresses(github.url), now: () => new Date('2027-01-15T10:00:00Z'), wait: async () => {}, ...options,
     }).then(() => null, (e) => e));
     return { error, out, asked };
   };
@@ -324,6 +348,6 @@ export function withRelease(version = '1.3.2') {
   source.apps[0].versions = [{ version, buildVersion: String(computeVersion(`v${version}`).code), date: '2026-12-01T10:00:00Z', size: 3, downloadURL: downloadUrl(`v${version}`, ipaName(version)), minOSVersion: '16.1', localizedDescription: 'old' }];
   return {
     releases: [oldRelease(version, { id: 13 })],
-    files: { 'README.md': 'releases\n', [`checksums/${version}/SHA256SUMS`]: 'old\n', 'altstore/source.json': `${JSON.stringify(source, null, 2)}\n` },
+    files: { 'README.md': 'releases\n', [`checksums/${version}/SHA256SUMS`]: 'old\n', 'altstore/source.json': `${JSON.stringify(source, null, 2)}\n`, ...Object.fromEntries(Object.entries(artFiles()).map(([n, b]) => [`altstore/art/${n}`, b])) },
   };
 }
