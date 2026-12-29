@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { findChrome, shoot } from '../brand/generate.mjs';
 import { composeSvg, groundColour } from '../brand/lib.mjs';
 import { dropAlpha } from '../brand/png.mjs';
+import { writePlaceholders } from './art-publish.mjs';
 
 export const ART = join(dirname(fileURLToPath(import.meta.url)), 'altstore');
 export const SHOT_SIZE = { width: 1290, height: 2796 };
@@ -36,11 +37,15 @@ export function main() {
   const tmp = mkdtempSync(join(tmpdir(), 'golpo-altstore-art-'));
   try {
     mkdirSync(ART, { recursive: true });
-    CAPTIONS.forEach((lines, i) => {
+    const made = CAPTIONS.map((lines, i) => {
       const png = dropAlpha(shoot(chrome, shotHtml(lines), SHOT_SIZE.width, SHOT_SIZE.height, tmp, `s${i}`));
       writeFileSync(join(ART, `screenshot-${i + 1}.png`), png);
       console.log(`wrote tools/release/altstore/screenshot-${i + 1}.png`);
+      return { name: `screenshot-${i + 1}.png`, bytes: png };
     });
+    // the release step refuses these pictures by their hash until the owner replaces them or deletes a line
+    writePlaceholders(made);
+    console.log('wrote tools/release/altstore/placeholders.sha256');
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
