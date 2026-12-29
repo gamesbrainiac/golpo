@@ -10,7 +10,7 @@ import { createBuildStep } from '../../release/build-step.mjs';
 import { PIN_FILES } from '../../release/provenance.mjs';
 import { NOTES_STEP, createPlanStep } from '../../release/plan-step.mjs';
 import { STEPS, runPrepare } from '../../release/prepare.mjs';
-import { stampApproved } from '../../release/release-notes.mjs';
+import { createHash } from 'node:crypto';
 import { createPrepareRepo, startFakeApi } from '../../release/test/prepare-fixture.mjs';
 import { TOOLS, VERSIONS_ENV, readLog, standInStages } from '../../release/test/build-step-fixture.mjs';
 
@@ -65,8 +65,8 @@ export async function createRelease({ version = '1.4.0', tag = `v${version}`, ta
   }
   const api = await startFakeApi();
   const notes = join(base, 'notes.md');
-  writeFileSync(notes, `<!-- golpo-release-notes status=draft -->\n${NOTES}`);
-  stampApproved(notes);
+  // the line the owner's approval leaves, written by hand as the existing tests do: no helper here calls the approval
+  writeFileSync(notes, `<!-- golpo-release-notes status=approved sha256=${createHash('sha256').update(NOTES, 'utf8').digest('hex')} -->\n${NOTES}`);
   const release = {
     ...repo,
     base,
