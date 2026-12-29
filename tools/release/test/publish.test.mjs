@@ -273,7 +273,7 @@ describe('a failure at any step leaves no published release and an unchanged sou
     assert.deepEqual(view(g), before, 'nothing that people see has changed');
     assert.deepEqual(g.state.releases.filter((x) => x.draft).map((x) => x.tag_name), draftLeft ? ['v1.4.0'] : []);
     assert.deepEqual(f.leftovers(), [], 'no signed file is left');
-    assert.match(r.out, draftLeft ? /v1\.4\.0 is a draft again.*\n.*altstore\/source\.json and checksums\/ are unchanged/ : /Nothing was changed on GitHub|No draft is left\. Nothing was published/);
+    assert.match(r.out, draftLeft ? /v1\.4\.0 is a draft again.*\n.*altstore\/source\.json and checksums\/ are unchanged/ : /Nothing was changed on GitHub|(?:draft|release) of this run (?:is|was found and) deleted|GitHub refused to make the draft|No draft of this run was seen, but GitHub did not answer whether it made one, and it may still appear/);
     assert.ok(!(r.out + r.error.message).includes(f.token), 'the token is not shown');
     return { g, r };
   }
@@ -345,8 +345,13 @@ describe('a failure at any step leaves no published release and an unchanged sou
     }
     const ref = at('PATCH', '/git/refs/heads/main');
     await fails((g) => g.fault(ref, 422), /GitHub answered 422 to PATCH/, { draftLeft: true });
-    await fails((g) => g.fault(ref, 'drop'), /ECONNRESET/, { draftLeft: true });
-    await fails((g) => g.fault(ref, (s) => (s.head = 'a'.repeat(40))), /not a fast forward/, { draftLeft: true });
+    // cut off once: the same update is sent again, and that is enough
+    const cut = await github(f);
+    cut.fault(ref, 'drop');
+    assert.equal((await f.run(cut)).error, null);
+    assert.equal(cut.state.commits.length, 2);
+    f.reset();
+    await fails((g) => g.fault(ref, (s) => s.commitByOther()), /not a fast forward/, { draftLeft: true });
     // it was made, only the answer was lost: that is no failure
     const g = await github(f);
     g.fault(ref, 'lost');
@@ -371,12 +376,166 @@ describe('a failure at any step leaves no published release and an unchanged sou
     const h = await github(f);
     h.fault(at('POST', '/releases/\\d+/assets'), 500);
     h.fault(at('DELETE', '/releases/\\d+'), 500, 4);
-    assert.match((await f.run(h)).out, /A draft of v1\.4\.0 may be left .*delete it on/);
+    assert.match((await f.run(h)).out, /The draft of v1\.4\.0 may be left .*delete it on/);
+    const p = await github(f);
+    p.fault(patch, 'drop');
+    p.fault(at('DELETE', '/releases/\\d+'), 500, 4);
+    assert.match((await f.run(p)).out, /LOOK AT .* NOW: v1\.4\.0 could not be deleted .* may still make it PUBLIC/);
     const k = await github(f);
     k.fault(at('PATCH', '/git/refs/heads/main'), 'lost');
+    k.fault(at('PATCH', '/git/refs/heads/main'), 503, 1000);
     k.fault(at('GET', '/git/ref/heads/main'), () => {}, 3);
     k.fault(at('GET', '/git/ref/heads/main'), 503, 1000);
-    assert.match((await f.run(k)).out, /could not be found out whether altstore\/source\.json and checksums\/ changed\. Look at the last commit/);
+    const { out } = await f.run(k);
+    assert.match(out, /NOT KNOWN whether altstore\/source\.json and checksums\/ changed.*it may still happen/);
+    assert.match(out, /AltStore LISTS 1\.4\.0, AND ITS DOWNLOAD ANSWERS 404/);
+    assert.doesNotMatch(out, /are unchanged/);
+  });
+});
+
+describe('what GitHub does later than it answers, and what is not this run\'s', TIMEOUT, () => {
+  const f = fixture();
+  const at = (method, path) => new RegExp(`^${method} ${R}${path}$`);
+  const [CREATE, PUBLISH, REF, HEAD] = [at('POST', '/releases'), at('PATCH', '/releases/\\d+'), at('PATCH', '/git/refs/heads/main'), at('GET', '/git/ref/heads/main')];
+  const run = async (g, options) => {
+    const r = await f.run(g, options);
+    f.reset();
+    return { ...r, listed: JSON.parse(g.state.files['altstore/source.json'] ?? '{"apps":[{"versions":[]}]}').apps[0].versions.some((v) => v.version === '1.4.0'), of: g.state.releases.filter((x) => x.tag_name === 'v1.4.0') };
+  };
+
+  it('the last commit is carried out late, or others committed on top of it: that is a good release', async () => {
+    for (const late of [1, 2, 4]) {
+      const g = await github(f);
+      g.fault(REF, { late });
+      const r = await run(g);
+      assert.equal(r.error, null, r.out);
+      assert.ok(r.listed && !r.of[0].draft, `after ${late}`);
+      assert.equal(g.state.commits.length, 2, 'made once');
+    }
+    const g = await github(f);
+    g.fault(REF, 'lost');
+    g.fault(HEAD, () => {}, 3); // the start, the check of the source, the head that the commit is made from
+    g.fault(HEAD, (s) => s.commitByOther());
+    assert.equal((await run(g)).error, null);
+  });
+  it('the last commit is made only after the run gave up: the release is a draft, and the run says that its download answers 404', async () => {
+    const g = await github(f);
+    g.fault(REF, { late: 1000 });
+    g.fault(REF, 503, 1000);
+    const r = await run(g);
+    assert.match(r.out, /NOT KNOWN whether.*AltStore LISTS 1\.4\.0, AND ITS DOWNLOAD ANSWERS 404.*look again after some minutes/);
+    assert.doesNotMatch(r.out, /unchanged/);
+    // made while the release was taken back
+    const h = await github(f);
+    h.fault(REF, 503, 1000);
+    h.fault(PUBLISH, () => {});
+    h.fault(PUBLISH, (s) => { s.commitMade(); });
+    const made = await run(h);
+    assert.ok(made.of[0].draft);
+    assert.match(made.out, /the commit "release: v1\.4\.0" \([0-9a-f]{12}\) was made after all\. AltStore LISTS 1\.4\.0, AND ITS DOWNLOAD ANSWERS 404.*Publish the draft on/);
+  });
+  it('the branch went another way: the commit can never be made, and only then "unchanged" is said', async () => {
+    const g = await github(f);
+    g.fault(REF, 'drop');
+    g.fault(HEAD, () => {}, 3);
+    g.fault(HEAD, (s) => s.commitByOther());
+    const r = await run(g);
+    assert.match(r.error.message, /went another way meanwhile/);
+    assert.match(r.out, /source\.json and checksums\/ are unchanged/);
+    assert.ok(!r.listed && r.of[0].draft);
+  });
+  it('the draft appears late: it is found and deleted, or the run says that it may still appear', async () => {
+    const g = await github(f);
+    g.fault(CREATE, { late: 3 });
+    const found = await run(g);
+    assert.match(found.out, /The draft of this run was found and deleted/);
+    assert.deepEqual(found.of, []);
+    const h = await github(f);
+    h.fault(CREATE, { late: 1000 });
+    const never = await run(h);
+    assert.match(never.out, /No draft of this run was seen, but GitHub did not answer.*it may still appear\. Look at .*whose text ends with <!-- release-publish run [0-9a-f]{32} -->/);
+    assert.doesNotMatch(never.out, /No draft is left/);
+  });
+  it('a draft that somebody else made is never deleted', async () => {
+    const foreign = oldRelease('1.4.0', { id: 77, draft: true });
+    // before the creation: the run stops
+    const g = await github(f);
+    const early = await run(g, { sign: { ...f.sign, release: async (o) => { g.state.releases.push(foreign); return f.sign.release(o); } } });
+    assert.match(early.error.message, /a draft of v1\.4\.0 appeared during the run \(id 77\), and this run did not make it/);
+    assert.deepEqual(early.of.map((x) => x.id), [77]);
+    // at the same moment as the creation, which gets no answer
+    for (const what of ['lost', 'drop']) {
+      const h = await github(f);
+      h.fault(CREATE, what);
+      h.fault(at('GET', '/releases'), () => {}, 2);
+      h.fault(at('GET', '/releases'), (s) => s.releases.push(foreign));
+      const r = await run(h);
+      assert.deepEqual(r.of.map((x) => x.id), [77], `${what}: only this run's draft is deleted`);
+      assert.match(r.out, /There is a draft of v1\.4\.0 \(id 77\) that this run did not make\. It was left alone/);
+    }
+  });
+  it('the mark of the run is never public', async () => {
+    const g = await github(f);
+    const r = await run(g);
+    assert.equal(r.error, null, r.out);
+    assert.doesNotMatch(r.of[0].body, /release-publish run/);
+    assert.ok(r.of[0].body.includes(NOTES.trim()));
+  });
+  it('the publication is carried out late: it is deleted before, or made a draft again', async () => {
+    const g = await github(f);
+    g.fault(PUBLISH, { late: 2 });
+    const r = await run(g);
+    assert.deepEqual(r.of, []);
+    assert.doesNotMatch(r.out, /Nothing was published/);
+    const h = await github(f);
+    h.fault(PUBLISH, { late: 8 });
+    h.fault(at('GET', '/releases/\\d+'), () => {});
+    h.fault(at('GET', '/releases/\\d+'), 503, 3);
+    const again = await run(h);
+    assert.match(again.out, /v1\.4\.0 is a draft again/);
+    assert.deepEqual(again.of.map((x) => x.draft), [true]);
+    assert.equal(h.requests.filter((q) => PUBLISH.test(q.line)).length, 3, 'published, taken back, taken back again');
+  });
+  it('a missing source.json is refused after a stable release, in the ledger or on the releases page, and at the last commit', async () => {
+    const without = (change = () => {}) => { const s = withRelease(); delete s.files['altstore/source.json']; change(s); return s; };
+    for (const state of [without(), without((s) => (s.releases = [])), without((s) => delete s.files['checksums/1.3.2/SHA256SUMS'])]) {
+      const g = await github(f, state);
+      const r = await run(g);
+      assert.match(r.error?.message ?? 'no refusal', /altstore\/source\.json is missing in .* although a stable version was released before/);
+      assert.ok(!r.asked.includes('apks'));
+      assert.equal(g.state.commits.length, 1);
+    }
+    const g = await github(f);
+    g.fault(PUBLISH, (s) => delete s.files['altstore/source.json']);
+    assert.match((await run(g)).error?.message ?? 'no refusal', /is missing in/);
+    // only pre-releases before: this is the first entry
+    const h = await github(f, { releases: [oldRelease('1.4.0-rc.1', { id: 5 })] });
+    const first = await run(h);
+    assert.equal(first.error, null, first.out);
+    assert.ok(first.listed);
+  });
+  it('immutable releases: asked about before anything is signed, refused on the draft, named when nothing can be taken back', async () => {
+    const immutable = () => { const s = withRelease(); s.releases[0].immutable = true; return s; };
+    const g = await github(f, immutable());
+    const r = await run(g);
+    assert.match(r.error?.message ?? 'no refusal', /"Immutable releases" must be off/);
+    assert.deepEqual(r.asked, ['plan', 'tag', 'token', 'immutable']);
+    assert.equal((await run(await github(f, immutable()), { answers: { immutable: 'off' } })).error, null, 'the owner looked: it is off now');
+    const h = await github(f);
+    h.fault(at('GET', '/releases/\\d+'), (s) => (s.releases.at(-1).immutable = true));
+    const draft = await run(h);
+    assert.match(draft.error?.message ?? 'no refusal', /shows the draft as immutable/);
+    assert.deepEqual(draft.of, []);
+    const k = await github(f);
+    k.state.immutableReleases = true;
+    k.fault(at('POST', '/git/trees'), 500);
+    const stuck = await run(k);
+    assert.match(stuck.out, /may be PUBLIC, and it could not be made a draft again .*GitHub shows it as IMMUTABLE, and that is why: "Immutable releases" is on/);
+    const m = await github(f);
+    m.fault(at('POST', '/git/trees'), 500);
+    m.fault(PUBLISH, () => {});
+    m.fault(PUBLISH, 500, 4);
+    assert.match((await run(m)).out, /If "Immutable releases" is on .* that may be why/);
   });
 });
 

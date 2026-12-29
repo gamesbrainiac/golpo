@@ -35,8 +35,8 @@ export function oldRelease(version, { id, draft = false, createdAt = '2026-12-01
 /**
  * The fake GitHub: { url, state, requests, fault, close }. `state` is { releases, files (of the branch, path -> text), head,
  * login, repo }. `fault(match, what, times)`: a request whose `METHOD path` matches gets what: a status number, 'drop' (the
- * connection is cut and nothing happens), 'lost' (it happens, but the answer is lost) or a function (state, request) -> void
- * that changes the state before the normal answer.
+ * connection is cut and nothing happens), 'lost' (it happens, but the answer is lost), { late: n } (the answer is 502, and it happens
+ * just before the n-th request after it) or a function (state, request) -> void that changes the state before the normal answer.
  */
 export async function startFakeGitHub({ token, releases = [], files = { 'README.md': 'releases\n' } } = {}) {
   const state = { releases: [...releases], files: { ...files }, commits: [], login: OWNER, repo: { full_name: REPO, private: false, archived: false, default_branch: 'main' }, blobs: new Map() };
@@ -48,22 +48,31 @@ export async function startFakeGitHub({ token, releases = [], files = { 'README.
   const made = new Map();
   const faults = [];
   const requests = [];
+  const waiting = []; // the changes that come late
   const server = createServer((req, res) => {
     const chunks = [];
     req.on('data', (c) => chunks.push(c));
     req.on('error', () => {});
     req.on('end', () => {
+      for (const w of waiting) if (--w.left === 0) w.carryOut();
+      answer(req, res, Buffer.concat(chunks));
+    });
+    const answer = (req, res, body, late = false) => {
       const url = new URL(req.url, 'http://x');
       const line = `${req.method} ${url.pathname}`;
       const signedIn = req.headers.authorization === `Bearer ${token}`;
-      requests.push({ line, url: req.url, authorization: req.headers.authorization ?? null });
-      const fault = faults.find((f) => f.times > 0 && f.match.test(line));
+      if (!late) requests.push({ line, url: req.url, authorization: req.headers.authorization ?? null });
+      const fault = late ? undefined : faults.find((f) => f.times > 0 && f.match.test(line));
       let lost = false;
       if (fault) {
         fault.times -= 1;
         if (fault.what === 'drop') return req.socket.destroy();
         if (fault.what === 'lost') lost = true;
-        else if (typeof fault.what === 'function') fault.what(state, { url });
+        else if (fault.what.late) {
+          waiting.push({ left: fault.what.late, carryOut: () => answer(req, { writeHead() {}, end() {} }, body, true) });
+          res.writeHead(502);
+          return res.end('bad gateway');
+        } else if (typeof fault.what === 'function') fault.what(state, { url });
         else {
           res.writeHead(fault.what, { 'content-type': 'application/json' });
           return res.end(JSON.stringify({ message: `made up fault for ${req.headers.authorization}` }));
@@ -75,7 +84,6 @@ export async function startFakeGitHub({ token, releases = [], files = { 'README.
         return res.end(value === null || Buffer.isBuffer(value) ? value : JSON.stringify(value));
       };
       const none = () => send(404, { message: 'Not Found' });
-      const body = Buffer.concat(chunks);
       const json = () => JSON.parse(body.toString('utf8'));
       const at = `http://127.0.0.1:${server.address().port}`;
       const shown = (r) => ({ ...r, assets: r.assets.map(({ data, ...a }) => ({ ...a, browser_download_url: r.draft ? `https://github.com/${REPO}/releases/download/untagged-${r.id}/${a.name}` : downloadUrl(r.tag_name, a.name) })) });
@@ -129,8 +137,10 @@ export async function startFakeGitHub({ token, releases = [], files = { 'README.
           return send(204, null);
         }
         if (req.method === 'PATCH') {
+          if (r.immutable) return send(422, { message: 'Release is immutable' });
           const { make_latest: latest, ...fields } = json();
           Object.assign(r, fields);
+          if (state.immutableReleases && !r.draft) r.immutable = true;
           if (latest === 'true') state.releases.forEach((x) => (x.latest = x === r));
         }
         return send(200, shown(r));
@@ -141,6 +151,11 @@ export async function startFakeGitHub({ token, releases = [], files = { 'README.
         if (text !== undefined) return send(200, { type: 'file', encoding: 'base64', content: Buffer.from(text).toString('base64') });
         const inside = Object.keys(state.files).filter((f) => f.startsWith(`${found[1]}/`)).map((f) => f.slice(found[1].length + 1));
         return inside.length ? send(200, [...new Set(inside.map((f) => f.split('/')[0]))].map((name) => ({ name, type: inside.includes(name) ? 'file' : 'dir' }))) : none();
+      }
+      if ((found = m('GET', '/compare/([0-9a-f]{40})\\.\\.\\.([0-9a-f]{40})'))) {
+        const line_ = (id) => (id ? [id, ...line_(made.get(id)?.parents[0])] : []);
+        const [from, to] = [line_(found[1]), line_(found[2])];
+        return send(200, { status: from[0] === to[0] ? 'identical' : to.includes(from[0]) ? 'ahead' : from.includes(to[0]) ? 'behind' : 'diverged' });
       }
       if (m('GET', '/git/commits/[0-9a-f]{40}')) return send(200, { tree: { sha: 'base' } });
       if (m('POST', '/git/trees')) {
@@ -156,6 +171,7 @@ export async function startFakeGitHub({ token, releases = [], files = { 'README.
       if (m('PATCH', '/git/refs/heads/main')) {
         const { sha: id, force } = json();
         const c = made.get(id);
+        if (id === state.head) return send(200, { object: { sha: id } });
         if (force !== false || c.parents[0] !== state.head) return send(422, { message: 'Update is not a fast forward' });
         const changed = Object.fromEntries(trees.get(c.tree).map((e) => [e.path, e.content]));
         Object.assign(state.files, changed);
@@ -164,8 +180,23 @@ export async function startFakeGitHub({ token, releases = [], files = { 'README.
         return send(200, { object: { sha: id } });
       }
       return none();
-    });
+    };
   });
+  /** The newest commit object reaches the branch, although no update of the branch was answered. */
+  state.commitMade = () => {
+    const [id, c] = [...made].at(-1);
+    const files = Object.fromEntries(trees.get(c.tree).map((e) => [e.path, e.content]));
+    Object.assign(state.files, files);
+    state.head = id;
+    state.commits.push({ sha: id, message: c.message, files });
+  };
+  /** Somebody else commits on the branch. */
+  state.commitByOther = () => {
+    const id = commitId();
+    made.set(id, { parents: [state.head] });
+    state.head = id;
+    return id;
+  };
   await new Promise((done) => server.listen(0, '127.0.0.1', done));
   return {
     url: `http://127.0.0.1:${server.address().port}`,
@@ -270,7 +301,7 @@ export function createPublishFixture({ tag = 'v1.4.0' } = {}) {
     const io = {
       isTerminal,
       write: (t) => (out += t),
-      ask: async (q) => (/^Plan code/.test(q) ? log('plan', answers.plan ?? f.code()) : log('tag', answers.tag ?? tag)),
+      ask: async (q) => (/^Plan code/.test(q) ? log('plan', answers.plan ?? f.code()) : /type off when/.test(q) ? log('immutable', answers.immutable ?? '') : log('tag', answers.tag ?? tag)),
       askToken: async () => log('token', answers.token ?? f.token),
     };
     const sign = { apks: (o) => log('apks', f.sign.apks(o)), release: (o) => log('release', f.sign.release(o)) };

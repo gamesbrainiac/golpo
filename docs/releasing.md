@@ -801,7 +801,8 @@ usual one. **It has never run against GitHub**: it is tested with a fake GitHub 
 
 **What must be there first:** the two keys and their published halves (the sections above), the releases repository, the releases token, and
 `gh` signed in with the owner's account. "Immutable releases" must be **off** in the settings of the releases repository, because the
-command could not take a release back otherwise.
+command could not take a release back otherwise. It cannot read that setting. When an earlier release is immutable, it asks you to look and to
+type `off`.
 
 **What it asks for**, in this order:
 
@@ -814,7 +815,8 @@ command could not take a release back otherwise.
 `gh`, never its login); a run without a terminal; a tag that is not the checked-out, clean commit on the default branch; notes that
 are not approved; a missing or incomplete build result; a plan code that is not the one of these files; a tag that was not typed.
 With the token, and still before the keys, it refuses a token of another account, a releases repository that is private or
-archived, a version that was released before (also a withdrawn one) and one that is not higher than every version before it.
+archived, a version that was released before (also a withdrawn one), one that is not higher than every version before it, and a
+missing `altstore/source.json` when a stable version was released before.
 
 **What it does then:** it signs private copies of the build result, writes the provenance and `SHA256SUMS`, and checks the whole folder. It
 makes a draft release, uploads the ten files, downloads each again and compares its hash, and checks that app updaters can work with the
@@ -829,6 +831,8 @@ The signed files stay in `build/release/<version>/public`.
 | before the draft was published | nothing: the draft and the signed files are deleted |
 | after it was published | the release is a draft again, which only you can see. Delete that draft on the releases page, then start again |
 | and it could not be taken back | the lines say `LOOK AT` and the address: do what they say at once |
+| GitHub did not answer the last commit | the command looks for the commit for up to 6 minutes. When it stays unknown, the release is a draft again and the lines say `LOOK AT`: if the commit is there, AltStore lists a version whose download answers 404, until you publish the draft or revert the commit |
+| GitHub did not answer the creation of the draft | the command looks for it for about 3 minutes and deletes it only when it is provably its own. A draft can still appear later: look before you start again |
 
 If the Mac or the window died in the middle, look at the releases page yourself: delete a draft of this version there, and delete the folders
 `publishing` and `public` in `build/release/<version>`.

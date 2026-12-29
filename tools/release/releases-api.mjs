@@ -10,7 +10,8 @@
 //   searched for it first.
 //
 // WHAT A CALLER CAN RELY ON. A read is tried three times. A change is tried once, because a request without an answer may have
-// been carried out: such an ApiError has `unknown: true`, and the caller looks at the state before it goes on.
+// been carried out, now OR LATER: such an ApiError has `unknown: true`, and that the change is not to be seen yet proves nothing.
+// The one change that is sent again is the last step of commit(), which can only have one result however often it arrives.
 //
 // Node's own http and https are used and not fetch, whose client gives up when the answer to a long upload takes 5 minutes.
 import { createHash } from 'node:crypto';
@@ -24,6 +25,10 @@ const REPO_PATH = `/repos/${REPO}`;
 const IDLE_MS = 60_000;
 const MAX_JSON = 32 * 1024 * 1024;
 const READS = 3;
+/** How often, and at most how long, an unanswered change is looked for. The waits grow, about 3 minutes together. */
+export const LOOKS = 10;
+export const lookPause = (n) => n * 3000;
+const LOOK_MS = 6 * 60_000;
 const SHA = /^[0-9a-f]{40}$/;
 /** The hosts that GitHub sends a download to. */
 const DOWNLOAD_HOST = /^[a-z0-9-]+\.githubusercontent\.com$/;
@@ -241,9 +246,10 @@ export function createReleasesApi({ token, at = addresses(), wait = (ms) => new 
     /**
      * ONE commit on `branch`: `change(head)` returns { path: text } to write, made from the commit `head`. The branch is only
      * ever moved forward from that same commit, so a change that somebody else made meanwhile is never overwritten. Returns
-     * the new commit. It throws when the branch did not move, with `unknown: true` only when that cannot be found out.
+     * the new commit. It throws when GitHub refused the change, or when the branch went another way so that the change cannot
+     * happen any more. When neither is certain, the error has `unknown: true` and `commit`, which commitLanded() takes.
      */
-    async commit({ branch, message, change: make }) {
+    async commit({ branch, message, change: make, say = () => {} }) {
       const head = await client.head(branch);
       const files = await make(head);
       const { tree } = await get(`${REPO_PATH}/git/commits/${head}`);
@@ -252,15 +258,37 @@ export function createReleasesApi({ token, at = addresses(), wait = (ms) => new 
       const next = await prepare('/git/trees', { base_tree: tree.sha, tree: Object.entries(files).map(([path, content]) => ({ path, mode: '100644', type: 'blob', content })) });
       const made = await prepare('/git/commits', { message, tree: next.sha, parents: [head] });
       if (!SHA.test(made?.sha ?? '')) throw new ApiError('GitHub names no commit for the change');
-      try {
-        await change('PATCH', `/git/refs/heads/${branch}`, { sha: made.sha, force: false });
-      } catch (e) {
-        if (!e.unknown) throw e;
-        const now = await client.head(branch).catch(() => null);
-        if (now === null) throw e;
-        if (now !== made.sha) throw new ApiError(e.message, { status: e.status });
+      const commit = { branch, head, sha: made.sha };
+      const until = Date.now() + LOOK_MS;
+      let lost;
+      for (let n = 1; n <= LOOKS && Date.now() < until; n++) {
+        // sent again now and then: it moves the branch to this same commit or, when others went on from it, nowhere
+        if ([1, 3, 6].includes(n)) {
+          try {
+            await change('PATCH', `/git/refs/heads/${branch}`, { sha: made.sha, force: false });
+            return made.sha;
+          } catch (e) {
+            // a refusal is an answer to this request only, so it settles nothing when an earlier one is still open
+            if (!e.unknown && !lost) throw e;
+            lost ??= e;
+          }
+        }
+        const landed = await client.commitLanded(commit).catch(() => null);
+        if (landed === true) return made.sha;
+        if (landed === false) throw new ApiError(`${lost.message}; the branch ${plain(branch, 40)} went another way meanwhile`, { status: lost.status });
+        if (n === 1) say('GitHub did not answer whether the commit was made; looking for it, up to 6 minutes');
+        await wait(lookPause(n));
       }
-      return made.sha;
+      throw Object.assign(new ApiError(lost.message, { status: lost.status, unknown: true }), { commit });
+    },
+    /** Is the commit in the branch? true; false when it cannot get there any more; null when it is not there yet. */
+    async commitLanded({ branch, head, sha }) {
+      const now = await client.head(branch);
+      if (now === sha) return true;
+      if (now === head) return null;
+      const { status } = await get(`${REPO_PATH}/compare/${sha}...${now}`);
+      if (status === 'ahead' || status === 'identical') return true; // somebody committed on top of it
+      return status === 'diverged' ? false : null;
     },
   });
 }
