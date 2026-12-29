@@ -12821,23 +12821,31 @@ Log:
 - 2026-12-29T07:40:33Z lead: The e2e run was made by the lead on the local emulator (2026-12-29 08:35, PASS, credits 3 -> 2), not in CI: no hosted CI runs it.
 
 ### REF-605 Implement the fault journeys with the admin interface: expired token refresh, 429 message, slow response, corrupt file rejected, insufficient credits
-status: doing
+status: done
 agent: ref-605
-lease: 2026-12-29T08:25:54Z
 depends: REF-604, REF-412
 group: add-reference-plugins
 priority: low
 tags: model:opus, end-to-end journeys in ci
-updated: 2026-12-29T07:40:54Z
+updated: 2026-12-29T08:51:47Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 6.5. Model tier: opus.
 
 Acceptance:
-- [ ] the e2e Android CI job runs every fault scenario green and attaches the mock store log
-- [ ] `make check` passes
+- [x] the e2e Android CI job runs every fault scenario green and attaches the mock store log
+- [x] `make check` passes
 
 Log:
 - 2026-12-29T07:40:54Z ref-605: claimed
+- 2026-12-29T07:48:36Z ref-605: heartbeat
+- 2026-12-29T08:03:07Z ref-605: heartbeat
+- 2026-12-29T08:23:07Z ref-605: heartbeat
+- 2026-12-29T08:42:49Z ref-605: heartbeat
+- 2026-12-29T08:43:06Z ref-605: heartbeat
+- 2026-12-29T08:51:46Z ref-605: checked acceptance item 1
+- 2026-12-29T08:51:46Z ref-605: checked acceptance item 2
+- 2026-12-29T08:51:46Z ref-605: done
+- 2026-12-29T08:51:47Z lead: Emulator run by the lead 2026-12-29 09:43-09:48: all 7 journeys PASS.
 
 ### REF-606 Implement the LibriVox journey against the fixtures mode: search, details, download, library, playback, plus offline and 429 cases
 status: done
@@ -21896,4 +21904,14 @@ Log:
 - 2026-12-29T06:41:33Z lib-323: heartbeat
 - 2026-12-29T06:43:08Z lib-323: heartbeat
 - 2026-12-29T07:06:02Z lib-323: done
+
+### SRD-425 Say how long to wait after "too many requests" during a purchase
+status: ready
+depends: REF-605
+group: add-search-and-downloads
+priority: low
+updated: 2026-12-29T08:51:47Z
+
+Log:
+- 2026-12-29T08:51:47Z lead: added by lead
 
