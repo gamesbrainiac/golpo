@@ -7,7 +7,7 @@ Defines how the open flavour reaches Android users: signed APKs on the public re
 ## ADDED Requirements
 
 ### Requirement: Signed APK on the public releases repository
-Each release SHALL attach signed release APKs of the open flavour to a GitHub Release in a separate public releases repository. The code repository stays private and SHALL NOT host any distributed binary.
+Each release SHALL attach signed release APKs of the open flavour to a GitHub Release in a separate public releases repository. The code repository stays private and SHALL NOT host any distributed binary, except the test builds that GitHub adds for a push to `main` (pre-releases tagged `test-<commit>`, bootstrap-foundation 7.32), which are not releases.
 
 #### Scenario: Release appears publicly
 - **WHEN** a release is published

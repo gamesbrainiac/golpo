@@ -22065,24 +22065,28 @@ Log:
 ### TXT-235 Clearer frosted glass (45 %), the same colour on the Text mode panel and the mini player (mockup B)
 status: doing
 agent: txt-235
-lease: 2026-12-29T16:10:06Z
+lease: 2026-12-29T16:54:50Z
 depends: LIB-324
 group: add-companion-texts
 priority: high
-updated: 2026-12-29T15:25:06Z
+updated: 2026-12-29T16:09:50Z
 
 Log:
 - 2026-12-29T13:43:42Z lead: added by lead
 - 2026-12-29T15:25:05Z lead: moved to ready
 - 2026-12-29T15:25:06Z txt-235: claimed
+- 2026-12-29T15:29:46Z txt-235: heartbeat
+- 2026-12-29T15:45:05Z txt-235: heartbeat
+- 2026-12-29T15:49:45Z txt-235: heartbeat
+- 2026-12-29T15:58:14Z txt-235: heartbeat
+- 2026-12-29T16:09:50Z txt-235: heartbeat
 
 ### FND-732 Every push to main adds its test APK to the GitHub releases page as a pre-release (security)
-status: doing
+status: done
 agent: fnd-732
-lease: 2026-12-29T15:57:19Z
 group: bootstrap-foundation
 priority: high
-updated: 2026-12-29T15:12:19Z
+updated: 2026-12-29T16:29:53Z
 
 Log:
 - 2026-12-29T14:49:27Z lead: added by lead
@@ -22091,18 +22095,29 @@ Log:
 - 2026-12-29T14:56:28Z fnd-732: heartbeat
 - 2026-12-29T15:09:44Z fnd-732: heartbeat
 - 2026-12-29T15:12:19Z fnd-732: heartbeat
+- 2026-12-29T15:29:45Z fnd-732: heartbeat
+- 2026-12-29T15:49:44Z fnd-732: heartbeat
+- 2026-12-29T16:09:49Z fnd-732: heartbeat
+- 2026-12-29T16:12:07Z fnd-732: job prerelease, What's new notes and their check built; gate 2 failed only on the board parser test, green after merging main
+- 2026-12-29T16:12:08Z fnd-732: sent to review
+- 2026-12-29T16:29:53Z lead: Independent opus review: approve with small fixes; four fixes checked by the lead (252077f8). Merged. The job itself is proven only by the next push.
+- 2026-12-29T16:29:53Z fnd-732: done
 
 ### LIB-325 Group books and folders by dragging one onto another; New folder in the Move list; covers on folder tiles
 status: doing
 agent: lib-325
-lease: 2026-12-29T16:10:07Z
+lease: 2026-12-29T16:54:51Z
 depends: LIB-324
 group: add-library
 priority: high
-updated: 2026-12-29T15:25:07Z
+updated: 2026-12-29T16:09:51Z
 
 Log:
 - 2026-12-29T15:08:14Z lead: added by lead
 - 2026-12-29T15:25:06Z lead: moved to ready
 - 2026-12-29T15:25:07Z lib-325: claimed
+- 2026-12-29T15:29:46Z lib-325: heartbeat
+- 2026-12-29T15:48:23Z lib-325: heartbeat
+- 2026-12-29T15:49:46Z lib-325: heartbeat
+- 2026-12-29T16:09:51Z lib-325: heartbeat
 
