@@ -157,7 +157,8 @@ export async function runOwnerCommand(name, run) {
     await run(stop);
     return 0;
   } catch (error) {
-    process.stderr.write(`${name}: ${reason(error)}\n`);
+    // the parts from outside went through plain() where they entered; this is the second net
+    process.stderr.write(`${name}: ${reason(error).replace(/[^\x20-\x7e\n]/g, '?')}\n`);
     return stop.by ? 130 : error instanceof SignError ? error.code : 1;
   }
 }

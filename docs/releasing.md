@@ -861,6 +861,10 @@ that was never released.
 3. it looks at the source, the release, the files without signing in, and what GitHub calls the latest release. It says `PASS` only when all
    of that was seen to be right.
 
+An entry counts as this version when its number is the same in any spelling (`v1.4.0`), or when its download address leads to a file of this
+release. All of them are taken out, and nothing else in the file is changed. **Another fault in the file does not stop the withdrawal**: the
+command names the fault and leaves it. Repair it before the next release, because `make release-publish` refuses it.
+
 The source comes first because AltStore would otherwise list a version whose download answers 404 whenever the run stops in between.
 A phone that read the source some minutes earlier can still show the version, and its download answers 404 until it reads the source again.
 
@@ -880,6 +884,8 @@ again**: it does only what is still missing, and when nothing is missing it chan
 | AltStore `LISTS` the version and its download answers 404 | run it again at once. This happens only when the release was a draft or deleted before the run, or when somebody changed the repository meanwhile |
 | `NOT KNOWN` | GitHub did not answer: look at the places that the lines name, then run it again |
 | GitHub did not answer, and it `may still` do something | look again after some minutes |
+| do it `by hand` | the source is broken, or offers the version at a place that the command cannot change safely. The line gives the two steps in their order |
+| the release was renamed, or another release holds files of the version | the command changes only the release of the tag you typed: look at the other one on the releases page |
 | the release is `IMMUTABLE` | it cannot become a draft, by nobody. Delete it on the releases page, switch "Immutable releases" off in the settings, and run the command again |
 | the latest release is another one than it must be | edit the release that the line names and tick "Set as the latest release". The command changes no other release |
 

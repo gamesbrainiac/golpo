@@ -6,9 +6,10 @@ import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { after, describe, it } from 'node:test';
-import { addVersion, withdrawVersion } from '../altstore.mjs';
+import { addVersion, findVersion, withdrawVersion, withoutVersion } from '../altstore.mjs';
 import { validateSource } from '../schema/validate.mjs';
-import { createStop } from '../owner-run.mjs';
+import { createReleasesApi } from '../releases-api.mjs';
+import { createStop, runOwnerCommand } from '../owner-run.mjs';
 import { newestStable } from '../release-structure.mjs';
 import { addresses } from '../releases-api.mjs';
 import { parseOptions, runWithdraw } from '../release-withdraw.mjs';
@@ -299,7 +300,7 @@ describe('a run that is interrupted or fails', TIMEOUT, () => {
       const r = await good(g);
       assert.deepEqual([drafts(g)[1], r.dead], [[TAG, true], []]);
     }
-    await failsThenFinishes((g) => (g.fault(DRAFT, 'drop', 100), g.fault(RELEASE, 503, 100), g.fault(at('GET', '/releases'), () => {}), g.fault(at('GET', '/releases'), 503, 100)), /ECONNRESET/, /NOT KNOWN what is left/, { not: /as PUBLIC|as a draft/ });
+    await failsThenFinishes((g) => (g.fault(DRAFT, 'drop', 100), g.fault(RELEASE, () => {}), g.fault(RELEASE, 503, 100), g.fault(at('GET', '/releases'), () => {}), g.fault(at('GET', '/releases'), 503, 100)), /ECONNRESET/, /NOT KNOWN what is left/, { not: /as PUBLIC|as a draft/ });
   });
   it('AltStore lists a version that nobody can download already: it says so and takes the entry out', async () => {
     for (const change of [(s) => (s.releases[1].draft = true), (s) => s.releases.pop()]) {
@@ -361,6 +362,154 @@ describe('what cannot be put right by the command', TIMEOUT, () => {
     const r = await run(h);
     assert.match(r.error?.message ?? 'no failure', /not complete:\s+AltStore LISTS 1\.4\.0, AND ITS DOWNLOAD ANSWERS 404/);
     assert.match(r.out, /LOOK AT altstore\/source\.json NOW/);
+  });
+});
+
+/** The repository with a source that somebody changed by hand. */
+const edited = (change) => {
+  const state = published();
+  const source = JSON.parse(state.files[SOURCE]);
+  change(source, source.apps[0].versions);
+  state.files[SOURCE] = JSON.stringify(source);
+  return state;
+};
+const NASTY = '\u001b[2J\u009b31m\u202eX\u2066';
+const RAW = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/;
+
+describe('a source that is not as release-publish writes it', TIMEOUT, () => {
+  const URL_140 = 'https://github.com/gamesbrainiac/golpo-releases/releases/download/v1.4.0/golpo-open-1.4.0.ipa';
+  it('the version in another spelling, or only its download address: listed, and taken out', async () => {
+    const spellings = ['v1.4.0', 'V1.4.0', ' 1.4.0', '01.4.0', '1.4.0+7', '1.4.0.0', '1.4', '1.4.0\u200b'].map((version) => (l) => Object.assign(l[0], { version, downloadURL: 'https://example.invalid/x' }));
+    const urls = [URL_140, URL_140.replace('v1.4.0', 'v1%2E4%2e0'), URL_140.replace('download/', 'download//'), `${URL_140}?x=1`, URL_140.replace('download/v1.4.0', 'latest/download'), URL_140.replace(/[^/]+$/, 'other.ipa')].map((downloadURL) => (l) => Object.assign(l[0], { version: 'new', downloadURL }));
+    for (const change of [...spellings, ...urls]) {
+      const g = await github(edited((_, l) => change(l)));
+      await good(g);
+      assert.deepEqual(listed(g), ['1.3.2'], change.toString());
+      assert.equal(changes(g).at(-1), `PATCH ${R}/releases/14`);
+    }
+  });
+  it('other versions and other addresses are not taken for it', () => {
+    const { source } = withoutVersion({ apps: [{ versions: ['1.4.1', '1.4.0-rc.1', '1.40', '11.4.0', '1.3.2'].map((version) => ({ version, downloadURL: `https://github.com/x/y/releases/download/v${version}/golpo-open-${version}.ipa` })) }] }, '1.4.0');
+    assert.equal(source.apps[0].versions.length, 5);
+    assert.equal(findVersion(source, '1.4.0-rc.1').entries.length, 1);
+  });
+  it('an entry that is there twice, or in two apps: all are taken out in one commit', async () => {
+    for (const change of [(_, l) => l.unshift({ ...l[0] }), (_, l) => l.push({ ...l[0], version: 'v1.4.0' }), (s) => s.apps.push({ ...structuredClone(s.apps[0]), bundleIdentifier: 'x.other' })]) {
+      const g = await github(edited(change));
+      const r = await good(g);
+      assert.ok(!listed(g).some((v) => v.includes('1.4.0')));
+      assert.equal(g.state.commits.length, 2);
+      assert.deepEqual(r.dead.filter((d) => d.startsWith('1.4.0')), []);
+    }
+    const twice = JSON.parse(edited((_, l) => l.unshift({ ...l[0] })).files[SOURCE]);
+    assert.deepEqual(withdrawVersion(twice, '1.4.0').apps[0].versions.map((v) => v.version), ['1.3.2']);
+  });
+  it('another fault does not stop it: it is named, and nothing but the entry changes', async () => {
+    const state = edited((s) => { s.apps[0].newField = { a: ['é', 1.5] }; s.news = []; });
+    const before = JSON.parse(state.files[SOURCE]);
+    const g = await github(state);
+    const r = await good(g);
+    assert.match(r.out, /the rest of altstore\/source\.json has faults, which this command leaves as they are.*newField: is not an allowed property/);
+    before.apps[0].versions.shift();
+    assert.equal(g.state.files[SOURCE], `${JSON.stringify(before, null, 2)}\n`);
+  });
+  it('a place that is no entry, and a file that would change in another way: refused with the steps by hand, the release is not touched', async () => {
+    const text = (from, to) => { const s = published(); s.files[SOURCE] = s.files[SOURCE].replace(from, to); return s; };
+    for (const [state, pattern] of [
+      [edited((s) => (s.apps[0].downloadURL = URL_140)), /offers 1\.4\.0 at a place that is no entry of a version list: \$\.apps\.0\./],
+      [edited((s) => (s.apps[0].version = '1.4.0')), /at a place that is no entry/],
+      [text('{', '{ "name": "a",'), /holds a name twice/],
+      [text('"size": 3', '"size": 12345678901234567890'), /a number that would change/],
+      [text('{', '{,'), /is not an AltStore source/],
+    ]) {
+      const g = await github(state);
+      const r = await run(g);
+      assert.match(r.error?.message ?? 'no refusal', pattern);
+      assert.match(r.error.message, /by hand, in this order: 1\. On https.*then commit\. 2\. Run this command again.*Save draft/);
+      assert.deepEqual(changes(g), []);
+      assert.doesNotMatch(r.out, /PASS|Run the same command again/);
+    }
+  });
+  it('control and direction characters from the source and from a tag never reach the terminal', async () => {
+    for (const change of [(s) => (s.apps[0][NASTY] = 1), (_, l) => (l[1].minOSVersion = NASTY), (_, l) => (l[1].version = NASTY), (s) => (s.apps[0][NASTY] = { version: '1.4.0' })]) {
+      const r = await run(await github(edited(change)));
+      assert.match(r.all, /(?:\?|\\u001b)\[2J\?31m\?X\?/);
+      assert.doesNotMatch(r.all, RAW);
+    }
+    const g = await github();
+    g.fault(REF, (s) => (s.releases[1].tag_name = NASTY));
+    const r = await run(g);
+    assert.match(r.all, /is now \?\[2J/);
+    assert.doesNotMatch(r.all, RAW);
+  });
+  it('and what a command prints for an error at the end is cleaned once more', async () => {
+    let err = '';
+    const write = process.stderr.write;
+    process.stderr.write = (t) => (err += t, true);
+    try {
+      const { refuse } = await import('../signing-command.mjs');
+      assert.equal(await runOwnerCommand('x', async () => refuse(`a\n  ${NASTY}`)), 1);
+    } finally {
+      process.stderr.write = write;
+    }
+    assert.equal(err, 'x: a\n  ?[2J?31m?X?\n');
+  });
+});
+
+describe('what changes while it runs', TIMEOUT, () => {
+  it('two public releases with the tag: both become drafts', async () => {
+    const state = published();
+    state.releases.push(oldRelease('1.4.0', { id: 15 }));
+    const g = await github(state);
+    await good(g);
+    assert.deepEqual(drafts(g), [['v1.3.2', false], [TAG, true], [TAG, true]]);
+  });
+  it('the release is renamed: it is left alone, and a repeat does not call that withdrawn', async () => {
+    const g = await github();
+    g.fault(REF, (s) => (s.releases[1].tag_name = 'v1.5.0'));
+    const r = await run(g);
+    assert.match(r.error?.message ?? 'no failure', /the release 14 was v1\.4\.0 and is now v1\.5\.0: somebody renamed it during this run\. It was left alone/);
+    assert.ok(!changes(g).some((l) => l.includes('/releases/')));
+    assert.deepEqual(drafts(g)[1], ['v1.5.0', false]);
+    const again = await run(g);
+    assert.match(again.error?.message ?? 'no failure', /the public release v1\.5\.0 holds files of 1\.4\.0/);
+    assert.deepEqual(drafts(g)[1], ['v1.5.0', false]);
+    // between the look and the request: only found afterwards, and said
+    const h = await github();
+    h.fault(DRAFT, (s) => (s.releases[1].tag_name = 'v1.5.0'));
+    assert.match((await run(h)).error?.message ?? 'no failure', /had asked for a draft already\. GitHub shows it as a DRAFT\..*publish it again/);
+  });
+  it('the second look after a commit without an answer finds it made', async () => {
+    const g = await github();
+    g.fault(REF, { late: 5 });
+    g.fault(REF, 503, 100);
+    g.fault(HEAD, () => {}, 2); // the first look, and the head that the commit is made from
+    g.fault(HEAD, 503, 30); // commit() looks ten times, each with three tries, and gives up
+    const r = await good(g);
+    assert.deepEqual([listed(g), r.dead], [['1.3.2'], []]);
+  });
+  it('a download that answers neither yes nor no is "not known", and no PASS', async () => {
+    for (const status of [429, 403, 301]) {
+      const g = await github();
+      g.fault(/^HEAD \/web/, status, 1e6);
+      const r = await run(g);
+      assert.match(r.error?.message ?? 'no failure', new RegExp(`it is not known whether golpo-open-1\\.4\\.0\\S+ can still be downloaded.*answered ${status}`));
+      assert.doesNotMatch(r.out, /PASS/);
+    }
+    const g = await github();
+    const api = createReleasesApi({ token, at: addresses(g.url), wait: async () => {} });
+    g.fault(/^HEAD \/web/, 410);
+    assert.equal(await api.isPublic(TAG, 'golpo-open-1.4.0.ipa'), false);
+    assert.equal(await api.isPublic(TAG, 'golpo-open-1.4.0.ipa'), true);
+  });
+  it('the last commit of release-publish comes after PASS: the output named that, and a repeat takes the entry out', async () => {
+    const state = published();
+    const { [SOURCE]: source, 'checksums/1.4.0/SHA256SUMS': sums, ...files } = state.files;
+    const g = await github({ ...state, files: { ...files, [SOURCE]: withRelease().files[SOURCE] } });
+    assert.match((await good(g)).out, /If it makes the commit "release: v1\.4\.0" now, AltStore LISTS 1\.4\.0, AND ITS DOWNLOAD ANSWERS 404: run this command again then/);
+    Object.assign(g.state.files, { [SOURCE]: source, 'checksums/1.4.0/SHA256SUMS': sums });
+    await good(g);
+    assert.deepEqual(listed(g), ['1.3.2']);
   });
 });
 

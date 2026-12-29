@@ -214,12 +214,13 @@ export function createReleasesApi({ token, at = addresses(), wait = (ms) => new 
       return { sha256: r.sha256, bytes: r.bytes };
     }),
 
-    /** Can anybody, without signing in, download this asset of a published release? */
+    /** Can anybody, without signing in, download this asset of a published release? Only a 404 or 410 says no; an answer that says neither is an error. */
     isPublic: (tag, name) => reading(async () => {
       const url = new URL(downloadUrl(tag, name).replace('https://github.com', at.web));
       const r = await send('HEAD', url, { withToken: false });
-      if (r.status >= 500) throw new ApiError(`GitHub answered ${r.status} for ${plain(name, 80)}`, { status: r.status });
-      return r.status === 200 || r.status === 302;
+      if ([200, 302].includes(r.status)) return true;
+      if ([404, 410].includes(r.status)) return false;
+      throw new ApiError(`GitHub answered ${r.status} for ${plain(name, 80)}, which does not say whether it can be downloaded`, { status: r.status });
     }),
 
     /** The commit a branch points at. */

@@ -254,6 +254,16 @@ describe('what the releases repository says before anything is signed', TIMEOUT,
     await refused((s) => (s.files['checksums/2.0.0/SHA256SUMS'] = 'withdrawn'), /v2\.0\.0 was released already/);
     await refused((s) => (s.files['checksums/notes/x'] = 'x'), /holds vnotes, which is no version/);
   });
+  it('control and direction characters from the source or a tag never reach the terminal', async () => {
+    const nasty = '\u001b[2J\u009b31m\u202eX\u2066';
+    const inSource = (change) => (s) => { const j = JSON.parse(s.files['altstore/source.json']); change(j.apps[0]); s.files['altstore/source.json'] = JSON.stringify(j); };
+    // the pattern takes the whole message: nothing but printable characters
+    const clean = /^(?=[\s\S]*(?:\?|\\u001b)\[2J\?31m\?X\?)[\x20-\x7e\n]*$/;
+    await refused(inSource((app) => (app[nasty] = 1)), clean);
+    await refused(inSource((app) => (app.versions[0].minOSVersion = nasty)), clean);
+    await refused(inSource((app) => (app.versions[0].version = nasty)), clean);
+    await refused((s) => s.releases.push({ ...oldRelease('1.2.0', { id: 9 }), tag_name: nasty }), clean);
+  });
   it('a source that is broken or lists the version already', async () => {
     await refused((s) => (s.files['altstore/source.json'] = '{'), /altstore\/source\.json of the releases repository is not JSON/);
     await refused((s) => (s.files['altstore/source.json'] = s.files['altstore/source.json'].replaceAll('1.3.2', '1.4.0').replace('1030299', '1040099')), /version 1\.4\.0 is already listed/);
