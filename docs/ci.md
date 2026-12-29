@@ -3,6 +3,8 @@
 Golpo's full gate, `make check`, runs on the developer's own machine. A small set of checks also runs on GitHub Actions
 for every push to `main` (and by hand with "Run workflow"). The workflow is `.github/workflows/ci.yml`.
 
+All the checks, when each runs and the rules for a push to `main` are on one page: [quality-gates.md](quality-gates.md).
+
 ## What runs on GitHub
 
 Every job runs in the same Debian 12 slim image the development container uses, pinned by digest, with the pinned
