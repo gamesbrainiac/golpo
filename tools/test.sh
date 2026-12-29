@@ -244,6 +244,23 @@ else
   status=1
 fi
 
+AUDNEXUS_DIR="$REPO_ROOT/plugins/org.golpo.audnexus"
+if [[ ! -f "$AUDNEXUS_DIR/node_modules/.package-lock.json" || "$AUDNEXUS_DIR/package-lock.json" -nt "$AUDNEXUS_DIR/node_modules/.package-lock.json" ]]; then
+  npm --prefix "$AUDNEXUS_DIR" ci
+fi
+if (cd "$AUDNEXUS_DIR" && npx vitest run); then
+  echo "plugin org.golpo.audnexus (vitest): PASS"
+else
+  echo "plugin org.golpo.audnexus (vitest): FAIL"
+  status=1
+fi
+if (cd "$AUDNEXUS_DIR" && npx golpo-plugin test --conformance); then
+  echo "plugin org.golpo.audnexus (conformance): PASS"
+else
+  echo "plugin org.golpo.audnexus (conformance): FAIL"
+  status=1
+fi
+
 MOCK_STORE_PLUGIN_DIR="$REPO_ROOT/plugins/org.golpo.mockstore"
 if [[ ! -f "$MOCK_STORE_PLUGIN_DIR/node_modules/.package-lock.json" || "$MOCK_STORE_PLUGIN_DIR/package-lock.json" -nt "$MOCK_STORE_PLUGIN_DIR/node_modules/.package-lock.json" ]]; then
   npm --prefix "$MOCK_STORE_PLUGIN_DIR" ci
