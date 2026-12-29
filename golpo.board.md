@@ -2237,17 +2237,27 @@ Log:
 - 2026-12-26T06:46:06Z fnd-704: done
 
 ### FND-705 Add the audit job to `pr.yml` and `weekly-audit.yml` with issue creation on failure
-status: backlog
+status: done
+agent: fnd-705
 depends: FND-507, FND-701
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, ci pipeline and protection
+updated: 2026-12-29T02:08:35Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 7.5. Model tier: sonnet.
 
 Acceptance:
-- [ ] a manual dispatch with a seeded advisory fixture opens a tracking issue
-- [ ] `make check` passes
+- [x] a manual dispatch with a seeded advisory fixture opens a tracking issue
+- [x] `make check` passes
+
+Log:
+- 2026-12-29T01:23:13Z fnd-705: claimed
+- 2026-12-29T01:43:09Z fnd-705: heartbeat
+- 2026-12-29T02:03:09Z fnd-705: heartbeat
+- 2026-12-29T02:08:34Z fnd-705: checked acceptance item 1
+- 2026-12-29T02:08:35Z fnd-705: checked acceptance item 2
+- 2026-12-29T02:08:35Z fnd-705: done
 
 ### FND-706 Add the pull request size check with an override label that counts only when applied by the owner account
 status: done
@@ -17046,12 +17056,12 @@ Log:
 ### OPN-409 Implement the publish step with signing, `SHA256SUMS` over the signed assets, draft creation, upload, post-upload hash verification, publication and the final single-commit source update, with compensating actions on failure
 status: doing
 agent: opn-409
-lease: 2026-12-29T01:59:03Z
+lease: 2026-12-29T02:48:08Z
 depends: OPN-404, OPN-408, OPN-205, OPN-304
 group: add-open-distribution
 priority: low
 tags: model:opus, release pipeline
-updated: 2026-12-29T01:14:03Z
+updated: 2026-12-29T02:03:08Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.9. Model tier: opus.
 
@@ -17061,6 +17071,11 @@ Acceptance:
 
 Log:
 - 2026-12-29T01:14:03Z opn-409: claimed
+- 2026-12-29T01:23:08Z opn-409: heartbeat
+- 2026-12-29T01:23:53Z opn-409: heartbeat
+- 2026-12-29T01:30:47Z opn-409: heartbeat
+- 2026-12-29T01:43:08Z opn-409: heartbeat
+- 2026-12-29T02:03:08Z opn-409: heartbeat
 
 ### OPN-410 Add `publish.yml` started by the owner with `workflow_dispatch` naming the tag and the release run, refusing any other actor, with `permissions` limited to that job and the plan summary shown by the release run
 status: done
@@ -21728,11 +21743,16 @@ Log:
 - 2026-12-29T01:19:14Z txt-234: done
 
 ### FND-731 GitHub Actions builds the Android APK (open edition, test build) as an artifact
-status: ready
+status: doing
+agent: fnd-731
+lease: 2026-12-29T02:48:09Z
 group: bootstrap-foundation
 priority: high
-updated: 2026-12-29T01:13:56Z
+updated: 2026-12-29T02:03:09Z
 
 Log:
 - 2026-12-29T01:13:56Z lead: added by lead
+- 2026-12-29T01:23:13Z fnd-731: claimed
+- 2026-12-29T01:43:09Z fnd-731: heartbeat
+- 2026-12-29T02:03:09Z fnd-731: heartbeat
 
