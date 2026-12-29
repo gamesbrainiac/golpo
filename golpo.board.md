@@ -15763,12 +15763,12 @@ Log:
 ### TXT-504 Add the cross-capability security regression: every hostile corpus case is tagged, the reader makes no network requests, and a text descriptor with a content key never reaches the download manager
 status: doing
 agent: txt-504
-lease: 2026-12-29T14:21:19Z
+lease: 2026-12-29T15:14:43Z
 depends: TXT-503, TXT-109, TXT-220
 group: add-companion-texts
 priority: low
 tags: model:opus, end-to-end integration
-updated: 2026-12-29T13:36:19Z
+updated: 2026-12-29T14:29:43Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 5.4. Model tier: opus.
 
@@ -15781,6 +15781,9 @@ Log:
 - 2026-12-29T13:22:00Z txt-504: claimed
 - 2026-12-29T13:30:19Z txt-504: heartbeat
 - 2026-12-29T13:36:19Z txt-504: heartbeat
+- 2026-12-29T13:49:45Z txt-504: heartbeat
+- 2026-12-29T14:09:46Z txt-504: heartbeat
+- 2026-12-29T14:29:43Z txt-504: heartbeat
 
 ### TXT-505 Run the device checklist on one iOS and one Android device (rotation, large books, screen reader, offline, background audio while reading) and record results in `docs/companion-texts.md`
 status: backlog
@@ -22035,16 +22038,20 @@ Log:
 ### LIB-324 The playing book is an amber tile first on the shelf, no separate Continue card; larger mini player
 status: doing
 agent: lib-324
-lease: 2026-12-29T14:15:19Z
+lease: 2026-12-29T15:17:04Z
 depends: LIB-323
 group: add-library
 priority: high
-updated: 2026-12-29T13:30:19Z
+updated: 2026-12-29T14:32:04Z
 
 Log:
 - 2026-12-29T13:29:54Z lead: added by lead
 - 2026-12-29T13:29:54Z lib-324: claimed
 - 2026-12-29T13:30:19Z lib-324: heartbeat
+- 2026-12-29T13:49:47Z lib-324: heartbeat
+- 2026-12-29T14:09:47Z lib-324: heartbeat
+- 2026-12-29T14:29:44Z lib-324: heartbeat
+- 2026-12-29T14:32:04Z lib-324: heartbeat
 
 ### TXT-235 Clearer frosted glass (45 %), the same colour on the Text mode panel and the mini player (mockup B)
 status: backlog
