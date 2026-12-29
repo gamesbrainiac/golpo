@@ -22065,11 +22065,11 @@ Log:
 ### TXT-235 Clearer frosted glass (45 %), the same colour on the Text mode panel and the mini player (mockup B)
 status: doing
 agent: txt-235
-lease: 2026-12-29T16:54:50Z
+lease: 2026-12-29T17:34:48Z
 depends: LIB-324
 group: add-companion-texts
 priority: high
-updated: 2026-12-29T16:09:50Z
+updated: 2026-12-29T16:49:48Z
 
 Log:
 - 2026-12-29T13:43:42Z lead: added by lead
@@ -22080,6 +22080,10 @@ Log:
 - 2026-12-29T15:49:45Z txt-235: heartbeat
 - 2026-12-29T15:58:14Z txt-235: heartbeat
 - 2026-12-29T16:09:50Z txt-235: heartbeat
+- 2026-12-29T16:30:48Z txt-235: heartbeat
+- 2026-12-29T16:31:00Z txt-235: heartbeat
+- 2026-12-29T16:38:13Z txt-235: heartbeat
+- 2026-12-29T16:49:48Z txt-235: heartbeat
 
 ### FND-732 Every push to main adds its test APK to the GitHub releases page as a pre-release (security)
 status: done
@@ -22106,11 +22110,11 @@ Log:
 ### LIB-325 Group books and folders by dragging one onto another; New folder in the Move list; covers on folder tiles
 status: doing
 agent: lib-325
-lease: 2026-12-29T16:54:51Z
+lease: 2026-12-29T17:34:50Z
 depends: LIB-324
 group: add-library
 priority: high
-updated: 2026-12-29T16:09:51Z
+updated: 2026-12-29T16:51:09Z
 
 Log:
 - 2026-12-29T15:08:14Z lead: added by lead
@@ -22120,4 +22124,8 @@ Log:
 - 2026-12-29T15:48:23Z lib-325: heartbeat
 - 2026-12-29T15:49:46Z lib-325: heartbeat
 - 2026-12-29T16:09:51Z lib-325: heartbeat
+- 2026-12-29T16:30:48Z lib-325: heartbeat
+- 2026-12-29T16:31:02Z lib-325: heartbeat
+- 2026-12-29T16:49:50Z lib-325: heartbeat
+- 2026-12-29T16:51:09Z lib-325: Ready to merge: ed79a538. Gate 2 failed only in keyboard_dismissal_test; fixed, rerun alone 21 passed, library tests 1023 passed. Open: lead's gate on main and the try on the tablet.
 
