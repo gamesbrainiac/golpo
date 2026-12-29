@@ -141,7 +141,8 @@ final class TextSniffRefused extends TextSniffResult {
 /// * TXT: a UTF-8 or UTF-16 byte-order mark, UTF-16 without a mark (zero
 ///   bytes at one byte parity, Latin text), or UTF-8 or legacy 8-bit text;
 ///   in every case no NUL byte (outside UTF-16) and at most 2 percent
-///   control characters in the prefix.
+///   control characters in the prefix. A web page is no text: a site's error
+///   page in place of a book is [TextRefusal.unknown].
 Future<TextSniffResult> sniffTextFormat(
   ImportFileSystem fileSystem,
   String path,
@@ -274,7 +275,8 @@ TextSniffResult sniffTextBytes(Uint8List prefix) {
       prefix[0] == 0xEF &&
       prefix[1] == 0xBB &&
       prefix[2] == 0xBF) {
-    return _controlShareOk(Uint8List.sublistView(prefix, 3)) ? text : notText;
+    final rest = Uint8List.sublistView(prefix, 3);
+    return _controlShareOk(rest) && !_isWebPage(rest) ? text : notText;
   }
   if (prefix.length >= 2 &&
       ((prefix[0] == 0xFF && prefix[1] == 0xFE) ||
@@ -288,8 +290,18 @@ TextSniffResult sniffTextBytes(Uint8List prefix) {
         : notText;
   }
   // UTF-8 or legacy 8-bit text: only the control character guard applies.
-  return _controlShareOk(prefix) ? text : notText;
+  return _controlShareOk(prefix) && !_isWebPage(prefix) ? text : notText;
 }
+
+/// Whether [p] (without a byte-order mark) begins like an HTML document.
+bool _isWebPage(Uint8List p) => _webPageStart.hasMatch(
+  latin1.decode(Uint8List.sublistView(p, 0, p.length < 256 ? p.length : 256)),
+);
+
+final _webPageStart = RegExp(
+  r'^\s*<(!doctype\s+html|html)[\s>]',
+  caseSensitive: false,
+);
 
 /// Control characters other than tab, line feed, form feed and carriage
 /// return, as a share of the bytes: at most 2 percent; a NUL fails at once.

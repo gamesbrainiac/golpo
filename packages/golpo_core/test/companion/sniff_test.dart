@@ -262,6 +262,32 @@ void main() {
       );
     });
 
+    test('a web page is no text, whatever it is called', () async {
+      for (final page in [
+        '<!DOCTYPE html>\n<html><body>Too many requests</body></html>',
+        '\uFEFF\r\n  <!doctype HTML PUBLIC "-//W3C//DTD HTML 4.01//EN">',
+        '<HTML lang="en"><head></head></HTML>',
+        '<html>\n',
+      ]) {
+        for (final name in ['dracula.epub', 'dracula.txt']) {
+          _expectRefused(
+            await _sniff(utf8.encode(page), name),
+            TextRefusal.unknown,
+          );
+        }
+      }
+    });
+
+    test('a text that only mentions or resembles markup is a text', () async {
+      for (final text in [
+        'How to write <html> by hand.\n',
+        '<htmlish> is not a tag.\n',
+        '<Enter HAMLET.>\n',
+      ]) {
+        _expectFormat(await _sniff(utf8.encode(text)), TextFormat.txt);
+      }
+    });
+
     test('a JPEG named .epub is unknown', () async {
       final jpeg = Uint8List.fromList([
         0xFF, 0xD8, 0xFF, 0xE0, 0, 16, 0x4A, 0x46, 0x49, 0x46, 0, //

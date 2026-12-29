@@ -26,6 +26,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/app.dart';
+import 'package:golpo/features/companion_text/companion_text_composition.dart';
 import 'package:golpo/features/downloads/downloads_composition.dart';
 import 'package:golpo/features/downloads/transfer_engine_selection.dart';
 import 'package:golpo/features/library/library_providers.dart';
@@ -64,14 +65,18 @@ final class DownloadJourney {
     this.https,
     this.fileLength,
     this.mockStore,
+    this._soundInRealTime,
   );
 
   /// Prepares the world; nothing of the app runs until [launch]. On the host
   /// every audio file sounds for [fileLength]; on a device it is decoded.
   /// With [mockStore] the app talks to the mock store and not to [https].
+  /// [soundInRealTime]: on the host too the sound plays by the real clock, not
+  /// only during [listenUntil].
   static Future<DownloadJourney> start(
     WidgetTester tester, {
     required Duration fileLength,
+    bool soundInRealTime = false,
     MockStoreAccess? mockStore,
   }) async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -98,7 +103,14 @@ final class DownloadJourney {
     }
     final https = (await tester.runAsync(HttpsHarness.start))!;
     addTearDown(https.close);
-    return DownloadJourney._(tester, root, https, fileLength, mockStore);
+    return DownloadJourney._(
+      tester,
+      root,
+      https,
+      fileLength,
+      mockStore,
+      soundInRealTime,
+    );
   }
 
   final WidgetTester tester;
@@ -108,6 +120,7 @@ final class DownloadJourney {
   final HttpsHarness https;
   final Duration fileLength;
   final MockStoreAccess? mockStore;
+  final bool _soundInRealTime;
 
   /// The device's connection: Wi-Fi until a journey says otherwise.
   final network = FakeConnectivitySource();
@@ -123,12 +136,18 @@ final class DownloadJourney {
   /// [launch].
   AddCompletedDownload Function(AddCompletedDownload library)? interceptHandoff;
 
+  /// Checks and converts the companion texts; null: the app's own. Read at
+  /// [launch].
+  TextIngestWorker? textWorker;
+
   /// The secure store of the plugin host: in memory, so that no key or token
   /// of a journey is left in the device's own (`plugin-journey` is the one
   /// about that). It outlives [close], as the device's does.
   final SecureKeyValueStore secureStore = InMemorySecureKeyValueStore();
 
   late FakeClock _hostClock;
+  late AudioBackend _audio;
+  List<String> Function() _playerCalls = () => const [];
   late LibraryDatabase _database;
   late ProviderContainer _container;
 
@@ -139,6 +158,13 @@ final class DownloadJourney {
   PlaybackState get playback =>
       container.read(playbackEngineProvider).requireValue.state;
 
+  /// The player under the app's engine since the last [launch].
+  AudioBackend get audio => _audio;
+
+  /// What [audio] was told to do since the last [launch], by name and in order:
+  /// `load` or `setSources`, `play`, `pause`, `seek` and so on.
+  List<String> get playerCalls => _playerCalls();
+
   /// Starts the app and waits for its plugins: the app's own or, with [own],
   /// the journey's.
   Future<void> launch({JourneyPlugins? own, SignInPresenter? signIn}) async {
@@ -148,13 +174,26 @@ final class DownloadJourney {
     // Sound: the real player on the device, the fake one with its clock on
     // the host, where there is no player.
     final clock = _hostClock = FakeClock();
-    final AudioBackend backend = onTestCopy
-        ? JustAudioBackend(
-            createPlayer: () =>
-                MutedPlayer(JustAudioPlayerPort(android: Platform.isAndroid)),
-            configureSession: () async {},
-          )
-        : FakeAudioBackend(clock, defaultDuration: fileLength);
+    final AudioBackend backend;
+    if (onTestCopy) {
+      final calls = <String>[];
+      _playerCalls = () => calls;
+      backend = JustAudioBackend(
+        createPlayer: () => MutedPlayer(
+          JustAudioPlayerPort(android: Platform.isAndroid),
+          onCall: calls.add,
+        ),
+        configureSession: () async {},
+      );
+    } else {
+      final fake = FakeAudioBackend(
+        _soundInRealTime ? const SystemClock() : clock,
+        defaultDuration: fileLength,
+      );
+      _playerCalls = () => [for (final c in fake.calls) c.name];
+      backend = fake;
+    }
+    _audio = backend;
     await tester.pumpWidget(
       ProviderScope(
         retry: (_, _) => null,
@@ -222,6 +261,9 @@ final class DownloadJourney {
                 interceptHandoff: interceptHandoff,
               ),
             ),
+          companionTextOptionsProvider.overrideWithValue(
+            CompanionTextOptions(worker: textWorker),
+          ),
           audioBackendProvider.overrideWith((ref) {
             ref.onDispose(() => unawaited(backend.dispose()));
             return backend;

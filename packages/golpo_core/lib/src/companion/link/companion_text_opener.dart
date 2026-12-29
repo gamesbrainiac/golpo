@@ -291,7 +291,12 @@ class CompanionTextOpener {
             }),
       );
     }
-    if (onProgress != null) run.listeners.add(onProgress);
+    if (onProgress != null) {
+      run.listeners.add(onProgress);
+      // One that joins late may hear nothing more: tell it where things are.
+      final last = run.last;
+      if (last != null) onProgress(last);
+    }
     try {
       return await run.done.future;
     } finally {
@@ -324,7 +329,11 @@ final class _Rebuild {
   final done = Completer<TextRebuildOutcome>();
   final listeners = <void Function(TextIngestProgress)>[];
 
+  /// The newest progress; null before the first.
+  TextIngestProgress? last;
+
   void report(TextIngestProgress progress) {
+    last = progress;
     for (final listener in List.of(listeners)) {
       listener(progress);
     }

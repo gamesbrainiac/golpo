@@ -4,6 +4,7 @@
 library;
 
 import '../background_engine_test.dart' as background_engine;
+import '../companion_text_faults_test.dart' as companion_text_faults;
 import '../companion_text_journey_test.dart' as companion_text;
 import '../download_faults_test.dart' as download_faults;
 import '../estimate_test.dart' as estimate;
@@ -52,6 +53,7 @@ const journeys = <String, Journey>{
   'download-faults': Journey(download_faults.main),
   'background-engine': Journey(background_engine.main),
   'companion-text': Journey(companion_text.main),
+  'companion-text-faults': Journey(companion_text_faults.main),
   'listening': Journey(listening.main),
   'mock-store': Journey(mock_store.main),
   'mock-store-expired-token': Journey(mock_store_faults.expiredToken),
