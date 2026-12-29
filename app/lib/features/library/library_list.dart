@@ -16,14 +16,17 @@ import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/library/open_book.dart';
 import 'package:golpo/features/library/organize/move_sheet.dart';
 import 'package:golpo/features/library/organize/organize_actions.dart';
+import 'package:golpo/features/library/organize/shelf_drag.dart';
 import 'package:golpo/features/library/progress_actions.dart';
 import 'package:golpo/features/library/relocate_flow.dart';
 import 'package:golpo/features/library/selection/selection_bar.dart';
 import 'package:golpo/features/library/selection/selection_state.dart';
+import 'package:golpo/features/library/widgets/book_cover.dart';
 import 'package:golpo/features/library/widgets/book_highlight.dart';
 import 'package:golpo/features/library/widgets/book_row.dart';
 import 'package:golpo/features/library/widgets/compact_book_row.dart';
 import 'package:golpo/features/library/widgets/compact_folder_row.dart';
+import 'package:golpo/features/library/widgets/folder_covers.dart';
 import 'package:golpo/features/library/widgets/folder_row.dart';
 import 'package:golpo/features/library/widgets/library_tile.dart'
     show libraryTileRadius;
@@ -32,7 +35,6 @@ import 'package:golpo/features/player/queue_providers.dart';
 import 'package:golpo/features/plugins/enrichment/candidate_sheet.dart';
 import 'package:golpo/features/plugins/enrichment/details_lookup_port.dart';
 import 'package:golpo/shell/destinations.dart';
-import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo/widgets/adaptive_columns.dart';
 import 'package:golpo/widgets/empty_state.dart';
 import 'package:golpo_core/golpo_core.dart' hide BookProgress;
@@ -158,10 +160,18 @@ class _LibraryItemsListState extends ConsumerState<LibraryItemsList> {
   final _controller = ScrollController();
   Timer? _autoScroll;
   double _autoScrollSpeed = 0;
+  late final _drag = ShelfDragController(
+    visible: _visible,
+    onFinger: _dragMoved,
+    onStop: _dragEnded,
+    onDrop: _dropped,
+  );
+  ShelfOrder _order = ShelfOrder(const []);
 
   @override
   void dispose() {
     _autoScroll?.cancel();
+    _drag.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -169,13 +179,53 @@ class _LibraryItemsListState extends ConsumerState<LibraryItemsList> {
   /// How near the top or bottom edge of the list a dragged tile scrolls it.
   static const _edge = 80.0;
 
+  /// The shelf on screen, without what a bar covers at its foot.
+  Rect? _visible() {
+    final box = mounted ? context.findRenderObject() : null;
+    if (box is! RenderBox || !box.hasSize) return null;
+    final covered = MediaQuery.paddingOf(context).bottom;
+    final at = box.localToGlobal(Offset.zero);
+    return Rect.fromLTRB(
+      at.dx - shelfTileBleed,
+      at.dy,
+      at.dx + box.size.width + shelfTileBleed,
+      at.dy + box.size.height - covered,
+    );
+  }
+
+  /// A lifted tile was let go over a gap or over another tile.
+  void _dropped(LibraryItem item, ShelfHint hint) {
+    if (!mounted) return;
+    final target = hint.item;
+    switch (hint.zone) {
+      case ShelfZone.before || ShelfZone.after:
+        final from = _order.movable.indexOf(item.id);
+        if (from < 0) return;
+        final to = _drag.targetOf(target, hint.zone, item);
+        unawaited(moveOnShelf(context, ref, item, _order, from, to));
+      case ShelfZone.group when target is LibraryFolder:
+        unawaited(moveItemInto(context, ref, item, target));
+      case ShelfZone.group:
+        unawaited(
+          groupItems(
+            context,
+            ref,
+            dragged: item,
+            target: target,
+            parentId: widget.parentId,
+          ),
+        );
+      case ShelfZone.refused:
+        break;
+    }
+  }
+
   /// A tile is being dragged with the finger at [global]: near an edge the
   /// list scrolls that way, faster the nearer the edge.
   void _dragMoved(Offset global) {
-    final box = context.findRenderObject();
-    if (box is! RenderBox || !box.hasSize) return;
-    final top = box.localToGlobal(Offset.zero).dy;
-    final bottom = top + box.size.height;
+    final view = _visible();
+    if (view == null) return;
+    final Rect(:top, :bottom) = view;
     if (global.dy < top + _edge) {
       _autoScrollSpeed = -(1 + (top + _edge - global.dy) / _edge * 12);
     } else if (global.dy > bottom - _edge) {
@@ -192,6 +242,10 @@ class _LibraryItemsListState extends ConsumerState<LibraryItemsList> {
         p.maxScrollExtent,
       );
       if (to != p.pixels) _controller.jumpTo(to);
+      // Another tile is under the finger once the shelf has moved.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _drag.refresh();
+      });
     });
   }
 
@@ -247,6 +301,15 @@ class _LibraryItemsListState extends ConsumerState<LibraryItemsList> {
           ];
     final before = first == null ? 0 : 1;
     final count = window < shown.length ? window : shown.length;
+    // Not in filter results, which are not the whole level, and not in
+    // selection mode, where a touch selects.
+    final liftable = unfiltered && !selection.active;
+    _order = order;
+    _drag
+      ..items = shown.sublist(0, count)
+      ..complete = count == shown.length
+      ..firstFixed = first != null
+      ..reorderable = manual;
 
     bool nearEnd(ScrollMetrics m) => m.extentAfter < 600;
     void loadMore() {
@@ -269,9 +332,8 @@ class _LibraryItemsListState extends ConsumerState<LibraryItemsList> {
       },
       child: LayoutBuilder(
         builder: (context, constraints) {
-          return RowDragScope(
-            onUpdate: _dragMoved,
-            onEnd: _dragEnded,
+          return ShelfDragScope(
+            controller: _drag,
             child: AdaptiveColumnList(
               controller: _controller,
               key: parentId == null ? libraryListKey : libraryFolderListKey,
@@ -282,24 +344,18 @@ class _LibraryItemsListState extends ConsumerState<LibraryItemsList> {
                 position: i < before
                     ? LibraryRowPosition.first(
                         order,
+                        level: parentId,
+                        liftable: liftable,
                         // Selecting it is for the folder it is in.
                         selectable: shown[i].parentId == parentId,
                       )
                     : LibraryRowPosition(
                         i - before,
                         order,
+                        level: parentId,
+                        liftable: liftable,
                         manual: manual,
                         handle: manual,
-                        onDrop: (from) => unawaited(
-                          moveOnShelf(
-                            context,
-                            ref,
-                            shown[from + before],
-                            order,
-                            from,
-                            i - before,
-                          ),
-                        ),
                       ),
               ),
             ),
@@ -344,20 +400,24 @@ class LibraryRowPosition {
   const LibraryRowPosition(
     this.index,
     this.order, {
+    required this.level,
+    required this.liftable,
     required this.manual,
     required this.handle,
-    this.onDrop,
   }) : isFirst = false,
        selectable = true;
 
-  /// The highlighted book before all others: it cannot be moved or dropped
-  /// on.
-  const LibraryRowPosition.first(this.order, {required this.selectable})
-    : index = 0,
-      manual = false,
-      handle = false,
-      onDrop = null,
-      isFirst = true;
+  /// The highlighted book before all others: it has no place in the order to
+  /// change, but it can be grouped.
+  const LibraryRowPosition.first(
+    this.order, {
+    required this.level,
+    required this.liftable,
+    required this.selectable,
+  }) : index = 0,
+       manual = false,
+       handle = false,
+       isFirst = true;
 
   /// The place among the movable tiles of [order].
   final int index;
@@ -365,15 +425,18 @@ class LibraryRowPosition {
   /// The order of the level.
   final ShelfOrder order;
 
+  /// The folder whose shelf this is; null is the root. The highlighted book may
+  /// stand on it and be in another one.
+  final String? level;
+
+  /// Whether the tile can be lifted and dropped on another.
+  final bool liftable;
+
   /// The list is in manual order, unfiltered, so its order can be changed.
   final bool manual;
 
   /// The row carries a drag handle.
   final bool handle;
-
-  /// Called with the index of the tile that was dragged onto this one; null
-  /// where tiles cannot be dropped on.
-  final void Function(int from)? onDrop;
 
   /// Whether this is the highlighted book standing first, out of its place.
   final bool isFirst;
@@ -426,14 +489,15 @@ class LibraryRow extends ConsumerWidget {
     final organize = pos == null
         ? null
         : RowOrganize(
-            onMoveTo: () => unawaited(showMoveSheet(context, ref, item)),
+            onMoveTo: () =>
+                unawaited(showMoveSheet(context, ref, item, level: pos.level)),
             index: pos.manual ? pos.index : null,
             count: pos.order.movable.length,
             onStep: pos.manual
                 ? (step) =>
                       unawaited(stepItem(context, ref, item, pos.order, step))
                 : null,
-            dragIndex: pos.handle ? pos.index : null,
+            handle: pos.handle,
             hint: !pos.isFirst,
           );
     final customActions = {
@@ -451,42 +515,31 @@ class LibraryRow extends ConsumerWidget {
     final onToggle = selecting ? toggle : null;
     final onLongPress = selectable && !selecting ? start : null;
     final highlight = ref.watch(bookHighlightProvider(item.id));
-    // A tile dragged by its handle is dropped on another tile.
-    Widget dropTarget(Widget tile) {
-      final onDrop = pos?.onDrop;
-      final index = pos?.index;
-      if (onDrop == null || index == null) return tile;
-      final palette =
-          Theme.of(context).extension<GolpoPalette>() ?? GolpoPalette.dark;
-      return DragTarget<int>(
-        onWillAcceptWithDetails: (d) => d.data != index,
-        onAcceptWithDetails: (d) => onDrop(d.data),
-        builder: (context, candidates, _) => DecoratedBox(
-          position: DecorationPosition.foreground,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(libraryTileRadius),
-            border: candidates.isEmpty
-                ? null
-                : Border.all(
-                    color: highlight == null
-                        ? palette.accent
-                        : palette.onPlaying,
-                    width: 3,
-                  ),
-          ),
-          child: tile,
-        ),
-      );
-    }
+    final liftable = pos?.liftable ?? false;
+    // A tile of a shelf can be lifted and dropped on; a search hit cannot.
+    Widget onShelf(Widget tile, Widget Function(double size) lifted) =>
+        pos == null
+        ? tile
+        : ShelfTile(
+            item: item,
+            liftable: liftable,
+            onHeld: onLongPress,
+            lifted: lifted,
+            highlighted: highlight != null,
+            child: tile,
+          );
 
     switch (item) {
       case final LibraryFolder folder:
         final summary =
             ref.watch(folderSummaryProvider(folder)).value ??
             FolderSummary.empty;
-        return dropTarget(
+        final onTap =
+            onToggle ?? () => context.push(libraryFolderLocation(folder.id));
+        return onShelf(
           RowWithActions(
             compact: pos == null,
+            liftable: liftable,
             title: folder.title,
             onEdit: () => unawaited(showEditItemScreen(context, folder)),
             onDelete: () => unawaited(confirmAndDelete(context, ref, folder)),
@@ -494,21 +547,35 @@ class LibraryRow extends ConsumerWidget {
             onSelect: onSelect,
             selected: rowSelected,
             onToggleSelected: onToggle,
-            child: (pos == null ? CompactFolderRow.new : FolderRow.new)(
-              customActions: customActions,
-              selected: rowSelected,
-              onLongPress: onLongPress,
-              title: folder.title,
-              bookCount: summary.bookCount,
-              playedFraction: summary.playedFraction,
-              onTap:
-                  onToggle ??
-                  () => context.push(libraryFolderLocation(folder.id)),
-            ),
+            child: pos == null
+                ? CompactFolderRow(
+                    customActions: customActions,
+                    selected: rowSelected,
+                    onLongPress: onLongPress,
+                    title: folder.title,
+                    bookCount: summary.bookCount,
+                    playedFraction: summary.playedFraction,
+                    onTap: onTap,
+                  )
+                : FolderRow(
+                    customActions: customActions,
+                    selected: rowSelected,
+                    onLongPress: onLongPress,
+                    title: folder.title,
+                    bookCount: summary.bookCount,
+                    playedFraction: summary.playedFraction,
+                    coverBuilder: (size) =>
+                        FolderCovers(folderId: folder.id, size: size),
+                    onTap: onTap,
+                  ),
           ),
+          (size) => FolderCovers(folderId: folder.id, size: size),
         );
       case final LibraryBook book:
         final coverPath = book.coverPath;
+        final imageBytes = coverPath == null
+            ? null
+            : ref.watch(coverBytesProvider(coverPath)).value;
         final availability = ref.watch(bookAvailabilityProvider(book.id)).value;
         final details =
             ref.watch(detailsActionsProvider(book.id)).value ??
@@ -523,9 +590,10 @@ class LibraryRow extends ConsumerWidget {
         final live = highlight == BookHighlight.playing
             ? ref.watch(livePlaybackFractionProvider(book.id))
             : null;
-        return dropTarget(
+        return onShelf(
           RowWithActions(
             compact: pos == null,
+            liftable: liftable,
             highlighted: highlight != null,
             title: book.title,
             onDetails: () =>
@@ -598,9 +666,7 @@ class LibraryRow extends ConsumerWidget {
                   ? null
                   : CopiesText.rowNoticeSpoken(copies.copies.length),
               sourceLabel: ref.watch(sourceLabelProvider(book.sourceId)),
-              imageBytes: coverPath == null
-                  ? null
-                  : ref.watch(coverBytesProvider(coverPath)).value,
+              imageBytes: imageBytes,
               progress: live != null && live > 0
                   ? BookInProgress(live)
                   : stored ?? const BookNotStarted(),
@@ -612,6 +678,12 @@ class LibraryRow extends ConsumerWidget {
                     openBook(context, ref, book, resume: highlight != null),
                   ),
             ),
+          ),
+          (size) => BookCover(
+            title: book.title,
+            imageBytes: imageBytes,
+            size: size,
+            radius: libraryTileRadius,
           ),
         );
     }

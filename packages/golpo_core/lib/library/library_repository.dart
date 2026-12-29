@@ -41,6 +41,9 @@ enum LibraryErrorKind {
 
   /// A file path is absolute, climbs out with `..` or is otherwise unsafe.
   invalidPath,
+
+  /// A move cannot be undone: an item is no longer where the move put it.
+  changedSince,
 }
 
 /// Thrown when a repository call is refused. The library is left unchanged.
@@ -160,8 +163,39 @@ abstract interface class LibraryRepository {
   /// transaction: all of them or none. They land together at [index] among the
   /// siblings that stay (or at the end when null), in the order of [ids];
   /// duplicate ids count once. Refuses the same things as [move], also when
-  /// two moved folders share a name.
-  Future<void> moveAll(List<String> ids, {String? newParentId, int? index});
+  /// two moved folders share a name. The answer takes it back ([undoMove]).
+  Future<LibraryMoveUndo> moveAll(
+    List<String> ids, {
+    String? newParentId,
+    int? index,
+  });
+
+  /// Creates a folder in [parentId] (the root when null) and moves every item
+  /// of [ids] into it, in that order, in one transaction.
+  ///
+  /// The folder takes the place of [at], else of the first of [ids] in
+  /// [parentId], else it is the last. With [numberTitle] a [title] that a
+  /// folder there already has gets the first free number (`New folder 2`);
+  /// without it that is refused (`nameConflict`), also when the folder of that
+  /// name is one of [ids]. Refuses the same things as [moveAll].
+  Future<({LibraryFolder folder, LibraryMoveUndo undo})> moveIntoNewFolder(
+    List<String> ids, {
+    required String title,
+    bool numberTitle = false,
+    String? parentId,
+    String? at,
+  });
+
+  /// Takes back a [moveAll] or a [moveIntoNewFolder], in one transaction: every
+  /// item is in its former folder, every folder it touched has its former
+  /// order and the folder it created is gone.
+  ///
+  /// What came to one of those folders since stays, after the others; a
+  /// created folder that holds something else by now stays too. Refused with
+  /// the library unchanged when a moved item is no longer where the move put
+  /// it (`changedSince`), its former folder is gone (`notFound`) or has a
+  /// folder of the same name by now (`nameConflict`).
+  Future<void> undoMove(LibraryMoveUndo undo);
 
   /// The book after [bookId] in its folder's display order, skipping folders,
   /// or null when it is the last book of the folder (playback stops there; it
@@ -254,6 +288,28 @@ abstract interface class LibraryRepository {
   /// The details of [bookId] the user has edited or removed, which
   /// enrichment must not fill again. Empty for an unknown id.
   Future<Set<MissingDetail>> editedByUser(String bookId);
+}
+
+/// What [LibraryRepository.undoMove] needs to take a move back.
+final class LibraryMoveUndo {
+  const LibraryMoveUndo({
+    required this.formerParents,
+    required this.formerOrders,
+    required this.movedInto,
+    this.createdFolderId,
+  });
+
+  /// The folder each moved item was in (null is the root), by item id.
+  final Map<String, String?> formerParents;
+
+  /// The ids of every folder the move touched, in their order before it.
+  final Map<String?, List<String>> formerOrders;
+
+  /// Where the items went (null is the root).
+  final String? movedInto;
+
+  /// The folder the move created, or null.
+  final String? createdFolderId;
 }
 
 /// One search result: the item and the names of the folders above it.

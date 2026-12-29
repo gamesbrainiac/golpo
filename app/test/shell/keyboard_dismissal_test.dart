@@ -11,6 +11,9 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/companion_text/link/link_text_screen.dart';
 import 'package:golpo/features/library/edit/edit_item_screen.dart';
+import 'package:golpo/features/library/organize/move_sheet.dart';
+import 'package:golpo/features/library/organize/new_folder_dialog.dart';
+import 'package:golpo/features/library/organize/organize_text.dart';
 import 'package:golpo/features/library/selection/bulk_actions.dart';
 import 'package:golpo/features/library/selection/selection_bar.dart';
 import 'package:golpo/features/library/widgets/library_search_field.dart';
@@ -29,6 +32,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../support/bookmark_harness.dart';
 import '../support/device_fixtures.dart';
+import '../support/drag_harness.dart' show openMoveSheet;
 import '../support/keyboard_harness.dart';
 import '../support/library_checks.dart';
 import '../support/library_harness.dart';
@@ -109,6 +113,12 @@ final _surfaces = [
     },
   ),
   const _Surface(
+    'new folder',
+    'features/library/organize/new_folder_dialog.dart',
+    newFolderNameKey,
+    _openNewFolder,
+  ),
+  const _Surface(
     'bookmark note',
     'features/player/bookmark_note_dialog.dart',
     bookmarkNoteFieldKey,
@@ -180,6 +190,13 @@ final _surfaces = [
     },
   ),
 ];
+
+Future<void> _openNewFolder(WidgetTester tester) async {
+  await testLibrary.addBook('Dune');
+  await pumpGolpoApp(tester);
+  await openMoveSheet(tester, 'Dune');
+  await _tap(tester, find.byKey(moveNewFolderKey));
+}
 
 Future<void> _openBookmarkNote(WidgetTester tester) async {
   await pumpGolpoApp(tester);
@@ -280,6 +297,29 @@ void main() {
       expect(find.byKey(bookmarkNoteFieldKey), findsNothing);
       expect(keyboardIsUp(tester), isFalse);
     });
+
+    testWidgets('Done on the keyboard in the new folder dialog', (
+      tester,
+    ) async {
+      await _openNewFolder(tester);
+      useOnScreenKeyboard(tester);
+      await _tap(tester, find.byKey(newFolderNameKey));
+      expect(keyboardIsUp(tester), isTrue);
+
+      // Without a name the keyboard goes and the dialog says what is missing.
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(keyboardIsUp(tester), isFalse);
+      expect(find.text(newFolderEmptyText), findsOneWidget);
+
+      await _tap(tester, find.byKey(newFolderNameKey));
+      await tester.enterText(find.byKey(newFolderNameKey), 'Holiday');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(find.byKey(newFolderDialogKey), findsNothing);
+      expect(keyboardIsUp(tester), isFalse);
+      expect(folderRowFinder('Holiday'), findsOneWidget);
+    }, variant: _iphone);
 
     testWidgets('another field takes the focus and the keyboard never goes', (
       tester,

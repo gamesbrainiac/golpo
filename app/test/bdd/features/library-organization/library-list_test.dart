@@ -17,6 +17,11 @@ import './../../../steps/the_row_of_shows_a_typographic_cover_with_the_initials_
 import './../../../steps/the_library_has_a_folder_containing_books.dart';
 import './../../../steps/the_row_of_the_folder_shows_the_folder_name.dart';
 import './../../../steps/the_row_of_the_folder_shows_the_item_count.dart';
+import './../../../steps/the_folder_holds_in_this_order.dart';
+import './../../../steps/the_library_is_opened.dart';
+import './../../../steps/the_tile_of_the_folder_shows_a_folder_symbol_and_the_covers_of.dart';
+import './../../../steps/the_library_has_an_empty_folder.dart';
+import './../../../steps/the_tile_of_the_folder_shows_the_plain_folder_symbol.dart';
 import './../../../steps/the_system_text_scale_is.dart';
 import './../../../steps/a_screen_reader_focuses_the_row_of.dart';
 import './../../../steps/the_screen_reader_reads_the_title_author_progress_and_source_of.dart';
@@ -69,6 +74,24 @@ void main() {
       await theLibraryIsShown(tester);
       await theRowOfTheFolderShowsTheFolderName(tester, 'Sci-fi');
       await theRowOfTheFolderShowsTheItemCount(tester, 'Sci-fi', 4);
+    });
+    testWidgets('''Folder tile shows what is in it''', (tester) async {
+      await theFolderHoldsInThisOrder(
+        tester,
+        'Sci-fi',
+        'Classics/, Dune, Emma, Ulysses, Walden',
+      );
+      await theLibraryIsOpened(tester);
+      await theTileOfTheFolderShowsAFolderSymbolAndTheCoversOf(
+        tester,
+        'Sci-fi',
+        'Dune, Emma, Ulysses',
+      );
+    });
+    testWidgets('''Empty folder tile''', (tester) async {
+      await theLibraryHasAnEmptyFolder(tester, 'Sci-fi');
+      await theLibraryIsOpened(tester);
+      await theTileOfTheFolderShowsThePlainFolderSymbol(tester, 'Sci-fi');
     });
     testWidgets('''Row accessibility''', (tester) async {
       await theLibraryHasTheBookByFromTheSourceAtProgress(

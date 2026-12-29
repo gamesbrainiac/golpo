@@ -22065,11 +22065,11 @@ Log:
 ### TXT-235 Clearer frosted glass (45 %), the same colour on the Text mode panel and the mini player (mockup B)
 status: doing
 agent: txt-235
-lease: 2026-12-29T16:54:50Z
+lease: 2026-12-29T17:54:44Z
 depends: LIB-324
 group: add-companion-texts
 priority: high
-updated: 2026-12-29T16:09:50Z
+updated: 2026-12-29T17:09:44Z
 
 Log:
 - 2026-12-29T13:43:42Z lead: added by lead
@@ -22080,6 +22080,11 @@ Log:
 - 2026-12-29T15:49:45Z txt-235: heartbeat
 - 2026-12-29T15:58:14Z txt-235: heartbeat
 - 2026-12-29T16:09:50Z txt-235: heartbeat
+- 2026-12-29T16:30:48Z txt-235: heartbeat
+- 2026-12-29T16:31:00Z txt-235: heartbeat
+- 2026-12-29T16:38:13Z txt-235: heartbeat
+- 2026-12-29T16:49:48Z txt-235: heartbeat
+- 2026-12-29T17:09:44Z txt-235: heartbeat
 
 ### FND-732 Every push to main adds its test APK to the GitHub releases page as a pre-release (security)
 status: done
@@ -22104,13 +22109,12 @@ Log:
 - 2026-12-29T16:29:53Z fnd-732: done
 
 ### LIB-325 Group books and folders by dragging one onto another; New folder in the Move list; covers on folder tiles
-status: doing
+status: done
 agent: lib-325
-lease: 2026-12-29T16:54:51Z
 depends: LIB-324
 group: add-library
 priority: high
-updated: 2026-12-29T16:09:51Z
+updated: 2026-12-29T16:55:19Z
 
 Log:
 - 2026-12-29T15:08:14Z lead: added by lead
@@ -22120,4 +22124,108 @@ Log:
 - 2026-12-29T15:48:23Z lib-325: heartbeat
 - 2026-12-29T15:49:46Z lib-325: heartbeat
 - 2026-12-29T16:09:51Z lib-325: heartbeat
+- 2026-12-29T16:30:48Z lib-325: heartbeat
+- 2026-12-29T16:31:02Z lib-325: heartbeat
+- 2026-12-29T16:49:50Z lib-325: heartbeat
+- 2026-12-29T16:51:09Z lib-325: Ready to merge: ed79a538. Gate 2 failed only in keyboard_dismissal_test; fixed, rerun alone 21 passed, library tests 1023 passed. Open: lead's gate on main and the try on the tablet.
+- 2026-12-29T16:55:19Z lead: Merged 1e787853. Gate 2 failed only in keyboard_dismissal_test (fixed); reran on main: core library 1037, app library/shell/landing 1214, all passed. Tablet drag trial still to do by the lead.
+- 2026-12-29T16:55:19Z lib-325: done
+
+### MET-101 Check Hardcover as a source of book details with a real account
+status: backlog
+group: complete-book-details
+priority: high
+updated: 2026-12-29T17:26:30Z
+
+Log:
+- 2026-12-29T17:26:30Z lead: added by lead
+
+### MET-201 Feature files for keeping and finding book details
+status: backlog
+group: complete-book-details
+priority: medium
+updated: 2026-12-29T17:26:45Z
+
+Log:
+- 2026-12-29T17:26:45Z lead: added by lead
+
+### MET-202 Library keeps narrator, series, description, dates and where they came from (schema change)
+status: backlog
+depends: MET-201
+group: complete-book-details
+priority: medium
+updated: 2026-12-29T17:26:45Z
+
+Log:
+- 2026-12-29T17:26:45Z lead: added by lead
+
+### MET-203 Keep narrator, series and ISBN from the file's own tags
+status: backlog
+depends: MET-202
+group: complete-book-details
+priority: medium
+updated: 2026-12-29T17:26:45Z
+
+Log:
+- 2026-12-29T17:26:45Z lead: added by lead
+
+### MET-301 Enrichment fills every missing detail and compares lengths
+status: backlog
+depends: MET-202
+group: complete-book-details
+priority: medium
+updated: 2026-12-29T17:26:46Z
+
+Log:
+- 2026-12-29T17:26:46Z lead: added by lead
+
+### MET-302 Find missing details for one book, several or the whole library
+status: backlog
+depends: MET-301
+group: complete-book-details
+priority: medium
+updated: 2026-12-29T17:26:46Z
+
+Log:
+- 2026-12-29T17:26:46Z lead: added by lead
+
+### MET-303 Details screen shows and edits the new details and their source
+status: backlog
+depends: MET-202
+group: complete-book-details
+priority: medium
+updated: 2026-12-29T17:26:46Z
+
+Log:
+- 2026-12-29T17:26:46Z lead: added by lead
+
+### MET-401 Hardcover plugin: sign-in and lookup
+status: backlog
+depends: MET-101
+group: complete-book-details
+priority: medium
+updated: 2026-12-29T17:26:47Z
+
+Log:
+- 2026-12-29T17:26:47Z lead: added by lead
+
+### MET-402 Offer the Hardcover plugin in both editions, with docs
+status: backlog
+depends: MET-302,MET-401
+group: complete-book-details
+priority: medium
+updated: 2026-12-29T17:26:47Z
+
+Log:
+- 2026-12-29T17:26:47Z lead: added by lead
+
+### MET-403 Lead: look up a real library on tablet and simulator
+status: backlog
+depends: MET-402
+group: complete-book-details
+priority: medium
+updated: 2026-12-29T17:26:47Z
+
+Log:
+- 2026-12-29T17:26:47Z lead: added by lead
 

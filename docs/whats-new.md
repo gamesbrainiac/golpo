@@ -13,3 +13,6 @@ build on the [releases page](https://github.com/gamesbrainiac/golpo/releases), f
 
 - The book you are listening to now stands first in the library, as a tile in amber. It replaces the separate card for going on with a book. Tap it to play on from where you stopped.
 - The small player at the bottom is larger: a bigger cover, a bigger play button and larger text.
+- You can group books and folders by dragging. Hold a book, drag it onto another one and let go: both are now in a new folder. Drag it onto a folder to add it there. Undo takes it back.
+- "Move to" has a new first entry, "New folder". It does the same without dragging, also for several books at once.
+- A folder now shows the covers of the first books in it.

@@ -35,7 +35,7 @@ Feature: Highlighted book
 
   Scenario: Reorder around the highlighted tile
     Given the library holds "Anna, Dune, Emma, Ulysses" and "Dune" was played last
-    When the user drags the tile of "Ulysses" onto the tile of "Anna"
+    When the user drags the tile of "Ulysses" into the gap before the tile of "Anna"
     Then the tiles are "Dune, Ulysses, Anna, Emma" in this order
     And the stored order is "Ulysses, Anna, Dune, Emma"
 

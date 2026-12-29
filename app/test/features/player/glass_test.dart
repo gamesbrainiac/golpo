@@ -44,6 +44,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../landing/landing_fixtures.dart';
 import '../../support/device_fixtures.dart';
 import '../../support/downloads_harness.dart';
+import '../../support/drag_harness.dart';
 import '../../support/library_harness.dart';
 import '../../support/library_reveal.dart';
 import '../../support/player_text_layout_harness.dart';
@@ -644,6 +645,46 @@ void main() {
           }
         });
       }
+    }
+
+    for (final (name, size) in _windows) {
+      testWidgets('grouping on the shelf keeps above the glass, $name', (
+        tester,
+      ) async {
+        setWindow(tester, size);
+        await seedLevel('Anna, Dune, Emma');
+        await testLibrary.markPlayed('Emma');
+        await testLibrary.addBooks(30);
+        await pumpGolpoApp(tester, overrides: pluginScenario.overrides());
+        final mini = tester.getRect(_mini).top;
+
+        // Held just above the player, a tile scrolls the shelf.
+        await liftTile(tester, 'Anna');
+        final x = middleOf(tester, 'Anna').dx;
+        await moveFinger(tester, Offset(x, mini - 30));
+        final before = _position(tester).pixels;
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(_position(tester).pixels, greaterThan(before));
+        // Well above it the shelf stands still (the lowest window has no
+        // room between the upper and the lower edge).
+        if (size.height > 320) {
+          await moveFinger(tester, Offset(x, mini - 110));
+          await tester.pump(const Duration(milliseconds: 40));
+          final still = _position(tester).pixels;
+          await tester.pump(const Duration(milliseconds: 200));
+          expect(_position(tester).pixels, still);
+        }
+        await letGo(tester);
+
+        // The message with Undo stands right above the player.
+        final message = find.byType(SnackBar);
+        expect(message, findsOneWidget);
+        final box = tester.getRect(
+          find.descendant(of: message, matching: find.byType(Material)).first,
+        );
+        expect(box.bottom, lessThanOrEqualTo(mini));
+        expect(box.bottom, greaterThan(mini - 40));
+      });
     }
 
     testWidgets('a screen reader knows a long page in full', (tester) async {

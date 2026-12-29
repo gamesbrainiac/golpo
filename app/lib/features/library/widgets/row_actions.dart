@@ -1,6 +1,7 @@
 import 'package:golpo/features/library/copies/copies_text.dart';
 import 'package:golpo/features/library/organize/organize_actions.dart';
 import 'package:golpo/features/library/organize/organize_text.dart';
+import 'package:golpo/features/library/organize/shelf_drag.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -98,6 +99,7 @@ class RowWithActions extends StatefulWidget {
     this.onToggleSelected,
     this.compact = false,
     this.highlighted = false,
+    this.liftable = false,
     required this.child,
   });
 
@@ -165,6 +167,10 @@ class RowWithActions extends StatefulWidget {
   /// colours that go with it, and a compact row gets its background here,
   /// under the menu too.
   final bool highlighted;
+
+  /// Whether holding the tile lifts it (see `ShelfTile`), so the tile itself
+  /// does not answer a long touch.
+  final bool liftable;
 
   /// The row.
   final Widget child;
@@ -359,16 +365,16 @@ class _RowWithActionsState extends State<RowWithActions> {
         ],
       ),
     );
-    final dragIndex = organize?.dragIndex;
-    final handle = dragIndex == null
-        ? null
-        : RowDragHandle(
-            index: dragIndex,
-            title: title,
-            color: highlighted ? palette.onPlayingSecondary : null,
-          );
+    final handle = organize?.handle ?? false
+        ? RowDragHandle(color: highlighted ? palette.onPlayingSecondary : null)
+        : null;
     if (!widget.compact) {
-      return RowActionsScope(menu: menu, handle: handle, child: child);
+      return RowActionsScope(
+        menu: menu,
+        handle: handle,
+        liftable: widget.liftable,
+        child: child,
+      );
     }
     return Material(
       color: highlighted ? palette.playing : null,
@@ -428,6 +434,7 @@ class RowActionsScope extends InheritedWidget {
     this.checkbox,
     this.handle,
     this.menu,
+    this.liftable = false,
     required super.child,
   });
 
@@ -435,78 +442,33 @@ class RowActionsScope extends InheritedWidget {
   final Widget? handle;
   final Widget? menu;
 
+  /// Whether holding the tile lifts it.
+  final bool liftable;
+
   static RowActionsScope? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<RowActionsScope>();
 
   @override
   bool updateShouldNotify(RowActionsScope old) =>
-      checkbox != old.checkbox || handle != old.handle || menu != old.menu;
-}
-
-/// Told by the list while a tile is dragged: where the finger is (to scroll
-/// near the edges) and when it ends.
-class RowDragScope extends InheritedWidget {
-  const RowDragScope({
-    super.key,
-    required this.onUpdate,
-    required this.onEnd,
-    required super.child,
-  });
-
-  final void Function(Offset globalPosition) onUpdate;
-  final VoidCallback onEnd;
-
-  static RowDragScope? maybeOf(BuildContext context) =>
-      context.getInheritedWidgetOfExactType<RowDragScope>();
-
-  @override
-  bool updateShouldNotify(RowDragScope old) => false;
+      checkbox != old.checkbox ||
+      handle != old.handle ||
+      menu != old.menu ||
+      liftable != old.liftable;
 }
 
 /// The handle a tile in manual order is dragged by: a 44 point target that
-/// carries the tile's index to the tile it is dropped on.
+/// lifts the tile around it at once (see `ShelfTile`).
 class RowDragHandle extends StatelessWidget {
-  const RowDragHandle({
-    super.key,
-    required this.index,
-    required this.title,
-    this.color,
-  });
-
-  final int index;
-  final String title;
+  const RowDragHandle({super.key, this.color});
 
   /// The colour of the icon; the muted one when null.
   final Color? color;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
-    final scope = RowDragScope.maybeOf(context);
-    return Draggable<int>(
-      data: index,
-      maxSimultaneousDrags: 1,
-      onDragUpdate: (d) => scope?.onUpdate(d.globalPosition),
-      onDragEnd: (_) => scope?.onEnd(),
-      onDraggableCanceled: (_, _) => scope?.onEnd(),
-      feedback: Material(
-        color: palette.raised,
-        elevation: 6,
-        borderRadius: BorderRadius.circular(GolpoRadii.sm),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 200),
-          child: Padding(
-            padding: const EdgeInsets.all(GolpoSpacing.md),
-            child: Text(
-              title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleSmall,
-            ),
-          ),
-        ),
-      ),
+    final palette =
+        Theme.of(context).extension<GolpoPalette>() ?? GolpoPalette.dark;
+    return ShelfTileHandle(
       // A plain icon, no disc: the target is 48 wide (the menu's column)
       // and 44 high, and the icon sits at its foot, on the progress line.
       child: ExcludeSemantics(
