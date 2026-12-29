@@ -870,6 +870,8 @@ agents:
   met-202: { model: opus, role: builder }
   sum-102: { model: sonnet, role: builder }
   loc-611: { model: opus, role: builder }
+  sum-201: { model: opus, role: builder }
+  sum-301: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -22172,11 +22174,11 @@ Log:
 ### MET-202 Library keeps narrator, series, description, dates and where they came from (schema change)
 status: doing
 agent: met-202
-lease: 2026-12-29T21:02:45Z
+lease: 2026-12-29T21:06:38Z
 depends: MET-201
 group: complete-book-details
 priority: medium
-updated: 2026-12-29T20:17:45Z
+updated: 2026-12-29T20:21:38Z
 
 Log:
 - 2026-12-29T17:26:45Z lead: added by lead
@@ -22189,6 +22191,7 @@ Log:
 - 2026-12-29T19:44:55Z met-202: heartbeat
 - 2026-12-29T20:04:58Z met-202: heartbeat
 - 2026-12-29T20:17:45Z met-202: heartbeat
+- 2026-12-29T20:21:38Z met-202: heartbeat
 
 ### MET-203 Keep narrator, series and ISBN from the file's own tags
 status: backlog
@@ -22297,14 +22300,17 @@ Log:
 - 2026-12-29T20:21:15Z lead: Merged. 15 scenarios (the report said 18). Open details settled in design D14.
 
 ### SUM-201 AI server client: address rule, token, limits
-status: backlog
+status: doing
+agent: sum-201
+lease: 2026-12-29T21:07:06Z
 depends: SUM-102
 group: add-book-summaries
 priority: medium
-updated: 2026-12-29T19:20:22Z
+updated: 2026-12-29T20:22:06Z
 
 Log:
 - 2026-12-29T19:20:22Z lead: added by lead
+- 2026-12-29T20:22:06Z sum-201: claimed
 
 ### SUM-202 Settings: address, token, model, test, consent
 status: backlog
@@ -22327,14 +22333,17 @@ Log:
 - 2026-12-29T19:20:23Z lead: added by lead
 
 ### SUM-301 Text up to the furthest place heard, passages for a name
-status: backlog
+status: doing
+agent: sum-301
+lease: 2026-12-29T21:07:06Z
 depends: SUM-102
 group: add-book-summaries
 priority: medium
-updated: 2026-12-29T19:20:23Z
+updated: 2026-12-29T20:22:06Z
 
 Log:
 - 2026-12-29T19:20:23Z lead: added by lead
+- 2026-12-29T20:22:06Z sum-301: claimed
 
 ### SUM-302 Store summaries (schema after version 10)
 status: backlog
@@ -22461,10 +22470,10 @@ Log:
 ### LOC-611 No ear button: listen on play and pause, play brings the text back
 status: doing
 agent: loc-611
-lease: 2026-12-29T20:50:01Z
+lease: 2026-12-29T21:06:39Z
 group: locate-by-listening
 priority: high
-updated: 2026-12-29T20:05:01Z
+updated: 2026-12-29T20:21:39Z
 
 Log:
 - 2026-12-29T19:28:03Z lead: added by lead
@@ -22473,6 +22482,7 @@ Log:
 - 2026-12-29T19:44:57Z loc-611: heartbeat
 - 2026-12-29T19:57:10Z loc-611: heartbeat
 - 2026-12-29T20:05:01Z loc-611: heartbeat
+- 2026-12-29T20:21:39Z loc-611: heartbeat
 
 ### LOC-612 Listening is on from the start and asks once
 status: backlog
