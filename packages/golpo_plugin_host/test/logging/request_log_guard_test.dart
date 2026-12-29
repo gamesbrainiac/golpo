@@ -37,6 +37,9 @@ const _others = <String, String>{
       'the Dart transfer engine, wrapped (see below)',
   'app/lib/features/updates/releases_transport.dart':
       'the update check of the app',
+  'packages/golpo_core/lib/src/summaries/ai_server_client.dart':
+      "the listener's own AI server, never for a plugin; no entry, because "
+      'its address, texts and answers must not be logged',
 };
 
 void main() {
