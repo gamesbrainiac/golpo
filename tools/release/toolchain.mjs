@@ -99,5 +99,5 @@ export function missingComponents({ env = process.env, exists = existsSync, list
     if (!exists(dir)) return false;
     return list(dir).some((v) => exists(join(dir, v, 'bin', 'apkanalyzer')));
   });
-  return found ? [] : ['the Android cmdline-tools (apkanalyzer) are not installed in the Android SDK, and `flutter build appbundle` needs them (install: sdkmanager "cmdline-tools;latest")'];
+  return found ? [] : ['the Android cmdline-tools (apkanalyzer) are not installed in the Android SDK, and `flutter build appbundle` needs them (install "Android SDK Command-line Tools (latest)" in the SDK Manager of Android Studio, or, where an sdkmanager is there already: sdkmanager "cmdline-tools;latest")'];
 }

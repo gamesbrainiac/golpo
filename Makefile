@@ -413,15 +413,15 @@ container-%:
 # docs/releasing.md. The values reach the scripts through the environment, never through a shell string: a tag or a
 # version is untrusted text. Nothing here publishes anything; a release is built on the owner's Mac.
 .PHONY: release-prepare release-bump
-release-prepare: export GOLPO_TAG = $(TAG)
-release-prepare: export GOLPO_DRY_RUN = $(DRY_RUN)
-release-prepare: export GOLPO_CODE_REPO = $(CODE_REPO)
-release-prepare: export GOLPO_NOTES = $(NOTES)
+release-prepare: export GOLPO_TAG = $(value TAG)
+release-prepare: export GOLPO_DRY_RUN = $(value DRY_RUN)
+release-prepare: export GOLPO_CODE_REPO = $(value CODE_REPO)
+release-prepare: export GOLPO_NOTES = $(value NOTES)
 release-prepare: ## Check the owner-approved notes, verify that a tag may be released (tag, version, make check, flavour-parity, coverage, audit, guards), build the four artefact groups into build/release/<version>/, then print the plan summary and AltStore source preview and stop (publishes nothing): TAG=v1.4.0 [DRY_RUN=1] [NOTES=<approved notes file>] [CODE_REPO=owner/name]
 	@node tools/release/prepare.mjs
 
-release-bump: export GOLPO_BUMP_VERSION = $(VERSION)
-release-bump: export GOLPO_BUMP_NOTES = $(NOTES)
+release-bump: export GOLPO_BUMP_VERSION = $(value VERSION)
+release-bump: export GOLPO_BUMP_NOTES = $(value NOTES)
 release-bump: ## Set the version in app/pubspec.yaml and put the owner-approved notes at the top of CHANGELOG.md, no commit: VERSION=1.4.0 [NOTES=<approved notes file>]
 	@node tools/release/bump.mjs
 # --- OPN-405, OPN-416: release-prepare (verify) and release-bump (end) ---

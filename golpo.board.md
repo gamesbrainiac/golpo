@@ -17214,20 +17214,19 @@ Log:
 - 2026-12-26T05:27:49Z lead: done
 
 ### OPN-413 Write the rest of `docs/releasing.md`: bump and tag flow, starting and verifying a release, publishing, verifying signatures and checksums, withdrawing, rotating the key, the Free-plan residual risk, recovering from a failed run
-status: doing
+status: done
 agent: opn-413
-lease: 2026-12-29T08:25:34Z
 depends: OPN-411, OPN-412
 group: add-open-distribution
 priority: low
 tags: model:haiku, release pipeline
-updated: 2026-12-29T07:40:34Z
+updated: 2026-12-29T07:46:05Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.13. Model tier: haiku.
 
 Acceptance:
-- [ ] `make docs-check` runs every command against the dry run
-- [ ] `make check` passes
+- [x] `make docs-check` runs every command against the dry run
+- [x] `make check` passes
 
 Log:
 - 2026-12-29T06:41:33Z opn-413: claimed
@@ -17236,6 +17235,10 @@ Log:
 - 2026-12-29T07:06:28Z opn-413: heartbeat
 - 2026-12-29T07:23:08Z opn-413: heartbeat
 - 2026-12-29T07:40:34Z opn-413: heartbeat
+- 2026-12-29T07:46:04Z opn-413: checked acceptance item 1
+- 2026-12-29T07:46:05Z opn-413: checked acceptance item 2
+- 2026-12-29T07:46:05Z opn-413: done
+- 2026-12-29T07:46:05Z lead: The real dry run stopped at the build step (Android cmdline-tools missing); the plan recorded is from stand-in stages. The real one is now part of 5.2.
 
 ### OPN-414 Remove the `@wip 4.14` tags from the @release-pipeline scenarios the earlier tasks made pass and finish the remaining step definitions
 status: backlog
