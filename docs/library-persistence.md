@@ -275,6 +275,7 @@ The tests for versions 2 to 8 build the previous version instead, by running the
 - `migration_play_queue_test.dart` (`(7, 10)` and `11`), `migration_heard_points_test.dart` (`(8, 10)` and `11`),
   `migration_book_details_test.dart` (`(9, 10)` and `11`), `test/companion/schema_test.dart` (`(4, 10)` and `11`) and `test/steps/library_migration_steps.dart` (its list of
   steps and `targetVersion: 10`); a new migration also adds its own test file;
+- `test/fixtures/backup/manifest.json` (`schemaVersion`, the golden of `backup_export_test.dart`);
 - the doc comment of `LibraryDatabase`, this page, and `db/README.md` ("Drift schema v10").
 
 The tests that use `LibraryDatabase.currentSchemaVersion` need no change. `schema_snapshot_test.dart` fails
