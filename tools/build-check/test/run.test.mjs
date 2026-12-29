@@ -53,7 +53,7 @@ describe('what is built for a change', () => {
     f.commit();
     const r = f.run();
     assert.equal(r.code, 0, r.out);
-    assert.deepEqual(f.calls(), ['build-android-store', 'build-android-open', 'build-ios-store']);
+    assert.deepEqual(f.calls(), ['build-android-store', 'build-android-open', 'build-ios-store', 'build-ios-open', 'guard-flavours', 'flavour-parity']);
     assert.match(line(r, 'android store'), /^PASS\s+android store\s+[\d.]+s\s+[\d.]+ MiB/);
     assert.match(line(r, 'android open'), /^PASS/);
     assert.match(line(r, 'ios store'), /^PASS/);
@@ -68,7 +68,7 @@ describe('what is built for a change', () => {
     f.commit();
     const r = f.run();
     assert.equal(r.code, 0, r.out);
-    assert.deepEqual(f.calls(), ['build-ios-store']);
+    assert.deepEqual(f.calls(), ['build-ios-store', 'build-ios-open', 'flavour-parity']);
     assert.match(line(r, 'android store'), /^SKIP\s.*not needed, because no changed path can reach the Android app/);
     assert.match(line(r, 'ios store'), /^PASS/);
   });
@@ -79,7 +79,7 @@ describe('what is built for a change', () => {
     f.commit();
     const r = f.run();
     assert.equal(r.code, 0, r.out);
-    assert.deepEqual(f.calls(), ['build-android-store', 'build-android-open']);
+    assert.deepEqual(f.calls(), ['build-android-store', 'build-android-open', 'guard-flavours', 'flavour-parity']);
     assert.match(line(r, 'ios store'), /^SKIP\s.*not needed, because no changed path can reach the iPhone app/);
   });
 
@@ -90,7 +90,7 @@ describe('what is built for a change', () => {
       f.commit();
       const r = f.run();
       assert.equal(r.code, 0, `${path}: ${r.out}`);
-      assert.deepEqual(f.calls(), ['build-android-store', 'build-android-open', 'build-ios-store'], path);
+      assert.deepEqual(f.calls(), ['build-android-store', 'build-android-open', 'build-ios-store', 'build-ios-open', 'guard-flavours', 'flavour-parity'], path);
     }
   });
 
@@ -112,7 +112,7 @@ describe('what is built for a change', () => {
     const r = f.run();
     assert.equal(r.code, 0, r.out);
     assert.match(r.out, /WARNING: 1 changed path is in no rule of tools\/build-check\/classify\.mjs, so both builds run: brand-new-folder\/file\.txt/);
-    assert.deepEqual(f.calls(), ['build-android-store', 'build-android-open', 'build-ios-store']);
+    assert.deepEqual(f.calls(), ['build-android-store', 'build-android-open', 'build-ios-store', 'build-ios-open', 'guard-flavours', 'flavour-parity']);
   });
 
   it('uncommitted and untracked changes count, not only commits', () => {
@@ -120,11 +120,11 @@ describe('what is built for a change', () => {
     f.write('app/lib/main.dart', 'void main() { print(2); }\n'); // not committed
     const r = f.run({ SKIP_IOS: '1' });
     assert.equal(r.code, 0, r.out);
-    assert.deepEqual(f.calls(), ['build-android-store', 'build-android-open']);
+    assert.deepEqual(f.calls(), ['build-android-store', 'build-android-open', 'guard-flavours', 'flavour-parity']);
     const g = fixture();
     g.write('app/lib/new_file.dart', '// untracked\n');
     g.run({ SKIP_IOS: '1' });
-    assert.deepEqual(g.calls(), ['build-android-store', 'build-android-open']);
+    assert.deepEqual(g.calls(), ['build-android-store', 'build-android-open', 'guard-flavours', 'flavour-parity']);
   });
 
   it('ALL=1 builds everything, whatever changed', mac, () => {
@@ -133,7 +133,7 @@ describe('what is built for a change', () => {
     f.commit();
     const r = f.run({ ALL: '1' });
     assert.equal(r.code, 0, r.out);
-    assert.deepEqual(f.calls(), ['build-android-store', 'build-android-open', 'build-ios-store']);
+    assert.deepEqual(f.calls(), ['build-android-store', 'build-android-open', 'build-ios-store', 'build-ios-open', 'guard-flavours', 'flavour-parity']);
     assert.match(r.out, /ALL=1: building everything/);
   });
 
@@ -148,11 +148,11 @@ describe('what is built for a change', () => {
     assert.deepEqual(f.calls(), []);
     assert.match(docsOnly.out, /comparing with HEAD~1 .*: 1 changed path\b/);
     const sinceMain = f.run({ BASE: 'main', SKIP_IOS: '1' });
-    assert.deepEqual(f.calls(), ['build-android-store', 'build-android-open']);
+    assert.deepEqual(f.calls(), ['build-android-store', 'build-android-open', 'guard-flavours', 'flavour-parity']);
     assert.match(sinceMain.out, /comparing with main/);
     const unknown = f.run({ BASE: 'origin/nowhere', SKIP_IOS: '1' });
     assert.match(unknown.out, /WARNING: origin\/nowhere is not a known ref here .*building everything/);
-    assert.equal(f.calls().length, 4);
+    assert.equal(f.calls().length, 8);
   });
 
   it('nothing changed since the base: nothing is built', () => {
@@ -160,6 +160,80 @@ describe('what is built for a change', () => {
     const r = f.run();
     assert.equal(r.code, 0, r.out);
     assert.match(line(r, 'ios store'), /not needed, because nothing changed since main/);
+  });
+});
+
+describe('both flavours before a push (add-open-distribution 1.12)', () => {
+  const change = () => {
+    const f = fixture();
+    f.write('app/lib/main.dart', 'void main() { print(7); }\n');
+    f.commit();
+    return f;
+  };
+  it('Both flavours before a push: one result line each for the store and the open build, then the guard and the parity', mac, () => {
+    const f = change();
+    const r = f.run();
+    assert.equal(r.code, 0, r.out);
+    for (const l of ['android store', 'android open', 'ios store', 'ios open', 'guard flavours', 'flavour parity']) assert.match(line(r, l), /^PASS/, l);
+    assert.match(r.out, /build-check: PASS$/m);
+  });
+  it('Break only in open: a stand-in build that breaks only the open flavour fails the check and names it', () => {
+    const f = change();
+    const r = f.run({ SKIP_IOS: '1' }, { 'build-android-open': { status: 1 } });
+    assert.equal(r.code, 1, r.out);
+    assert.match(line(r, 'android store'), /^PASS/);
+    assert.match(line(r, 'android open'), /^FAIL\s+android open\s/);
+    assert.match(r.out, /build-check: FAIL: android-open/);
+    assert.match(r.out, /build-check: FAIL: android-open;/);
+  });
+  it('a broken open iPhone build fails the check and names ios open', mac, () => {
+    const f = change();
+    const r = f.run({}, { 'build-ios-open': { status: 65 } });
+    assert.equal(r.code, 1, r.out);
+    assert.match(line(r, 'ios store'), /^PASS/);
+    assert.match(line(r, 'ios open'), /^FAIL\s+ios open\s/);
+    assert.match(r.out, /build-check: FAIL: ios-open/);
+  });
+  it('the open iPhone app must carry the open bundle id and label', mac, () => {
+    const f = change();
+    const r = f.run({}, { 'build-ios-open': { bundleId: 'me.nafiulis.golpo', label: 'Golpo' } });
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, /bundle id is me\.nafiulis\.golpo; the open flavour's is me\.nafiulis\.golpo\.open/);
+    assert.match(r.out, /label is "Golpo"; the open flavour's is "Golpo Open"/);
+  });
+  it('a guard failure fails the check on its own line and does not hide the parity run', () => {
+    const f = change();
+    const r = f.run({ SKIP_IOS: '1' }, { 'guard-flavours': { status: 1 } });
+    assert.equal(r.code, 1, r.out);
+    assert.match(line(r, 'android open'), /^PASS/);
+    assert.match(line(r, 'guard flavours'), /^FAIL\s+guard flavours\s/);
+    assert.match(line(r, 'flavour parity'), /^PASS/);
+    assert.match(r.out, /build-check: FAIL: guard-flavours/);
+  });
+  it('a parity failure fails the check', () => {
+    const f = change();
+    const r = f.run({ SKIP_IOS: '1' }, { 'flavour-parity': { status: 1 } });
+    assert.equal(r.code, 1, r.out);
+    assert.match(line(r, 'flavour parity'), /^FAIL/);
+  });
+  it('a change that reaches only the iPhone app runs no guard (it judges release APKs), but runs the parity', mac, () => {
+    const f = fixture();
+    f.write('app/ios/Runner/AppDelegate.swift', '// ios only\n');
+    f.commit();
+    const r = f.run();
+    assert.equal(r.code, 0, r.out);
+    assert.match(line(r, 'guard flavours'), /^SKIP\s.*no changed path can reach the Android app/);
+    assert.match(line(r, 'flavour parity'), /^PASS/);
+  });
+  it('documentation alone runs neither the guard nor the parity', () => {
+    const f = fixture();
+    f.write('docs/ci.md', '# changed\n');
+    f.commit();
+    const r = f.run();
+    assert.equal(r.code, 0, r.out);
+    assert.deepEqual(f.calls(), []);
+    assert.match(line(r, 'guard flavours'), /^SKIP\s.*not needed/);
+    assert.match(line(r, 'flavour parity'), /^SKIP\s.*not needed/);
   });
 });
 
@@ -280,7 +354,7 @@ describe('the iPhone build needs Xcode', () => {
     const r = f.run({ BUILD_CHECK_XCODEBUILD: join(dirname(f.root), 'no-such-xcodebuild') });
     assert.equal(r.code, 1, r.out);
     assert.match(line(r, 'ios store'), /^FAIL\s+ios store\s+the iOS build could NOT be checked: /);
-    assert.deepEqual(f.calls(), ['build-android-store', 'build-android-open']);
+    assert.deepEqual(f.calls(), ['build-android-store', 'build-android-open', 'guard-flavours', 'flavour-parity']);
   });
 
   it('SKIP_IOS=1 says it was NOT checked, still builds Android and exits 0', () => {
@@ -291,7 +365,7 @@ describe('the iPhone build needs Xcode', () => {
     assert.equal(r.code, 0, r.out);
     assert.match(line(r, 'ios store'), /^NOT CHECKED\s+ios store\s+SKIP_IOS=1 was given: the iOS build was NOT checked/);
     assert.match(r.out, /PASS, but NOT CHECKED: ios-store/);
-    assert.deepEqual(f.calls(), ['build-android-store', 'build-android-open']);
+    assert.deepEqual(f.calls(), ['build-android-store', 'build-android-open', 'guard-flavours', 'flavour-parity']);
   });
 
   it('when iOS is not needed, a missing Xcode does not matter', () => {
@@ -338,7 +412,8 @@ describe('what is checked in the iPhone app', () => {
     assert.equal(r.code, 0, r.out);
     const icon = createHash('sha256').update('golpo icon, not the Flutter one').digest('hex');
     const app = join(f.root, 'app/build/ios/iphonesimulator/Runner.app');
-    assert.deepEqual(verifyIos({ app, root: f.root, defaultIcons: new Set([icon]) }).problems, ['AppIcon60x60@2x.png is the Flutter default icon']);
+    assert.deepEqual(verifyIos({ app, root: f.root, flavour: 'open', defaultIcons: new Set([icon]) }).problems, ['AppIcon60x60@2x.png is the Flutter default icon']);
+    assert.match(verifyIos({ app, root: f.root, flavour: 'store' }).problems[0], /bundle id is me\.nafiulis\.golpo\.open; the store flavour's is me\.nafiulis\.golpo/);
     assert.match(build({ devSubject: true }).r.out, /development trust: Runner\.debug\.dylib: development CA subject name/);
     assert.match(build({ plugins: 'different' }).r.out, /bundled plugins differ/);
   });

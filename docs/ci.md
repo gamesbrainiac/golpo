@@ -152,8 +152,13 @@ make build-check SKIP_IOS=1      # no Xcode here: say so on purpose
 ```
 
 Which builds: the store and the open Android debug APKs (`make build-android-store`, `make build-android-open`) when
-anything that can reach the Android app changed, and the unsigned iOS simulator app of the store edition
-(`make build-ios-store`) when anything that can reach the iPhone app changed. That is the app, the packages, the assets,
+anything that can reach the Android app changed, and the unsigned iOS simulator apps of both editions
+(`make build-ios-store`, `make build-ios-open`) when anything that can reach the iPhone app changed. Each edition and platform
+has its own result line, so a break that only the open edition has fails the check and names it ("FAIL  android open").
+Two more lines follow: `guard flavours` runs `make guard-flavours` (it builds its own release APKs, because the guard judges
+release builds only and the debug APKs above cannot be given to it) when the Android app can be reached, and `flavour parity`
+runs `make flavour-parity` when either app can be reached. A failure in any line fails the check, and a failing line does not
+hide the others. There is no hosted build matrix: all of this runs on the developer's machine. That is the app, the packages, the assets,
 the pubspec files, the pinned versions, the Makefile and the build scripts; `app/android` and `tools/android` only
 the Android app, `app/ios` and `tools/ios` only the iPhone app. Documentation, plan text, feature files, tests, plugin
 sources (a plugin reaches the app as the committed bundle in `app/assets/plugins`, which is an app path) and tooling that
@@ -166,7 +171,7 @@ What is checked in what was built:
 
 | Check | Android (each flavour) | iPhone |
 | --- | --- | --- |
-| application or bundle id and label | the flavour's (`me.nafiulis.golpo` "Golpo", `me.nafiulis.golpo.open` "Golpo Open") | the store's |
+| application or bundle id and label | the flavour's (`me.nafiulis.golpo` "Golpo", `me.nafiulis.golpo.open` "Golpo Open") | the flavour's, the same two |
 | no test copy | not `.e2e`, not "Golpo test" | not `.e2e` |
 | bundled plugins | every file of `app/assets/plugins` is inside, byte for byte, and nothing else | the same |
 | development trust | no development certificate (`res/raw/golpo_dev_ca.pem` is empty, the development CA's bytes and name are absent) | no development CA, no App Transport Security relaxation |
@@ -185,8 +190,6 @@ exits 1, unless `SKIP_IOS=1` was given, which prints `NOT CHECKED` and the final
 (`tools/build-check/test`, run by `make check` and alone by `make test-tools-build-check`) use a pretend `make`, `aapt2`
 and `xcodebuild` in fixture repositories; a real build never runs inside `make check`.
 
-Open edition on iOS: not built yet (add-open-distribution 1.12 extends this command to both editions and runs
-`make flavour-parity`).
 
 ## Coverage
 

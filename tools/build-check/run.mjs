@@ -8,6 +8,10 @@
 //   make build-check ALL=1           build everything, whatever changed
 //   make build-check SKIP_IOS=1      on a machine without Xcode: the iOS build is reported NOT CHECKED, loudly, and does not fail
 //
+// Both flavours (add-open-distribution 1.12): the store and the open build of each platform get their own line, then
+// `make guard-flavours` (release APKs, the artefact guard) and `make flavour-parity` get one line each; a failure in any fails
+// the check, and the FAIL line names the flavour. Nothing runs on a hosted machine.
+//
 // Which paths need which build: classify.mjs. What is checked in an artefact: verify.mjs. The size of the last passing build of
 // each kind is kept in build/build-check/last.json (git-ignored) to show the difference; nothing else is recorded.
 // Environment for the tests (fake build commands and fixture repositories): BUILD_CHECK_ROOT, BUILD_CHECK_MAKE,
@@ -113,7 +117,7 @@ export function main(env = process.env, out = (line) => process.stdout.write(`${
     }
   }
   const notNeeded = (p) => {
-    const where = p === 'android' ? 'the Android app' : 'the iPhone app';
+    const where = p === 'android' ? 'the Android app' : p === 'ios' ? 'the iPhone app' : 'either app';
     if (decision.count === 0) return `nothing changed since ${base}`;
     if (decision.none.length === decision.count) return `only documentation, plan text and tooling changed (${decision.count} file${decision.count === 1 ? '' : 's'})`;
     return `no changed path can reach ${where} (${decision.count} file${decision.count === 1 ? '' : 's'}; ${decision.none.length} need no build at all)`;
@@ -131,8 +135,16 @@ export function main(env = process.env, out = (line) => process.stdout.write(`${
   const builds = [
     { key: 'android-store', label: 'android store', platform: 'android', target: 'build-android-store', artefact: join(root, v.APK_DEBUG_PATH_STORE), check: (a) => verifyAndroid({ apk: a, flavour: 'store', root, env }) },
     { key: 'android-open', label: 'android open', platform: 'android', target: 'build-android-open', artefact: join(root, v.APK_DEBUG_PATH_OPEN), check: (a) => verifyAndroid({ apk: a, flavour: 'open', root, env }) },
-    { key: 'ios-store', label: 'ios store', platform: 'ios', target: 'build-ios-store', artefact: join(root, v.IOS_SIM_APP_PATH), check: (a) => verifyIos({ app: a, root }) },
+    { key: 'ios-store', label: 'ios store', platform: 'ios', target: 'build-ios-store', artefact: join(root, v.IOS_SIM_APP_PATH), check: (a) => verifyIos({ app: a, root, flavour: 'store' }) },
+    { key: 'ios-open', label: 'ios open', platform: 'ios', target: 'build-ios-open', artefact: join(root, v.IOS_SIM_APP_PATH), check: (a) => verifyIos({ app: a, root, flavour: 'open' }) },
+    // Not builds of one artefact but gates that judge both flavours (add-open-distribution 1.12). The guard builds its own RELEASE
+    // APKs (a debug APK still holds unused code, so the debug ones above cannot be given to it) and so runs when the Android app
+    // can be reached; the parity run compiles the safety tests once per flavour and runs when any app can be reached.
+    { key: 'guard-flavours', label: 'guard flavours', platform: 'android', target: 'guard-flavours', artefact: null },
+    { key: 'flavour-parity', label: 'flavour parity', platform: 'any', target: 'flavour-parity', artefact: null },
   ];
+  need.any = need.android || need.ios;
+  because.any = need.android ? because.android : because.ios;
   const results = [];
   const hr = (b, status, text) => {
     out(`${status.padEnd(11)} ${b.label.padEnd(14)} ${text}`);
@@ -160,7 +172,7 @@ export function main(env = process.env, out = (line) => process.stdout.write(`${
       }
     }
     say(`building ${b.label} (make ${b.target}; ${because[b.platform]}); output in ${join(logs, `${b.key}.log`)}`);
-    rmSync(b.artefact, { recursive: true, force: true });
+    if (b.artefact) rmSync(b.artefact, { recursive: true, force: true });
     const log = join(logs, `${b.key}.log`);
     const fd = openSync(log, 'w');
     const t0 = Date.now();
@@ -173,6 +185,10 @@ export function main(env = process.env, out = (line) => process.stdout.write(`${
       const unchecked = b.platform === 'ios' && [10, 11, 12, 13].includes(run.status);
       hr(b, 'FAIL', `${took}  ${how}${unchecked ? ': the iOS build could NOT be checked on this machine' : ''}`);
       for (const line of tail(log, 12)) out(`              | ${line}`);
+      continue;
+    }
+    if (!b.artefact) {
+      hr(b, 'PASS', `${took}  both flavours`);
       continue;
     }
     const r = b.check(b.artefact);
