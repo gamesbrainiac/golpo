@@ -2,7 +2,7 @@
 
 ## 1. Check the source
 
-- [ ] 1.1 With the owner's free Hardcover account and a developer app made by the owner: does it accept both callback addresses, which scopes are needed, and how many of 30 titles have narrator, series, length, description and cover; write the result into design.md (verify: the table is in design.md and names no account data; model: opus; depends: none)
+- [x] 1.1 Try the source: Audnexus, with ten titles, without an account; write the result into design.md (verify: the result is in design.md; model: opus; depends: none)
 
 ## 2. Library and import
 
@@ -16,8 +16,8 @@
 - [ ] 3.2 "Find missing details" for one book, a selection and the library, with progress, stop and going on after a restart (verify: `cd app && fvm flutter test test/features/library test/features/plugins`; model: opus; depends: 3.1)
 - [ ] 3.3 The details screen shows the new fields and their source, and they can be edited (verify: `cd app && fvm flutter test test/features/library`, goldens looked at; model: sonnet; depends: 2.2)
 
-## 4. Hardcover plugin
+## 4. Audnexus plugin
 
-- [ ] 4.1 `plugins/org.golpo.hardcover`: sign-in, lookup by ISBN and by title, confidence, cache, recorded answers without account data (verify: its `npm test` with conformance; model: opus; depends: 1.1)
-- [ ] 4.2 Offer it in both editions like the other plugins, and update the metadata guide, the docs and the landing page picture (verify: `make bundle-plugins`; the documentation gates; model: sonnet; depends: 3.2, 4.1)
-- [ ] 4.3 Lead: look up a real library on the tablet and the iPhone simulator, with the owner's account (verify: a dated note in docs/device-tests.md; model: opus; depends: 4.2)
+- [ ] 4.1 `plugins/org.golpo.audnexus` after D6 and D7: lookup, confidence, cache, waiting after a 429, region setting, recorded answers (verify: its `npm test` with conformance; model: opus; depends: 1.1)
+- [ ] 4.2 After the owner's yes (D8), offer it in both editions like the other plugins, and update the metadata guide, the docs and the landing page picture (verify: `make bundle-plugins`; the documentation gates; model: sonnet; depends: 3.2, 4.1)
+- [ ] 4.3 Lead: look up a real library on the tablet and the iPhone simulator (verify: a dated note in docs/device-tests.md; model: opus; depends: 4.2)

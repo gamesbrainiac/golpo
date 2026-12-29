@@ -17,7 +17,7 @@ A plugin's value SHALL only fill a field that is empty. It SHALL never replace a
 - **THEN** the publisher is filled and the narrator stays
 
 #### Scenario: Another edition is not applied by itself
-- **WHEN** a match has the same title and author but a length more than 10 percent away from the audio
+- **WHEN** a match has the same title and author but a length more than 2 percent away from the audio
 - **THEN** nothing is filled and the match is offered for the user to choose
 
 ### Requirement: Finding details for books in the library
