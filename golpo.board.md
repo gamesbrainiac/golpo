@@ -837,6 +837,9 @@ agents:
   opn-408: { model: opus, role: builder }
   ply-726: { model: sonnet, role: builder }
   srd-424: { model: opus, role: builder }
+  txt-234: { model: opus, role: builder }
+  opn-409: { model: opus, role: builder }
+  fnd-509: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -17002,26 +17005,32 @@ Log:
 - 2026-12-28T23:06:04Z opn-407: done
 
 ### OPN-408 Create the secret inventory with scopes (key, keystore passwords, repository-scoped token as repository secrets) and the secrets-policy test: secrets referenced only in `publish.yml`, which is dispatch-only, owner-actor-only and tag-ref-only, never in build or fork-triggered workflows
-status: doing
+status: done
 agent: opn-408
-lease: 2026-12-29T00:08:09Z
 depends: OPN-407, OPN-207
 group: add-open-distribution
 priority: low
 tags: model:opus, release pipeline
-updated: 2026-12-28T23:23:09Z
+updated: 2026-12-29T00:23:55Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.8. Model tier: opus.
 
 Acceptance:
-- [ ] `cd tools/release && npm test -- secrets-policy` passes on the workflow YAML for secret scope, fork exclusion and token scope
-- [ ] `make check` passes
+- [x] `cd tools/release && npm test -- secrets-policy` passes on the workflow YAML for secret scope, fork exclusion and token scope
+- [x] `make check` passes
 
 Log:
 - 2026-12-28T23:06:13Z opn-408: claimed
 - 2026-12-28T23:06:58Z opn-408: heartbeat
 - 2026-12-28T23:17:18Z opn-408: heartbeat
 - 2026-12-28T23:23:09Z opn-408: heartbeat
+- 2026-12-28T23:43:09Z opn-408: heartbeat
+- 2026-12-29T00:03:10Z opn-408: heartbeat
+- 2026-12-29T00:22:44Z opn-408: heartbeat
+- 2026-12-29T00:22:45Z opn-408: 7d160630: secret inventory and secrets-policy; for lead review (security), not done
+- 2026-12-29T00:23:54Z opn-408: checked acceptance item 1
+- 2026-12-29T00:23:55Z opn-408: checked acceptance item 2
+- 2026-12-29T00:23:55Z opn-408: done
 
 ### OPN-409 Implement the publish step with signing, `SHA256SUMS` over the signed assets, draft creation, upload, post-upload hash verification, publication and the final single-commit source update, with compensating actions on failure
 status: backlog
@@ -21502,13 +21511,12 @@ Log:
 - 2026-12-28T18:55:32Z lead: added by lead
 
 ### PLY-726 Cast a linked book whose address has no file extension
-status: doing
+status: done
 agent: ply-726
-lease: 2026-12-29T00:08:10Z
 depends: PLY-724
 group: add-playback
 priority: low
-updated: 2026-12-28T23:23:10Z
+updated: 2026-12-29T00:23:43Z
 
 Log:
 - 2026-12-28T19:08:57Z lead: added by lead
@@ -21516,15 +21524,19 @@ Log:
 - 2026-12-28T23:06:45Z ply-726: heartbeat
 - 2026-12-28T23:16:21Z ply-726: heartbeat
 - 2026-12-28T23:23:10Z ply-726: heartbeat
+- 2026-12-28T23:43:11Z ply-726: heartbeat
+- 2026-12-29T00:03:11Z ply-726: heartbeat
+- 2026-12-29T00:23:34Z ply-726: heartbeat
+- 2026-12-29T00:23:43Z ply-726: 275008ec: format from address, else display name or MIME type; gate green
+- 2026-12-29T00:23:43Z ply-726: done
 
 ### PLY-727 Keep Wi-Fi and CPU awake while the phone serves a cast with the screen off
-status: doing
+status: done
 agent: ply-726
-lease: 2026-12-29T00:08:10Z
 depends: PLY-724
 group: add-playback
 priority: low
-updated: 2026-12-28T23:23:10Z
+updated: 2026-12-29T00:23:44Z
 
 Log:
 - 2026-12-28T19:08:57Z lead: added by lead
@@ -21532,6 +21544,11 @@ Log:
 - 2026-12-28T23:06:45Z ply-726: heartbeat
 - 2026-12-28T23:16:21Z ply-726: heartbeat
 - 2026-12-28T23:23:10Z ply-726: heartbeat
+- 2026-12-28T23:43:12Z ply-726: heartbeat
+- 2026-12-29T00:03:13Z ply-726: heartbeat
+- 2026-12-29T00:23:34Z ply-726: heartbeat
+- 2026-12-29T00:23:44Z ply-726: e40b3a17: Wi-Fi lock while the speaker plays the phone's file; gate and host build green; no device test
+- 2026-12-29T00:23:44Z ply-726: done
 
 ### PLY-725 Owner: test casting on a real Cast speaker with the Android app (checklist B21)
 status: backlog
@@ -21621,24 +21638,40 @@ Log:
 - 2026-12-28T23:33:42Z srd-423: done
 
 ### SRD-424 Plugins can add their own tags to search results, such as M4B or MP3
-status: doing
+status: done
 agent: srd-424
-lease: 2026-12-29T00:25:35Z
 depends: SRD-423
 group: add-search-and-downloads
 priority: medium
-updated: 2026-12-28T23:40:35Z
+updated: 2026-12-29T01:06:35Z
 
 Log:
 - 2026-12-28T20:53:31Z lead: added by lead
 - 2026-12-28T23:40:35Z srd-424: claimed
+- 2026-12-28T23:40:51Z srd-424: heartbeat
+- 2026-12-28T23:43:12Z srd-424: heartbeat
+- 2026-12-28T23:52:26Z srd-424: heartbeat
+- 2026-12-29T00:03:12Z srd-424: heartbeat
+- 2026-12-29T00:04:06Z srd-424: heartbeat
+- 2026-12-29T00:05:49Z srd-424: heartbeat
+- 2026-12-29T00:19:34Z srd-424: heartbeat
+- 2026-12-29T00:25:49Z srd-424: heartbeat
+- 2026-12-29T00:29:35Z srd-424: heartbeat
+- 2026-12-29T00:39:36Z srd-424: heartbeat
+- 2026-12-29T00:39:57Z srd-424: heartbeat
+- 2026-12-29T00:43:08Z srd-424: heartbeat
+- 2026-12-29T00:49:58Z srd-424: heartbeat
+- 2026-12-29T00:59:59Z srd-424: heartbeat
+- 2026-12-29T01:03:08Z srd-424: heartbeat
+- 2026-12-29T01:06:34Z srd-424: Branch worktree-agent-afa95ee2ecd688319: tags from plugins, API 1.4; make check and build-android-host green
+- 2026-12-29T01:06:35Z srd-424: done
 
 ### TXT-233 Text mode: compact player controls on frosted glass over the text (mockup C)
 status: done
 agent: txt-233
 group: add-companion-texts
 priority: medium
-updated: 2026-12-28T23:33:04Z
+updated: 2026-12-29T00:14:36Z
 
 Log:
 - 2026-12-28T20:53:32Z lead: added by lead
@@ -21655,4 +21688,22 @@ Log:
 - 2026-12-28T23:26:25Z txt-233: heartbeat
 - 2026-12-28T23:33:03Z txt-233: Frosted player panel over the text in portrait; gate green before merging main, touched tests green after
 - 2026-12-28T23:33:04Z txt-233: done
+- 2026-12-29T00:14:36Z txt-233: done
+
+### TXT-234 Text mode in landscape: no side column, controls on the panel at the bottom
+status: doing
+agent: txt-234
+lease: 2026-12-29T01:48:08Z
+depends: TXT-233
+group: add-companion-texts
+priority: high
+updated: 2026-12-29T01:03:08Z
+
+Log:
+- 2026-12-29T00:19:48Z lead: added by lead
+- 2026-12-29T00:20:18Z txt-234: claimed
+- 2026-12-29T00:25:50Z txt-234: heartbeat
+- 2026-12-29T00:36:22Z txt-234: heartbeat
+- 2026-12-29T00:43:09Z txt-234: heartbeat
+- 2026-12-29T01:03:08Z txt-234: heartbeat
 
