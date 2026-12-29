@@ -33,19 +33,21 @@ export function readVersions(root) {
   return out;
 }
 
-function devMarkers(root, release) {
-  const markers = release ? [...MARKERS] : MARKERS.filter((m) => DEBUG_SAFE_MARKERS.has(m.id));
+function devMarkers(root, every) {
+  const markers = every ? [...MARKERS] : MARKERS.filter((m) => DEBUG_SAFE_MARKERS.has(m.id));
   const ca = join(root, 'tools/mock-store/pki/ca.pem');
   return existsSync(ca) ? markers.concat(caMarkers(readFileSync(ca, 'utf8'))) : markers;
 }
 
 /**
  * The findings of the development-trust scan that matter in a debug build (the debug kernel and the plugins of development
- * builds are expected). For a release build (`release`) every finding of the guard counts.
+ * builds are expected). For a release build every finding of the guard counts. A profile build is optimised like a release
+ * and holds none of the development code either, so everything counts but the plugins, which are those of a development build.
  */
-function devFindings(artefact, root, release = false) {
-  const r = scanArtefact(artefact, { markers: devMarkers(root, release) });
-  return r.findings.filter((f) => release || !['debug-kernel', 'never-shipped-plugin'].includes(f.marker.id)).map((f) => `${f.file}: ${f.marker.what}`);
+function devFindings(artefact, root, mode = 'debug') {
+  const expected = { debug: ['debug-kernel', 'never-shipped-plugin'], profile: ['never-shipped-plugin'], release: [] }[mode];
+  const r = scanArtefact(artefact, { markers: devMarkers(root, mode !== 'debug') });
+  return r.findings.filter((f) => !expected.includes(f.marker.id)).map((f) => `${f.file}: ${f.marker.what}`);
 }
 
 /** The committed plugin bundle: { name: bytes } of app/assets/plugins. */
@@ -95,8 +97,11 @@ function editionIconHashes(root, edition) {
   return out;
 }
 
-/** Checks a debug APK of `flavour` ('store' or 'open'), or a release APK with `release: true` (the full development-trust scan). */
-export function verifyAndroid({ apk, flavour, root, env = process.env, release = false, defaultIcons = FLUTTER_DEFAULT_ICON_HASHES }) {
+/**
+ * Checks a debug APK of `flavour` ('store' or 'open'), a profile APK with `profile: true` (the full development-trust scan, and
+ * the plugins of a development build), or a release APK with `release: true` (the full scan, and the plugins of a release).
+ */
+export function verifyAndroid({ apk, flavour, root, env = process.env, release = false, profile = false, defaultIcons = FLUTTER_DEFAULT_ICON_HASHES }) {
   const problems = [];
   const notes = [];
   if (!existsSync(apk)) return { problems: [`the build left no APK at ${apk}`], notes, bytes: 0 };
@@ -140,7 +145,7 @@ export function verifyAndroid({ apk, flavour, root, env = process.env, release =
   // development certificate and debug-only trust
   if (entries.has('res/raw/golpo_dev_ca.pem') && read('res/raw/golpo_dev_ca.pem').length > 0) problems.push('res/raw/golpo_dev_ca.pem holds a development certificate');
   try {
-    problems.push(...devFindings(apk, root, release).map((f) => `development trust: ${f}`));
+    problems.push(...devFindings(apk, root, release ? 'release' : profile ? 'profile' : 'debug').map((f) => `development trust: ${f}`));
   } catch (e) {
     problems.push(`the development-trust scan could not run: ${e.message}`);
   }

@@ -15,6 +15,7 @@ commands run as the non-root user `golpo`. No secrets are used and the token can
 | `docs` | the plugin documentation build and every documentation check, and the offline check of the SDK package |
 | `sdk` | lint, type check and the snapshot checks of the plugin SDK; its unit tests (without the files described below); the walkthrough and tutorial; the pack check |
 | `mock-store` | the mock store as plain Node: health check, its contract tests, and the conformance run of the reference plugin against it |
+| `apk` | `make build-android-open-test`: builds a test APK of Golpo Open, checks the finished file and offers it for download. No test runs. See [The test APK](#the-test-apk) |
 
 ## What runs only locally, and why
 
@@ -22,8 +23,45 @@ Tests that have to do with BitTorrent, torrent links or debrid providers run loc
 This is a rule of the project owner, set on 2026-12-26. It means that `make check`, `make bdd`, `make flavour-parity`,
 the app and core test suites and the plugin test suites run locally only. The SDK job leaves out, by content, every
 unit test file that mentions such a feature. A test that fails only on Linux does not matter; what counts is that the
-app works on the Android tablet and on the iPhone. Device tests, the iOS and Android builds and the release pipeline
-are not on GitHub either.
+app works on the Android tablet and on the iPhone. Device tests, iPhone builds, release builds, signing and publishing
+are not on GitHub either. The one build there is the test APK below.
+
+## The test APK
+
+The job `apk` builds Golpo Open for Android on every push to `main`, and by hand with "Run workflow". The owner asked for
+it on 2026-12-29. That changes the decision of 2026-12-26 that no build runs on GitHub, for this one build only.
+
+**It is a test build, not a release.**
+
+- **What it is.** The same optimised build (Flutter's profile mode) that the lead installs on the owner's tablet. It is
+  signed with a debug key, uses no secret and no key of the owner, is attached to no GitHub release, and the app never
+  offers it as an update.
+- **One build cannot be installed over another.** Every run makes a debug key of its own, and Android refuses an update
+  that is signed with another key. Remove the installed Golpo Open first. That deletes its library and settings, so make
+  a backup in the app before.
+- **Its data can be read over USB.** A profile build stays open to debugging tools, so a computer that the phone trusts
+  for USB debugging can read what the app has stored.
+- **Where it is.** On the page of the run, under "Artifacts": `golpo-open-test-<commit>`, a zip with one APK. Anyone who
+  is logged in to GitHub can download it, for 14 days. The summary of the run gives the size and the SHA-256.
+- **What is checked before it is offered.** The application id and the name are those of Golpo Open, the bundled plugins
+  are the committed ones, the icon is the edition's, it is not the test copy of the device tests, and it holds no
+  development code, certificate or network setting. When a check fails there is no download.
+- **What is not checked.** Nobody has started the app, and no test ran in the job. `make check` on the developer's Mac
+  is still the gate.
+
+The same command works on a Mac and puts the file into `build/test-apk/`, signed with that Mac's debug key. It installs
+nothing. A file that was downloaded is checked again before it is installed, from a checkout of the same commit:
+
+```sh no-check
+make build-android-open-test
+node tools/build-check/test-apk.mjs <file.apk> open
+```
+
+The job installs the JDK from Debian and the Android SDK, NDK and CMake with `tools/ci/install-android.sh`: pinned in
+`tools/versions.env`, each download checked against the SHA-256 in `tools/container/checksums.txt`, and cached. The build
+cannot change that folder and no licence is accepted in it, so Gradle cannot fetch a part that is not pinned. When a
+Flutter or plugin update needs another part, the job fails and names it: add the version and its checksum row. Gradle
+itself and the libraries come from their usual servers during the build, as they do on the Mac.
 
 ## When the local checks run
 
@@ -101,7 +139,7 @@ The calls were checked against GitHub's REST documentation on 2026-12-26: "Updat
 ## The build check
 
 `make build-check` is run on the developer's Mac before a push, because the iPhone build needs Xcode and the owner
-decided on 2026-12-26 that builds are not run on GitHub. It compares the work (commits, uncommitted and untracked
+decided on 2026-12-26 that builds are checked here and not on GitHub (the test APK above does not replace this check). It compares the work (commits, uncommitted and untracked
 files) with a base, builds only what the changed paths can reach, and prints one line per build.
 
 ```sh no-check
@@ -230,7 +268,10 @@ What it refuses:
 - an allowed suite whose files mention torrents, magnet links or debrid providers: the SDK unit tests must be started
   with the `grep -rliE` exclusion list the `sdk` job builds, the mock store's tests and the reference plugin are
   scanned, and so are the SDK scripts, templates and documentation samples that the allowed scripts run;
-- an `npm ci` of a package whose install scripts run anything but a build.
+- an `npm ci` of a package whose install scripts run anything but a build;
+- every build target but `make build-android-open-test`, and that one too when its recipe changed, when it got a
+  prerequisite, or when a shell script behind it names a test command or a script the guard does not read, or starts
+  Flutter with anything but `build apk`. The guard does not read the Gradle files or the build hooks of packages.
 
 ## Adding a job
 
@@ -242,7 +283,7 @@ What it refuses:
 4. Run `node --test tools/ci/test/no-torrent-tests.test.mjs`. A new workflow is unproven until it has run on GitHub;
    an agent never pushes for that, the owner does.
 
-Related: the `tools/ci/test/toolchain_test.sh` test keeps the install script and the Containerfile in step; goldens are
+Related: the `tools/ci/test/toolchain_test.sh` test keeps the install scripts and the Containerfile in step; goldens are
 compared on macOS only (see [`docs/dev-container.md`](dev-container.md)).
 
 ## Fuzz tests
