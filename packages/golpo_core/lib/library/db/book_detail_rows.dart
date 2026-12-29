@@ -3,7 +3,6 @@
 library;
 
 import 'package:drift/drift.dart';
-import 'package:sqlite3/common.dart' show SqliteException;
 
 import '../book_metadata.dart';
 import '../library_repository.dart';
@@ -69,12 +68,11 @@ Future<void> writeBookDetailRow(
           ),
         );
   } on Object catch (e, stack) {
-    final code = e is SqliteException ? ' ${e.extendedResultCode}' : '';
     Error.throwWithStackTrace(
       LibraryException(
         LibraryErrorKind.writeFailed,
         'Storing the ${detail.field.name} of book $bookId failed '
-        '(${e.runtimeType}$code).',
+        '(${e.runtimeType}).',
       ),
       stack,
     );
