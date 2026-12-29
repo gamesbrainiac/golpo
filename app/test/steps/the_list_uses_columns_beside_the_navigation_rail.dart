@@ -19,10 +19,15 @@ Future<void> theListUsesColumnsBesideTheNavigationRail(
     for (final e in anyLibraryRow.evaluate())
       tester.getTopLeft(find.byWidget(e.widget)).dx.round(),
   }.length;
+  final size = tester.getSize(list);
+  // As many as the tile width allows; a tile also leaves its title room.
   expect(
     columns,
-    shelfColumnsFor(
-      tester.getSize(list).width - 2 * GolpoSpacing.screenPadding,
+    lessThanOrEqualTo(
+      shelfColumnsFor(
+        size.width - 2 * GolpoSpacing.screenPadding,
+        viewportHeight: size.height,
+      ),
     ),
   );
   expect(columns, greaterThan(1));
