@@ -570,7 +570,7 @@ repository of the source code: a request there has to be refused. The login of t
 it reaches every repository of the account.
 
 **Who reads them.** Two commands, both run only by the owner: `make release-publish` ([below](#publishing-task-49-make-release-publish))
-and `release-withdraw` (task 4.11, the token only; **planned, not built**). The owner gives each secret at that moment: a key as the
+and `make release-withdraw` ([below](#withdrawing-task-411-make-release-withdraw); the token only). The owner gives each secret at that moment: a key as the
 path of its file, a password and the token at a question on the terminal. They have no usual place to look in and no value to
 fall back on, and they do not ask a keychain or `gh` for one. The token is taken from no variable, file or argument either.
 `release-publish` starts the first two of these commands itself, and the owner can start each alone:
@@ -839,6 +839,52 @@ If the Mac or the window died in the middle, look at the releases page yourself:
 
 ```sh no-check
 cd tools/release && npm test -- publish   # the tests: the refusals, a failure at every step, a whole run on a terminal
+```
+
+## Withdrawing (task 4.11): `make release-withdraw`
+
+It takes a published version back, for example because it loses data. Only the owner runs it, in a Terminal window on the owner's Mac:
+
+```sh no-check
+make release-withdraw TAG=v1.4.0
+```
+
+**It has never run against GitHub**: it is tested with a fake GitHub on the Mac. It asks for the **tag**, typed, and then for the **releases
+token**, pasted. It needs no key, no password and no build. Before it asks for the token it refuses the same as `make release-publish`: a GitHub
+account of this Mac that is not the owner's, a run without a terminal, a tag that was not typed. With the token it also refuses a version
+that was never released.
+
+**What it does**, in this order:
+
+1. one commit in the releases repository that takes the version out of `altstore/source.json`;
+2. the release becomes a draft, which only you can see. The release before it becomes the latest one again;
+3. it looks at the source, the release, the files without signing in, and what GitHub calls the latest release. It says `PASS` only when all
+   of that was seen to be right.
+
+The source comes first because AltStore would otherwise list a version whose download answers 404 whenever the run stops in between.
+A phone that read the source some minutes earlier can still show the version, and its download answers 404 until it reads the source again.
+
+**What stays:** the app on every phone that has it, the draft with its files, and `checksums/<version>/`, so `make release-publish` never takes that
+number again. To repair a withdrawn version, release the next one. Do not publish the draft again: AltStore would not list it.
+
+When the only release is withdrawn, there is no latest release, Golpo Open on Android announces nothing, and the source lists no version. **It is not
+known how AltStore shows an app without a version**; it may show an error until the next release.
+
+**When it fails, or you press ctrl-C**, it takes nothing back. The last lines say what is there now, as far as it could be seen. **Run the same command
+again**: it does only what is still missing, and when nothing is missing it changes nothing.
+
+| the lines say | what to do |
+|---|---|
+| the release is `PUBLIC`, and the source lists the version | nothing is withdrawn yet: run it again |
+| the release is `PUBLIC`, and the source does not list the version | only AltStore is done: run it again. If that does not help, edit the release on the releases page and press "Save draft" |
+| AltStore `LISTS` the version and its download answers 404 | run it again at once. This happens only when the release was a draft or deleted before the run, or when somebody changed the repository meanwhile |
+| `NOT KNOWN` | GitHub did not answer: look at the places that the lines name, then run it again |
+| GitHub did not answer, and it `may still` do something | look again after some minutes |
+| the release is `IMMUTABLE` | it cannot become a draft, by nobody. Delete it on the releases page, switch "Immutable releases" off in the settings, and run the command again |
+| the latest release is another one than it must be | edit the release that the line names and tick "Set as the latest release". The command changes no other release |
+
+```sh no-check
+cd tools/release && npm test -- withdraw   # the tests: the refusals, a run cut off at every request, a repeat, a whole run on a terminal
 ```
 
 ## The unsigned IPA for iPhone (task 3.2)

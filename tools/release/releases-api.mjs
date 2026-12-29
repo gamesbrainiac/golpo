@@ -1,4 +1,4 @@
-// The client for GitHub's API that `make release-publish` (task 4.9) uses and `make release-withdraw` (task 4.11) will use. It
+// The client for GitHub's API that `make release-publish` (task 4.9) and `make release-withdraw` (task 4.11) use. It
 // is given the releases token as a value; it reads no variable and no file to find one.
 //
 // THE TOKEN REACHES THE RELEASES REPOSITORY ONLY.

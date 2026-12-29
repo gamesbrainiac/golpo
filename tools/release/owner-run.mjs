@@ -1,5 +1,5 @@
 // What the two commands that change the releases repository share: `make release-publish` (add-open-distribution task 4.9) and
-// `make release-withdraw` (task 4.11, planned). Only the owner runs them, on the owner's Mac, at a terminal.
+// `make release-withdraw` (task 4.11). Only the owner runs them, on the owner's Mac, at a terminal.
 //
 // THE REFUSALS. Each needs no secret, and a command makes all of them before it asks for one:
 //   checkAccount    the GitHub account of this Mac is not the owner's
@@ -101,6 +101,20 @@ export async function checkTokenOwner(api) {
 /** Errors whose text was written here and is safe to print. Any other is named by its code only. */
 const KNOWN = [SignError, ApiError, AssetError, AltstoreError, AttestationError, ProvenanceError];
 export const reason = (error) => (KNOWN.some((k) => error instanceof k) ? error.message : `unexpected failure (${error?.code ?? error?.name ?? 'error'})`);
+
+/** Asks `check` again for a while, because GitHub shows a change a little later. Returns the problems that stay. */
+export async function settled(check, wait) {
+  for (let n = 1; ; n++) {
+    let problems;
+    try {
+      problems = await check();
+    } catch (error) {
+      problems = [reason(error)];
+    }
+    if (problems.length === 0 || n === 6) return problems;
+    await wait(n * 1500);
+  }
+}
 
 /** What a run watches: a signal that arrived, the requests to end then, and the command that is running. */
 export function createStop() {

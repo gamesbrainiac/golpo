@@ -58,7 +58,9 @@
 /tools/release/release-signature.mjs @gamesbrainiac  # the signature format and the check of a signature
 /tools/release/release-publish.sh @gamesbrainiac  # the start of the publish step: what the process that holds the token inherits
 /tools/release/release-publish.mjs @gamesbrainiac  # the publish step: what is refused, signed, uploaded and taken back
-/tools/release/owner-run.mjs @gamesbrainiac  # who may publish, and how the releases token is asked for
+/tools/release/release-withdraw.sh @gamesbrainiac  # the start of the withdrawal: what the process that holds the token inherits
+/tools/release/release-withdraw.mjs @gamesbrainiac  # the withdrawal: what is refused, in which order a release is taken back, and what is said about it
+/tools/release/owner-run.mjs @gamesbrainiac  # who may publish and withdraw, and how the releases token is asked for
 /tools/release/releases-api.mjs @gamesbrainiac  # where the releases token is sent
 /tools/release/no-binaries.mjs @gamesbrainiac  # which address counts as GitHub, and how text from outside is made safe to print
 /tools/release/plan-step.mjs @gamesbrainiac  # what the plan of a release shows, and its plan code

@@ -23,7 +23,7 @@ import { existsSync, readFileSync, renameSync, statSync, writeFileSync } from 'n
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { computeVersion, VersionError } from './version.mjs';
-import { validateSource } from './schema/validate.mjs';
+import { SCHEMA_FILE, validateSource } from './schema/validate.mjs';
 
 export const RELEASES_REPOSITORY = 'gamesbrainiac/golpo-releases';
 export const MIN_IOS = '16.1';
@@ -69,8 +69,15 @@ function parseVersion(text) {
   }
 }
 
-function checked(source) {
-  const errors = validateSource(source);
+/** The pinned schema for the one source that may list no version: what is left after the only release was withdrawn. */
+function schemaWithoutVersions() {
+  const schema = JSON.parse(readFileSync(SCHEMA_FILE, 'utf8'));
+  delete schema.$defs.app.properties.versions.minItems;
+  return schema;
+}
+
+function checked(source, schema) {
+  const errors = validateSource(source, schema);
   if (errors.length > 0) fail(`the source would not validate: ${errors.map((e) => `${e.path}: ${e.message}`).join('; ')}`);
   return source;
 }
@@ -113,8 +120,11 @@ export function addVersion(source, input) {
   return checked(next);
 }
 
-/** Pure: a new source without the withdrawn version; the rest of the history is kept. */
-export function withdrawVersion(source, versionText) {
+/**
+ * A new source without the withdrawn version; the rest of the history is kept. The only version is taken out just with
+ * `mayBeEmpty`, which `make release-withdraw` sets: the app stays in the source with an empty list, and addVersion fills it again.
+ */
+export function withdrawVersion(source, versionText, { mayBeEmpty = false } = {}) {
   const v = parseVersion(versionText);
   const next = structuredClone(source);
   const app = next?.apps?.[0];
@@ -122,9 +132,9 @@ export function withdrawVersion(source, versionText) {
   if (!Array.isArray(versions)) fail('the source lists no versions');
   const at = versions.findIndex((e) => e.version === v.name);
   if (at < 0) fail(`version ${v.name} is not listed in the source`);
-  if (versions.length === 1) fail(`version ${v.name} is the only listed version; the source must list at least one`);
+  if (versions.length === 1 && !mayBeEmpty) fail(`version ${v.name} is the only listed version; the source must list at least one`);
   versions.splice(at, 1);
-  return checked(next);
+  return checked(next, versions.length ? undefined : schemaWithoutVersions());
 }
 
 export const serialize = (source) => `${JSON.stringify(source, null, 2)}\n`;
