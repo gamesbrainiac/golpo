@@ -55,6 +55,9 @@ final libraryAvailabilityScanProvider = FutureProvider<void>((ref) async {
 /// checked (shown as available).
 final bookAvailabilityProvider = StreamProvider.autoDispose
     .family<BookAvailability?, String>((ref, bookId) async* {
+      // A tile that scrolled away before this started is gone with its ref.
+      if (!ref.mounted) return;
       final availability = await ref.watch(libraryAvailabilityProvider.future);
+      if (!ref.mounted) return;
       yield* availability.watchBook(bookId);
     });

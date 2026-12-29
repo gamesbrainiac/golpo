@@ -44,11 +44,15 @@ class BookCover extends StatelessWidget {
     required this.title,
     this.imageBytes,
     this.size = 52,
+    this.radius = GolpoRadii.sm,
   });
 
   final String title;
   final Uint8List? imageBytes;
   final double size;
+
+  /// The corner radius.
+  final double radius;
 
   @override
   Widget build(BuildContext context) {
@@ -63,7 +67,7 @@ class BookCover extends StatelessWidget {
           )
         : _fallback();
     return ClipRRect(
-      borderRadius: BorderRadius.circular(GolpoRadii.sm),
+      borderRadius: BorderRadius.circular(radius),
       child: SizedBox(width: size, height: size, child: cover),
     );
   }

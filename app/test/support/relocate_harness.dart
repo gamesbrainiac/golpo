@@ -9,6 +9,7 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'library_harness.dart';
+import 'library_reveal.dart';
 import 'player_harness.dart';
 import 'shell_harness.dart';
 import 'test_file_system.dart';
@@ -149,6 +150,7 @@ void deleteFilesOutsideTheApp(Iterable<String> names) {
 
 /// Opens the actions menu of the row titled [title].
 Future<void> openRowActions(WidgetTester tester, String title) async {
+  await revealInLibrary(tester, find.byTooltip('Actions for $title'));
   await tester.tap(find.byTooltip('Actions for $title'));
   await tester.pumpAndSettle();
 }

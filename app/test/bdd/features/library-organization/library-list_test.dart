@@ -54,7 +54,7 @@ void main() {
         tester,
         'Around the World in Eighty Days',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Fallback cover''', (tester) async {
       await theLibraryHasABookWithoutACoverImage(tester, 'Dune');
       await theLibraryIsShown(tester);

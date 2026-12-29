@@ -81,7 +81,7 @@ Future<void> _reveal(WidgetTester tester, String title) async {
   if (row.evaluate().isEmpty) {
     await tester.scrollUntilVisible(
       row,
-      -100,
+      100,
       scrollable: find
           .descendant(
             of: find.byWidgetPredicate(
@@ -103,15 +103,30 @@ Future<void> _tapBar(WidgetTester tester, Key key) async {
   await tester.pumpAndSettle();
 }
 
+/// The middle of the part of the tile of [title] that is inside the list: a
+/// tile can be higher than a short window.
+Offset _visibleCenter(WidgetTester tester, String title) {
+  final tile = tester.getRect(bookRowFinder(title));
+  final list = tester.getRect(
+    find
+        .byWidgetPredicate(
+          (w) => w.key == libraryListKey || w.key == libraryFolderListKey,
+        )
+        .first,
+  );
+  final shown = tile.intersect(list);
+  return shown.center;
+}
+
 Future<void> _tapRow(WidgetTester tester, String title) async {
   await _reveal(tester, title);
-  await tester.tap(bookRowFinder(title));
+  await tester.tapAt(_visibleCenter(tester, title));
   await tester.pumpAndSettle();
 }
 
 Future<void> _longPress(WidgetTester tester, String title) async {
   await _reveal(tester, title);
-  await tester.longPress(bookRowFinder(title));
+  await tester.longPressAt(_visibleCenter(tester, title));
   await tester.pumpAndSettle();
 }
 
@@ -134,28 +149,21 @@ void main() {
             ShellLayout.useRail(size),
             reason: 'rail or bar at $name',
           );
-          final list = tester.getSize(find.byKey(libraryListKey));
           final columns = _columns(tester);
-          expect(
-            columns,
-            ShellLayout.columnsFor(
-              list.width,
-              textGrowth: ShellLayout.textGrowthOf(TextScaler.linear(scale)),
-            ),
-            reason: 'columns of a ${list.width} point list at $name',
-          );
-          // Large text asks for wider columns (LIB-321), so a tablet keeps
-          // its three and two columns at the default size only.
+          // Tiles are about 150 to 230 points wide at the default size, so a
+          // tablet keeps its five and four columns; larger text asks for
+          // wider tiles (LIB-321).
           if (scale == 1) {
-            if (size.width == 1280) expect(columns, 3);
-            if (size.width == 800 && size.height == 1280) expect(columns, 2);
+            if (size.width == 1280) expect(columns, 5);
+            if (size.width == 800 && size.height == 1280) expect(columns, 4);
+            if (size.width == 360) expect(columns, 2);
           } else {
-            expect(columns, lessThanOrEqualTo(size.width == 1280 ? 3 : 2));
+            expect(columns, lessThanOrEqualTo(size.width == 1280 ? 5 : 4));
           }
-          if (size.width == 360) expect(columns, 1);
           expectRowsLaidOutCleanly(tester);
 
           // Rows stay readable and tappable: a book row is a 44 point target.
+          await _reveal(tester, 'Dune');
           final row = tester.getRect(bookRowFinder('Dune'));
           expect(row.height, greaterThanOrEqualTo(44));
           await tester.tap(find.byKey(importAddButtonKey), warnIfMissed: true);
