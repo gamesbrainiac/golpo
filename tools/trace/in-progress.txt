@@ -54,3 +54,4 @@ log-plugin-requests:plugin-sandbox
 log-plugin-requests:plugin-management
 log-plugin-requests:plugin-sdk
 complete-book-details:book-details
+add-book-summaries:book-summaries
