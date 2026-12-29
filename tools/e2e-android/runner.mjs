@@ -74,15 +74,21 @@ export function refuseOnCi() {
 }
 
 /**
- * The journeys to run on `platform` ('android' or 'ios') in a build of `mode`, and those it cannot run (`skip` in
+ * The journeys to run on `platform` ('android', 'ios' or 'emulator') in a build of `mode`, and those it cannot run (`skip` in
  * journeys.mjs): { run, skipped }. ONLY=a,b names some; naming only journeys that cannot run is refused, so a run
- * that tested nothing never looks like a good one.
+ * that tested nothing never looks like a good one. On the Android emulator only the journeys marked `emulator` run,
+ * the ones that need the mock store.
  */
 export function chooseJourneys(platform, mode = 'debug') {
   const only = (env.ONLY ?? '').split(',').map((s) => s.trim()).filter(Boolean);
   const unknown = only.filter((n) => !JOURNEYS.some((j) => j.name === n));
   if (unknown.length > 0) throw new E2eError(`refused: no journey named ${unknown.join(', ')}; there are ${JOURNEYS.map((j) => j.name).join(', ')}`, 2);
   let chosen = only.length > 0 ? JOURNEYS.filter((j) => only.includes(j.name)) : JOURNEYS;
+  if (platform === 'emulator') {
+    const others = chosen.filter((j) => !j.emulator).map((j) => j.name);
+    if (only.length > 0 && others.length > 0) throw new E2eError(`refused: ${others.join(', ')} not made for TARGET=emulator, which runs the journeys that need the mock store`, 2);
+    return { run: chosen.filter((j) => j.emulator), skipped: [] };
+  }
   if (mode === 'profile') {
     const debugOnly = chosen.filter((j) => !j.profile).map((j) => j.name);
     if (only.length > 0 && debugOnly.length > 0) throw new E2eError(`refused: ${debugOnly.join(', ')} not made for MODE=profile`, 2);

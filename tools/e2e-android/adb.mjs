@@ -3,8 +3,10 @@
 //
 //  - every adb call goes through `Device.#run`, which refuses whatever is not, word for word, one of the
 //    calls in `isAllowed`. There is no general `shell`: a new command needs a new line there;
-//  - each of those names the test copy's id, except two that only read: the installed version of the
-//    listener's Golpo (`dumpsys package <id>`) and the Android version;
+//  - each of those names the test copy's id, except the ones that only read: the installed version of the
+//    listener's Golpo (`dumpsys package <id>`), the Android version, whether this is an emulator and, there, how it
+//    looks up the mock store's name;
+//  - the run says which kind of device it is for (`kind`), and nothing is installed on the other kind;
 //  - an APK is installed only if its own manifest says it is the test copy, read just before the install;
 //  - the serial number never leaves this file: it is taken out of everything adb prints.
 import { spawnSync } from 'node:child_process';
@@ -21,11 +23,30 @@ const FOLDER = 'files/e2e';
 const OUTPUT_FILE = /^[a-z0-9]+(-[a-z0-9]+)*\.(json|log|png)$/;
 const NOTIFICATIONS = 'android.permission.POST_NOTIFICATIONS';
 
+/** The kinds of device a run can be for: TARGET. */
+export const TABLET = 'tablet';
+export const EMULATOR = 'emulator';
+/** The serial numbers adb gives to emulators, and what an emulator says of itself. A tablet answers neither. */
+const EMULATOR_SERIAL = /^emulator-[0-9]+$/;
+const EMULATOR_PROPERTIES = { 'ro.boot.qemu': /^1$/, 'ro.kernel.qemu': /^1$/, 'ro.hardware': /^(ranchu|goldfish)$/ };
+
+/** The mock store as an emulator has to find it: its development name, at the emulator's address of this computer. */
+const STORE_NAME = 'mock-store.golpo.test';
+const STORE_ADDRESS = '10.0.2.2';
+const LOOK_UP = `ping -c 1 -W 2 ${STORE_NAME}`;
+/** Settings that keep Android from asking the DNS responder or from using a network without internet. Read only. */
+const NETWORK_SETTINGS = { private_dns_mode: 'off', captive_portal_mode: '0' };
+
+const NOT_A_TABLET = 'refused: this is an emulator; without TARGET=emulator the journeys run on a tablet or phone';
+
 const prepare = (journey) =>
   `run-as ${TEST_ID} sh -c 'mkdir -p ${FOLDER} && rm -f ${FOLDER}/${journey}.json && echo ${journey} > ${FOLDER}/journey'`;
 
 const SHELL = new Set([
   'getprop ro.build.version.sdk',
+  ...Object.keys(EMULATOR_PROPERTIES).map((p) => `getprop ${p}`),
+  ...Object.keys(NETWORK_SETTINGS).map((s) => `settings get global ${s}`),
+  LOOK_UP,
   ...[TEST_ID, ...LISTENER_IDS].map((id) => `dumpsys package ${id}`),
   `pm grant ${TEST_ID} ${NOTIFICATIONS}`,
   `am force-stop ${TEST_ID}`,
@@ -77,14 +98,18 @@ export class Device {
   #adb;
   #aapt2;
   #serial;
+  #kind;
+  #confirmed = false;
   #secrets = [];
   #apk;
   /** Ends calls in progress; the calls of the clean-up ignore it. */
   signal;
 
-  constructor({ adb, aapt2, signal }) {
+  /** `kind`: TABLET or EMULATOR, the only kind of device this run may install on. */
+  constructor({ adb, aapt2, kind = TABLET, signal }) {
     this.#adb = adb;
     this.#aapt2 = aapt2;
+    this.#kind = kind;
     this.signal = signal;
   }
 
@@ -102,7 +127,10 @@ export class Device {
     return { ...r, text: this.redact(r.bytes.toString('utf8')).replaceAll('\r', ''), stderr: this.redact(r.stderr).trim() };
   }
 
-  /** Chooses the one attached device, or the one with the serial `wanted`. */
+  /**
+   * Chooses the one attached device, or the one with the serial `wanted`. For the emulator only emulators count, so
+   * a tablet that is plugged in as well is never a candidate.
+   */
   async choose(wanted) {
     if (wanted) this.#secrets.push(wanted);
     const { bytes, status } = await this.#run(['devices']);
@@ -115,7 +143,11 @@ export class Device {
       .map(([serial, state]) => ({ serial, state: state.trim() }));
     // Longest first, so a serial inside another one leaves nothing behind.
     this.#secrets = [...new Set([...this.#secrets, ...attached.map((d) => d.serial)])].sort((a, b) => b.length - a.length);
-    const found = wanted ? attached.filter((d) => d.serial === wanted) : attached;
+    const emulator = this.#kind === EMULATOR;
+    const found = attached.filter((d) => (wanted ? d.serial === wanted : !emulator || EMULATOR_SERIAL.test(d.serial)));
+    if (found.length === 0 && emulator && !wanted) {
+      throw new E2eError('refused: no emulator is running; docs/device-tests.md, "On an Android emulator", says how to start one', 2);
+    }
     if (found.length === 0) {
       throw new E2eError(
         wanted
@@ -129,7 +161,38 @@ export class Device {
       throw new E2eError("refused: the device has not authorised this computer; accept 'Allow USB debugging' on it and run again", 2);
     }
     if (found[0].state !== 'device') throw new E2eError(`refused: the device is not ready (${found[0].state}); unplug and replug it`, 2);
+    if (emulator && !EMULATOR_SERIAL.test(found[0].serial)) throw new E2eError('refused: DEVICE is not an emulator, and TARGET=emulator installs on an emulator only', 2);
+    if (!emulator && EMULATOR_SERIAL.test(found[0].serial)) throw new E2eError(NOT_A_TABLET, 2);
     this.#serial = found[0].serial;
+  }
+
+  /** Throws unless the chosen device says itself that it is of this run's kind. `install` refuses without this. */
+  async confirmKind() {
+    let emulator = false;
+    for (const [property, yes] of Object.entries(EMULATOR_PROPERTIES)) {
+      const { status, text } = await this.#run(['shell', `getprop ${property}`]);
+      if (status !== 0) throw new E2eError('refused: the device did not say whether it is an emulator', 2);
+      emulator ||= yes.test(text.trim());
+    }
+    if (this.#kind === EMULATOR && !emulator) throw new E2eError('refused: this device does not say that it is an emulator, and TARGET=emulator installs on an emulator only', 2);
+    if (this.#kind !== EMULATOR && emulator) throw new E2eError(NOT_A_TABLET, 2);
+    this.#confirmed = true;
+  }
+
+  /** Throws unless the emulator finds the mock store by its name. Only reads: the settings are changed by hand. */
+  async requireStoreName() {
+    const wrong = [];
+    for (const [setting, value] of Object.entries(NETWORK_SETTINGS)) {
+      const { text } = await this.#run(['shell', `settings get global ${setting}`]);
+      if (text.trim() !== value) wrong.push(`adb shell settings put global ${setting} ${value}`);
+    }
+    if (wrong.length > 0) {
+      throw new E2eError(`refused: the emulator is not set up for the mock store; run ${wrong.join(' and ')}, then switch its Wi-Fi off and on (docs/device-tests.md)`, 2);
+    }
+    const { text, stderr } = await this.#run(['shell', LOOK_UP]);
+    if (!`${text}${stderr}`.includes(`(${STORE_ADDRESS})`)) {
+      throw new E2eError(`refused: the emulator does not find ${STORE_NAME} at ${STORE_ADDRESS}; start it with -dns-server 127.0.0.1 (docs/device-tests.md)`, 2);
+    }
   }
 
   /**
@@ -158,6 +221,7 @@ export class Device {
 
   /** Installs `apk` after reading its id again. */
   async install(apk) {
+    if (!this.#confirmed) throw new E2eError('refused: nobody checked what kind of device this is', 2);
     requireTestApk(this.#aapt2, apk);
     this.#apk = apk;
     const r = await this.#run(['install', apk], { timeout: 300_000 });

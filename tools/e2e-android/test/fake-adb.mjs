@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // A pretend adb with one pretend phone in FAKE_STATE (a folder). Records every call, one JSON array a line.
-// FAKE (JSON): { devices, installFails, changesDuringRun, results: { <journey>: pass|fail|crash|hang }, sdk }
+// FAKE (JSON): { devices, installFails, changesDuringRun, results: { <journey>: pass|fail|crash|hang }, sdk,
+// props: { <property>: value }, settings: { <setting>: value }, storeAddress }
 import { appendFileSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -40,7 +41,11 @@ if (call[0] === 'install') {
   const journey = existsSync(at('journey')) ? readFileSync(at('journey'), 'utf8') : '';
   const wanted = fake.results?.[journey] ?? 'pass';
   let m;
-  if (line.startsWith('getprop')) end(`${fake.sdk ?? 36}\n`);
+  if (line === 'getprop ro.build.version.sdk') end(`${fake.sdk ?? 36}\n`);
+  if ((m = /^getprop (\S+)$/.exec(line))) end(`${fake.props?.[m[1]] ?? ''}\n`);
+  if ((m = /^settings get global (\S+)$/.exec(line))) end(`${fake.settings?.[m[1]] ?? 'null'}\n`);
+  // No echo comes back from the store's computer; the name is looked up all the same.
+  if ((m = /^ping .* (\S+)$/.exec(line))) end(fake.storeAddress ? `PING ${m[1]} (${fake.storeAddress}) 56(84) bytes of data.\n` : `ping: unknown host ${m[1]}\n`, fake.storeAddress ? 1 : 2);
   if ((m = /^dumpsys package (\S+)$/.exec(line))) {
     const id = m[1];
     if (id === TEST) end(existsSync(at('installed')) ? pkg(id, '2026-12-26 10:00:00') : `Unable to find package: ${id}\n`);

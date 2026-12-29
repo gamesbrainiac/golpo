@@ -5,6 +5,7 @@
 #
 #   sh tools/mock-store/node.sh start   make mock-store-node       start in the background, wait for health
 #   sh tools/mock-store/node.sh stop    make mock-store-node-stop  stop the process this script started
+#   sh tools/mock-store/node.sh health                             does it still answer? if not, print its log and fail
 #
 # Start: makes sure the development PKI exists (pki/gen.sh, git-ignored output, an existing CA is kept),
 # builds the plugin package (make mock-store-plugin), and runs the sources as they are (Node type stripping,
@@ -14,13 +15,14 @@
 # Stop only signals the pid in that file, and only while that process still runs src/main.ts; never by name.
 # Options (environment): MOCK_STORE_BIND (default 127.0.0.1), MOCK_STORE_PORT (default 8443),
 # MOCK_STORE_WAIT_SECONDS (default 10), MOCK_STORE_SKIP_PLUGIN=1 (do not build the plugin package),
-# MOCK_STORE_CONTROL_TOKEN (default: the BDD suite's development token).
+# MOCK_STORE_CONTROL_TOKEN (default: the BDD suite's development token), MOCK_STORE_RUN_DIR (default build/: where
+# the process id and the log are kept).
 set -eu
 
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 REPO_ROOT=$(cd "$SCRIPT_DIR/../.." && pwd)
 PKI_DIR=$SCRIPT_DIR/pki
-BUILD_DIR=$REPO_ROOT/build
+BUILD_DIR=${MOCK_STORE_RUN_DIR:-$REPO_ROOT/build}
 PID_FILE=$BUILD_DIR/mock-store-node.pid
 LOG_FILE=$BUILD_DIR/mock-store-node.log
 BIND=${MOCK_STORE_BIND:-127.0.0.1}
@@ -45,6 +47,21 @@ is_ours() {
     return 1
   fi
   case $cmd in *mock-store/src/main.ts*) true ;; *) false ;; esac
+}
+
+answers() {
+  curl -fsS --max-time 2 --cacert "$PKI_DIR/ca.pem" --resolve "mock-store.golpo.test:$PORT:127.0.0.1" \
+    "https://mock-store.golpo.test:$PORT/healthz" >/dev/null 2>&1
+}
+
+health() {
+  if [ -f "$PID_FILE" ] && is_ours "$(cat "$PID_FILE")" && answers; then
+    echo "mock-store-node: healthy"
+    return 0
+  fi
+  echo "mock-store-node: not healthy; log follows" >&2
+  cat "$LOG_FILE" >&2 || true
+  die "the service did not answer"
 }
 
 stop() {
@@ -86,8 +103,7 @@ start() {
   pid=$(cat "$PID_FILE")
   i=0
   while [ "$i" -lt $((WAIT_SECONDS * 2)) ]; do
-    if curl -fsS --max-time 2 --cacert "$PKI_DIR/ca.pem" --resolve "mock-store.golpo.test:$PORT:127.0.0.1" \
-      "https://mock-store.golpo.test:$PORT/healthz" >/dev/null 2>&1; then
+    if answers; then
       echo "mock-store-node: healthy (process $pid); stop it with make mock-store-node-stop"
       return 0
     fi
@@ -105,5 +121,6 @@ start() {
 case ${1:-} in
   start) start ;;
   stop) stop ;;
-  *) die "usage: $0 start|stop" ;;
+  health) health ;;
+  *) die "usage: $0 start|stop|health" ;;
 esac

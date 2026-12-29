@@ -149,11 +149,11 @@ android-smoke: ## Run the opt-in "Building the APK" scenario (a real Gradle buil
 # Device journeys in a separate test copy of the app (bootstrap-foundation 7.21, add-plugin-runtime 7.2;
 # docs/device-tests.md). One list of journeys for both commands (tools/e2e-android/journeys.mjs). Never on CI.
 .PHONY: e2e-android e2e-android-clean e2e-ios e2e-ios-clean test-tools-e2e
-e2e-android: ## Run the device journeys on the attached Android device in a separate test copy ("Golpo test"), then remove it; DEVICE=<serial> ONLY=a,b KEEP=1 MODE=profile SPEECH_DATA=1
-	@DEVICE="$(DEVICE)" ONLY="$(ONLY)" KEEP="$(KEEP)" MODE="$(MODE)" SPEECH_DATA="$(SPEECH_DATA)" node tools/e2e-android/run.mjs
+e2e-android: ## Run the device journeys on the attached Android device in a separate test copy ("Golpo test"), then remove it; TARGET=emulator (the mock-store journeys) DEVICE=<serial> ONLY=a,b KEEP=1 MODE=profile SPEECH_DATA=1
+	@TARGET="$(TARGET)" DEVICE="$(DEVICE)" ONLY="$(ONLY)" KEEP="$(KEEP)" MODE="$(MODE)" SPEECH_DATA="$(SPEECH_DATA)" node tools/e2e-android/run.mjs
 
 e2e-android-clean: ## Remove a test copy ("Golpo test") an interrupted make e2e-android left on the device
-	@DEVICE="$(DEVICE)" node tools/e2e-android/run.mjs --clean
+	@TARGET="$(TARGET)" DEVICE="$(DEVICE)" node tools/e2e-android/run.mjs --clean
 
 e2e-ios: ## Run the device journeys on an iOS simulator this command makes and deletes (Mac with Xcode); ONLY=a,b KEEP=1 SPEECH_DATA=1
 	@ONLY="$(ONLY)" KEEP="$(KEEP)" MODE="$(MODE)" SPEECH_DATA="$(SPEECH_DATA)" node tools/e2e-ios/run.mjs

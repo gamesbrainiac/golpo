@@ -79,12 +79,14 @@ fi
 # Android and iOS development hosts (add-reference-plugins tasks 4.19,
 # 4.20): the app's development-host tests again with GOLPO_DEV_HOSTS on (the
 # start maps' development names and the sign-in web view choice); the app
-# suite below runs them without it.
+# suite below runs them without it. And the mock-store journey (task 6.4)
+# against the real store as a process on loopback, which only runs here.
 if (cd "$REPO_ROOT/app" &&
   watched "app development hosts" flutter_cmd test --reporter json --dart-define=GOLPO_DEV_HOSTS=true \
     test/platform/downloads/android_dev_hosts_test.dart \
     test/platform/downloads/ios_dev_hosts_test.dart \
-    test/features/plugins/sign_in/dev_presenter_test.dart); then
+    test/features/plugins/sign_in/dev_presenter_test.dart \
+    test/e2e/mock_store_journey_test.dart); then
   echo "app development hosts (GOLPO_DEV_HOSTS=true): PASS"
 else
   echo "app development hosts (GOLPO_DEV_HOSTS=true): FAIL"

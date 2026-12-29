@@ -692,6 +692,9 @@ emulator -avd <your-avd> -dns-server 127.0.0.1  # the emulator flag; the emulato
 make mock-store-emulator-down                   # stops both
 ```
 
+`make e2e-android TARGET=emulator` does all of this but the emulator and its settings by itself: it starts both services,
+builds a test copy, runs the journey and stops them again ([docs/device-tests.md](../../docs/device-tests.md)).
+
 Run on a local emulator on 2026-12-24 (Play Store image, API 37): link install, sign-in, spending a credit, the
 protected download and playback all worked. What it needed beyond the commands above:
 

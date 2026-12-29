@@ -402,9 +402,11 @@ at every hop, the header rules and the limits.
 **No store, release or open release target ever sets `GOLPO_DEV_HOSTS`.** It is
 `false` by default. Without it the development code cannot be reached and the
 compiler removes it, so the build holds no development CA, no name list and no
-exemption. The only place in the repository that sets the define is the test
-run in `tools/test.sh`, and `test/dev/dev_hosts_test.dart` fails if any build
-target, script or CI job starts setting it. The development code contains the
+exemption. Two places in the repository set the define: the test runs in
+`tools/test.sh`, and `tools/android/build-dev.sh`, which makes the development
+debug build (`make build-android-dev`) and hands the same defines to the debug
+test copy of `make e2e-android TARGET=emulator`. `test/dev/dev_hosts_test.dart`
+fails if any other build target, script or CI job starts setting it. The development code contains the
 marker string `golpo-dev-hosts-enabled-d9-4f2c81` (`devHostsMarker`). The release
 guardrail checks that a release artefact does not contain it.
 
