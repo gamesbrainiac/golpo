@@ -14,7 +14,7 @@ import { checkManifest, checkSourceEntitlements, sharedSchemes } from '../../rel
 import { sourceManifests } from '../support/source-manifest.js';
 
 // Steps of the @build-flavours @tooling scenarios (task OPN-101). The steps that are still stubs fail with
-// "pending (OPN-114)": they belong to scenarios that stay deferred (a real build of the open flavour, the commands of
+// "pending (OPN-114)": they belong to the @owner-run scenarios (a real build of the open flavour, the commands of
 // docs/flavours.md that build, the device runs), the rest are real. Cucumber matches a step by its text whatever its
 // keyword, so each text is registered once.
 
