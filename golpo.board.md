@@ -845,6 +845,7 @@ agents:
   opn-409-review: { model: opus, role: reviewer }
   opn-411: { model: opus, role: builder }
   opn-419: { model: sonnet, role: builder }
+  lib-323: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -17112,12 +17113,12 @@ Log:
 ### OPN-411 Implement withdrawal as `make release-withdraw` and `withdraw.yml`: return the release to draft, remove the source entry, keep the ledger entry, confirm latest points to the previous stable release (or none when there was no earlier one), idempotent
 status: doing
 agent: opn-411
-lease: 2026-12-29T04:24:09Z
+lease: 2026-12-29T04:52:56Z
 depends: OPN-409
 group: add-open-distribution
 priority: low
 tags: model:opus, release pipeline
-updated: 2026-12-29T03:39:09Z
+updated: 2026-12-29T04:07:56Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.11. Model tier: opus.
 
@@ -17127,6 +17128,9 @@ Acceptance:
 
 Log:
 - 2026-12-29T03:39:09Z opn-411: claimed
+- 2026-12-29T03:43:06Z opn-411: heartbeat
+- 2026-12-29T03:57:08Z opn-411: heartbeat
+- 2026-12-29T04:07:56Z opn-411: heartbeat
 
 ### OPN-412 Document and run the dry-run mode introduced in 4.5 against a pre-release tag, recording the plan
 status: done
@@ -21781,13 +21785,29 @@ Log:
 ### OPN-419 The AltStore pictures reach altstore/art/ of the releases repository with release-publish
 status: doing
 agent: opn-419
-lease: 2026-12-29T04:24:10Z
+lease: 2026-12-29T04:52:57Z
 depends: OPN-409
 group: add-open-distribution
 priority: medium
-updated: 2026-12-29T03:39:10Z
+updated: 2026-12-29T04:07:57Z
 
 Log:
 - 2026-12-29T02:50:54Z lead: added by lead
 - 2026-12-29T03:39:10Z opn-419: claimed
+- 2026-12-29T03:43:06Z opn-419: heartbeat
+- 2026-12-29T03:57:08Z opn-419: heartbeat
+- 2026-12-29T04:07:57Z opn-419: heartbeat
+
+### LIB-323 Higher library rows with bigger covers and full titles
+status: doing
+agent: lib-323
+lease: 2026-12-29T04:52:57Z
+group: add-library
+priority: high
+updated: 2026-12-29T04:07:57Z
+
+Log:
+- 2026-12-29T03:57:07Z lead: added by lead
+- 2026-12-29T03:57:07Z lib-323: claimed
+- 2026-12-29T04:07:57Z lib-323: heartbeat
 

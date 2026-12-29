@@ -11,6 +11,13 @@ Feature: Library list of books and folders
     And the row of "Dune" shows the text "local"
     And the row of "Dune" shows the text "42%"
 
+  @wip @LIB-323
+  Scenario: A long title is shown in full
+    Given the library has the book "Around the World in Eighty Days" in a column too narrow for its title on one line
+    When the library is shown
+    Then the title of "Around the World in Eighty Days" is shown in full on more than one line
+    And the row of "Around the World in Eighty Days" is as high as its title needs
+
   Scenario: Fallback cover
     Given the library has a book "Dune" without a cover image
     When the library is shown
