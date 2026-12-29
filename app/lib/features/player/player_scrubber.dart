@@ -21,6 +21,10 @@ const double _compactTouchHeight = GolpoSizes.minTapTarget;
 /// with less room the times go below it.
 const double _minBarBeside = 120;
 
+/// The same on the slim row over the text, which has no height for the times
+/// below the bar.
+const double _slimMinBarBeside = 72;
+
 /// While audio plays the spoken position only changes every this many
 /// seconds, so a screen reader that has the scrubber focused is not read a new
 /// value every second. Paused, dragging and after an adjustment it is exact.
@@ -89,6 +93,41 @@ Duration atSpeed(Duration audio, double speed) {
   return Duration(microseconds: (audio.inMicroseconds / safe).round());
 }
 
+/// The style of the clocks beside the scrubber.
+TextStyle? _clockStyle(BuildContext context, {required bool compact}) {
+  final theme = Theme.of(context);
+  final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
+  return (compact ? theme.textTheme.bodySmall : theme.textTheme.bodyMedium)
+      ?.copyWith(
+        color: palette.textSecondary,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      );
+}
+
+/// The width [clock] takes at most: figures are all as wide as a zero, so
+/// the layout does not change from one second to the next.
+double _clockWidth(BuildContext context, String clock, TextStyle? style) =>
+    TextPainter.computeWidth(
+      text: TextSpan(text: clock.replaceAll(RegExp(r'\d'), '0'), style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    );
+
+/// The width in which the compact scrubber of [state] keeps a comfortable bar
+/// between its two times, wherever in the chapter the audio is.
+double compactScrubberWidth(BuildContext context, PlaybackState state) {
+  final style = _clockStyle(context, compact: true);
+  final length = state.chapterDuration;
+  return _clockWidth(context, formatClock(length), style) +
+      _clockWidth(
+        context,
+        '-${formatRemaining(atSpeed(length, state.speed))}',
+        style,
+      ) +
+      2 * GolpoSpacing.md +
+      _minBarBeside;
+}
+
 /// The scrubber of the full-screen player: the bar spans the current chapter;
 /// below it are the chapter's elapsed time (left), the chapter's remaining
 /// time at the current speed (right) and the book's remaining time at the
@@ -107,6 +146,7 @@ class PlayerScrubber extends StatefulWidget {
     required this.state,
     required this.engine,
     this.compact = false,
+    this.slim = false,
     super.key,
   });
 
@@ -115,6 +155,9 @@ class PlayerScrubber extends StatefulWidget {
 
   /// The form for the panel over the text (add-companion-texts task 2.33).
   final bool compact;
+
+  /// With [compact]: a shorter bar still keeps its times beside it.
+  final bool slim;
 
   @override
   State<PlayerScrubber> createState() => _PlayerScrubberState();
@@ -275,12 +318,7 @@ class _PlayerScrubberState extends State<PlayerScrubber> {
         : 0.0;
 
     final compact = widget.compact;
-    final timeStyle =
-        (compact ? theme.textTheme.bodySmall : theme.textTheme.bodyMedium)
-            ?.copyWith(
-              color: palette.textSecondary,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            );
+    final timeStyle = _clockStyle(context, compact: compact);
     // Spoken to the whole minute, so it does not change every second.
     final spokenBookLeft =
         '${spokenDuration(_ceilToMinute(bookLeft))} left in book';
@@ -386,7 +424,8 @@ class _PlayerScrubberState extends State<PlayerScrubber> {
               _clockWidth(context, elapsedText, timeStyle) +
               _clockWidth(context, leftText, timeStyle);
           final beside = box.maxWidth - clocks - 2 * GolpoSpacing.md;
-          if (beside < math.min(_minBarBeside, box.maxWidth)) {
+          final least = widget.slim ? _slimMinBarBeside : _minBarBeside;
+          if (beside < math.min(least, box.maxWidth)) {
             return Column(
               mainAxisSize: MainAxisSize.min,
               children: [bar, clocksBelow],
@@ -422,18 +461,6 @@ class _PlayerScrubberState extends State<PlayerScrubber> {
       ],
     );
   }
-
-  /// The width [clock] takes at most: figures are all as wide as a zero, so
-  /// the layout does not change from one second to the next.
-  static double _clockWidth(
-    BuildContext context,
-    String clock,
-    TextStyle? style,
-  ) => TextPainter.computeWidth(
-    text: TextSpan(text: clock.replaceAll(RegExp(r'\d'), '0'), style: style),
-    textDirection: Directionality.of(context),
-    textScaler: MediaQuery.textScalerOf(context),
-  );
 }
 
 /// The unfilled part of a progress bar drawn on [base]: the muted tone mixed
