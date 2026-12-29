@@ -851,6 +851,7 @@ agents:
   ply-716: { model: haiku, role: builder }
   ref-604-review: { model: opus, role: reviewer }
   opn-413: { model: sonnet, role: builder }
+  ref-605: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -12820,17 +12821,23 @@ Log:
 - 2026-12-29T07:40:33Z lead: The e2e run was made by the lead on the local emulator (2026-12-29 08:35, PASS, credits 3 -> 2), not in CI: no hosted CI runs it.
 
 ### REF-605 Implement the fault journeys with the admin interface: expired token refresh, 429 message, slow response, corrupt file rejected, insufficient credits
-status: backlog
+status: doing
+agent: ref-605
+lease: 2026-12-29T08:25:54Z
 depends: REF-604, REF-412
 group: add-reference-plugins
 priority: low
 tags: model:opus, end-to-end journeys in ci
+updated: 2026-12-29T07:40:54Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 6.5. Model tier: opus.
 
 Acceptance:
 - [ ] the e2e Android CI job runs every fault scenario green and attaches the mock store log
 - [ ] `make check` passes
+
+Log:
+- 2026-12-29T07:40:54Z ref-605: claimed
 
 ### REF-606 Implement the LibriVox journey against the fixtures mode: search, details, download, library, playback, plus offline and 429 cases
 status: done
