@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test, { after } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { checkRepository, FORBIDDEN_WORDS, OWNER_RULE, parseYaml, shellCommands } from '../no-torrent-tests.mjs';
+import { APK_SCRIPTS, checkRepository, FORBIDDEN_WORDS, OWNER_RULE, parseYaml, shellCommands } from '../no-torrent-tests.mjs';
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 
@@ -20,6 +20,8 @@ for (const p of [
   '.github',
   'Makefile',
   'tools/ci',
+  'tools/android',
+  'tools/lib',
   'tools/mock-store/package.json',
   'tools/mock-store/test',
   'tools/mock-store/conformance.sh',
@@ -212,9 +214,10 @@ test('prepare.sh: a test lifecycle script in any package of the repository, or a
   refused(workflow([step]), /mentions torrents/, { 'tools/ci/prepare.sh': `${prepare}\naria2c magnet:?xt=urn:btih:abc\n` });
 });
 
-test('install-toolchain.sh and warm-npm-cache.sh are scanned for test commands', () => {
+test('install-toolchain.sh, install-android.sh and warm-npm-cache.sh are scanned for test commands', () => {
   for (const [cmd, file] of [
     ['sh tools/ci/install-toolchain.sh', 'tools/ci/install-toolchain.sh'],
+    ['sh tools/ci/install-android.sh', 'tools/ci/install-android.sh'],
     [asGolpo('sh tools/ci/warm-npm-cache.sh'), 'tools/ci/warm-npm-cache.sh'],
   ]) {
     assert.deepEqual(check(workflow([cmd])), []);
@@ -275,6 +278,43 @@ test('mock store conformance: the plugin and the recipe are checked', () => {
 test('make check: the Makefile target must still be exactly tools/check.sh', () => {
   const mk = readFileSync(join(repo, 'Makefile'), 'utf8');
   refused(workflow([asGolpo('env GOLPO_CHECK_STEPS=trace make check')]), /no longer exactly/, { Makefile: mk.replace('\ttools/check.sh\n', '\ttools/check.sh\n\tmake bdd\n') });
+});
+
+// ---- the test APK (bootstrap-foundation 7.31): exactly one build target, and nothing that runs ----------
+test('test APK: the one build target is allowed; every other build, install, run or device target is refused', () => {
+  assert.deepEqual(check(workflow([asGolpo('make build-android-open-test')])), []);
+  for (const target of ['build-android-open', 'build-android-store', 'build-android-dev', 'install-android-open', 'run-android-open', 'e2e-android', 'android-smoke', 'release-android-open', 'guard-dev-trust', 'build-check']) {
+    refused(workflow([asGolpo(`make ${target}`)]), new RegExp(`make ${target} is not on the list`));
+  }
+  refused(workflow([asGolpo('make build-android-open-test ARGS=x')]), /exactly one target/);
+  refused(workflow(['make build-android-open-test']), /non-root user/);
+  refused(workflow([asGolpo('tools/android/build-test.sh open')]), /is refused/);
+  refused(workflow([asGolpo('bash tools/android/build.sh open profile')]), /is refused/);
+});
+
+test('test APK: a changed recipe or a prerequisite in the Makefile is refused', () => {
+  const step = asGolpo('make build-android-open-test');
+  const mk = readFileSync(join(repo, 'Makefile'), 'utf8');
+  refused(workflow([step]), /recipe of build-android-open-test changed/, { Makefile: mk.replace('\ttools/android/build-test.sh open\n', '\ttools/android/build-test.sh open\n\tmake bdd\n') });
+  refused(workflow([step]), /has prerequisites/, { Makefile: mk.replace('build-android-open-test: ##', 'build-android-open-test: bdd ##') });
+  refused(workflow([step]), /has prerequisites/, { Makefile: `${mk}\nbuild-android-open-test: bdd\n` });
+});
+
+test('test APK: a script behind it that runs a test, the app, a Gradle test or an unread script is refused', () => {
+  const step = asGolpo('make build-android-open-test');
+  for (const rel of APK_SCRIPTS) {
+    const text = readFileSync(join(repo, rel), 'utf8');
+    const added = (line, pattern) => refused(workflow([step]), pattern, { [rel]: `${text}\n${line}\n` });
+    added('make bdd', /runs a test command/);
+    added('aria2c magnet:?xt=urn:btih:abc', /mentions torrents/);
+    added('./gradlew testOpenDebugUnitTest', /Gradle test task/);
+    added('bash tools/test.sh', /a script that the guard does not read/);
+    if (rel === 'tools/lib/toolchain.sh') continue; // it only defines flutter_cmd and dart_cmd
+    added('flutter_cmd test', /may start only/);
+    added('flutter_cmd drive --profile', /may start only/);
+    added('dart_cmd run tool/x.dart', /may start only/);
+  }
+  refused(workflow([step]), /missing or empty/, { 'tools/android/build-test.sh': null });
 });
 
 test('SDK scripts: an allowed name that now runs vitest, or a script that mentions the words, is refused', () => {
@@ -374,6 +414,17 @@ test('project commands run as the non-root user; no podman, no docker', () => {
   refused(workflow(['docker build .']), /is refused/);
   refused(workflow(['docker-compose up']), /is refused/);
   assert.match(baseWorkflow, /runuser -u golpo/);
+});
+
+test('the job of the test APK: one command, the summary, and an artifact named after the edition, "test" and the commit', () => {
+  const job = parseYaml(baseWorkflow).jobs.apk;
+  const runs = job.steps.map((s) => s.run).filter(Boolean).slice(1); // without the first: git for the checkout
+  assert.deepEqual(runs, ['runuser -u golpo -- env HOME=/home/golpo make build-android-open-test', 'tee -a "$GITHUB_STEP_SUMMARY" < build/test-apk/summary.md']);
+  const upload = job.steps.at(-1);
+  assert.match(upload.uses, /^actions\/upload-artifact@/);
+  assert.equal(upload.with.name, 'golpo-open-test-${{ github.sha }}');
+  assert.equal(upload.with.path, 'build/test-apk/*.apk');
+  assert.equal(upload.if, undefined, 'nothing is offered when the build or a check failed');
 });
 
 // ---- the readers ---------------------------------------------------------------------------------

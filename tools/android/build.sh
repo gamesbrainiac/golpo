@@ -5,6 +5,7 @@
 # valid APK (and, with aapt, that its application id is the flavour's) and prints its path. No
 # flavour, or an unknown one, fails at once (exit 2) with the list of valid flavours. The paths are
 # defined once, as APK_DEBUG_PATH_STORE / APK_DEBUG_PATH_OPEN in tools/versions.env.
+# An optional second argument `profile` builds the optimised profile APK instead (tools/android/build-test.sh uses it).
 # GOLPO_SKIP_BUILD=1 skips the build (tests only); GOLPO_APK overrides the APK path (tests only).
 # Container builds (GOLPO_IN_CONTAINER=1): GOLPO_GRADLE_JVMARGS, when set, is written to
 # $GRADLE_USER_HOME/gradle.properties, which overrides the project's org.gradle.jvmargs without
@@ -22,13 +23,18 @@ source "$REPO_ROOT/tools/lib/flavour.sh"
 FLAVOUR="${1:-}"
 flavour_require "$FLAVOUR" build-android
 flavour_defines "$FLAVOUR"
+MODE="${2:-debug}"
+case "$MODE" in
+  debug | profile) ;;
+  *) echo "error: unknown build mode \"$MODE\"; valid modes: debug, profile" >&2; exit 2 ;;
+esac
 WANT_APP_ID="$(flavour_app_id "$FLAVOUR")"
 
 # A build needs the SDK directory, not adb.
 # shellcheck disable=SC1091 # resolved at runtime
 GOLPO_ANDROID_SDK_ONLY=1 source "$SCRIPT_DIR/env.sh" || exit 1
 
-APK="${GOLPO_APK:-$REPO_ROOT/$(flavour_apk_debug_path "$FLAVOUR")}"
+APK="${GOLPO_APK:-$REPO_ROOT/$(flavour_apk_path "$FLAVOUR" "$MODE")}"
 
 if [[ "${GOLPO_SKIP_BUILD:-}" != "1" ]]; then
   if [[ -n "${GOLPO_GRADLE_JVMARGS:-}" && "${GOLPO_IN_CONTAINER:-}" == "1" ]]; then
@@ -37,12 +43,12 @@ if [[ "${GOLPO_SKIP_BUILD:-}" != "1" ]]; then
     printf 'org.gradle.jvmargs=%s\n' "$GOLPO_GRADLE_JVMARGS" > "$gradle_home/gradle.properties"
     echo "gradle: org.gradle.jvmargs=$GOLPO_GRADLE_JVMARGS (container override in $gradle_home/gradle.properties)"
   fi
-  echo "building: debug APK, flavour $FLAVOUR (${FLAVOUR_DEFINES[*]})"
-  (cd "$REPO_ROOT/app" && flutter_cmd build apk --debug --flavor "$FLAVOUR" "${FLAVOUR_DEFINES[@]}")
+  echo "building: $MODE APK, flavour $FLAVOUR (${FLAVOUR_DEFINES[*]})"
+  (cd "$REPO_ROOT/app" && flutter_cmd build apk "--$MODE" --flavor "$FLAVOUR" "${FLAVOUR_DEFINES[@]}")
 fi
 
 if [[ ! -f "$APK" ]]; then
-  echo "error: debug APK not found at $APK" >&2
+  echo "error: $MODE APK not found at $APK" >&2
   exit 1
 fi
 # (list into a variable first: `grep -q` closing the pipe early would fail under pipefail)
