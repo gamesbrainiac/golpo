@@ -2,8 +2,9 @@
 // third-party updaters"): which assets a release holds, one release per tag, the pre-release flag, what "latest" is. The app
 // announces an update without looking whether its APK is there, so a release that breaks these rules ends in a 404.
 //
-// Pure functions on what GitHub's API answers; no network, no file, no secret. Two users: `make release-publish` (task 4.9),
-// which asks them about the uploaded draft before it is published and again about the published release, and the test
+// Pure functions on what GitHub's API answers; no network, no file, no secret. Three users: `make release-publish` (task 4.9),
+// which asks them about the uploaded draft before it is published and again about the published release, `make release-withdraw`
+// (task 4.11), which asks which release has to be the latest afterwards, and the test
 // `updater-compat` with its fake API, which also hands the answers to the app's own update-check test.
 import { RELEASES_REPOSITORY } from './altstore.mjs';
 import { ABIS, OPTIONAL_LISTED, SUMS_NAME, UNLISTED, apkNames, ipaName } from './assets.mjs';
@@ -24,6 +25,19 @@ export function latestOf(releases) {
   return live.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0] ?? null;
 }
 
+/** The release that has to be the latest: the highest stable version that is published, or null. A tag that is no version counts for nothing. */
+export function newestStable(releases) {
+  const stable = releases.filter((r) => !r.draft && !r.prerelease).flatMap((r) => {
+    try {
+      const version = computeVersion(r.tag_name);
+      return version.prerelease ? [] : [{ r, code: version.code }];
+    } catch {
+      return [];
+    }
+  });
+  return stable.sort((a, b) => b.code - a.code)[0]?.r ?? null;
+}
+
 /** The pattern an updater is told to use for an ABI (a regular expression over asset names). */
 export const updaterPattern = (abi) => new RegExp(`^golpo-open-.+-${abi.replace(/[-]/g, '\\-')}\\.apk$`);
 
@@ -37,7 +51,6 @@ export function structureProblems({ all, latest, allowDrafts = false }) {
   const byTag = new Map();
   for (const r of all) byTag.set(r.tag_name, [...(byTag.get(r.tag_name) ?? []), r]);
   for (const [tag, list] of byTag) if (list.length > 1) problems.push(`${list.length} releases for tag ${tag} (one release per tag)`);
-  const usable = [];
   for (const r of all) {
     const tag = r.tag_name;
     let version;
@@ -54,7 +67,6 @@ export function structureProblems({ all, latest, allowDrafts = false }) {
     if (r.prerelease !== version.prerelease) {
       problems.push(`${tag}: ${version.prerelease ? 'a release candidate must be marked as a pre-release' : 'a stable release must not be marked as a pre-release'}`);
     }
-    usable.push({ r, version });
     const names = r.assets.map((a) => a.name);
     for (const n of requiredAssets(version.name)) if (!names.includes(n)) problems.push(`${tag}: asset ${n} is missing`);
     const allowed = allowedAssets(version.name);
@@ -65,8 +77,7 @@ export function structureProblems({ all, latest, allowDrafts = false }) {
       if (a.browser_download_url !== downloadUrl(tag, a.name)) problems.push(`${tag}: ${a.name} is not downloadable at the canonical address`);
     }
   }
-  const stable = usable.filter((u) => !u.version.prerelease && !u.r.prerelease).sort((a, b) => b.version.code - a.version.code);
-  const expected = stable[0]?.r.tag_name ?? null;
+  const expected = newestStable(all)?.tag_name ?? null;
   if ((latest?.tag_name ?? null) !== expected) {
     problems.push(`latest release is ${latest?.tag_name ?? 'none'}, expected ${expected ?? 'none'} (the newest stable version)`);
   }

@@ -22,8 +22,9 @@
 import { existsSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { plain } from './no-binaries.mjs';
 import { computeVersion, VersionError } from './version.mjs';
-import { validateSource } from './schema/validate.mjs';
+import { SCHEMA_FILE, validateSource } from './schema/validate.mjs';
 
 export const RELEASES_REPOSITORY = 'gamesbrainiac/golpo-releases';
 export const MIN_IOS = '16.1';
@@ -69,9 +70,19 @@ function parseVersion(text) {
   }
 }
 
+/** The pinned schema for the one source that may list no version: what is left after the only release was withdrawn. */
+function schemaWithoutVersions() {
+  const schema = JSON.parse(readFileSync(SCHEMA_FILE, 'utf8'));
+  delete schema.$defs.app.properties.versions.minItems;
+  return schema;
+}
+
+/** A fault of the schema check as text that is safe to print: names and values in it come from the file. */
+const faultText = (e) => `${plain(e.path, 200)}: ${plain(e.message, 300)}`;
+
 function checked(source) {
   const errors = validateSource(source);
-  if (errors.length > 0) fail(`the source would not validate: ${errors.map((e) => `${e.path}: ${e.message}`).join('; ')}`);
+  if (errors.length > 0) fail(`the source would not validate: ${errors.map(faultText).join('; ')}`);
   return source;
 }
 
@@ -101,7 +112,13 @@ export function addVersion(source, input) {
   };
   let at = app.versions.length;
   for (let i = 0; i < app.versions.length; i++) {
-    const other = computeVersion(`v${app.versions[i].version}`);
+    let other;
+    try {
+      other = computeVersion(`v${app.versions[i]?.version}`);
+    } catch (e) {
+      if (!(e instanceof VersionError)) throw e;
+      fail(`the source lists something that is no version: ${plain(e.message, 300)}`);
+    }
     if (other.code === v.code) fail(`version ${v.name} is already listed in the source`);
     if (other.code < v.code) {
       at = i;
@@ -113,17 +130,82 @@ export function addVersion(source, input) {
   return checked(next);
 }
 
-/** Pure: a new source without the withdrawn version; the rest of the history is kept. */
+/** Is this text the version `v` of computeVersion, however it is spelled: `v1.4.0`, `1.4.0+7`, ` 01.4.0`, `1.4`? */
+function sameVersion(text, v) {
+  if (typeof text !== 'string' && typeof text !== 'number') return false;
+  const clean = String(text).normalize('NFKC').replace(/[\s\p{C}]/gu, '');
+  const m = /^(?:version|v)?\.?(\d+)\.(\d+)(?:\.(\d+))?(?:\.0+)*(?:-?rc\.?(\d+))?(?:\+.*)?$/i.exec(clean);
+  if (!m) return false;
+  const [, major, minor, patch, rc] = /^(\d+)\.(\d+)\.(\d+)(?:-rc\.(\d+))?$/.exec(v.name);
+  return Number(m[1]) === Number(major) && Number(m[2]) === Number(minor) && Number(m[3] ?? 0) === Number(patch) && Number(m[4] ?? 0) === Number(rc ?? 0);
+}
+
+/** Does this address lead to a file of the release of `v`: by its tag, or by the name of the file? */
+export function leadsTo(url, v) {
+  if (typeof url !== 'string') return false;
+  let path = url.replace(/[\t\r\n]/g, '').trim();
+  try {
+    path = new URL(path).pathname;
+  } catch {
+    // no whole address: looked at as it is
+  }
+  for (let n = 0; n < 3; n++) {
+    try {
+      path = decodeURIComponent(path);
+    } catch {
+      break;
+    }
+  }
+  const parts = path.toLowerCase().split(/[\\/?#]+/);
+  const file = `golpo-open-${v.name}`;
+  return parts.some((part, i) => (parts[i - 1] === 'download' && part === `v${v.name}`) || (part.startsWith(file) && /^(?:\.ipa|-(?!rc\.).*\.apk)$/.test(part.slice(file.length))));
+}
+
+/**
+ * Everything in `source` that offers the version: an object with this version in any spelling, or with a download address that
+ * leads to its files. { entries: those in a list `apps[].versions`, which can be taken out, elsewhere: the paths of any others }.
+ */
+export function findVersion(source, versionText) {
+  const v = computeVersion(`v${versionText}`);
+  const offers = (o) => o !== null && typeof o === 'object' && Object.entries(o).some(([key, value]) => (/^version$/i.test(key) && sameVersion(value, v)) || (/^download.*ur[li]$/i.test(key) && leadsTo(value, v)));
+  const [entries, elsewhere] = [[], []];
+  const walk = (value, path) => {
+    if (value === null || typeof value !== 'object') return;
+    if (offers(value)) {
+      if (/^\$\.apps\.\d+\.versions\.\d+$/.test(path)) return void entries.push(value);
+      elsewhere.push(path);
+    }
+    for (const [key, inner] of Object.entries(value)) walk(inner, `${path}.${key}`);
+  };
+  walk(source, '$');
+  return { entries, elsewhere };
+}
+
+/**
+ * For `make release-withdraw`: a new source without any entry of the version, in every app, and with nothing else changed. A list
+ * may become empty: the app stays, and addVersion fills it again. Returns { source, removed, elsewhere, faults }: `elsewhere`
+ * as in findVersion (when it is not empty, the version is still offered), `faults`: what the pinned schema says about the rest.
+ */
+export function withoutVersion(source, versionText) {
+  const next = JSON.parse(JSON.stringify(source));
+  const { entries, elsewhere } = findVersion(next, versionText);
+  let emptied = false;
+  for (const app of next.apps ?? []) {
+    if (!Array.isArray(app?.versions) || !app.versions.some((e) => entries.includes(e))) continue;
+    app.versions = app.versions.filter((e) => !entries.includes(e));
+    emptied ||= app.versions.length === 0;
+  }
+  return { source: next, removed: entries.length, elsewhere, faults: validateSource(next, emptied ? schemaWithoutVersions() : undefined).map(faultText) };
+}
+
+/** Pure: a new valid source without any entry of the withdrawn version; the rest of the history is kept. */
 export function withdrawVersion(source, versionText) {
   const v = parseVersion(versionText);
-  const next = structuredClone(source);
-  const app = next?.apps?.[0];
-  const versions = app?.versions;
-  if (!Array.isArray(versions)) fail('the source lists no versions');
-  const at = versions.findIndex((e) => e.version === v.name);
-  if (at < 0) fail(`version ${v.name} is not listed in the source`);
-  if (versions.length === 1) fail(`version ${v.name} is the only listed version; the source must list at least one`);
-  versions.splice(at, 1);
+  if (!Array.isArray(source?.apps?.[0]?.versions)) fail('the source lists no versions');
+  const { source: next, removed, elsewhere } = withoutVersion(source, v.name);
+  if (elsewhere.length) fail(`version ${v.name} is also offered at ${plain(elsewhere.join(', '), 300)}, where it cannot be taken out`);
+  if (removed === 0) fail(`version ${v.name} is not listed in the source`);
+  if (next.apps[0].versions.length === 0) fail(`version ${v.name} is the only listed version; the source must list at least one`);
   return checked(next);
 }
 
@@ -139,7 +221,7 @@ function readJson(file, what) {
   try {
     return JSON.parse(text);
   } catch (e) {
-    fail(`${what} ${file} is not JSON: ${e.message}`);
+    fail(`${what} ${file} is not JSON: ${plain(e.message, 200)}`);
   }
 }
 

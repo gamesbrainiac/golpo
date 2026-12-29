@@ -41,7 +41,7 @@ import { fileURLToPath } from 'node:url';
 import { parseYaml } from '../ci/no-torrent-tests.mjs';
 import { judge } from '../hooks/keystore-scan.mjs';
 
-/** The commands that read a secret of the owner. release-withdraw is planned (task 4.11): a file that is not there is fine. */
+/** The commands that read a secret of the owner; release-withdraw (task 4.11) reads the releases token only. */
 export const RELEASE_COMMANDS = Object.freeze(['release-publish', 'release-withdraw'].flatMap((n) => [`tools/release/${n}.mjs`, `tools/release/${n}.sh`]));
 
 const OWNER_STEP = 'a signing step of release-publish, which the owner can also start alone';

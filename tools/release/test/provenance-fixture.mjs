@@ -16,7 +16,7 @@ export const VERSION = '0.0.1-rc.1';
 export const RUN = '20270115T093000Z-1a2b3c4d';
 const CERTIFICATE = 'ab'.repeat(32);
 const RELEASE_SIGNER = `V3.0 Signer: certificate DN: CN=whoever\nV3.0 Signer: certificate SHA-256 digest: ${CERTIFICATE}\n`;
-const TOOLS = ['sign-release.sh', 'sign-release.mjs', 'signing-command.mjs', 'release-key.mjs', 'release-signature.mjs', 'provenance.mjs', 'assets.mjs', 'altstore.mjs', 'schema'];
+const TOOLS = ['sign-release.sh', 'sign-release.mjs', 'signing-command.mjs', 'release-key.mjs', 'release-signature.mjs', 'provenance.mjs', 'assets.mjs', 'altstore.mjs', 'no-binaries.mjs', 'schema'];
 
 /** A throwaway key: { file, passphrase, raw, needles }. `needles` are the forms in which the private half could leak. */
 export function makeKey(f, { name = 'throwaway.key', dir = join(f.base, 'keys'), type = 'ed25519', mode = 0o600, before = '', encrypted = true, passphrase = randomPassword() } = {}) {

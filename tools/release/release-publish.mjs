@@ -37,7 +37,7 @@ import { SUMS_NAME, generateChecksums, ipaName, releaseNotes } from './assets.mj
 import { attest, attestBeforePublish } from './attest.mjs';
 import { sha256File, sourceState } from './build-record.mjs';
 import { plain } from './no-binaries.mjs';
-import { accountOfThisMac, checkAccount, checkTerminal, checkTokenOwner, confirmTag, createStop, reason, runOwnerCommand, startStep, terminal } from './owner-run.mjs';
+import { accountOfThisMac, checkAccount, checkTerminal, checkTokenOwner, confirmTag, createStop, reason, runOwnerCommand, settled, startStep, terminal } from './owner-run.mjs';
 import { BASE_SOURCE, notesFileOf, planCode, readBuildResult } from './plan-step.mjs';
 import { VERIFY_CHECKS } from './prepare.mjs';
 import { IDENTITY_NAME, verifyRelease, writeProvenance } from './provenance.mjs';
@@ -194,20 +194,6 @@ async function signAll({ root, tag, version, plan, work, sign, say, stop }) {
 }
 
 // --------------------------------------------------------------------------------------------------------- 4. publishing
-
-/** Asks `check` again for a while, because GitHub shows a change a little later. Returns the problems that stay. */
-async function settled(check, wait) {
-  for (let n = 1; ; n++) {
-    let problems;
-    try {
-      problems = await check();
-    } catch (error) {
-      problems = [reason(error)];
-    }
-    if (problems.length === 0 || n === 6) return problems;
-    await wait(n * 1500);
-  }
-}
 
 /** Problems that were on the releases page before this run are named, but only new ones stop it. */
 const newProblems = (now, before) => {

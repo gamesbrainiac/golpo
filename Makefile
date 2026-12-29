@@ -440,6 +440,14 @@ release-publish: ## OWNER ONLY, at a terminal, after reading the plan of release
 	@tools/release/release-publish.sh
 # --- OPN-409: release-publish (end) ---
 
+# --- OPN-411: release-withdraw (start) ---
+# docs/releasing.md "Withdrawing". TAG is untrusted text and reaches the command through the environment, as above.
+.PHONY: release-withdraw
+release-withdraw: export GOLPO_TAG = $(value TAG)
+release-withdraw: ## OWNER ONLY, at a terminal: take a published release back (draft again, out of the AltStore source): TAG=v1.4.0
+	@tools/release/release-withdraw.sh
+# --- OPN-411: release-withdraw (end) ---
+
 # --- OPN-403: the change list of a release, drafted by a command, approved by the owner (start) ---
 # docs/releasing.md "The change list of a release". Nothing here publishes anything; only the owner approves.
 .PHONY: release-notes-draft release-notes-check release-notes-approve
