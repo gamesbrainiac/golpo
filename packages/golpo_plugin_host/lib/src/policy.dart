@@ -968,6 +968,12 @@ const bool golpoDevFixtures = bool.fromEnvironment('GOLPO_DEV_FIXTURES');
 /// title and an agreeing author.
 const double metadataAutoApplyConfidence = 0.8;
 
+/// How far the length of a metadata candidate may be from the length of the
+/// audio, in percent of the audio, for the host to take it for the same
+/// recording and fill narrators, publisher, release date and the like from it
+/// without asking (complete-book-details design D3).
+const int metadataLengthTolerancePercent = 2;
+
 /// Largest cover image the host downloads for a confident enrichment match:
 /// 5 MB, counted after decompression (design W11, task 8.8). A declared
 /// `Content-Length` above it fails before the body is read; a longer body

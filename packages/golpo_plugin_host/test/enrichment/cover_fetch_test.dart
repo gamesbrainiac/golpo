@@ -61,6 +61,10 @@ void main() {
       final url = world().serve('dracula.png', pngOf(2048, 1024));
       expect(await fill(url), isTrue);
       expect((await rig.book(bookId)).coverPath, 'Covers/$bookId.jpg');
+      expect(
+        (await rig.metadata(bookId)).cover.source,
+        const DetailSource.plugin('a'),
+      );
       expect(world().coverNames(), ['$bookId.jpg']);
       final stored = world().coverFile(bookId).readAsBytesSync();
       expect(stored.sublist(0, 3), [0xFF, 0xD8, 0xFF]);

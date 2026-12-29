@@ -35,6 +35,13 @@ PluginMetadataCandidate candidateOf(
   double confidence, {
   String id = 'c1',
   Uri? coverUrl,
+  Duration? length,
+  List<String> narrators = const [],
+  String? description,
+  String? publisher,
+  PluginReleaseDate? releaseDate,
+  String? language,
+  PluginSeries? series,
 }) => PluginMetadataCandidate(
   confidence: confidence,
   details: PluginBookDetails(
@@ -44,8 +51,14 @@ PluginMetadataCandidate candidateOf(
       authors: [author],
       availability: const FreeAvailability(),
       coverUrl: coverUrl,
+      durationSeconds: length?.inSeconds,
+      narrators: narrators,
     ),
-    description: 'About $title',
+    description: description,
+    publisher: publisher,
+    releaseDate: releaseDate,
+    language: language,
+    series: series,
   ),
 );
 
@@ -86,6 +99,9 @@ final class EnrichmentRig {
   /// Every call: plugin id and the query it was sent.
   final calls = <(String, PluginMetadataQuery)>[];
   List<PluginMetadataCandidate> answer = [];
+
+  /// What a plugin returns instead of [answer].
+  final answers = <String, List<PluginMetadataCandidate>>{};
   Completer<void>? gate;
   GatewayErrorCode? fail;
   bool offline = false;
@@ -112,7 +128,7 @@ final class EnrichmentRig {
       if (code != null) {
         return GatewayFailure(GatewayError(code: code, pluginId: pluginId));
       }
-      return GatewaySuccess(answer);
+      return GatewaySuccess(answers[pluginId] ?? answer);
     },
   );
 
@@ -125,6 +141,35 @@ final class EnrichmentRig {
     service.afterImport([book.id]);
     return book;
   }
+
+  /// A book in the library with audio of [length] in two files, not looked up
+  /// yet.
+  Future<LibraryBook> addBook(
+    String title, {
+    String? author,
+    Duration length = const Duration(hours: 10),
+  }) => library.createBook(
+    NewBook(
+      title: title,
+      author: author,
+      files: [
+        for (final part in [1, 2])
+          NewBookFile(
+            relativePath: '$part.mp3',
+            durationMs: length.inMilliseconds ~/ 2,
+          ),
+      ],
+    ),
+  );
+
+  /// Looks [bookId] up and waits for the end.
+  Future<void> lookUp(String bookId) {
+    service.afterImport([bookId]);
+    return service.whenIdle();
+  }
+
+  Future<BookMetadata> metadata(String id) async =>
+      (await library.getMetadata(id))!;
 
   Future<LibraryBook> book(String id) async =>
       (await library.getItem(id))! as LibraryBook;

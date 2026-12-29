@@ -21,16 +21,24 @@ void main() {
 
   test('a confident match fills the empty author, keeps the title and '
       'stores every candidate field', () async {
-    rig.answer = [candidateOf('Dracula', 'Bram Stoker', 0.9)];
-    final book = await rig.importBook('dracula');
-    await rig.service.whenIdle();
+    rig.answer = [
+      candidateOf(
+        'Dracula',
+        'Bram Stoker',
+        0.9,
+        length: const Duration(hours: 10),
+        description: 'About Dracula',
+      ),
+    ];
+    final book = await rig.addBook('dracula');
+    await rig.lookUp(book.id);
     final after = await rig.book(book.id);
     expect(after.author, 'Bram Stoker');
     expect(after.title, 'dracula');
     final record = (await rig.store.load(book.id, 'a'))!;
     expect(record.state, EnrichmentState.applied);
     expect(record.candidates.single, rig.answer.single);
-    // The first plugin was enough.
+    // A match by length from the first plugin was enough.
     expect(rig.calls.map((c) => c.$1), ['a']);
     expect(rig.calls.single.$2.title, 'dracula');
     expect(rig.calls.single.$2.authors, isEmpty);

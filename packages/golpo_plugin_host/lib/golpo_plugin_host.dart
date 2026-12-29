@@ -6,6 +6,8 @@ export 'package:golpo_core/net_io.dart';
 
 export 'src/enrichment/book_enrichment_service.dart';
 export 'src/enrichment/book_metadata_store.dart';
+export 'src/enrichment/candidate_details.dart'
+    show authorLineOf, detailValuesOf;
 export 'src/enrichment/enrichment_cover_fetcher.dart';
 export 'src/gateway/account_service.dart';
 export 'src/gateway/content_key_store.dart';
