@@ -415,8 +415,10 @@ final class _Listener {
     final result = find.byKey(searchResultKey(_gutenberg, _ebook));
     if (result.evaluate().isEmpty) {
       await tester.enterText(find.byKey(searchFieldKey), 'dracula');
-      await shown('the text result', result);
+      // A real keyboard covers half the screen, and the list builds only the
+      // results that it shows: away with it before waiting for one.
       FocusManager.instance.primaryFocus?.unfocus();
+      await shown('the text result', result);
     }
     await tapWhenStill(tester, 'the text result', result);
     await tapWhenStill(
