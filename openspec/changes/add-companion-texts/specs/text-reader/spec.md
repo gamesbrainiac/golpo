@@ -7,7 +7,7 @@ Defines the Text tab inside the full-screen player and how companion texts (EPUB
 ## ADDED Requirements
 
 ### Requirement: Cover and Text switch in the player
-When the audiobook has a linked text, the full-screen player header SHALL show a Cover / Text switch. Selecting Text SHALL show the reader in place of the cover while every control of the player stays reachable and operable. In portrait (phone and tablet) the reader SHALL reach from the header to the bottom edge of the screen, the controls SHALL lie over it on one panel (see "Player controls over the text"), the title and author SHALL be hidden and not read by a screen reader while Text is on, and the reader's own title row SHALL carry the chapter; in landscape the controls stay beside the text as under Cover, and the title and author stay. The Cover tab SHALL look the same with and without a text. The Text tab's follow indicator and "Listen from this chapter" strip SHALL be at least 48 points tall at every text size. Books without a text SHALL show no switch.
+When the audiobook has a linked text, the full-screen player header SHALL show a Cover / Text switch. Selecting Text SHALL show the reader in place of the cover while every control of the player stays reachable and operable. In portrait and in landscape (phone and tablet) the reader SHALL reach from the header to the bottom edge of the screen, the controls SHALL lie over it on one panel (see "Player controls over the text"), the title and author SHALL be hidden and not read by a screen reader while Text is on, and the reader's own title row SHALL carry the chapter; there SHALL be no column of controls beside the text. The Cover tab SHALL look the same with and without a text. The Text tab's follow indicator and "Listen from this chapter" strip SHALL be at least 48 points tall at every text size. Books without a text SHALL show no switch.
 
 #### Scenario: Switch appears with a text
 - **GIVEN** a book with a linked text
@@ -225,12 +225,12 @@ The reader SHALL expose text in reading order with headings marked as headings, 
 - **THEN** it is exposed as "Illustration" with its position among the images
 
 ### Requirement: Landscape and tablet layout
-In landscape on phones the text area SHALL sit beside the controls in the place of the cover. On tablets the text SHALL be limited to a comfortable column width (at most about 70 characters) and centred, and rotation SHALL preserve the reading position and playback.
+In landscape the text SHALL lie over the whole width of the window with the controls on the panel at the bottom, as in portrait; in a window too low for the two rows (a phone on its side) the panel SHALL be a single slim row in which every control stays reachable. The text SHALL be limited to a comfortable column width (at most about 70 characters) and centred, and rotation SHALL preserve the reading position and playback.
 
 #### Scenario: Rotate on a phone
 - **GIVEN** the Text tab is open in portrait
 - **WHEN** the device rotates to landscape
-- **THEN** the text sits beside the controls, the same paragraph stays in view and playback is not interrupted
+- **THEN** the controls lie on one slim row at the bottom over the text, the same paragraph stays in view and playback is not interrupted
 
 #### Scenario: Tablet column
 - **WHEN** the Text tab opens on a 12-inch tablet
