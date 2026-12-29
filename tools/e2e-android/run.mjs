@@ -87,7 +87,10 @@ async function main(signal) {
   const { adb, aapt2 } = tools();
   const device = new Device({ adb, aapt2, kind: TARGET, signal });
   await device.choose(env.DEVICE);
-  if (process.argv.includes('--clean')) return void (await clean(device));
+  if (process.argv.includes('--clean')) {
+    await device.confirmKind();
+    return void (await clean(device));
+  }
 
   rmSync(OUT, { recursive: true, force: true });
   mkdirSync(OUT, { recursive: true });

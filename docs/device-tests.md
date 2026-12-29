@@ -77,6 +77,7 @@ The device's serial number is never printed.
 
 ```sh no-check
 make e2e-android TARGET=emulator
+make e2e-android-clean TARGET=emulator   # removes a test copy that a killed run left
 ```
 
 It runs the journey `mock-store`, and no other: the reference store plugin against the real
@@ -99,13 +100,22 @@ To restore the defaults later: `settings delete global <name>` for both. While t
 other site.
 
 - **The store is started for the run and stopped at the end**, also after a failure or Ctrl-C, together with its DNS
-  responder. Both listen on all interfaces (tcp 443, udp 53) while they run, so use a network you trust. A store that
-  already runs is left alone and the command refuses: `make mock-store-emulator-down` stops it.
+  responder. macOS lets an ordinary process use ports 443 and 53 on all interfaces only, so both listen there, but they
+  drop every connection that does not come from this computer; the emulator's do. A dropped one is a line `refused peer`
+  with its address in `store-service.log` or `store-dns.log`, and the command prints it. The store's admin interface gets a
+  new random token for each run, which is neither printed nor logged.
+- **A store that already runs** is left alone and the command refuses: `make mock-store-emulator-down` stops it. This is
+  also the state after the command itself was killed (`kill -9`, or the terminal's process was ended by force): it could not
+  clean up, so both services keep running, still for this computer only, and "Golpo test" may still be on the emulator.
+  Run `make mock-store-emulator-down` and `make e2e-android-clean TARGET=emulator`.
 - **A store that is not healthy stops the run**, before the build and once more before anything is installed: its log is
   printed and no journey runs. The log of every run is `build/e2e-android/store-service.log` (`mock-store.log` beside it is
   the journey's).
-- **This test copy trusts the mock store**: the development CA in `tools/mock-store/pki/`, for the store's name only, at
-  the emulator's address of this computer. Only a debug build can, so `MODE=profile` is refused, and no other build of
+- **This test copy trusts the mock store.** Golpo's own connections use the development CA of `tools/mock-store/pki/` for the
+  store's name only, at the emulator's address of this computer. Android's debug network configuration is wider: there the
+  whole test copy trusts that CA, the sign-in page's web view included, for every site. The limit is in the CA itself: its
+  critical name constraints allow certificates for `golpo.test`, `localhost`, loopback addresses and `10.0.2.2` only, so
+  it cannot vouch for a real site. Only a debug build can, so `MODE=profile` is refused, and no other build of
   the test copy does.
 
 Without a device the same journey runs in the gate (`app/test/e2e/mock_store_journey_test.dart`), against the real store

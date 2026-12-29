@@ -614,8 +614,7 @@ void main() {
       // test/platform/downloads/android_dev_hosts_test.dart checks). It also
       // hands its defines to one other debug build, the test copy of
       // `make e2e-android TARGET=emulator` (add-reference-plugins task 6.4);
-      // tools/e2e-android/test/run.test.mjs checks that no other build asks
-      // for them and that a profile build is refused.
+      // dev_build_users_test.dart lists every file that may ask for them.
       expect(setters..sort(), ['tools/android/build-dev.sh', 'tools/test.sh']);
     });
   });

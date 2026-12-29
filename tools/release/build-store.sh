@@ -67,6 +67,15 @@ VERSION_CODE="${VERSION##* }"
 # The plugins this build will hold: signed by the owner, or none while the app holds the TEST ONLY key.
 node "$SCRIPT_DIR/first-party-packages.mjs" release-ready --root "$REPO_ROOT" || exit 1
 
+# The finished file, not the build folder: development hosts, development CA, debug network configuration, debug kernel.
+# A finding ends the run, and the trap then empties the output folder.
+check_trust() {
+  node "$SCRIPT_DIR/../guardrails/no-dev-trust.mjs" "$1" || {
+    echo "release-store: the finished file holds development trust, or could not be checked" >&2
+    return 1
+  }
+}
+
 flavour_defines store
 started=$SECONDS
 if [[ "$KIND" == "aab" ]]; then
@@ -87,6 +96,7 @@ if [[ "$KIND" == "aab" ]]; then
     exit 1
   fi
   cp "$BUILT" "$OUT/golpo-store-$VERSION_NAME.aab"
+  check_trust "$OUT/golpo-store-$VERSION_NAME.aab" || exit 1
   echo "release-store: built in $((SECONDS - started)) s: $OUT/golpo-store-$VERSION_NAME.aab"
 else
   if [[ "$(uname -s)" != "Darwin" ]]; then
@@ -107,6 +117,7 @@ else
   fi
   # (cp -R keeps symbolic links as links)
   cp -R "$BUILT" "$OUT/golpo-store-$VERSION_NAME.xcarchive"
+  check_trust "$OUT/golpo-store-$VERSION_NAME.xcarchive" || exit 1
   echo "release-store: built in $((SECONDS - started)) s: $OUT/golpo-store-$VERSION_NAME.xcarchive"
 fi
 ok=1

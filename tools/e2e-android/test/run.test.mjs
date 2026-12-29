@@ -31,7 +31,9 @@ for (const service of ['store', 'dns']) {
   program(
     join(root, `${service}.sh`),
     `echo "[\\"${service}\\",\\"$1\\"]" >> "$FAKE_STATE/calls"
-[ "$1" = start ] && echo "log of the ${service}" > "$MOCK_STORE_RUN_DIR/mock-store-node.log"
+log="$MOCK_STORE_RUN_DIR/mock-store-${service === 'store' ? 'node' : 'dns'}.log"
+[ "$1" = start ] && echo "log of the ${service}, token \${MOCK_STORE_CONTROL_TOKEN:-new}, network \${MOCK_STORE_ALLOW_NETWORK:-no}" > "$log"
+[ "$1" = start ] && [ -n "$FAKE_PEER" ] && echo "2026-12-29T00:00:00.000Z refused peer $FAKE_PEER" >> "$log"
 case " $FAKE_SERVICES " in
   *" ${service}-$1-fails "*) echo "${service}: not healthy; the log of the ${service} follows" >&2; exit 1 ;;
   *" ${service}-$1-hangs "*) : > "$FAKE_STATE/hanging"; sleep 60 ;;
@@ -89,7 +91,7 @@ async function e2e(name, { apkId = TEST_ID, fake = {}, env = {}, args = [], left
   everyRun.push({ name, calls });
   assert.ok(!output.includes('SERIAL'), `a serial number was printed:\n${output}`);
   const has = (verb) => calls.some((c) => c.includes(verb));
-  return { status, output, calls, has, installed: existsSync(join(state, 'installed')), files: existsSync(out) ? readdirSync(out).sort() : [] };
+  return { status, output, calls, has, out, installed: existsSync(join(state, 'installed')), files: existsSync(out) ? readdirSync(out).sort() : [] };
 }
 
 test('a good run: one PASS line per journey, logs and pictures, the test copy removed', async () => {
@@ -230,7 +232,11 @@ test('--clean only removes the test copy', async () => {
   const r = await e2e('clean', { args: ['--clean'], left: true });
   assert.equal(r.status, 0, r.output);
   assert.equal(r.installed, false);
-  assert.deepEqual([...new Set(r.calls.slice(1).map((c) => c.slice(2).join(' ')))], [`shell dumpsys package ${TEST_ID}`, `uninstall ${TEST_ID}`]);
+  assert.deepEqual([...new Set(r.calls.slice(1).map((c) => c.slice(2).join(' ')))], [
+    ...['ro.boot.qemu', 'ro.kernel.qemu', 'ro.hardware'].map((p) => `shell getprop ${p}`),
+    `shell dumpsys package ${TEST_ID}`,
+    `uninstall ${TEST_ID}`,
+  ]);
   assert.match((await e2e('clean with nothing', { args: ['--clean'] })).output, /nothing to remove/);
 });
 
@@ -253,7 +259,7 @@ test('TARGET=emulator: the store runs around the mock-store journey, its log is 
   assert.deepEqual([...r.output.matchAll(/^PASS (\S+)/gm)].map((m) => m[1]), ['mock-store']);
   assert.match(r.output, /store build: 1/);
   assert.deepEqual(services(r), everyService);
-  assert.ok(r.files.includes('store-service.log') && r.files.includes('golpo-test.apk'));
+  assert.ok(r.files.includes('store-service.log') && r.files.includes('store-dns.log') && r.files.includes('golpo-test.apk'));
   assert.equal(r.installed, false);
   assert.match(r.output, /after: me\.nafiulis\.golpo\.open: unchanged/);
   assert.ok(r.calls.every((c) => ['devices', 'store', 'dns'].includes(c[0]) || (c[0] === '-s' && c[1] === 'emulator-5554')));
@@ -354,26 +360,43 @@ test('a store that cannot be stopped is said and is no good run', async () => {
   assert.match(r.output, /^FAIL: store: not healthy.*run make mock-store-emulator-down$/ms);
 });
 
+test("the store gets neither the caller's control token nor the network, and a refused peer is said", async () => {
+  const r = await onEmulator('store peers', { env: { MOCK_STORE_CONTROL_TOKEN: 'golpo-mock-store-control', MOCK_STORE_ALLOW_NETWORK: '1', FAKE_PEER: '192.168.1.5' } });
+  assert.equal(r.status, 0, r.output);
+  for (const log of ['store-service.log', 'store-dns.log']) {
+    assert.match(r.output, new RegExp(`${log}: refused a connection from 192\\.168\\.1\\.5, which is not this computer`));
+    assert.match(readFileSync(join(r.out, log), 'utf8'), /token new, network no/);
+  }
+  assert.doesNotMatch((await onEmulator('no peers')).output, /refused a connection/);
+});
+
+test('--clean refuses the wrong kind of device and removes nothing', async () => {
+  const props = { 'ro.boot.qemu': '1' };
+  for (const [name, options, message] of [
+    ['clean an emulator without TARGET', { fake: { props } }, /this is an emulator/],
+    ['clean something only called an emulator', { fake: { ...EMULATOR, props: {} }, env: { TARGET: 'emulator', ONLY: '' } }, /does not say that it is an emulator/],
+  ]) {
+    const r = await e2e(name, { ...options, args: ['--clean'], left: true });
+    assert.equal(r.status, 2, r.output);
+    assert.match(r.output, message);
+    assert.ok(!r.has('uninstall'));
+    assert.equal(r.installed, true);
+  }
+  const r = await onEmulator('clean the emulator', { args: ['--clean'], left: true });
+  assert.equal(r.installed, false, r.output);
+  assert.deepEqual(services(r), []);
+});
+
 test('without TARGET=emulator no store is started and the build trusts none', async () => {
   const r = await e2e('no store');
   assert.deepEqual(services(r), []);
   assert.match(r.output, /store build: no/);
 });
 
-test('only the debug build for the emulator gets the development defines, and from their one place', () => {
+test('only a debug build gets the development defines', () => {
   const script = readFileSync(join(repoRoot, 'tools/e2e-android/build.sh'), 'utf8').replace(/^#.*$/gm, '');
   assert.match(script, /if \[\[ "\$\{E2E_MOCK_STORE:-\}" == 1 \]\]; then\n {2}if \[\[ "\$MODE" != debug \]\]; then/);
-  const uses = [];
-  const walk = (dir) => {
-    for (const e of readdirSync(join(repoRoot, dir), { withFileTypes: true })) {
-      if (['node_modules', 'test', 'build', '.dart_tool'].includes(e.name)) continue;
-      const path = `${dir}/${e.name}`;
-      if (e.isDirectory()) walk(path);
-      else if (/build-dev\.sh"? --defines/.test(readFileSync(join(repoRoot, path), 'utf8').replace(/^\s*#.*$/gm, ''))) uses.push(path);
-    }
-  };
-  for (const dir of ['tools', '.github']) walk(dir);
-  assert.deepEqual(uses, ['tools/e2e-android/build.sh']);
+  // Who may ask for them at all: packages/golpo_plugin_host/test/dev/dev_build_users_test.dart.
   const refused = spawnSync('bash', [join(repoRoot, 'tools/e2e-android/build.sh')], { encoding: 'utf8', env: { ...process.env, ANDROID_HOME: sdk, MODE: 'profile', E2E_MOCK_STORE: '1' } });
   assert.equal(refused.status, 2, refused.stderr);
   assert.match(refused.stderr, /only a debug build can trust the mock store/);

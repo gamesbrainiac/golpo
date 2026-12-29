@@ -1,9 +1,9 @@
 // The mock store of a run with TARGET=emulator: started before the build, checked again before anything is installed,
-// stopped at the end. The scripts are those of `make mock-store-emulator-up`; both services can be seen on the local
-// network while they run. A store that is not healthy ends the run with its log.
+// stopped at the end. The scripts are those of `make mock-store-emulator-up`; both services listen on all interfaces and
+// drop what does not come from this computer, and the store's admin interface has a random token for each run (node.sh). A store that is not healthy ends the run with its log.
 //
 // For the tests: E2E_STORE and E2E_DNS (scripts in place of node.sh and dns.sh), E2E_STORE_PORT, MOCK_STORE_RUN_DIR.
-import { copyFileSync, existsSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { repoRoot } from './fixtures.mjs';
 import { E2eError, run, say } from './runner.mjs';
@@ -11,9 +11,17 @@ import { E2eError, run, say } from './runner.mjs';
 const env = process.env;
 const STORE = env.E2E_STORE ?? join(repoRoot, 'tools/mock-store/node.sh');
 const DNS = env.E2E_DNS ?? join(repoRoot, 'tools/mock-store/dns/dns.sh');
-const LOG = join(env.MOCK_STORE_RUN_DIR || join(repoRoot, 'build'), 'mock-store-node.log');
+const RUN_DIR = env.MOCK_STORE_RUN_DIR || join(repoRoot, 'build');
+// The logs of the services, and the names they are kept under.
+const LOGS = [
+  { script: STORE, log: join(RUN_DIR, 'mock-store-node.log'), kept: 'store-service.log' },
+  { script: DNS, log: join(RUN_DIR, 'mock-store-dns.log'), kept: 'store-dns.log' },
+];
 // The app connects to port 443 only, and macOS gives an ordinary process that port on all interfaces only.
 const STORE_ENV = { ...env, MOCK_STORE_BIND: '0.0.0.0', MOCK_STORE_PORT: env.E2E_STORE_PORT ?? '443' };
+// Never the caller's: the token has to be a new one, and only this computer may connect.
+delete STORE_ENV.MOCK_STORE_CONTROL_TOKEN;
+delete STORE_ENV.MOCK_STORE_ALLOW_NETWORK;
 
 export class MockStore {
   #signal;
@@ -44,7 +52,7 @@ export class MockStore {
   }
 
   async start() {
-    say('starting the mock store and its DNS responder; both can be seen on the local network until the run ends');
+    say('starting the mock store and its DNS responder; they answer this computer only');
     await this.#start(STORE, 'the mock store');
     await this.#start(DNS, 'the DNS responder');
   }
@@ -60,10 +68,16 @@ export class MockStore {
   /** Keeps the log and stops what this run started; answers the problems. Never throws. */
   async stop() {
     const problems = [];
-    try {
-      if (this.#started.includes(STORE) && existsSync(LOG)) copyFileSync(LOG, join(this.#out, 'store-service.log'));
-    } catch (e) {
-      problems.push(`the log of the mock store could not be kept (${e.code})`);
+    for (const { script, log, kept } of LOGS) {
+      if (!this.#started.includes(script) || !existsSync(log)) continue;
+      try {
+        copyFileSync(log, join(this.#out, kept));
+        for (const [, peer] of readFileSync(log, 'utf8').matchAll(/ refused peer (\S+)$/gm)) {
+          say(`${kept}: refused a connection from ${peer}, which is not this computer`);
+        }
+      } catch (e) {
+        problems.push(`${kept} could not be kept (${e.code})`);
+      }
     }
     for (const script of this.#started.reverse()) {
       try {

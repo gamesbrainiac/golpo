@@ -329,7 +329,7 @@ release-check-source: ## Check the AltStore source against the pinned schema and
 mock-store-plugin: ## Build the development-signed reference plugin package the mock store serves (tools/mock-store/plugin-dist)
 	sh tools/mock-store/scripts/build-plugin.sh
 
-mock-store-node: ## Run the mock store as plain Node on https://127.0.0.1:8443 (no podman; MOCK_STORE_BIND=0.0.0.0 for all interfaces)
+mock-store-node: ## Run the mock store as plain Node on https://127.0.0.1:8443 (no podman; MOCK_STORE_BIND=0.0.0.0 for all interfaces, MOCK_STORE_ALLOW_NETWORK=1 for other computers)
 	sh tools/mock-store/node.sh start
 
 mock-store-node-stop: ## Stop the plain-Node mock store this checkout started (pid file build/mock-store-node.pid)
@@ -347,7 +347,7 @@ mock-store-dns-stop: ## Stop the development DNS responder this checkout started
 mock-store-emulator-up: ## Mock store on port 443 on all interfaces plus the DNS responder, for the Android emulator journey
 	MOCK_STORE_PORT=443 MOCK_STORE_BIND=0.0.0.0 sh tools/mock-store/node.sh start
 	sh tools/mock-store/dns/dns.sh start
-	@echo "Reminder: the mock store (tcp 443) and the DNS responder (udp 53) are visible on the local network until you run make mock-store-emulator-down."
+	@echo "Reminder: the mock store (tcp 443) and the DNS responder (udp 53) run on all interfaces, for this computer only, until you run make mock-store-emulator-down."
 
 mock-store-emulator-down: ## Stop the mock store and the DNS responder started by mock-store-emulator-up
 	sh tools/mock-store/node.sh stop

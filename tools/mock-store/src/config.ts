@@ -2,6 +2,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseContentSecret } from './content/index.ts';
 import { DEFAULT_MAX_BODY_BYTES } from './http/json.ts';
+import { allowNetworkFromEnv } from './peers.ts';
 
 export const packageDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -9,6 +10,8 @@ export interface Config {
   /** Interface to bind. Loopback unless MOCK_STORE_HOST says otherwise (a mock store must not face a network by accident). */
   host: string;
   port: number;
+  /** False: a connection from another computer is dropped, whatever `host` is (src/peers.ts). */
+  allowNetwork: boolean;
   seedDir: string;
   /** Token for the admin interface. Null means the admin interface is disabled (every call answers 403). */
   controlToken: string | null;
@@ -87,6 +90,7 @@ export function configFromEnv(env: Readonly<Record<string, string | undefined>> 
   return {
     host: env['MOCK_STORE_HOST'] || DEFAULT_HOST,
     port: integer('MOCK_STORE_PORT', env['MOCK_STORE_PORT'], DEFAULT_PORT, 0, 65535),
+    allowNetwork: allowNetworkFromEnv(env),
     seedDir: env['MOCK_STORE_SEED_DIR'] || join(packageDir, 'seed'),
     controlToken: token ? token : null,
     maxBodyBytes: integer('MOCK_STORE_MAX_BODY_BYTES', env['MOCK_STORE_MAX_BODY_BYTES'], DEFAULT_MAX_BODY_BYTES, 1, 64 * 1024 * 1024),

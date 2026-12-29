@@ -10,12 +10,14 @@
 # Start: makes sure the development PKI exists (pki/gen.sh, git-ignored output, an existing CA is kept),
 # builds the plugin package (make mock-store-plugin), and runs the sources as they are (Node type stripping,
 # no build step). Listens on https://127.0.0.1:8443; MOCK_STORE_BIND=0.0.0.0 listens on every
-# interface instead (see the README: that exposes seed credentials to the local network).
+# interface instead, and still drops connections from other computers unless MOCK_STORE_ALLOW_NETWORK=1 (see the README:
+# that exposes seed credentials to the local network).
 # The process id is kept in build/mock-store-node.pid and the log in build/mock-store-node.log (git-ignored).
 # Stop only signals the pid in that file, and only while that process still runs src/main.ts; never by name.
 # Options (environment): MOCK_STORE_BIND (default 127.0.0.1), MOCK_STORE_PORT (default 8443),
 # MOCK_STORE_WAIT_SECONDS (default 10), MOCK_STORE_SKIP_PLUGIN=1 (do not build the plugin package),
-# MOCK_STORE_CONTROL_TOKEN (default: the BDD suite's development token), MOCK_STORE_RUN_DIR (default build/: where
+# MOCK_STORE_CONTROL_TOKEN (default: on 127.0.0.1 the BDD suite's development token, on any other address a random one
+# that is neither printed nor logged), MOCK_STORE_RUN_DIR (default build/: where
 # the process id and the log are kept).
 set -eu
 
@@ -95,9 +97,16 @@ start() {
     sh "$SCRIPT_DIR/scripts/build-plugin.sh"
   fi
   mkdir -p "$BUILD_DIR"
+  token=${MOCK_STORE_CONTROL_TOKEN:-}
+  if [ -z "$token" ]; then
+    case $BIND in
+      127.0.0.1) token=$DEV_TOKEN ;;
+      *) token=$(openssl rand -hex 32) || die "openssl made no control token" ;;
+    esac
+  fi
   echo "mock-store-node: starting on https://$BIND:$PORT (log: $LOG_FILE)"
   MOCK_STORE_HOST=$BIND MOCK_STORE_PORT=$PORT \
-    MOCK_STORE_CONTROL_TOKEN=${MOCK_STORE_CONTROL_TOKEN:-$DEV_TOKEN} \
+    MOCK_STORE_CONTROL_TOKEN=$token \
     node "$SCRIPT_DIR/src/main.ts" >"$LOG_FILE" 2>&1 </dev/null &
   echo $! >"$PID_FILE"
   pid=$(cat "$PID_FILE")
