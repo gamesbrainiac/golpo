@@ -105,15 +105,30 @@ Future<void> _tapBar(WidgetTester tester, Key key) async {
   await tester.pumpAndSettle();
 }
 
+/// The middle of the part of the tile of [title] that is inside the list: a
+/// tile can be higher than a short window.
+Offset _visibleCenter(WidgetTester tester, String title) {
+  final tile = tester.getRect(bookRowFinder(title));
+  final list = tester.getRect(
+    find
+        .byWidgetPredicate(
+          (w) => w.key == libraryListKey || w.key == libraryFolderListKey,
+        )
+        .first,
+  );
+  final shown = tile.intersect(list);
+  return shown.center;
+}
+
 Future<void> _tapRow(WidgetTester tester, String title) async {
   await _reveal(tester, title);
-  await tester.tap(bookRowFinder(title));
+  await tester.tapAt(_visibleCenter(tester, title));
   await tester.pumpAndSettle();
 }
 
 Future<void> _longPress(WidgetTester tester, String title) async {
   await _reveal(tester, title);
-  await tester.longPress(bookRowFinder(title));
+  await tester.longPressAt(_visibleCenter(tester, title));
   await tester.pumpAndSettle();
 }
 

@@ -25,28 +25,28 @@ const _cases = <_Case>[
     model: phone,
     landscape: false,
     rail: false,
-    columns: 1,
+    columns: 2,
   ),
   (
     name: 'phone landscape',
     model: phone,
     landscape: true,
     rail: true,
-    columns: 2,
+    columns: 3,
   ),
   (
     name: 'tablet landscape',
     model: tablet,
     landscape: true,
     rail: true,
-    columns: 3,
+    columns: 5,
   ),
   (
     name: 'tablet portrait',
     model: tablet,
     landscape: false,
     rail: false,
-    columns: 2,
+    columns: 3,
   ),
 ];
 

@@ -377,8 +377,11 @@ void main() {
       );
       final gesture = await tester.startGesture(tester.getCenter(handle));
       await tester.pump(const Duration(milliseconds: 100));
-      for (var i = 0; i < 8; i++) {
-        await gesture.moveBy(const Offset(0, -12));
+      // Onto Dune's tile, which is in the same line, to the left.
+      final from = tester.getCenter(handle);
+      final target = tester.getCenter(bookRowFinder('Dune'));
+      for (var i = 1; i <= 8; i++) {
+        await gesture.moveTo(Offset.lerp(from, target, i / 8)!);
         await tester.pump(const Duration(milliseconds: 50));
       }
       await gesture.up();

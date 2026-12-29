@@ -17,6 +17,16 @@ Finder get libraryScrollable => find
 /// cover is wide, so in a short window a tile further down is not there until
 /// the shelf is scrolled to it.
 Future<void> revealInLibrary(WidgetTester tester, Finder finder) async {
+  // Where no shelf is on screen (another tab, a search) there is nothing to
+  // scroll.
+  if (find
+      .byWidgetPredicate(
+        (w) => w.key == libraryListKey || w.key == libraryFolderListKey,
+      )
+      .evaluate()
+      .isEmpty) {
+    return;
+  }
   if (finder.evaluate().isEmpty) {
     // From the top, so a tile above the screen is found as well.
     tester.state<ScrollableState>(libraryScrollable).position.jumpTo(0);
