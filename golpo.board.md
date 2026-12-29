@@ -850,6 +850,7 @@ agents:
   ref-604: { model: opus, role: builder }
   ply-716: { model: haiku, role: builder }
   ref-604-review: { model: opus, role: reviewer }
+  opn-413: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -12785,12 +12786,12 @@ Log:
 ### REF-604 Implement the mock-store journey steps on the Android emulator: install by link from the mock store accepting the unverified warnings, sign in, search, buy with a credit, download, decrypt, library and playback
 status: doing
 agent: ref-604
-lease: 2026-12-29T07:10:42Z
+lease: 2026-12-29T07:28:09Z
 depends: REF-601, REF-602, REF-516, REF-414, PLG-702, SRD-402, REF-418, REF-419, REF-421
 group: add-reference-plugins
 priority: low
 tags: model:opus, end-to-end journeys in ci
-updated: 2026-12-29T06:25:42Z
+updated: 2026-12-29T06:43:09Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 6.4. Model tier: opus.
 
@@ -12809,6 +12810,8 @@ Log:
 - 2026-12-29T06:16:26Z ref-604: heartbeat
 - 2026-12-29T06:23:10Z ref-604: heartbeat
 - 2026-12-29T06:25:42Z ref-604: heartbeat
+- 2026-12-29T06:41:33Z ref-604: heartbeat
+- 2026-12-29T06:43:09Z ref-604: heartbeat
 
 ### REF-605 Implement the fault journeys with the admin interface: expired token refresh, 429 message, slow response, corrupt file rejected, insufficient credits
 status: backlog
@@ -17198,17 +17201,25 @@ Log:
 - 2026-12-26T05:27:49Z lead: done
 
 ### OPN-413 Write the rest of `docs/releasing.md`: bump and tag flow, starting and verifying a release, publishing, verifying signatures and checksums, withdrawing, rotating the key, the Free-plan residual risk, recovering from a failed run
-status: backlog
+status: doing
+agent: opn-413
+lease: 2026-12-29T07:34:01Z
 depends: OPN-411, OPN-412
 group: add-open-distribution
 priority: low
 tags: model:haiku, release pipeline
+updated: 2026-12-29T06:49:01Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.13. Model tier: haiku.
 
 Acceptance:
 - [ ] `make docs-check` runs every command against the dry run
 - [ ] `make check` passes
+
+Log:
+- 2026-12-29T06:41:33Z opn-413: claimed
+- 2026-12-29T06:43:10Z opn-413: heartbeat
+- 2026-12-29T06:49:01Z opn-413: heartbeat
 
 ### OPN-414 Remove the `@wip 4.14` tags from the @release-pipeline scenarios the earlier tasks made pass and finish the remaining step definitions
 status: backlog
@@ -21844,12 +21855,11 @@ Log:
 - 2026-12-29T04:49:30Z opn-419: done
 
 ### LIB-323 Higher library rows with bigger covers and full titles
-status: doing
+status: done
 agent: lib-323
-lease: 2026-12-29T07:08:10Z
 group: add-library
 priority: high
-updated: 2026-12-29T06:23:10Z
+updated: 2026-12-29T07:06:02Z
 
 Log:
 - 2026-12-29T03:57:07Z lead: added by lead
@@ -21864,4 +21874,7 @@ Log:
 - 2026-12-29T05:43:09Z lib-323: heartbeat
 - 2026-12-29T06:03:09Z lib-323: heartbeat
 - 2026-12-29T06:23:10Z lib-323: heartbeat
+- 2026-12-29T06:41:33Z lib-323: heartbeat
+- 2026-12-29T06:43:08Z lib-323: heartbeat
+- 2026-12-29T07:06:02Z lib-323: done
 
