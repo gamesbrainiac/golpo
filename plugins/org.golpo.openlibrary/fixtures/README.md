@@ -65,17 +65,22 @@ server header was dropped.
 
 ## Re-recording
 
-The record run needs network access to `openlibrary.org` only. Use the SDK's record mode with a `MockFetch` whose
-`record` option is set and whose fixtures directory is a scratch directory (the run writes one file per hop, named by
-a hash), then trim the bodies as described above:
+`make record-fixtures` re-records the recorded fixtures of this plugin from the real service, on the developer's
+machine, before a release. It writes only `build/record-fixtures/org.golpo.openlibrary/` (one file per committed file,
+same names, SDK fixture format), prints what differs from the committed files and changes nothing else. No tool writes
+these committed files: a person copies a recording in after reading the differences.
 
-```
-const mock = new MockFetch({ allowlist: ['openlibrary.org'], pluginId: 'org.golpo.openlibrary', appVersion: '1.0.0',
-  fixturesDir: '<scratch dir>', record: { transport: vettedTransport(), env: {}, onEvent } });
-await mock.fetch([url, { method: 'GET' }]);
-```
+- **What is asked:** every recorded request of `empty-search.json`, `isbn-edition.json`, `text-search.json` and
+  `work.json`, one at a time, with 2 seconds between two requests: a plain GET to `openlibrary.org` only, over https,
+  with no cookie and no credential. The ISBN 302 is recorded as it is; its hop is a separate recorded request.
+- **What is not asked:** the `synthetic-*.json` files (hand-written; no real record exists behind them).
+- **Stops:** the first 429, 403 or 451 (a block), an answer over 1 MiB, or a failed request. What was answered before
+  is still written and compared, and the run says how many requests were not asked. `covers.openlibrary.org` is never
+  asked.
+- **Not recorded, by design:** `org.golpo.gutenberg` (no tool fetches gutenberg.org) and the debrid services (TorBox,
+  Premiumize), whose answers hold personal data and keys.
+- **Redaction:** only `content-type`, `location` and `retry-after` are kept from a response; secret-named fields are
+  redacted before anything is written. The committed files are trimmed by hand, so the comparison reports a difference
+  only where a committed field differs or is missing from the recording, not where the recording has more fields.
 
-Keep the traffic polite: plain GET only, at least 2 seconds between requests, and no retry loop. The synthetic
-entries are written by hand and are not re-recorded. The fixtures are checked by
-`packages/plugin_sdk/test/open-library-plugin.test.ts`, which fails on a secret name, a non-HTTPS or
-non-allowlisted URL, a missing lookup, or a file over 50 KB.
+`make test-tools-record` tests the command against a stand-in service on 127.0.0.1; it asks no real service.
