@@ -1,6 +1,7 @@
-// The player controls over the text (add-companion-texts task 2.33): with Text
-// on in portrait every control stands on one frosted panel, the text goes on
-// under it, and what is under it does not count as visible.
+// The player controls over the text (add-companion-texts tasks 2.33 and 2.34):
+// with Text on every control stands on one frosted panel, one slim row on a
+// phone on its side; the text goes on under it, and what is under it does not
+// count as visible.
 //
 // Goldens (macOS-recorded) are regenerated from `app/` with:
 //   fvm flutter test --update-goldens --tags golden \
@@ -13,6 +14,7 @@ import 'dart:async';
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/player/bookmark_sheet.dart';
 import 'package:golpo/features/player/chapter_list_sheet.dart';
 import 'package:golpo/features/player/frosted_panel.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
@@ -46,6 +48,14 @@ const _sizes = <(String, Size)>[
   ('phone', Size(390, 844)),
   ('small phone', Size(320, 568)),
   ('tablet', Size(800, 1280)),
+  ('tablet on its side', Size(1280, 800)),
+  ..._low,
+];
+
+/// Phones on their side: too low for two rows.
+const _low = <(String, Size)>[
+  ('phone on its side', Size(844, 390)),
+  ('small phone on its side', Size(568, 320)),
 ];
 
 /// The first word of paragraph 14 of the open chapter, which is below the
@@ -204,6 +214,171 @@ void main() {
     });
   });
 
+  // The reader as the player gives it to a 568 by 320 phone: what the header
+  // leaves, with the slim row over its lower edge.
+  group('listening in the lowest window', () {
+    const covered = 58.0;
+    const height = 256.0;
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('ear, question and text have room at ${scale}x', (
+        tester,
+      ) async {
+        tester.view.padding = const FakeViewPadding(bottom: covered);
+        final tab = await openListeningTab(
+          tester,
+          support: SpeechSupport.needsDownload,
+          size: const Size(528, height),
+          textScale: scale,
+        );
+        await tab.pause(tester);
+        expect(find.byKey(findMyPlaceKey).hitTestable(), findsOneWidget);
+        await tab.tap(tester, findMyPlaceKey);
+        final question = find.byKey(listeningQuestionKey);
+        final box = find
+            .ancestor(
+              of: question,
+              matching: find.byType(SingleChildScrollView),
+            )
+            .first;
+        expect(tester.getRect(box).bottom, lessThanOrEqualTo(height - covered));
+        final reader = tester.getRect(find.byType(ReaderView));
+        expect(reader.bottom, lessThanOrEqualTo(tester.getRect(box).top));
+        expect(reader.height, greaterThan(28 * scale), reason: 'a line left');
+        final buttons = find.descendant(
+          of: question,
+          matching: find.bySubtype<ButtonStyleButton>(),
+        );
+        expect(buttons, findsWidgets);
+        for (var i = 0; i < buttons.evaluate().length; i++) {
+          await tester.ensureVisible(buttons.at(i));
+          await tester.pump();
+          expect(buttons.at(i).hitTestable(), findsOneWidget);
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
+  group('one slim row in a low window', () {
+    for (final (name, size) in [..._low, ('notch', phone.portrait.flipped)]) {
+      for (final scale in [1.0, 2.0]) {
+        testWidgets('$name at ${(scale * 100).round()} percent', (
+          tester,
+        ) async {
+          await openTextTabAt(
+            tester,
+            size,
+            scale: scale,
+            cutout: name == 'notch',
+          );
+          expectOneSlimRow(tester);
+          await expectControlsOnPanel(tester);
+          final insets = device.insets;
+          for (final key in [playerPreviousChapterKey, playerScrubberKey]) {
+            expect(
+              tester.getRect(find.byKey(key)).left,
+              greaterThanOrEqualTo(insets.left),
+            );
+          }
+          for (final key in [playerOutputKey, playerMoreKey]) {
+            if (find.byKey(key).evaluate().isEmpty) continue;
+            final r = tester.getRect(find.byKey(key));
+            expect(r.right, lessThanOrEqualTo(size.width - insets.right));
+            expect(r.bottom, lessThanOrEqualTo(size.height - insets.bottom));
+          }
+          final bar = tester.getSize(find.byKey(playerScrubberKey));
+          expect(bar.width, greaterThanOrEqualTo(72));
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+
+    testWidgets('a wide phone shows every control at once', (tester) async {
+      await openTextTabAt(tester, phone.portrait.flipped, cutout: true);
+      expect(find.byKey(playerMoreKey), findsNothing);
+      expect(foldedControls(), isEmpty);
+    });
+
+    for (final (name, size) in const [
+      ('tablet', Size(1280, 800)),
+      ('split window', Size(600, 480)),
+    ]) {
+      testWidgets('a $name keeps the two rows', (tester) async {
+        await openTextTabAt(tester, size);
+        expect(find.byKey(playerMoreKey), findsNothing);
+        expect(
+          tester.getRect(find.byKey(playerScrubberKey)).bottom,
+          lessThanOrEqualTo(tester.getRect(find.byKey(playerSpeedKey)).top),
+        );
+        expect(
+          tester.getRect(find.byKey(playerScrubberKey)).center.dx,
+          closeTo(size.width / 2, 30),
+          reason: 'centred over the text',
+        );
+      });
+    }
+
+    testWidgets('what the menu holds opens with one more tap, also after the '
+        'device was turned under it', (tester) async {
+      await openTextTabAt(tester, const Size(568, 320));
+      await openMoreControls(tester);
+      await tester.tap(find.text('Bookmarks'));
+      await settleText(tester);
+      expect(find.byType(BookmarkSheet), findsOneWidget);
+      await tester.tapAt(const Offset(4, 4));
+      await settleText(tester);
+
+      await openMoreControls(tester);
+      await resizeWindow(tester, const Size(320, 568));
+      await tester.tap(find.text('Bookmarks'));
+      await settleText(tester);
+      expect(find.byType(BookmarkSheet), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a running sleep timer keeps its place on the row', (
+      tester,
+    ) async {
+      await openTextTabAt(tester, const Size(640, 360));
+      (await appSleepTimer(tester)).startPreset(30);
+      await settlePlayer(tester);
+      expect(foldedControls(), isNot(contains(playerSleepTimerKey)));
+      expectOneSlimRow(tester);
+      await expectControlsOnPanel(tester, sleepRunning: true);
+    });
+
+    testWidgets('a screen reader goes along the row, after the text', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await openTextTabAt(tester, phone.portrait.flipped);
+      final said = tester.semantics
+          .simulatedAccessibilityTraversal()
+          .map((node) => node.label)
+          .toList();
+      final order = [
+        for (final start in [
+          'Previous chapter',
+          'Skip back',
+          'Pause',
+          'Skip forward',
+          'Next chapter',
+          'Position, ',
+          'Chapter 1 of',
+          'Speed, ',
+          'Sleep timer',
+          'Bookmarks',
+          'Output: ',
+        ])
+          said.indexWhere((label) => label.startsWith(start)),
+      ];
+      expect(order, isNot(contains(-1)), reason: '$said');
+      expect(order, List.of(order)..sort(), reason: '$said');
+      expect(order.last - order.first, order.length - 1, reason: '$said');
+      handle.dispose();
+    });
+  });
+
   group('the controls', () {
     testWidgets('work, and the chapter name opens the chapter list', (
       tester,
@@ -239,7 +414,12 @@ void main() {
       expect(on(find.textContaining('left in book')), findsNothing);
     });
 
-    for (final size in [const Size(390, 844), const Size(320, 568)]) {
+    for (final size in [
+      const Size(390, 844),
+      const Size(320, 568),
+      const Size(844, 390),
+      const Size(1280, 800),
+    ]) {
       for (final scale in [1.0, 2.0]) {
         testWidgets('a running sleep timer shows its time left at '
             '${size.width.round()} points, ${scale}x', (tester) async {
@@ -263,6 +443,8 @@ void main() {
     for (final (size, scale) in [
       (const Size(390, 844), 1.0),
       (const Size(320, 568), 2.0),
+      (const Size(844, 390), 1.0),
+      (const Size(1280, 800), 2.0),
     ]) {
       testWidgets('an error stands on the panel and the controls stay in reach '
           'at ${size.width.round()} points, ${scale}x', (tester) async {
@@ -327,13 +509,15 @@ void main() {
       );
     });
 
-    testWidgets('is not there under Cover and in landscape', (tester) async {
+    testWidgets('is there in landscape and not under Cover', (tester) async {
       await openTextTabAt(tester, const Size(390, 844));
       await tapTab(tester, playerTabCoverKey);
       expect(find.byKey(playerTextPanelKey), findsNothing);
       expect(find.byType(BackdropFilter), findsNothing);
       await tapTab(tester, playerTabTextKey);
       await resizeWindow(tester, const Size(844, 390));
+      expect(find.byType(BackdropFilter), findsOneWidget);
+      await tapTab(tester, playerTabCoverKey);
       expect(find.byType(BackdropFilter), findsNothing);
     });
 
@@ -378,6 +562,54 @@ void main() {
     testWidgets('text_panel_small_text_200', tags: ['golden'], (tester) async {
       await openTextTabAt(tester, const Size(320, 568), scale: 2);
       await _golden('text_panel_small_text_200');
+    });
+
+    for (final (name, size, cutout) in [
+      ('phone_landscape', phone.portrait.flipped, true),
+      ('small_landscape', const Size(568, 320), false),
+    ]) {
+      for (final dark in [true, false]) {
+        final file = 'text_panel_${name}_${dark ? 'dark' : 'light'}';
+        testWidgets(file, tags: ['golden'], (tester) async {
+          await openTextTabAt(tester, size, dark: dark, cutout: cutout);
+          await _golden(file);
+        });
+      }
+      testWidgets('text_panel_${name}_text_200', tags: ['golden'], (
+        tester,
+      ) async {
+        await openTextTabAt(tester, size, scale: 2, cutout: cutout);
+        await _golden('text_panel_${name}_text_200');
+      });
+    }
+
+    testWidgets('text_panel_small_landscape_menu', tags: ['golden'], (
+      tester,
+    ) async {
+      await openTextTabAt(tester, const Size(568, 320));
+      await openMoreControls(tester);
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/text_panel_small_landscape_menu.png'),
+      );
+    });
+
+    testWidgets('text_panel_phone_landscape_timer_end', tags: ['golden'], (
+      tester,
+    ) async {
+      await openTextTabAt(tester, phone.portrait.flipped, cutout: true);
+      (await appSleepTimer(tester)).startPreset(30);
+      await settlePlayer(tester);
+      await scrollToTextEnd(tester);
+      await _golden('text_panel_phone_landscape_timer_end');
+    });
+
+    testWidgets('text_panel_phone_landscape_error', tags: ['golden'], (
+      tester,
+    ) async {
+      playerScenario.fileError = true;
+      await openTextTabAt(tester, phone.portrait.flipped, cutout: true);
+      await _golden('text_panel_phone_landscape_error');
     });
 
     testWidgets('text_panel_high_contrast', tags: ['golden'], (tester) async {
