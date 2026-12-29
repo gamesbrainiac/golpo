@@ -704,3 +704,43 @@ class DownloadFiles extends Table {
   @override
   Set<Column<Object>> get primaryKey => {entryId, ordinal};
 }
+
+/// What the library knows about a book beyond its row in [Items], one row per
+/// detail, with where each came from (schema v10). Deleted with the book.
+///
+/// `field` is the name of a `MissingDetail`. No row means "not known"; a row
+/// of the user without a value means "the user cleared it". `author` and
+/// `cover` keep their value in [Items]: their row only remembers which file or
+/// plugin gave it, with a copy of the value to tell when it changed since.
+@DataClassName('BookDetailRow')
+class BookDetailRows extends Table {
+  @override
+  String get tableName => 'book_details';
+
+  /// The book.
+  TextColumn get bookId =>
+      text().references(Items, #id, onDelete: KeyAction.cascade)();
+
+  /// Which detail.
+  TextColumn get field => text()();
+
+  /// The value: text, or JSON for narrators and series; null when cleared.
+  TextColumn get value => text().nullable()();
+
+  /// Who the value is from.
+  TextColumn get origin => text().check(
+    const CustomExpression<bool>("\"origin\" IN ('user', 'file', 'plugin')"),
+  )();
+
+  /// The plugin's id for the origin `plugin`, else null.
+  TextColumn get pluginId => text().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {bookId, field};
+
+  @override
+  List<String> get customConstraints => [
+    'CHECK (("origin" = \'plugin\') = ("plugin_id" IS NOT NULL))',
+    'CHECK ("value" IS NOT NULL OR "origin" = \'user\')',
+  ];
+}

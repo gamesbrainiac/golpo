@@ -21,6 +21,8 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
+import '../book_metadata.dart';
+import '../db/book_detail_rows.dart';
 import '../import/import_file_system.dart';
 import '../import/zip_archive.dart';
 import '../import/zip_import.dart'
@@ -238,6 +240,7 @@ final class BackupBookRecord extends BackupItemRecord {
     required this.contentHash,
     required this.files,
     required this.chapters,
+    this.details = const [],
   });
 
   final String? author;
@@ -254,6 +257,10 @@ final class BackupBookRecord extends BackupItemRecord {
 
   /// Chapters in order.
   final List<BookChapter> chapters;
+
+  /// The details with their sources; empty in a backup made before schema
+  /// version 10.
+  final List<StoredBookDetail> details;
 }
 
 /// A backup whose manifest and core sections were read and checked. Optional
@@ -902,20 +909,68 @@ BackupBookRecord _parseBook(
     );
   }
   chapters.sort((a, b) => a.index.compareTo(b.index));
-  final cover = _optString(b, 'coverPath', what);
+  final author = _optString(b, 'author', what);
+  final rawCover = _optString(b, 'coverPath', what);
+  final cover = rawCover == null
+      ? null
+      : RelativePath.tryParse(rawCover)?.value;
   return BackupBookRecord(
     id: id,
     parentId: parentId,
     title: title,
     addedAt: addedAt,
-    author: _optString(b, 'author', what),
-    coverPath: cover == null ? null : RelativePath.tryParse(cover)?.value,
+    author: author,
+    coverPath: cover,
     sourceId: _optString(b, 'sourceId', what),
     sourceUrl: _optString(b, 'sourceUrl', what),
     contentHash: _optString(b, 'contentHash', what),
     files: files,
     chapters: chapters,
+    details: _parseDetails(b['details'], what, author: author, cover: cover),
   );
+}
+
+/// The details of a book, cleaned and bounded like a plugin's. One this
+/// version does not know or cannot read is left out: it is not worth refusing
+/// the backup for.
+List<StoredBookDetail> _parseDetails(
+  Object? json,
+  String what, {
+  required String? author,
+  required String? cover,
+}) {
+  if (json == null) return const [];
+  final m = _map(json, '$what details');
+  final details = <StoredBookDetail>[];
+  for (final field in MissingDetail.values) {
+    final d = m[field.name];
+    if (d is! Map<String, Object?>) continue;
+    final source = detailSourceOf(d['origin'], d['pluginId']);
+    if (source == null) continue;
+    final value = d['value'];
+    final inBook = switch (field) {
+      MissingDetail.author => author,
+      MissingDetail.cover => cover,
+      _ => null,
+    };
+    if (field == MissingDetail.author || field == MissingDetail.cover) {
+      if (inBook == null || source.origin == DetailOrigin.user) continue;
+      details.add(StoredBookDetail(field, inBook, source));
+      continue;
+    }
+    final text = encodeDetail(field, switch (value) {
+      {'name': final String name} when field == MissingDetail.series =>
+        BookSeries(name, switch (value['number']) {
+          final String number => number,
+          _ => null,
+        }),
+      _ => value,
+    }, lenient: true).text;
+    final cleared = value == null && source.origin == DetailOrigin.user;
+    if (text == null && !cleared) continue;
+    details.add(StoredBookDetail(field, text, source));
+  }
+  return details;
 }
 
 Map<String, BookProgress> _parseProgress(Object? json, Set<String> bookIds) {

@@ -10,6 +10,7 @@ import 'package:golpo_core/library_import_io.dart';
 import 'package:test/test.dart';
 
 import '../support/backup_test_support.dart';
+import '../support/book_metadata_support.dart';
 import '../support/import_test_file_systems.dart';
 import '../support/zip_fixtures.dart';
 
@@ -717,6 +718,107 @@ void main() {
         'Covers/c1.jpg',
       );
     });
+  });
+
+  group('details of a book', () {
+    const plugin = DetailSource.plugin('org.example.meta');
+
+    for (final mode in BackupImportMode.values) {
+      test('${mode.name} brings every detail back with its source', () async {
+        final book = await a.copiedBook('d1', 'Detailed');
+        await a.copiedBook('d2', 'Plain');
+        await a.repo.updateBookDetails(
+          book.id,
+          publisher: const FieldChange('Mine'),
+          description: const FieldChange(null),
+        );
+        await a.repo.fillMissingDetails(
+          book.id,
+          details: const BookDetailValues(
+            narrators: ['Ann', 'Bo'],
+            series: BookSeries('Saga', '1-3'),
+          ),
+          source: const DetailSource.file(),
+        );
+        await a.repo.fillMissingDetails(
+          book.id,
+          author: 'Writer',
+          coverPath: 'Covers/d1.jpg',
+          details: const BookDetailValues(
+            description: 'never',
+            releaseDate: '1999',
+            language: 'en',
+            isbn: '9780306406157',
+          ),
+          source: plugin,
+        );
+        final before = describeMetadata(await a.repo.getMetadata('d1'));
+        expect(before, hasLength(MissingDetail.values.length));
+        expect(before['description'], 'cleared @ user');
+
+        _imported(await b.import(await a.export(), mode));
+
+        expect(describeMetadata(await b.repo.getMetadata('d1')), before);
+        expect(describeMetadata(await b.repo.getMetadata('d2')), isEmpty);
+        expect(
+          await b.repo.fillMissingDetails(
+            'd1',
+            details: const BookDetailValues(description: 'again'),
+            source: plugin,
+          ),
+          isEmpty,
+        );
+        expect(await b.repo.removePluginDetails('org.example.meta'), [
+          'Covers/d1.jpg',
+        ]);
+      });
+    }
+
+    test('a backup made before they existed restores without them', () async {
+      final old = _backup(
+        items: [
+          {..._bookJson('old', 'Old'), 'author': 'Someone'},
+        ],
+      );
+      _imported(await b.import(old, BackupImportMode.merge));
+      final m = (await b.repo.getMetadata('old'))!;
+      expect((m.author.value, m.author.source), ('Someone', null));
+      expect(describeMetadata(m), hasLength(1));
+    });
+
+    test(
+      'details this version cannot read are left out, long ones are cut',
+      () async {
+        final backup = _backup(
+          items: [
+            {
+              ..._bookJson('x', 'X'),
+              'details': {
+                'awards': {'origin': 'file', 'value': 'Best'},
+                'author': {'origin': 'plugin', 'pluginId': 'p'},
+                'publisher': {'origin': 'guess', 'value': 'P'},
+                'language': {'origin': 'plugin', 'value': 'en'},
+                'isbn': {'origin': 'file', 'value': 12},
+                'series': {'origin': 'file', 'value': 'Saga'},
+                'releaseDate': {'origin': 'file'},
+                'narrators': 'Ann',
+                'description': {
+                  'origin': 'file',
+                  'value': 'x' * (BookDetailLimits.maxDescriptionLength + 1),
+                },
+              },
+            },
+          ],
+        );
+        _imported(await b.import(backup, BackupImportMode.merge));
+        final m = (await b.repo.getMetadata('x'))!;
+        expect(describeMetadata(m).keys, ['description']);
+        expect(
+          m.description.value,
+          hasLength(BookDetailLimits.maxDescriptionLength),
+        );
+      },
+    );
   });
 
   group('refusals leave the library unchanged', () {

@@ -7,6 +7,8 @@ import 'dart:math';
 import 'package:drift/drift.dart';
 
 import '../src/companion/link/preserved_book_data.dart';
+import 'book_metadata.dart';
+import 'db/book_detail_rows.dart';
 import 'db/library_database.dart';
 import 'db/library_feature.dart';
 import 'db/tables.dart';
@@ -1259,13 +1261,85 @@ class DriftLibraryRepository implements LibraryRepository {
         .getSingleOrNull();
     final text = row?.read<String>('value') ?? '';
     return {
-      for (final d in MissingDetail.values)
+      for (final d in const [MissingDetail.author, MissingDetail.cover])
         if (text.split(',').contains(d.name)) d,
     };
   }
 
   @override
-  Future<Set<MissingDetail>> editedByUser(String bookId) => _readEdited(bookId);
+  Future<Set<MissingDetail>> editedByUser(String bookId) async => {
+    ...await _readEdited(bookId),
+    for (final d in (await readBookDetailRows(_db, bookId)).values)
+      if (d.source.origin == DetailOrigin.user) d.field,
+  };
+
+  @override
+  Future<BookMetadata?> getMetadata(String bookId) => _db.transaction(() async {
+    final row = await _row(bookId);
+    if (row == null || row.kind != ItemKind.book) return null;
+    final edited = await _readEdited(bookId);
+    final stored = await readBookDetailRows(_db, bookId);
+
+    // Author and cover live in `items`. Their row only names the source,
+    // and only while it still has the value that is there.
+    BookDetail<String> item(MissingDetail field, String? value) {
+      final known = value == null || value.trim().isEmpty ? null : value;
+      if (edited.contains(field)) {
+        return BookDetail(known, const DetailSource.user());
+      }
+      final origin = stored[field];
+      return BookDetail(
+        known,
+        known != null && origin?.text == known ? origin!.source : null,
+      );
+    }
+
+    BookDetail<T> detail<T extends Object>(MissingDetail field) {
+      final d = stored[field];
+      final text = d?.text;
+      if (d == null) return BookDetail<T>.unknown();
+      if (text == null) return BookDetail<T>(null, d.source);
+      final value = decodeDetail(field, text);
+      return value is T
+          ? BookDetail<T>(value, d.source)
+          : BookDetail<T>.unknown();
+    }
+
+    return BookMetadata(
+      author: item(MissingDetail.author, row.author),
+      cover: item(MissingDetail.cover, row.coverPath),
+      narrators: detail(MissingDetail.narrators),
+      series: detail(MissingDetail.series),
+      description: detail(MissingDetail.description),
+      publisher: detail(MissingDetail.publisher),
+      releaseDate: detail(MissingDetail.releaseDate),
+      language: detail(MissingDetail.language),
+      isbn: detail(MissingDetail.isbn),
+    );
+  });
+
+  /// The user's [changes] as rows. Throws before anything is written.
+  static List<StoredBookDetail> _userDetails(
+    Map<MissingDetail, FieldChange<Object?>?> changes,
+  ) => [
+    for (final MapEntry(key: field, value: change) in changes.entries)
+      if (change != null)
+        switch (encodeDetail(field, change.value, lenient: false)) {
+          (text: _, problem: DetailProblem.tooLong) => throw LibraryException(
+            LibraryErrorKind.nameTooLong,
+            'The ${field.name} is too long.',
+          ),
+          (text: _, problem: DetailProblem.invalid) => throw LibraryException(
+            LibraryErrorKind.invalidDetail,
+            'The ${field.name} is not valid.',
+          ),
+          (:final text, problem: null) => StoredBookDetail(
+            field,
+            text,
+            const DetailSource.user(),
+          ),
+        },
+  ];
 
   @override
   Future<LibraryBook> updateBookDetails(
@@ -1273,6 +1347,13 @@ class DriftLibraryRepository implements LibraryRepository {
     String? title,
     FieldChange<String?>? author,
     FieldChange<String?>? coverPath,
+    FieldChange<List<String>?>? narrators,
+    FieldChange<BookSeries?>? series,
+    FieldChange<String?>? description,
+    FieldChange<String?>? publisher,
+    FieldChange<String?>? releaseDate,
+    FieldChange<String?>? language,
+    FieldChange<String?>? isbn,
   }) => _db.transaction(() async {
     final row = await _requireRow(bookId);
     if (row.kind != ItemKind.book) {
@@ -1302,6 +1383,15 @@ class DriftLibraryRepository implements LibraryRepository {
     final cover = coverPath == null || coverPath.value == null
         ? null
         : RelativePath.parse(coverPath.value!).value;
+    final details = _userDetails({
+      MissingDetail.narrators: narrators,
+      MissingDetail.series: series,
+      MissingDetail.description: description,
+      MissingDetail.publisher: publisher,
+      MissingDetail.releaseDate: releaseDate,
+      MissingDetail.language: language,
+      MissingDetail.isbn: isbn,
+    });
     await (_db.update(_db.items)..where((t) => t.id.equals(bookId))).write(
       ItemsCompanion(
         title: newTitle == null ? const Value.absent() : Value(newTitle),
@@ -1325,6 +1415,15 @@ class DriftLibraryRepository implements LibraryRepository {
         'INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)',
         [_editedKey(bookId), edited.map((d) => d.name).join(',')],
       );
+      if (author != null) {
+        await deleteBookDetailRow(_db, bookId, MissingDetail.author);
+      }
+      if (coverPath != null) {
+        await deleteBookDetailRow(_db, bookId, MissingDetail.cover);
+      }
+    }
+    for (final detail in details) {
+      await writeBookDetailRow(_db, bookId, detail);
     }
     await _step('book-edited');
     return (await _itemOf(await _requireRow(bookId))) as LibraryBook;
@@ -1335,34 +1434,140 @@ class DriftLibraryRepository implements LibraryRepository {
     String bookId, {
     String? author,
     String? coverPath,
-  }) => _db.transaction(() async {
-    final filled = <MissingDetail>{};
-    // A field the user edited or removed is theirs: never filled again.
-    final edited = await _readEdited(bookId);
-    final name = edited.contains(MissingDetail.author) ? null : author?.trim();
-    if (name != null && name.isNotEmpty) {
-      final n = await _db.customUpdate(
-        'UPDATE items SET author = ?, author_normalized = ? WHERE id = ? '
-        "AND kind = 'book' AND (author IS NULL OR TRIM(author) = '')",
-        variables: [
-          Variable.withString(name),
-          Variable.withString(normalizeTitle(name)),
-          Variable.withString(bookId),
-        ],
-        updates: {_db.items},
-      );
-      if (n > 0) filled.add(MissingDetail.author);
+    BookDetailValues? details,
+    DetailSource? source,
+  }) async {
+    if (source?.origin == DetailOrigin.user) {
+      throw ArgumentError('An edit of the user goes to updateBookDetails.');
     }
-    if (coverPath != null && !edited.contains(MissingDetail.cover)) {
-      final path = RelativePath.parse(coverPath).value;
-      final n = await _db.customUpdate(
-        "UPDATE items SET cover_path = ? WHERE id = ? AND kind = 'book' "
-        'AND cover_path IS NULL',
-        variables: [Variable.withString(path), Variable.withString(bookId)],
-        updates: {_db.items},
+    if (details != null && source == null) {
+      throw ArgumentError('Details need the source they are from.');
+    }
+    return _db.transaction(() async {
+      final filled = <MissingDetail>{};
+      // A field the user edited or removed is theirs: never filled again.
+      final edited = await _readEdited(bookId);
+      final name = edited.contains(MissingDetail.author)
+          ? null
+          : author?.trim();
+      if (name != null && name.isNotEmpty) {
+        final n = await _db.customUpdate(
+          'UPDATE items SET author = ?, author_normalized = ? WHERE id = ? '
+          "AND kind = 'book' AND (author IS NULL OR TRIM(author) = '')",
+          variables: [
+            Variable.withString(name),
+            Variable.withString(normalizeTitle(name)),
+            Variable.withString(bookId),
+          ],
+          updates: {_db.items},
+        );
+        if (n > 0) {
+          filled.add(MissingDetail.author);
+          await _rememberSource(bookId, MissingDetail.author, name, source);
+        }
+      }
+      if (coverPath != null && !edited.contains(MissingDetail.cover)) {
+        final path = RelativePath.parse(coverPath).value;
+        final n = await _db.customUpdate(
+          "UPDATE items SET cover_path = ? WHERE id = ? AND kind = 'book' "
+          'AND cover_path IS NULL',
+          variables: [Variable.withString(path), Variable.withString(bookId)],
+          updates: {_db.items},
+        );
+        if (n > 0) {
+          filled.add(MissingDetail.cover);
+          await _rememberSource(bookId, MissingDetail.cover, path, source);
+        }
+      }
+      if (details != null && source != null) {
+        filled.addAll(await _fillDetails(bookId, details, source));
+      }
+      return filled;
+    });
+  }
+
+  /// Remembers where the author or cover [value] just written came from.
+  Future<void> _rememberSource(
+    String bookId,
+    MissingDetail field,
+    String value,
+    DetailSource? source,
+  ) => source == null
+      ? deleteBookDetailRow(_db, bookId, field)
+      : writeBookDetailRow(_db, bookId, StoredBookDetail(field, value, source));
+
+  Future<Set<MissingDetail>> _fillDetails(
+    String bookId,
+    BookDetailValues details,
+    DetailSource source,
+  ) async {
+    if ((await _row(bookId))?.kind != ItemKind.book) return const {};
+    final stored = await readBookDetailRows(_db, bookId);
+    final filled = <MissingDetail>{};
+    for (final MapEntry(key: field, :value) in details.byField.entries) {
+      final there = stored[field]?.source.origin;
+      final open =
+          there == null ||
+          (there == DetailOrigin.plugin && source.origin == DetailOrigin.file);
+      if (!open) continue;
+      final text = encodeDetail(field, value, lenient: true).text;
+      if (text == null) continue;
+      await writeBookDetailRow(
+        _db,
+        bookId,
+        StoredBookDetail(field, text, source),
       );
-      if (n > 0) filled.add(MissingDetail.cover);
+      filled.add(field);
     }
     return filled;
-  });
+  }
+
+  @override
+  Future<List<String>> removePluginDetails(String pluginId) =>
+      _db.transaction(() async {
+        final rows =
+            await (_db.select(_db.bookDetailRows)..where(
+                  (t) =>
+                      t.pluginId.equals(pluginId) &
+                      t.field.isIn([
+                        MissingDetail.author.name,
+                        MissingDetail.cover.name,
+                      ]),
+                ))
+                .get();
+        final covers = <String>{};
+        for (final row in rows) {
+          final value = row.value;
+          if (value == null) continue;
+          // Only the value the plugin gave; it may have changed since.
+          final isAuthor = row.field == MissingDetail.author.name;
+          final n = await _db.customUpdate(
+            isAuthor
+                ? "UPDATE items SET author = NULL, author_normalized = '' "
+                      'WHERE id = ? AND author = ?'
+                : 'UPDATE items SET cover_path = NULL '
+                      'WHERE id = ? AND cover_path = ?',
+            variables: [
+              Variable.withString(row.bookId),
+              Variable.withString(value),
+            ],
+            updates: {_db.items},
+          );
+          if (n > 0 && !isAuthor) covers.add(value);
+        }
+        await (_db.delete(
+          _db.bookDetailRows,
+        )..where((t) => t.pluginId.equals(pluginId))).go();
+        await _step('plugin-details-removed');
+        final unused = <String>[];
+        for (final path in covers) {
+          final user =
+              await (_db.select(_db.items)
+                    ..where((t) => t.coverPath.equals(path))
+                    ..limit(1))
+                  .getSingleOrNull();
+          if (user == null) unused.add(path);
+        }
+        return unused;
+      });
 }

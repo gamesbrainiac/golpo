@@ -19,6 +19,8 @@
 ///   the sources. Source label, source URL and content hash are not carried
 ///   (they describe one file); the user-edit flags of author and cover are
 ///   the union of the sources' flags.
+/// * **Other details** (narrators, series, description, ...). All from the
+///   first source that has any, so two editions never mix.
 /// * **Chapters.** Every source chapter moves to the bound timeline shifted
 ///   by the durations before it. No chapter is invented for a source that
 ///   had none.
@@ -46,6 +48,8 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../availability/book_availability.dart';
+import '../book_metadata.dart';
+import '../db/book_detail_rows.dart';
 import '../db/library_database.dart';
 import '../db/library_feature.dart';
 import '../db/tables.dart';
@@ -202,6 +206,22 @@ class LibraryBinder {
           [key, value],
         );
 
+  Future<List<StoredBookDetail>> _details(String id) async =>
+      (await readBookDetailRows(_db, id)).values.toList();
+
+  Future<void> _writeDetails(String id, List<StoredBookDetail> details) async {
+    for (final d in details) {
+      await writeBookDetailRow(_db, id, d);
+    }
+  }
+
+  /// [details] without the sources of author and cover, which belong to the
+  /// values of one book.
+  static List<StoredBookDetail> _ownDetails(List<StoredBookDetail> details) => [
+    for (final d in details)
+      if (d.field != MissingDetail.author && d.field != MissingDetail.cover) d,
+  ];
+
   /// Returns the refusal, or null when [ids] may be bound.
   Future<BindRefusal?> _validate(List<String> ids) async {
     if (ids.length < 2) return BindRefusal.tooFewBooks;
@@ -250,6 +270,7 @@ class LibraryBinder {
       final parts = [for (final id in ids) (await _parts(id)).single];
       final progress = [for (final id in ids) await _progress(id)];
       final edited = [for (final id in ids) await _edited(id)];
+      final details = [for (final id in ids) await _details(id)];
       final offsets = <int>[];
       var total = 0;
       for (final p in parts) {
@@ -279,6 +300,12 @@ class LibraryBinder {
               coverPath: Value(cover),
             ),
           );
+      await _writeDetails(
+        newId,
+        details
+            .map(_ownDetails)
+            .firstWhere((d) => d.isNotEmpty, orElse: () => const []),
+      );
 
       // Files and chapters move with their ids.
       var chapterIndex = 0;
@@ -346,6 +373,15 @@ class LibraryBinder {
               'contentHash': sources[i].contentHash,
               'addedAtMs': sources[i].addedAt.millisecondsSinceEpoch,
               'edited': edited[i].toList(),
+              'details': [
+                for (final d in details[i])
+                  {
+                    'field': d.field.name,
+                    'text': d.text,
+                    'origin': d.source.origin.name,
+                    'pluginId': d.source.pluginId,
+                  },
+              ],
               if (progress[i] != null) 'progress': _progressJson(progress[i]!),
             },
         ],
@@ -425,6 +461,7 @@ class LibraryBinder {
     }
 
     final chapters = await _chapters(bookId);
+    final boundDetails = _ownDetails(await _details(bookId));
     final created = <String>[];
     final books = <LibraryBook>[];
     final usedIds = <String>{};
@@ -497,6 +534,11 @@ class LibraryBinder {
           e! as String,
       };
       if (edited.isNotEmpty) await _setting(_editedKey(id), edited.join(','));
+      await _writeDetails(
+        id,
+        // Memory of a bind made before details existed has none.
+        m == null ? boundDetails : _rememberedDetails(m['details']),
+      );
 
       final rememberedProgress = m?['progress'] as Map<String, Object?>?;
       _PartProgress? p;
@@ -570,6 +612,18 @@ class LibraryBinder {
     }
     return UnbindOutcome.done(books);
   });
+
+  static List<StoredBookDetail> _rememberedDetails(Object? json) {
+    final fields = MissingDetail.values.asNameMap();
+    return [
+      if (json is List<Object?>)
+        for (final d in json)
+          if (d is Map<String, Object?>)
+            if (fields[d['field']] case final field?)
+              if (detailSourceOf(d['origin'], d['pluginId']) case final source?)
+                StoredBookDetail(field, d['text'] as String?, source),
+    ];
+  }
 
   DateTime _timestamp() {
     final ms = _now().millisecondsSinceEpoch;

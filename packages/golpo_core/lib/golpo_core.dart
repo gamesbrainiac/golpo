@@ -25,6 +25,7 @@ export 'library/backup/backup_section.dart';
 export 'library/backup/zip_stream_writer.dart';
 export 'library/bind/library_binder.dart';
 export 'library/book_launcher.dart';
+export 'library/book_metadata.dart';
 export 'library/chapters/chapter_reader.dart';
 export 'library/copies/book_copies.dart';
 export 'library/copies/book_copy_keeper.dart';

@@ -60,6 +60,7 @@ const Set<String> coreLibraryTableNames = {
   'downloads',
   'download_files',
   'play_queue',
+  'book_details',
   'book_parts',
   'linked_grants',
   'chapters',
