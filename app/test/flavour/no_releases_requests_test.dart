@@ -75,8 +75,6 @@ import '../bdd/features/bookmarks/export_test.dart' as j28;
 import '../bdd/features/bookmarks/settings_test.dart' as j29;
 import '../bdd/features/build-flavours/about-states-the-flavour_test.dart'
     as j30;
-import '../bdd/features/build-flavours/open-edition-source-and-update-path_test.dart'
-    as j31;
 import '../bdd/features/chapter-matching/accessibility-of-the-estimate-screen_test.dart'
     as j32;
 import '../bdd/features/chapter-matching/audiobooks-without-chapter-metadata-screen_test.dart'
@@ -493,7 +491,8 @@ void main() {
         j28.main();
         j29.main();
         j30.main();
-        j31.main();
+        // j31 (open edition source and update path) is open-only: its words are compiled out of a store build, so
+        // it cannot run under the store defines. It is the open edition's journey, not one of the store's.
         j32.main();
         j33.main();
         j34.main();

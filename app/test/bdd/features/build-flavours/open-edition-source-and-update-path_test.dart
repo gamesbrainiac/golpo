@@ -25,18 +25,18 @@ void main() {
       await aboutSaysUpdatesAreAnnouncedInTheAppAndPublishedOnTheReleasesPage(
         tester,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''iOS through AltStore''', (tester) async {
       await theOpenIosAppIsRunning(tester);
       await theUserOpensAbout(tester);
       await aboutSaysUpdatesArriveThroughTheAltstoreSource(tester);
       await aboutShowsTheSourceAddress(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Installer unknown''', (tester) async {
       await thePlatformDoesNotRevealTheInstaller(tester);
       await theUserOpensAbout(tester);
       await aboutOmitsTheInstallerLine(tester);
       await aboutShowsTheUpdatePath(tester);
-    }, tags: ['wip']);
+    });
   });
 }
