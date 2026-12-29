@@ -243,6 +243,7 @@ const Map<String, Map<String, Object>> policyTable = {
     // The export holds integers only: the confidence as a percentage.
     'metadataAutoApplyConfidencePercent':
         (metadataAutoApplyConfidence * 100) ~/ 1,
+    'metadataLengthTolerancePercent': metadataLengthTolerancePercent,
     'enrichmentCoverMaxBytes': enrichmentCoverMaxBytes,
     'enrichmentCoverTimeout': enrichmentCoverTimeout,
   },

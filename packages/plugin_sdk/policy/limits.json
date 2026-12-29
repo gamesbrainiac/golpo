@@ -232,6 +232,7 @@
       "maxGatewayLoggedWaits": 64,
       "accountMinRefreshIntervalMs": 60000,
       "metadataAutoApplyConfidencePercent": 80,
+      "metadataLengthTolerancePercent": 2,
       "enrichmentCoverMaxBytes": 5242880,
       "enrichmentCoverTimeoutMs": 15000
     },

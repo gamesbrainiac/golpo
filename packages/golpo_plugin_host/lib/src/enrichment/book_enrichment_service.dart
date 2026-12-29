@@ -1,16 +1,30 @@
-/// Import-time metadata enrichment (add-plugin-runtime design W10, task 8.7).
+/// Metadata enrichment (add-plugin-runtime design W10, task 8.7;
+/// complete-book-details design D1 to D3).
 ///
 /// After books are imported the app calls [BookEnrichmentService.afterImport]
 /// without awaiting it. Books are looked up one at a time across the whole
 /// app, with every enabled, not suspended metadata plugin in name order,
-/// sending only the book's title and author. A candidate at or above
-/// [metadataAutoApplyConfidence] fills only what the book lacks, through the
-/// compare-and-set [LibraryRepository.fillMissingDetails], so embedded values
-/// and edits made while the lookup ran are never replaced. Lower candidates
-/// are kept for the user to choose; failures leave the book as imported, show
-/// nothing and are never retried here. With [BookEnrichmentService.covers], a
-/// confident candidate's cover is downloaded for a book without one (task
-/// 8.8, [EnrichmentCoverFetcher]); a failed cover leaves the author filled.
+/// sending only the book's title and author, and its ISBN when the library
+/// knows one. The length of the audio is compared here and never sent.
+///
+/// Only a candidate at or above [metadataAutoApplyConfidence] fills anything
+/// by itself, and only what the book lacks, through the compare-and-set
+/// [LibraryRepository.fillMissingDetails], so the user's edits and the file's
+/// values are never replaced:
+///
+/// * Of the confident candidates the one closest in length to the audio
+///   counts, and only within [metadataLengthTolerancePercent]. It fills every
+///   missing detail and no further plugin is asked, so a book's details come
+///   from one candidate.
+/// * When none of a plugin's confident candidates has a length, a missing
+///   author and cover are filled, after the other plugins had their chance to
+///   offer a match by length. The rest is kept for the user to choose.
+/// * Everything else is kept for the user to choose.
+///
+/// Failures leave the book as imported, show nothing and are never retried
+/// here. With [BookEnrichmentService.covers] a missing cover is downloaded
+/// (task 8.8, [EnrichmentCoverFetcher]); a failed cover leaves the other
+/// details filled.
 library;
 
 import 'dart:async';
@@ -22,6 +36,7 @@ import '../gateway/gateway_arguments.dart';
 import '../gateway/gateway_result.dart';
 import '../policy.dart';
 import 'book_metadata_store.dart';
+import 'candidate_details.dart';
 import 'enrichment_cover_fetcher.dart';
 
 /// The gateway's `lookupMetadata`, as the service sees it (pass
@@ -48,6 +63,7 @@ final class BookEnrichmentService {
     required this.store,
     this.covers,
     this.onError,
+    this.now = DateTime.now,
   });
 
   final LibraryRepository library;
@@ -60,6 +76,9 @@ final class BookEnrichmentService {
 
   /// Receives an unexpected internal error (never shown to the user).
   final void Function(Object error, StackTrace stack)? onError;
+
+  /// The clock a candidate's release date is checked against.
+  final DateTime Function() now;
 
   final Queue<String> _queue = Queue();
   final Set<String> _queued = {};
@@ -113,9 +132,10 @@ final class BookEnrichmentService {
   }
 
   Future<void> _enrich(String bookId) async {
-    final item = await library.getItem(bookId);
+    final found = await library.getBook(bookId);
     // Replaced books and plugin-acquired books are not looked up (W10).
-    if (item is! LibraryBook || item.sourceId != null) return;
+    if (found == null || found.book.sourceId != null) return;
+    final item = found.book;
     final author = item.author?.trim();
     final query = PluginMetadataQuery(
       title: _cut(item.title, maxGatewayMetadataTitleChars),
@@ -123,7 +143,11 @@ final class BookEnrichmentService {
         if (author != null && author.isNotEmpty)
           _cut(author, maxGatewayMetadataPersonChars),
       ],
+      isbn: (await library.getMetadata(bookId))?.isbn.value,
     );
+    final audioMs = _audioLengthMs(found.files);
+    // Confident answers of sources that gave no length, best candidate first.
+    final withoutLength = <(String, List<PluginMetadataCandidate>)>[];
     for (final pluginId in await plugins.metadataPluginIds()) {
       if (_rateLimited.contains(pluginId)) continue;
       final GatewayResult<List<PluginMetadataCandidate>> result;
@@ -144,32 +168,121 @@ final class BookEnrichmentService {
                   .toList();
           if (kept.isEmpty) {
             await store.save(bookId, pluginId, EnrichmentState.noMatch, []);
-          } else if (kept.first.confidence >= metadataAutoApplyConfidence) {
-            await _apply(bookId, pluginId, kept.first);
-            await store.save(bookId, pluginId, EnrichmentState.applied, kept);
-            return; // the book is filled; later plugins add nothing.
-          } else {
-            await store.save(
-              bookId,
-              pluginId,
-              EnrichmentState.needsChoice,
-              kept,
-            );
+            continue;
+          }
+          final sure = kept
+              .where((c) => c.confidence >= metadataAutoApplyConfidence)
+              .toList();
+          if (sure.isNotEmpty && sure.every((c) => lengthMsOf(c) == null)) {
+            withoutLength.add((pluginId, kept));
+            continue;
+          }
+          final best = _closestInLength(sure, audioMs);
+          final applied =
+              best != null && await _applyAll(bookId, pluginId, best);
+          await store.save(
+            bookId,
+            pluginId,
+            applied ? EnrichmentState.applied : EnrichmentState.needsChoice,
+            kept,
+          );
+          if (applied) {
+            // The book is filled; later plugins add nothing.
+            return _settle(bookId, withoutLength, fill: false);
           }
       }
     }
+    await _settle(bookId, withoutLength, fill: true);
   }
 
-  Future<void> _apply(
+  /// The length of the whole book, or null when that of a file is not known.
+  static int? _audioLengthMs(List<BookFile> files) {
+    if (files.isEmpty || files.any((f) => f.durationMs <= 0)) return null;
+    return files.fold<int>(0, (sum, f) => sum + f.durationMs);
+  }
+
+  /// The one of [sure] whose length is closest to [audioMs] and within
+  /// [metadataLengthTolerancePercent] of it, or null. Between equals the more
+  /// confident one, which comes first, wins.
+  static PluginMetadataCandidate? _closestInLength(
+    List<PluginMetadataCandidate> sure,
+    int? audioMs,
+  ) {
+    if (audioMs == null) return null;
+    PluginMetadataCandidate? best;
+    var smallest = 0;
+    for (final candidate in sure) {
+      final length = lengthMsOf(candidate);
+      if (length == null) continue;
+      final off = (length - audioMs).abs();
+      // not-a-limit: percent
+      if (off * 100 > audioMs * metadataLengthTolerancePercent) continue;
+      if (best == null || off < smallest) {
+        best = candidate;
+        smallest = off;
+      }
+    }
+    return best;
+  }
+
+  /// Fills everything the book lacks from [best]. False, with nothing filled,
+  /// when an earlier lookup filled the book from another edition.
+  Future<bool> _applyAll(
     String bookId,
     String pluginId,
     PluginMetadataCandidate best,
   ) async {
-    final authors = best.details.item.authors;
+    final known = await library.getMetadata(bookId);
+    final details = detailValuesOf(best, now: now());
+    if (known != null && _isOtherEdition(known, details)) return false;
     await library.fillMissingDetails(
       bookId,
-      author: authors.isEmpty ? null : authors.join(', '),
+      author: authorLineOf(best),
+      details: details,
+      source: DetailSource.plugin(pluginId),
     );
+    await _fillCover(bookId, pluginId, best);
+    return true;
+  }
+
+  /// Ends the lookups whose source gave no length: with [fill] their best
+  /// candidate gives a missing author and cover. What they offer beyond that
+  /// and the book still lacks is left for the user to choose.
+  Future<void> _settle(
+    String bookId,
+    List<(String, List<PluginMetadataCandidate>)> answers, {
+    required bool fill,
+  }) async {
+    for (final (pluginId, kept) in answers) {
+      final best = kept.first;
+      if (fill) {
+        await library.fillMissingDetails(
+          bookId,
+          author: authorLineOf(best),
+          source: DetailSource.plugin(pluginId),
+        );
+        await _fillCover(bookId, pluginId, best);
+      }
+      final known = await library.getMetadata(bookId);
+      final offersMore =
+          known != null &&
+          _stored(detailValuesOf(best, now: now())).keys.any(
+            (field) => known[field].value == null && !known[field].isCleared,
+          );
+      await store.save(
+        bookId,
+        pluginId,
+        offersMore ? EnrichmentState.needsChoice : EnrichmentState.applied,
+        kept,
+      );
+    }
+  }
+
+  Future<void> _fillCover(
+    String bookId,
+    String pluginId,
+    PluginMetadataCandidate best,
+  ) async {
     final url = best.details.item.coverUrl;
     final fetcher = covers;
     if (url != null && fetcher != null) {
@@ -177,6 +290,25 @@ final class BookEnrichmentService {
       await fetcher.fillCover(library, bookId, pluginId, url);
     }
   }
+
+  /// Whether a plugin gave the book a detail of its recording for which
+  /// [details] has another value. The two must not be mixed.
+  static bool _isOtherEdition(BookMetadata known, BookDetailValues details) {
+    final offered = _stored(details);
+    return editionDetails.any((field) {
+      final there = known[field];
+      final text = offered[field];
+      return text != null &&
+          there.source?.origin == DetailOrigin.plugin &&
+          encodeDetail(field, there.value, lenient: true).text != text;
+    });
+  }
+
+  /// The usable values of [details] as the library stores them.
+  static Map<MissingDetail, String> _stored(BookDetailValues details) => {
+    for (final MapEntry(key: field, :value) in details.byField.entries)
+      field: ?encodeDetail(field, value, lenient: true).text,
+  };
 
   static String _cut(String text, int max) {
     final runes = text.runes;

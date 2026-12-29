@@ -18,7 +18,7 @@ feature files; tooling skips in a `Before` hook (`tools/bdd/tooling-skip.js`, al
 imported by `tools/cucumber.cjs`).
 
 The domain suite runs in two Dart packages and merges their results: plugin runtime
-capabilities (`features/plugin-*`) in `packages/golpo_plugin_host`, everything else in
+capabilities (`features/plugin-*`) and the few files in `pluginHostFeatures` in `packages/golpo_plugin_host`, everything else in
 `packages/golpo_core`. Both call `runDomainSuite` from the shared runner package
 `packages/golpo_bdd`, whose `domainSuiteOf` gives every feature file exactly one owner.
 

@@ -5,7 +5,7 @@
 /// need the plugin host cannot live in `golpo_core`'s tests. Each package has
 /// a thin `test/bdd/domain_features_test.dart` that calls [runDomainSuite]
 /// with its own step registry; [domainSuiteOf] decides, from the feature
-/// file's capability directory alone, which package runs a scenario, so every
+/// file's path alone, which package runs a scenario, so every
 /// `@domain` scenario runs in exactly one suite.
 library;
 
@@ -38,6 +38,12 @@ const pluginHostCapabilities = <String>{
   'plugin-open-library',
 };
 
+/// Feature files whose domain steps need the plugin host package while the
+/// rest of their capability runs in `golpo_core`.
+const pluginHostFeatures = <String>{
+  'features/book-details/filling-missing-details.feature',
+};
+
 /// The capability of a feature at [featureFile] (`features/<capability>/...`,
 /// relative to the repository root), or null elsewhere. Each domain scenario
 /// is tagged with it in package:test, so `dart test --tags <capability>`
@@ -62,7 +68,8 @@ List<String> testTagsOf(GherkinFeature feature, GherkinScenario scenario) => [
 /// repository root (`features/<capability>/...`).
 DomainSuite domainSuiteOf(String featureFile) {
   final capability = capabilityOf(featureFile) ?? '';
-  return pluginHostCapabilities.contains(capability)
+  return pluginHostCapabilities.contains(capability) ||
+          pluginHostFeatures.contains(featureFile)
       ? DomainSuite.pluginHost
       : DomainSuite.core;
 }
