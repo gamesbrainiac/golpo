@@ -26,6 +26,7 @@ import 'dart:typed_data';
 import '../../src/companion/listening/listening_setting.dart';
 import '../../src/downloads/download_policy.dart';
 import '../../src/plugins/canonical_json.dart';
+import '../book_metadata.dart';
 import '../import/import_file_system.dart';
 import '../library_repository.dart';
 import '../models.dart';
@@ -591,6 +592,7 @@ final class BackupExporter {
           };
         case LibraryBook():
           final details = await library.getBook(item.id);
+          final metadata = await library.getMetadata(item.id);
           final cover = _validCover(item);
           bookIds.add(item.id);
           if (cover != null) covers.add((item.id, cover));
@@ -609,6 +611,7 @@ final class BackupExporter {
             ],
             'contentHash': item.contentHash,
             'coverPath': cover,
+            'details': ?_detailsJson(metadata),
             'files': [
               for (final f in details?.files ?? const <BookFile>[])
                 _fileJson(f),
@@ -633,6 +636,35 @@ final class BackupExporter {
     setItemCount(count);
     buf.write(']}');
     yield buf.toString();
+  }
+
+  /// The details of a book with their sources (an optional key, same format
+  /// version), or null when there are none. Author and cover have their value
+  /// in the book itself, and an edit of theirs is a setting, so they are here
+  /// only to name the file or plugin they are from.
+  static Map<String, Object?>? _detailsJson(BookMetadata? metadata) {
+    if (metadata == null) return null;
+    final json = <String, Object?>{};
+    for (final field in MissingDetail.values) {
+      final BookDetail(:value, :source) = metadata[field];
+      if (source == null) continue;
+      final inBook =
+          field == MissingDetail.author || field == MissingDetail.cover;
+      if (inBook && source.origin == DetailOrigin.user) continue;
+      json[field.name] = {
+        'origin': source.origin.name,
+        'pluginId': ?source.pluginId,
+        if (!inBook)
+          'value': ?switch (value) {
+            BookSeries(:final name, :final number) => {
+              'name': name,
+              'number': ?number,
+            },
+            _ => value,
+          },
+      };
+    }
+    return json.isEmpty ? null : json;
   }
 
   /// One part of a book. A linked part also carries its reference (optional

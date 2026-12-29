@@ -2,6 +2,7 @@
 /// playback.
 library;
 
+import 'book_metadata.dart';
 import 'library_filter.dart';
 import 'library_sort.dart';
 import 'models.dart';
@@ -44,6 +45,12 @@ enum LibraryErrorKind {
 
   /// A move cannot be undone: an item is no longer where the move put it.
   changedSince,
+
+  /// A release date, language or ISBN is not one.
+  invalidDetail,
+
+  /// The database refused a detail of a book.
+  writeFailed,
 }
 
 /// Thrown when a repository call is refused. The library is left unchanged.
@@ -253,17 +260,40 @@ abstract interface class LibraryRepository {
   /// Drops the `linked_grants` rows of [uris] after the grants were released.
   Future<void> forgetGrants(Iterable<String> uris);
 
+  /// The details of [bookId] and where each came from, or null when there is
+  /// no such book.
+  Future<BookMetadata?> getMetadata(String bookId);
+
   /// Fills details a book still lacks, as one compare-and-set: [author] is
   /// stored only while the book's author is null or blank, [coverPath] (a path
   /// relative to the storage root) only while the book has no cover. A value
   /// the user or the import wrote meanwhile therefore always wins. Returns
   /// the fields that were written (empty when the book is gone or nothing was
   /// missing); never changes the title.
+  ///
+  /// [details] are the other values of the same candidate, so one call never
+  /// mixes two editions; they need [source], the file or one plugin. The order
+  /// of trust is user, file, plugin: a plugin fills only gaps, a file fills
+  /// gaps and takes the place of a plugin's value, and a field the user set or
+  /// cleared is never written. Author and cover are only ever filled when
+  /// missing. Values are cleaned and bounded ([BookDetailLimits]); one that is
+  /// not valid is left out.
+  ///
+  /// With [source] the origin of a filled author or cover is remembered too;
+  /// without it that stays unknown, and [removePluginDetails] keeps it.
   Future<Set<MissingDetail>> fillMissingDetails(
     String bookId, {
     String? author,
     String? coverPath,
+    BookDetailValues? details,
+    DetailSource? source,
   });
+
+  /// Removes every value the plugin [pluginId] filled, in all books and in one
+  /// transaction; the fields are missing again. Values of the user, a file,
+  /// another plugin or an unknown origin stay. Returns the cover paths no book
+  /// uses any more; their files are the caller's to delete.
+  Future<List<String>> removePluginDetails(String pluginId);
 
   /// Writes the user's edit of a book's details in one transaction and
   /// returns the book as it is afterwards. Prefer `BookEditor.edit`, which
@@ -273,7 +303,10 @@ abstract interface class LibraryRepository {
   /// [maxBookTitleLength] (`nameTooLong`). [author] and [coverPath] change only
   /// when given: a [FieldChange] with a null value clears the field (an
   /// author is also trimmed, and blank clears it; it may not be longer than
-  /// [maxAuthorLength], `nameTooLong`). Every author or cover change is
+  /// [maxAuthorLength], `nameTooLong`). The other details work the same: a
+  /// null, blank or empty value clears, one over [BookDetailLimits] is refused
+  /// (`nameTooLong`), and so is a [releaseDate], [language] or [isbn] that is
+  /// not one (`invalidDetail`). Every change except the title's is
   /// remembered as the user's own (see [editedByUser]), so
   /// [fillMissingDetails] never writes that field again. Throws
   /// [LibraryException] (`notFound`) for an unknown id or a folder; the
@@ -283,6 +316,13 @@ abstract interface class LibraryRepository {
     String? title,
     FieldChange<String?>? author,
     FieldChange<String?>? coverPath,
+    FieldChange<List<String>?>? narrators,
+    FieldChange<BookSeries?>? series,
+    FieldChange<String?>? description,
+    FieldChange<String?>? publisher,
+    FieldChange<String?>? releaseDate,
+    FieldChange<String?>? language,
+    FieldChange<String?>? isbn,
   });
 
   /// The details of [bookId] the user has edited or removed, which
@@ -338,9 +378,6 @@ final class FieldChange<T> {
   /// The new value, or null to clear the field.
   final T value;
 }
-
-/// A detail [LibraryRepository.fillMissingDetails] can fill.
-enum MissingDetail { author, cover }
 
 /// The scope of a delete, from [LibraryRepository.deletionImpact].
 final class DeletionImpact {

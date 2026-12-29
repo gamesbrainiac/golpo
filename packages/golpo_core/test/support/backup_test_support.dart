@@ -145,6 +145,9 @@ final class FakeLibrary implements LibraryRepository {
   Future<BookDetails?> getBook(String id) async => details[id];
 
   @override
+  Future<BookMetadata?> getMetadata(String bookId) async => null;
+
+  @override
   dynamic noSuchMethod(Invocation invocation) =>
       throw UnsupportedError('${invocation.memberName}');
 }

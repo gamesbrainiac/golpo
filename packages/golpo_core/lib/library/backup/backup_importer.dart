@@ -66,6 +66,7 @@ import 'dart:async';
 import 'package:drift/drift.dart';
 
 import '../availability/book_availability.dart';
+import '../db/book_detail_rows.dart';
 import '../db/library_database.dart';
 import '../db/library_feature.dart';
 import '../db/tables.dart';
@@ -851,6 +852,9 @@ final class BackupImporter {
             contentHash: Value(book.contentHash),
           ),
         );
+    for (final detail in book.details) {
+      await writeBookDetailRow(db, book.id, detail);
+    }
     for (final f in plan.files) {
       final link = f.link;
       await db
