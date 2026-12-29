@@ -11,5 +11,6 @@
   "OSP": "open-store-plugins",
   "ANY": "allow-any-host",
   "LOC": "locate-by-listening",
-  "NRL": "log-plugin-requests"
+  "NRL": "log-plugin-requests",
+  "MET": "complete-book-details"
 }
