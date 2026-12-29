@@ -152,7 +152,7 @@ The player SHALL remain usable at 200 percent text size and on screens 320 point
 - **THEN** cover art shrinks so that all controls fit
 
 ### Requirement: Landscape layout
-In landscape the player SHALL place the cover (or text, when the text tab is shown) on the left and the controls on the right and SHALL keep every control available.
+In landscape the player SHALL place the cover on the left and the controls on the right and SHALL keep every control available. With the text tab shown the controls lie over the text instead (see text-reader, "Landscape and tablet layout").
 
 #### Scenario: Rotate to landscape
 - **GIVEN** the full-screen player is open in portrait

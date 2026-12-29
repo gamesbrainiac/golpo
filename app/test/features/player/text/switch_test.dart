@@ -309,14 +309,15 @@ void main() {
       expect(text.dy, lessThan(play.dy));
     });
 
-    testWidgets('landscape gives the reader the left pane', (tester) async {
+    testWidgets('landscape gives the reader the whole window', (tester) async {
       useDevice(tester, tablet, landscape: true);
       await openPlayerWithText(tester);
       await tapTab(tester, playerTabTextKey);
       final slot = tester.getRect(find.byKey(playerTextSlotKey));
       final window = tester.view.physicalSize;
-      expect(slot.right, lessThanOrEqualTo(window.width / 2));
-      expect(slot.height, greaterThan(300));
+      expect(slot.center.dx, window.width / 2);
+      expect(slot.width, greaterThan(window.width * 0.9));
+      expect(slot.bottom, window.height);
       expect(tester.getRect(find.byType(ReaderScreenBody)), slot);
     });
 
@@ -473,6 +474,7 @@ class _PlayerHost extends ConsumerWidget {
             bookId: bookId,
             showText: tab == PlayerTab.text,
             cover: const Center(child: Text('COVER')),
+            hiddenReaderWidth: 320,
           ),
         ),
       ],

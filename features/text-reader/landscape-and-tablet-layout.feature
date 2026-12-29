@@ -1,12 +1,13 @@
 @text-reader @widget
 Feature: Landscape and tablet layout
-  The Text tab adapts to landscape phones and tablets without losing the reading
-  position or interrupting playback.
+  The Text tab adapts to landscape phones and tablets, with the controls
+  over its lower edge, without losing the reading position or interrupting
+  playback.
 
   Scenario: Rotate on a phone
     Given the Text tab is open in portrait while a book plays
     When the device rotates to landscape
-    Then the text sits beside the controls
+    Then the controls lie on one slim row at the bottom over the text
     And the same paragraph stays in view
     And playback is not interrupted
 
