@@ -150,6 +150,20 @@ describe('a script that reads a secret', TIMEOUT, () => {
   it('uses the login of gh', () => {
     assert.deepEqual(rules('tools/x.sh', 'out=$(gh api repos/a/b)\n'), ['login']);
     assert.deepEqual(rules('tools/x.mjs', "spawnSync('gh', ['release', 'create']);\n"), ['login']);
+    assert.deepEqual(rules('tools/x.mjs', "spawnSync('/opt/homebrew/bin/gh', ['release', 'create']);\n"), ['login']);
+  });
+  it('owner-run.mjs may ask gh for the name of its account, and nothing else', () => {
+    const file = 'tools/release/owner-run.mjs';
+    const NAME_ONLY = "spawnSync('gh', ['config', 'get', '-h', 'github.com', 'user'], { env });";
+    const left = (more) => check({ [file]: `import './signing-command.mjs';\n${NAME_ONLY}${more}\n` }, { [file]: ENTRIES[file] }).map((f) => f.rule);
+    assert.deepEqual(left(''), []);
+    for (const call of [
+      "spawnSync('gh', ['auth', 'status', '--show-token']);", "spawnSync('gh', ['auth', 'status', '-t']);", "spawnSync('gh', ['config', 'get', '-h', 'github.com', 'oauth_token']);", "spawnSync('gh', ['auth', 'token']);",
+      "spawnSync('gh', ['api', 'user']);", "spawnSync('gh', args);", "spawnSync('gh', ['config', 'get', '-h', 'github.com', what]);", "spawnSync('gh', ['config', 'get', '-h', 'github.com', 'user', ...more]);", "execSync('gh auth status --show-token');", "execSync('gh api user');",
+    ]) {
+      assert.ok(left(`\n${call}`).includes('login'), call);
+      assert.ok(left(` ${call}`).includes('login'), `on the same line: ${call}`);
+    }
   });
 
   it('a variable of its own, a variable that is set or removed, and a comment are no read', () => {
@@ -165,7 +179,7 @@ describe('what nobody may do, the release commands neither', TIMEOUT, () => {
   const publish = 'tools/release/release-publish.mjs';
   const never = {
     fixed: ["read(join(homedir(), 'golpo-keys', name));", "read('~/keys/a.p12');", 'read(`${process.env.HOME}/k/a.key`);', "read('/Volumes/GOLPO-KEYS/x');"],
-    store: ["spawnSync('security', ['find-generic-password', '-w']);", "spawnSync('gh', ['auth', 'token']);", "read(join(home, '.netrc'));", 'execSync("op read op://a/b");'],
+    store: ["spawnSync('security', ['find-generic-password', '-w']);", "spawnSync('gh', ['auth', 'status', '--show-token']);", "spawnSync('gh', ['config', 'get', '-h', 'github.com', 'oauth_token']);", "spawnSync('gh', ['auth', 'token']);", "read(join(home, '.netrc'));", 'execSync("op read op://a/b");'],
     inline: ["run(apksigner, ['sign', '--ks-pass', 'pass:abc']);", 'execSync("keytool -list -storepass abc");', "const p = process.env.RELEASE_PASSWORD ?? 'abc';", "const { RELEASE_PASSWORD = 'abc' } = process.env;"],
   };
   for (const [rule, texts] of Object.entries(never)) {

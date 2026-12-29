@@ -1017,6 +1017,25 @@ void _registerAcquireSteps(StepRegistry registry) {
           acquireFailure(args[1]! as String),
     )
     ..define(
+      'the acquire call of {string} rejects with {string} and asks to wait {int} seconds',
+      (ctx, args) =>
+          _CostWorld.of(ctx)
+              .acquireAnswers[args[0]! as String] = AcquireRejected(
+            args[1]! as String,
+            retryAfterSeconds: args[2]! as int,
+          ),
+    )
+    ..define('the refusal asks to wait {int} seconds', (ctx, args) {
+      final state = _CostWorld.of(ctx).opened.state;
+      expect(state, isA<AcquisitionRefused>());
+      expect((state as AcquisitionRefused).retryAfterSeconds, args.single);
+    })
+    ..define('the refusal asks to wait no time', (ctx, args) {
+      final state = _CostWorld.of(ctx).opened.state;
+      expect(state, isA<AcquisitionRefused>());
+      expect((state as AcquisitionRefused).retryAfterSeconds, isNull);
+    })
+    ..define(
       'the acquire call of {string} rejects with {string} and the reason {string}',
       (ctx, args) => _CostWorld.of(ctx).acquireAnswers[args[0]! as String] =
           acquireFailure(args[1]! as String, reason: args[2]! as String),

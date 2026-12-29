@@ -6,14 +6,15 @@
 #
 # Options (environment): MOCK_STORE_DNS_ADDRESS (default 10.0.2.2; loopback or private IPv4 only),
 # MOCK_STORE_DNS_BIND (default 0.0.0.0: on macOS an ordinary process may bind port 53 only on every interface),
-# MOCK_STORE_DNS_PORT (default 53), MOCK_STORE_WAIT_SECONDS (default 10).
+# MOCK_STORE_DNS_PORT (default 53), MOCK_STORE_WAIT_SECONDS (default 10), MOCK_STORE_ALLOW_NETWORK=1 (answer other
+# computers too; without it only this one), MOCK_STORE_RUN_DIR (default build/).
 # Pid in build/mock-store-dns.pid, log in build/mock-store-dns.log. Stop signals only that pid, and only while
 # it still runs dns/main.ts. Never uses sudo and never kills by name.
 set -eu
 
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 REPO_ROOT=$(cd "$SCRIPT_DIR/../../.." && pwd)
-BUILD_DIR=$REPO_ROOT/build
+BUILD_DIR=${MOCK_STORE_RUN_DIR:-$REPO_ROOT/build}
 PID_FILE=$BUILD_DIR/mock-store-dns.pid
 LOG_FILE=$BUILD_DIR/mock-store-dns.log
 BIND=${MOCK_STORE_DNS_BIND:-0.0.0.0}
@@ -53,7 +54,7 @@ start() {
     die "already running as process $(cat "$PID_FILE"); stop it with make mock-store-dns-stop"
   fi
   mkdir -p "$BUILD_DIR"
-  echo "mock-store-dns: starting on udp $BIND:$PORT (log: $LOG_FILE); visible on the local network while it runs"
+  echo "mock-store-dns: starting on udp $BIND:$PORT (log: $LOG_FILE)"
   MOCK_STORE_DNS_BIND=$BIND MOCK_STORE_DNS_PORT=$PORT \
     node "$SCRIPT_DIR/main.ts" >"$LOG_FILE" 2>&1 </dev/null &
   echo $! >"$PID_FILE"

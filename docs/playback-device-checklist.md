@@ -1166,10 +1166,10 @@ holds for that part.
 #### Check 99. Scenario: Current device disconnects
 - Capability: audio-output
 - Status: Feature scenario runs against fakes; this check is the device half.
-- Device: Tab and iPhone with Bluetooth earbuds.
-- Set up: Playing through the earbuds.
-- Steps: Switch the earbuds off.
-- Expect: Playback pauses and nothing plays on the speaker.
+- Device: Tab and iPhone with Bluetooth earbuds; iPhone a second time with an AirPlay speaker or Apple TV.
+- Set up: Playing through the earbuds (or the AirPlay speaker).
+- Steps: Switch the earbuds off (or turn the AirPlay speaker off).
+- Expect: Playback pauses and nothing plays on the speaker. On iPhone the route list shows only the current route, so Golpo's own code does not report a loss for Bluetooth or AirPlay; the pause comes from the system's route change (the becoming-noisy rule in Part A). If the book keeps playing on the iPhone speaker, record fail and file a task.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
 ### B21. Cast on a real receiver
@@ -1532,6 +1532,41 @@ speaker, so look at them first:
 - Set up: Landscape with many outputs (use the debug fake list if the build has one; otherwise record "not run: needs eight outputs").
 - Steps: Open the picker and scroll.
 - Expect: The list scrolls and the volume control stays visible.
+- Result: [ ] pass  [ ] fail  Device, OS, date, notes:
+
+### B25. Wired, Bluetooth, AirPods and AirPlay on one iPhone and one Android phone
+
+This section is the map for the four kinds of output the owner asked to see
+on one iPhone and one Android phone or tablet. Record the result of each
+check where it is written, with the device you used. Where a check names the
+Tab, the Tab is the Android device; if you use an Android 13+ phone for it,
+write that instead. Cast is not in this map: its checks are in B21 and are
+recorded as "simulated only" unless a speaker is at hand.
+
+Which control opens the output list: the **Output control** in the full-screen
+player (in the landscape player too). It shows the icon and the name of the
+kind, for example "Bluetooth", and its hint says "Opens the output list". The
+mini player has the same control as an icon beside play and pause, but only
+when the mini player is wide enough (about 340 points); on a narrow screen it
+is not there, so open the full-screen player to change the output.
+
+| Output | Android (the Tab, or an Android 13+ phone) | iPhone |
+|---|---|---|
+| Wired headphones | play: 77; unplug pauses: 8; plug in while playing: 85; row appears in "Play on": 88 | play: 77; unplug pauses: 8; plug in while playing: 85; current row changes: 89 |
+| Bluetooth earbuds | icon: 80, label: 81; switch to them: 93; back to the speaker: 94; older Android: 95; off pauses: 9 and 99; reconnect does not resume: 10 | icon: 80, label: 81; "AirPlay and Bluetooth" button: 92; off pauses: 9 and 99; reconnect does not resume: 10 |
+| AirPods | play: 78; speaker to AirPods at 1.5x: 96; switch while paused: 97 | play: 78; speaker to AirPods at 1.5x: 96; picker: 87 and 92; no icon on the lock screen: 84 (not built yet, `@wip PLY-703`) |
+| AirPlay | no AirPlay output is offered: 79 | "AirPlay and Bluetooth" button: 92; off pauses: 99 (second run); playing on an AirPlay speaker: 102 and 104, and boost 119 (the AirPlay part of B21: no Cast speaker needed) |
+
+Other checks that cover these outputs: 4 and 5 (a call), 6 (another app takes
+focus), 98 (earbuds connect and audio moves), 137 (no Cast row on iPhone).
+
+#### Check 137. Scenario: iOS never offers Cast
+- Capability: audio-output
+- Status: Feature scenario runs against fakes; this check is the device half.
+- Device: iPhone.
+- Set up: A Cast speaker on the same Wi-Fi if one is at hand. Without one, run the check anyway and note "no speaker": it then shows only that the picker offers nothing extra.
+- Steps: Play a Book. Open "Play on". Watch the screen for any permission prompt. Then open the iOS Settings app and look for Golpo: there must be no Local Network entry.
+- Expect: "Play on" lists the current route, "This phone" and the "AirPlay and Bluetooth" button, and no row for the Cast speaker. No local network prompt appears at any time.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
 ### Keeping this list current

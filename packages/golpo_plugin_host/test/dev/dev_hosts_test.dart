@@ -611,7 +611,10 @@ void main() {
       // tools/test.sh: the test runs. tools/android/build-dev.sh: the one
       // development build, `make build-android-dev` (task 4.19; debug APK
       // only, used by no store, release or other target, which the app's
-      // test/platform/downloads/android_dev_hosts_test.dart checks).
+      // test/platform/downloads/android_dev_hosts_test.dart checks). It also
+      // hands its defines to one other debug build, the test copy of
+      // `make e2e-android TARGET=emulator` (add-reference-plugins task 6.4);
+      // dev_build_users_test.dart lists every file that may ask for them.
       expect(setters..sort(), ['tools/android/build-dev.sh', 'tools/test.sh']);
     });
   });

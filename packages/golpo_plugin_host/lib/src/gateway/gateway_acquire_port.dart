@@ -70,6 +70,7 @@ AcquireAnswer acquireAnswerForGatewayError(
         error.code.wireName,
         reason: error.reason,
         message: shown,
+        retryAfterSeconds: error.retryAfterSeconds,
       ),
     },
     GatewayErrorCode.pluginFault => switch (error.reason) {
@@ -83,6 +84,7 @@ AcquireAnswer acquireAnswerForGatewayError(
       'balance-unavailable' => AcquireNotSent(
         error.code.wireName,
         reason: error.reason,
+        retryAfterSeconds: error.retryAfterSeconds,
       ),
       _ => AcquireNoAnswer(error.code.wireName, reason: error.reason),
     },

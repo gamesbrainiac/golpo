@@ -104,7 +104,10 @@ final class GatewayError {
   final String? reason;
 
   /// For [GatewayErrorCode.rateLimited]: seconds to wait before calling the
-  /// same entry point again; null means the caller's default back-off.
+  /// same entry point again; null means the caller's default back-off. Also
+  /// set on the `balance-unavailable` refusal of an `acquire` whose balance
+  /// read was rate limited (the spend was not made), so the screen can say
+  /// how long to wait.
   final int? retryAfterSeconds;
 
   /// The plugin's own message of a reported error: plain text of at most 200

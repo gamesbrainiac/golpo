@@ -7,7 +7,8 @@ export type FaultKind = (typeof FAULT_KINDS)[number];
 /** Bounds of the parameters (a typo must not hang a test or park a client for an hour). */
 export const MAX_RETRY_AFTER_SECONDS = 3600;
 export const DEFAULT_RETRY_AFTER_SECONDS = 1;
-export const MAX_DELAY_MS = 10_000;
+/** Longer than the app waits for an answer (`fetchResponseHeadTimeoutMs`, ten seconds), so its timeout can be tested. */
+export const MAX_DELAY_MS = 20_000;
 export const DEFAULT_DELAY_MS = 100;
 export const MAX_FAULT_TIMES = 10_000;
 export const MAX_CHAPTER_INDEX = 9_999;

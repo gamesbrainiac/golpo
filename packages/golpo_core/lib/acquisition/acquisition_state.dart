@@ -27,6 +27,11 @@ abstract final class AcquisitionStrings {
   /// After a confirmed spend (task SRD-206).
   static const notEnoughCredits = 'Not enough credits';
   static const cannotGet = "You can't get this title with this account";
+
+  /// The host reads the balance right before a spend; it could not.
+  static const balanceNotChecked =
+      'Nothing was spent: your credit balance could not be checked. '
+      'Try again.';
   static const uncertain = 'We could not confirm whether this went through';
   static const unverified = 'The store did not confirm this title';
 
@@ -86,6 +91,18 @@ enum AcquisitionFailureReason {
   unknown,
 }
 
+/// The longest wait a store or plugin may ask for that Golpo believes.
+const maxBelievedRetryAfterSeconds = 3600;
+
+/// [seconds] as a wait to show and to keep "Try again" off for, or null when
+/// it is missing, zero, negative or longer than an hour: the hint comes from
+/// a plugin or a store and is never trusted (a missing or absurd one leaves
+/// the plain text).
+int? saneRetryAfterSeconds(int? seconds) =>
+    seconds != null && seconds > 0 && seconds <= maxBelievedRetryAfterSeconds
+    ? seconds
+    : null;
+
 /// One plugin error mapped to what the screen does about it.
 final class MappedFailure {
   const MappedFailure({
@@ -143,9 +160,7 @@ MappedFailure mapAcquisitionError(Object error) {
         reason: AcquisitionFailureReason.rateLimited,
         message: AcquisitionStrings.rateLimited,
         retryable: true,
-        retryAfterSeconds: after != null && after > 0 && after <= 3600
-            ? after
-            : null,
+        retryAfterSeconds: saneRetryAfterSeconds(after),
       );
     case 'network':
       return const MappedFailure(
@@ -560,6 +575,7 @@ final class AcquisitionRefused extends AcquisitionState {
     required this.message,
     required this.canRetry,
     this.detail,
+    this.retryAfterSeconds,
   });
 
   @override
@@ -568,6 +584,12 @@ final class AcquisitionRefused extends AcquisitionState {
   /// The plugin's reason as plain text (at most 200 characters), shown
   /// attributed to the plugin beside [message]; null when none.
   final String? detail;
+
+  /// How long the store asked to wait (already checked with
+  /// [saneRetryAfterSeconds]); null when it gave none. The screen says how
+  /// long and keeps "Try again" off until then. Nothing else depends on it:
+  /// a new confirmation is asked for in every case.
+  final int? retryAfterSeconds;
 
   @override
   final bool canRetry;

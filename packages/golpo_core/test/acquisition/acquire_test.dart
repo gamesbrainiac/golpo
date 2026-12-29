@@ -528,6 +528,76 @@ void main() {
     });
   });
 
+  group('a store that asks to wait (SRD-425)', () {
+    // The waiting time comes from a store: missing, negative and absurd ones
+    // leave the plain text; a good one is carried on the state.
+    final waits = <String, (int?, int?)>{
+      'missing': (null, null),
+      'zero': (0, null),
+      'negative': (-5, null),
+      'an absurd one': (86400 * 400, null),
+      'forty seconds': (40, 40),
+      'an hour': (3600, 3600),
+    };
+    for (final MapEntry(:key, :value) in waits.entries) {
+      final (asked, kept) = value;
+      test('acquire rate limited with $key', () async {
+        final w = _World()
+          ..answering = AcquireRejected(
+            'rate-limited',
+            retryAfterSeconds: asked,
+          );
+        final end = await w.spend();
+        expect(end, isA<AcquisitionRefused>());
+        expect(end.message, AcquisitionStrings.rateLimited);
+        expect((end as AcquisitionRefused).retryAfterSeconds, kept);
+      });
+      test('balance read rate limited with $key', () async {
+        final w = _World()
+          ..answering = AcquireNotSent(
+            'unavailable',
+            reason: 'balance-unavailable',
+            retryAfterSeconds: asked,
+          );
+        final end = await w.spend();
+        expect(end.message, AcquisitionStrings.balanceNotChecked);
+        expect((end as AcquisitionRefused).retryAfterSeconds, kept);
+      });
+    }
+
+    test(
+      '"Try again" never reuses an approval, whatever the wait was',
+      () async {
+        final w = _World()
+          ..answering = const AcquireRejected(
+            'rate-limited',
+            retryAfterSeconds: 10,
+          );
+        final first = await w.confirmed();
+        await w.controller.acquire(first);
+        expect(w.port.calls, hasLength(1));
+        await w.controller.retry();
+        expect(w.state, isA<AcquisitionConfirming>(), reason: 'asks anew');
+        // The old approval is spent: presenting it again sends nothing.
+        await w.controller.acquire(first);
+        expect(w.port.calls, hasLength(1));
+        final next = (await w.controller.confirm())!;
+        expect(next, isNot(same(first)));
+        expect(w.port.calls, hasLength(1), reason: 'nothing sent meanwhile');
+      },
+    );
+
+    test('a refusal that is not about waiting carries no wait', () async {
+      final w = _World()
+        ..answering = const AcquireNotSent(
+          'confirmation-refused',
+          reason: 'expired',
+        );
+      final end = await w.spend();
+      expect((end as AcquisitionRefused).retryAfterSeconds, isNull);
+    });
+  });
+
   group('failures before the call was sent', () {
     test('a runtime refusal is failed, never unknown, and retry asks again '
         'without a warning', () async {
@@ -549,6 +619,26 @@ void main() {
       await w.controller.acquire(next);
       // The fake gate passed both through; two confirmations, two tokens.
       expect(w.port.calls.map((c) => c.token), ['token-1', 'token-2']);
+    });
+
+    test('the balance could not be read before the spend: the screen says that '
+        'nothing was spent, and retry asks again without a warning', () async {
+      final w = _World()
+        ..answering = const AcquireNotSent(
+          'unavailable',
+          reason: 'balance-unavailable',
+        );
+      final end = await w.spend();
+      expect(end, isA<AcquisitionRefused>());
+      expect(
+        end.message,
+        'Nothing was spent: your credit balance could not be checked. '
+        'Try again.',
+      );
+      expect(end.canRetry, isTrue);
+      expect((await w.row()).outcome, AcquisitionOutcome.failed);
+      await w.controller.retry();
+      expect((w.state as AcquisitionConfirming).sheet.warning, isNull);
     });
 
     test('suspended or disabled plugin: failed with its code', () async {

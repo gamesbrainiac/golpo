@@ -10,8 +10,8 @@ const repo = fileURLToPath(new URL('../../../', import.meta.url));
 
 export const JOURNEY_TIMEOUT_MS = 8 * 60 * 1000;
 
-/** The journey of `test`, relative to app/: { run(), saw(step) }. */
-export function hostJourney(test) {
+/** The journey of `test`, relative to app/: { run(), saw(step) }. `defines`: NAME=value of the test build. */
+export function hostJourney(test, defines = []) {
   let ran;
 
   /** Runs the journey once per process; answers { passed, output }. */
@@ -19,7 +19,7 @@ export function hostJourney(test) {
     ran ??= (() => {
       const r = spawnSync(
         'bash',
-        ['-c', 'set -euo pipefail; source "$0/tools/lib/toolchain.sh"; cd "$0/app"; flutter_cmd test --reporter expanded "$1"', repo, test],
+        ['-c', 'set -euo pipefail; source "$0/tools/lib/toolchain.sh"; cd "$0/app"; flutter_cmd test --reporter expanded "$@"', repo, ...defines.map((d) => `--dart-define=${d}`), test],
         { cwd: join(repo, 'app'), encoding: 'utf8', timeout: JOURNEY_TIMEOUT_MS - 10_000, maxBuffer: 64 * 1024 * 1024 },
       );
       const output = `${r.stdout ?? ''}${r.stderr ?? ''}${r.error ?? ''}`;

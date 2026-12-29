@@ -107,6 +107,7 @@ Future<bool> runJourney(
       } else {
         IntegrationTestWidgetsFlutterBinding.ensureInitialized();
       }
+      runningJourney = (name: name, folder: out);
       takePicture = save;
       takeReport = lines.add;
       final report = reportTestException;

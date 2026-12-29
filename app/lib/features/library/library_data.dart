@@ -131,6 +131,8 @@ final sourceLabelProvider = Provider.autoDispose.family<String, String?>((
 /// Progress of [book] as the row shows it, live.
 final bookRowProvider = StreamProvider.autoDispose
     .family<BookProgress, LibraryBook>((ref, book) async* {
+      // A tile that scrolled away before this started is gone with its ref.
+      if (!ref.mounted) return;
       final repo = await ref.watch(libraryRepositoryProvider.future);
       // A row scrolled away while this waits has disposed the provider.
       if (!ref.mounted) return;
@@ -166,8 +168,12 @@ class FolderSummary {
 /// The summary of [folder], recomputed when its direct children change.
 final folderSummaryProvider = StreamProvider.autoDispose
     .family<FolderSummary, LibraryFolder>((ref, folder) async* {
+      if (!ref.mounted) return;
       final repo = await ref.watch(libraryRepositoryProvider.future);
+      // A tile that scrolled away while this loaded is gone with its ref.
+      if (!ref.mounted) return;
       final store = await ref.watch(progressStoreProvider.future);
+      if (!ref.mounted) return;
       await for (final _ in repo.watchChildren(folder.id)) {
         yield await _summarise(repo, store, folder.id);
       }

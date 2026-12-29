@@ -1,6 +1,8 @@
 // `make e2e-android`: the device journeys on the attached Android tablet or phone, in a separate test copy of
 // the app that is removed afterwards (bootstrap-foundation task 7.21; docs/device-tests.md).
 //
+//   TARGET=emulator   the journeys that need the mock store, on a running emulator (without it: on a tablet or phone).
+//                     The run starts the store and its DNS responder on this computer and stops them at the end
 //   DEVICE=<serial>   which device, when several are attached
 //   ONLY=a,b          only these journeys (tools/e2e-android/journeys.mjs)
 //   MODE=profile      a profile build: compiled code, as fast as a release; only the journeys marked
@@ -20,12 +22,14 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { makeSpeech } from '../e2e-ios/speech.mjs';
-import { Device, LISTENER_IDS, requireTestApk, TEST_ID } from './adb.mjs';
+import { Device, EMULATOR, LISTENER_IDS, requireTestApk, TABLET, TEST_ID } from './adb.mjs';
 import { repoRoot } from './fixtures.mjs';
+import { MockStore } from './mock-store.mjs';
 import { chooseJourneys, command, conclude, E2eError, Interrupted, POLL_MS, refuseOnCi, run, runJourneys, say } from './runner.mjs';
 
 const env = process.env;
 const MODE = env.MODE || 'debug';
+const TARGET = env.TARGET || TABLET;
 const BUILT_APK = env.E2E_APK ?? join(repoRoot, `app/build/app/outputs/flutter-apk/app-e2e-${MODE}.apk`);
 const OUT = env.E2E_OUT ?? join(repoRoot, 'build/e2e-android');
 
@@ -72,21 +76,44 @@ async function clean(device) {
 async function main(signal) {
   refuseOnCi();
   if (MODE !== 'debug' && MODE !== 'profile') throw new E2eError(`refused: MODE is debug or profile, not ${MODE}`, 2);
-  const chosen = chooseJourneys('android', MODE);
+  if (TARGET !== TABLET && TARGET !== EMULATOR) throw new E2eError(`refused: TARGET is tablet or emulator, not ${TARGET}`, 2);
+  const emulator = TARGET === EMULATOR;
+  if (emulator && MODE !== 'debug') throw new E2eError('refused: only a debug build can trust the mock store, so TARGET=emulator has no MODE', 2);
+  const chosen = chooseJourneys(emulator ? 'emulator' : 'android', MODE);
   const listening = chosen.run.find((j) => j.name === 'listening');
   if (env.SPEECH_DATA && env.SPEECH_DATA !== '1') throw new E2eError(`refused: SPEECH_DATA=1 or nothing, not SPEECH_DATA=${env.SPEECH_DATA}`, 2);
   if (env.SPEECH_DATA && !listening) throw new E2eError('refused: SPEECH_DATA=1 is for the journey listening, which this run leaves out', 2);
   if (env.SPEECH_DATA) chosen.run = chosen.run.map((j) => (j === listening ? { ...j, minutes: j.minutes + 8 } : j));
   const { adb, aapt2 } = tools();
-  const device = new Device({ adb, aapt2, signal });
+  const device = new Device({ adb, aapt2, kind: TARGET, signal });
   await device.choose(env.DEVICE);
-  if (process.argv.includes('--clean')) return void (await clean(device));
+  if (process.argv.includes('--clean')) {
+    await device.confirmKind();
+    return void (await clean(device));
+  }
 
   rmSync(OUT, { recursive: true, force: true });
   mkdirSync(OUT, { recursive: true });
+  if (!emulator) return journeysOn(device, { aapt2, chosen, listening, signal });
+  await device.confirmKind();
+  const store = new MockStore({ signal, out: OUT });
+  let problems;
+  try {
+    await store.start();
+    await device.requireStoreName();
+    await journeysOn(device, { aapt2, chosen, listening, signal, store });
+  } finally {
+    problems = await store.stop();
+    for (const p of problems) console.error(`FAIL: ${p}`);
+  }
+  if (problems.length > 0) process.exitCode = 1;
+}
+
+/** Builds the test copy, installs it, runs the journeys and removes it. `store`: the mock store they need, if any. */
+async function journeysOn(device, { aapt2, chosen, listening, signal, store }) {
   const speech = listening ? await voice(signal) : {};
-  say(`building the test copy (${MODE})`);
-  const built = await run(env.E2E_BUILD ?? join(repoRoot, 'tools/e2e-android/build.sh'), [], { signal, inherit: true, env: { ...env, MODE, E2E_MADE_FIXTURES: JSON.stringify(speech) } });
+  say(`building the test copy (${MODE}${store ? ', for the mock store' : ''})`);
+  const built = await run(env.E2E_BUILD ?? join(repoRoot, 'tools/e2e-android/build.sh'), [], { signal, inherit: true, env: { ...env, MODE, E2E_MOCK_STORE: store ? '1' : '', E2E_MADE_FIXTURES: JSON.stringify(speech) } });
   if (built.status !== 0 || !existsSync(BUILT_APK)) throw new E2eError('the test copy could not be built (see above)');
   // Its own copy, so nothing can put another APK in its place between the check and the install.
   const apk = join(OUT, 'golpo-test.apk');
@@ -94,6 +121,8 @@ async function main(signal) {
   requireTestApk(aapt2, apk);
   say(`the APK is ${TEST_ID} ("Golpo test")`);
 
+  await device.confirmKind();
+  await store?.requireHealthy();
   const before = await versions(device);
   for (const id of LISTENER_IDS) say(`before: ${id}: ${before[id] ?? 'not installed'}`);
 
@@ -108,7 +137,13 @@ async function main(signal) {
     touched = true;
     await device.install(apk);
     if ((await device.sdk()) >= 33) await device.allowNotifications();
-    failed = await runJourneys(device, chosen, 'android', OUT);
+    // The journeys of the mock store each begin with an app that was never opened.
+    const renew = async () => {
+      if (!(await device.uninstall())) throw new E2eError('the test copy of the journey before could not be removed');
+      await device.install(apk);
+      if ((await device.sdk()) >= 33) await device.allowNotifications();
+    };
+    failed = await runJourneys(device, chosen, 'android', OUT, store?.around(device, renew));
   } catch (e) {
     failure = e;
   }

@@ -368,7 +368,7 @@ final class CostAuthority {
     } else if (cost != null) {
       action = _creditAction(cost, account);
     } else {
-      action = const UnavailableAction(UnavailableReason.noValidMethod);
+      action = _withoutMethod(details, account);
     }
     if (inLibrary == null && action is UseCreditsAction) {
       action = LibraryUnknownAction(action.credits);
@@ -390,6 +390,21 @@ final class CostAuthority {
     'free' => AcquireMethodVerdict.free,
     _ => AcquireMethodVerdict.rejected,
   };
+
+  /// No method is left. A store may list `credit` only while the account can
+  /// pay with it, so a title that costs credits still says what is missing:
+  /// the sign-in or the credits. It never offers a spend.
+  PrimaryAction _withoutMethod(
+    AcquisitionDetails details,
+    AcquisitionAccount account,
+  ) {
+    final cost = _validCost(details.credits);
+    final action = cost == null ? null : _creditAction(cost, account);
+    return switch (action) {
+      SignInAction() || NotEnoughCreditsAction() => action!,
+      _ => const UnavailableAction(UnavailableReason.noValidMethod),
+    };
+  }
 
   PrimaryAction _creditAction(int cost, AcquisitionAccount account) {
     if (!account.hasAccount) {

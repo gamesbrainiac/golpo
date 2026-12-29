@@ -51,10 +51,10 @@ export const DEV_MOCK_STORE_HOST = 'mock-store.golpo.test';
 /** The subject common name `tools/mock-store/pki/gen.sh` gives the development CA. */
 export const DEV_CA_SUBJECT = 'Golpo Development CA';
 
-// Scopes: where a marker counts. `any`: every file. `android-res`: the manifest, resources.arsc and
-// res/ of an Android artefact. `android-manifest`: AndroidManifest.xml only. `plist`: *.plist only
+// Scopes: where a marker counts. `any`: every file. `android-res`: the manifest, resources.arsc (in
+// an AAB resources.pb) and res/ of an Android artefact. `android-manifest`: AndroidManifest.xml only. `plist`: *.plist only
 // (the Flutter engine itself names ATS keys, so they count only in an Info.plist).
-const isAndroidRes = (p) => /(^|\/)(AndroidManifest\.xml|resources\.arsc)$/.test(p) || /(^|\/)res\//.test(p);
+const isAndroidRes = (p) => /(^|\/)(AndroidManifest\.xml|resources\.(arsc|pb))$/.test(p) || /(^|\/)res\//.test(p);
 const SCOPES = {
   any: () => true,
   'android-res': isAndroidRes,

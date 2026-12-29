@@ -32,7 +32,9 @@ Feature: Companion text journey
     When the owner runs the companion text journey on an attached Android device
     Then the device journey passes with the sound played at volume zero
 
-  @extra @wip @TXT-502
+  # `make e2e-ios ONLY=companion-text`, on the developer's Mac: the full check
+  # starts no simulator (docs/device-tests.md)
+  @extra @owner-run
   Scenario: The companion text journey on the iOS simulator
     When the companion text journey runs on the iOS simulator
     Then the simulator journey passes

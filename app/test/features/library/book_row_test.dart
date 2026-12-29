@@ -1,6 +1,8 @@
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/library/widgets/book_row.dart';
+import 'package:golpo/features/library/widgets/library_tile.dart';
+import 'package:golpo_core/golpo_core.dart' hide BookProgress;
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/font_loader.dart';
@@ -156,5 +158,41 @@ void main() {
 
     expect(find.text('Herman Melville · Imported file'), findsOneWidget);
     expect(find.text('41%'), findsOneWidget);
+  });
+
+  testWidgets('a book with missing files shows its text and no bar', (
+    tester,
+  ) async {
+    await pumpRow(
+      tester,
+      child: BookRow(
+        title: 'Dune',
+        author: 'Frank Herbert',
+        progress: const BookInProgress(0.4),
+        availability: BookAvailability(
+          bookId: 'b',
+          fileCount: 1,
+          missingFileIndexes: const [0],
+        ),
+        onTap: () {},
+      ),
+    );
+
+    expect(find.text('File missing'), findsOneWidget);
+    expect(find.text('40%'), findsNothing);
+    expect(find.byType(ProgressBar), findsNothing);
+  });
+
+  testWidgets('the status text takes only its width, the bar the rest', (
+    tester,
+  ) async {
+    await pumpRow(tester, child: _book());
+
+    final bar = tester.getRect(find.byType(ProgressBar));
+    final text = tester.getRect(find.text('41%'));
+    final tile = tester.getRect(find.byType(BookRow));
+    expect(text.right, closeTo(tile.right, 1));
+    expect(bar.width, greaterThan(tile.width * 0.6));
+    expect(bar.right, lessThanOrEqualTo(text.left));
   });
 }

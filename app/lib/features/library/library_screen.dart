@@ -91,7 +91,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         ),
         children: [
           const ImportProgressStrip(),
-          const ContinueListening(),
           if (searchOpen) const LibrarySearchField(),
           Expanded(
             child: searching
@@ -111,7 +110,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                               returnFocusTo: _addFocus,
                             ),
                           )
-                        : LibraryItemsList(parentId: null, items: data.items),
+                        : LibraryItemsList(
+                            parentId: null,
+                            items: data.items,
+                            header: const ContinueListening(),
+                          ),
                   ),
           ),
         ],

@@ -63,10 +63,14 @@ make mock-store-node-stop   # stop the process this checkout started
   Nothing with a private key is committed.
 - Listens on `https://127.0.0.1:8443`. Options (environment): `MOCK_STORE_BIND` (default `127.0.0.1`),
   `MOCK_STORE_PORT` (default `8443`), `MOCK_STORE_WAIT_SECONDS` (default `10`), `MOCK_STORE_CONTROL_TOKEN`
-  (default: the development token `golpo-mock-store-control`, the one the BDD suite uses).
-- **`MOCK_STORE_BIND=0.0.0.0` listens on every interface.** That exposes a development service with seed
-  credentials (and an admin interface with a known development token) to everyone on the local network. Use it
-  only on a network you trust, for example to reach the store from a physical tablet, and stop it afterwards.
+  (default on `127.0.0.1`: the development token `golpo-mock-store-control`, the one the BDD suite uses; on any other
+  address a new random one for each start, neither printed nor logged).
+- **`MOCK_STORE_BIND=0.0.0.0` listens on every interface**, but the store drops each connection that does not come from
+  this computer, before TLS, and logs the address once (`refused peer <address>`).
+- **`MOCK_STORE_ALLOW_NETWORK=1` lets other computers in.** That exposes a development service with seed credentials to
+  everyone on the local network. Use it only on a network you trust, for example to reach the store from a physical
+  tablet, and stop it afterwards. The container image sets it, because there every peer comes from podman's network;
+  `container.sh` and the pod publish the port on `127.0.0.1` only.
 - The process id is in `build/mock-store-node.pid` and the log in `build/mock-store-node.log`. The stop target
   signals only that pid, and only while the process still runs `src/main.ts`; it never kills by name.
 - Health check (the name needs `--resolve` unless the environment resolves it, see Development names):
@@ -649,8 +653,8 @@ Facts only; the development trust set-up is not finished (tasks 4.14, 4.18 and 4
 - **Android emulator:** the host is `10.0.2.2`. The certificate does not list that address; the name
   `mock-store.golpo.test` needs name resolution from the environment (design D9; see "Emulator set-up").
 - **iOS simulator:** it shares the host's network: the host is `127.0.0.1`.
-- **Physical device:** it needs the store to listen beyond loopback (`MOCK_STORE_BIND=0.0.0.0`, see Plain Node and its
-  warning), name resolution for `mock-store.golpo.test` provided by the environment (never by the app), and
+- **Physical device:** it needs the store to listen beyond loopback and to accept others (`MOCK_STORE_BIND=0.0.0.0
+  MOCK_STORE_ALLOW_NETWORK=1`, see Plain Node and its warning; the DNS responder takes the second one too), name resolution for `mock-store.golpo.test` provided by the environment (never by the app), and
   the development CA trusted in the development build. The CA is for development builds only: never install it
   for normal use.
 
@@ -692,6 +696,9 @@ emulator -avd <your-avd> -dns-server 127.0.0.1  # the emulator flag; the emulato
 make mock-store-emulator-down                   # stops both
 ```
 
+`make e2e-android TARGET=emulator` does all of this but the emulator and its settings by itself: it starts both services,
+builds a test copy, runs the journey and stops them again ([docs/device-tests.md](../../docs/device-tests.md)).
+
 Run on a local emulator on 2026-12-24 (Play Store image, API 37): link install, sign-in, spending a credit, the
 protected download and playback all worked. What it needed beyond the commands above:
 
@@ -708,9 +715,10 @@ protected download and playback all worked. What it needed beyond the commands a
 
 - `make mock-store-emulator-up` is `MOCK_STORE_PORT=443 MOCK_STORE_BIND=0.0.0.0 make mock-store-node` plus
   `make mock-store-dns`; the pair is separate too (`make mock-store-dns`, `make mock-store-dns-stop`).
-- **Both are visible on the local network while they run.** On macOS an ordinary process may open port 443 and
+- **Both listen on all interfaces and answer this computer only.** On macOS an ordinary process may open port 443 and
   port 53 only on all interfaces (it gets "permission denied" on `127.0.0.1`), so the responder binds
-  `0.0.0.0:53` and the store `0.0.0.0:443`. Run it only on a network you trust, and stop it afterwards. No sudo is used.
+  `0.0.0.0:53` and the store `0.0.0.0:443`. Both drop what comes from another address than loopback and log that
+  address (`refused peer`); what the emulator sends to `10.0.2.2` arrives from loopback. No sudo is used.
 - Responder options (environment): `MOCK_STORE_DNS_ADDRESS` (default `10.0.2.2`; only a plainly written loopback
   or private IPv4 address, otherwise it refuses to start), `MOCK_STORE_DNS_BIND` (default `0.0.0.0`),
   `MOCK_STORE_DNS_PORT` (default `53`). Log (names only): `build/mock-store-dns.log`; pid `build/mock-store-dns.pid`.
@@ -769,7 +777,7 @@ Wire names (provisional names of REF-401 kept): `expired-token`, `rate-limit`, `
 | --- | --- | --- |
 | `expired-token` | none | The account's access tokens are refused as expired: `401 invalid_token` with the bearer wrapper's exact headers and body. Both effects: existing tokens are refused while it is on, and tokens issued while it is on (sign-in or refresh) are expired on arrival (`expires_in: 0`; the hook is `accessTtlSeconds`). Refresh itself always works, so refresh-and-retry can be tested. A triggering is one refused bearer request; after `times` of them the fault is gone and tokens issued before it work again. |
 | `rate-limit` | `retryAfterSeconds` 1..3600 (default 1) | Every `/v1/` API request of the account (a valid bearer token; the catalogue too) answers `429` `{"error":"rate-limited","message":...}` with `Retry-After: <seconds>`, before the handler runs, so nothing changes (a faulted purchase never charges). Global: every `/v1/` request, with or without token. Not `/oauth/*`, `/healthz`, `/about`, downloads or admin. A triggering is one 429. |
-| `slow-response` | `delayMs` 1..10000 (default 100) | The same requests are held for `delayMs` on a timer (other requests are not blocked), then answered normally; a 429 fault may follow. A triggering is one delayed request. |
+| `slow-response` | `delayMs` 1..20000 (default 100; the app gives up after 10000) | The same requests are held for `delayMs` on a timer (other requests are not blocked), then answered normally; a 429 fault may follow. A triggering is one delayed request. |
 | `corrupt-file` | `chapter` 0.. (default every chapter) | A GET of a download through a valid signed URL of one of the account's purchases serves the true ciphertext with the **first and last byte of the file inverted** (XOR 0xFF). Length and every header (including `ETag`) are those of the true file, and the licence still reports the true `sha256`, so only the digest check catches it. A range response is the exact slice of the corrupt file. A triggering is one GET (HEAD does not count). With a chapter filter a per-account fault for another chapter does not shadow a matching global one. |
 | `insufficient-credit` | none | A purchase that would have succeeded is refused with the real `402 insufficient-credits` status and body; the balance and records do not change and the idempotency key is not recorded. Authentication, validation, replay of an earlier success (201, original result), `already-owned` and the other normal refusals come first. A triggering is one forced refusal (an account that is really out of credits does not use the fault up). |
 

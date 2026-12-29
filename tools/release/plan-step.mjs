@@ -15,6 +15,11 @@
 // THE HASHES ARE THOSE OF UNSIGNED OUTPUTS. Signing changes the APKs, so the published SHA256SUMS differs; the summary says
 // so plainly. The final SHA256SUMS is computed by `make release-publish` after signing.
 //
+// THE PLAN CODE is how `make release-publish` (task 4.9) knows that the plan the owner read is still the plan: a short hash of
+// the tag, the commit, the build run, the approved notes and every hash in the summary. It is printed and kept nowhere,
+// because a file beside the build result could be changed together with it. The owner types it; release-publish computes it
+// again from the files. No code: no plan was read. Another code: something changed since. A dry run prints none.
+//
 // A DRY RUN needs the same approved notes (the spec: a dry run performs every step except signing and publication).
 // Text from the notes and from file names is printed through plain(): control characters cannot get through.
 import { createHash } from 'node:crypto';
@@ -128,6 +133,13 @@ export function previewSource({ name, ipaBytes, notes, date, baseFile = BASE_SOU
   }
 }
 
+/** The code of a plan: `1f0c-...`, five groups of four hex digits. `built` is what readBuildResult returned. */
+export function planCode({ tag, notesHash, built: { rows, identity } }) {
+  const outputs = rows.map((r) => [r.group, r.name, r.sha256 ?? 'a folder, not hashed']);
+  const facts = JSON.stringify(['golpo-release-plan 1', tag, identity.tag, identity.commit, identity.run, notesHash, outputs]);
+  return createHash('sha256').update(facts).digest('hex').slice(0, 20).match(/.{4}/g).join('-');
+}
+
 const utcSeconds = (d) => `${d.toISOString().slice(0, 19)}Z`;
 
 /** The plan step. Options (tests): now, baseFile. */
@@ -163,6 +175,7 @@ export function createPlanStep({ now = () => new Date(), baseFile = BASE_SOURCE 
       w(`version        ${version.name} (version code ${version.code})${version.prerelease ? ', a PRE-RELEASE: the app will not offer it as an update, the source does not list it' : ''}`);
       w(`built from     commit ${plain(id.commit, 40)} (tag ${plain(id.tag, 40)}), build run ${plain(id.run, 40)}`);
       w(`build result   ${plain(out, 200)}`);
+      if (!ctx.dryRun) w(`plan code      ${planCode({ tag: ctx.tag, notesHash: notes.hash, built })}`);
       w('');
       w(`RELEASE NOTES  (${plain(notesFile, 160)}: approved by the owner, text sha256 ${notes.hash})`);
       for (const line of notes.body.replace(/\s+$/, '').split('\n')) w(`  | ${plain(line.replace(/\r$/, ''), 2000)}`);
@@ -198,7 +211,8 @@ export function createPlanStep({ now = () => new Date(), baseFile = BASE_SOURCE 
         w('  1. A dry run is only a rehearsal. Read this plan, fix what it shows, tag the commit, then run `make release-prepare TAG=<tag>` without DRY_RUN.');
       } else {
         w('  1. Read this plan: the notes, the asset names, the source entry.');
-        w(`  2. Run \`make release-publish TAG=${plain(ctx.tag, 40)}\` and type the tag when it asks. It signs, uploads and publishes.`);
+        w(`  2. Run \`make release-publish TAG=${plain(ctx.tag, 40)}\` with KEYSTORE=<file> and SIGNING_KEY=<file>, and type the tag when it asks. It signs, uploads and publishes.`);
+        w(`     It first asks for the plan code of the plan you read. For this plan: ${planCode({ tag: ctx.tag, notesHash: notes.hash, built })}`);
         w('  If anything here is wrong, publish nothing: fix it and run `make release-prepare` again.');
       }
       w('');

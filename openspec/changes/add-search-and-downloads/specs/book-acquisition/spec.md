@@ -44,6 +44,21 @@ The screen SHALL show cover, title and authors from the search result immediatel
 - **WHEN** the device is offline
 - **THEN** the screen shows the header from the result, says "Connect to see details and get this book", and offers no acquisition action
 
+### Requirement: A store that asks to wait is said so
+When a store or plugin answers "too many requests" with a waiting time, before or during a spend, the screen SHALL say how long to wait ("Try again in 40 seconds"; minutes for a long wait), and "Try again" SHALL be off until then, because Golpo itself refuses the request during that time. The waiting time comes from a plugin or a store and SHALL be treated as untrusted: a missing, zero, negative or absurdly long (over an hour) one leaves the text as it was and "Try again" on. The wait SHALL be announced once to screen readers, not every second. "Try again" SHALL ask for a new confirmation as always: nothing about when credits are spent, or when an approval is made, used up or thrown away, changes.
+
+#### Scenario: A refused spend with a waiting time
+- **WHEN** `acquire` rejects with `rate-limited` and asks to wait 40 seconds
+- **THEN** the screen shows "The plugin is busy. Try again in a moment." and "Try again in 40 seconds", "Try again" is off until the 40 seconds have passed, and no request is sent meanwhile
+
+#### Scenario: Try again after the wait asks anew
+- **WHEN** the wait is over and the user taps "Try again"
+- **THEN** a new confirmation is shown, and no earlier approval is used again
+
+#### Scenario: A waiting time that cannot be believed
+- **WHEN** `acquire` rejects with `rate-limited` and asks to wait 99999999 seconds
+- **THEN** the screen shows "The plugin is busy. Try again in a moment." with "Try again" on and says nothing about a waiting time
+
 ### Requirement: Primary action selection
 The primary action SHALL be chosen by the host from verified facts: "Play" when the book is in the library; "Download" when the title is free or the plugin reports it owned; "Use 1 credit" (naming the count) when credits can pay and the balance covers them; otherwise an explanation such as "You have 0 credits"; otherwise "Sign in". Money purchase actions and prices are never shown. The action SHALL be derived from `getDetails` and `getAccount`, never from the search badge alone.
 

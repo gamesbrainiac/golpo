@@ -25,6 +25,10 @@ Future<void> theFolderIsShownAgainSortedBy(
   expect(find.byTooltip('Sort: ${librarySortLabel(sort)}'), findsOneWidget);
   final dune = tester.getTopLeft(bookRowFinder('Dune'));
   final contact = tester.getTopLeft(bookRowFinder('Contact'));
-  expect(dune.dy, lessThan(contact.dy));
+  // Before in reading order: a line above, or the same line to the left.
+  expect(
+    dune.dy < contact.dy || (dune.dy == contact.dy && dune.dx < contact.dx),
+    isTrue,
+  );
   expect(find.byKey(librarySearchFieldKey), findsOneWidget);
 }
