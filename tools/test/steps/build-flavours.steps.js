@@ -1,57 +1,49 @@
-import { Given, When, Then } from '@cucumber/cucumber';
+import { After, Given, When, Then } from '@cucumber/cucumber';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { FLAVOURS, checkArtefact } from '../../release/guard/guard.mjs';
 import { apkFiles, zip } from '../../release/test/guard-fixture.mjs';
+import { checkIcons } from '../../brand/check.mjs';
+import { verifyAndroid } from '../../build-check/verify.mjs';
+import { createFixture } from '../../build-check/test/fixture.mjs';
+import { checkManifest, checkSourceEntitlements, sharedSchemes } from '../../release/guard/isolation.mjs';
+import { sourceManifests } from '../support/source-manifest.js';
 
-// Steps of the @build-flavours @tooling scenarios (task OPN-101). Every step here is a stub that fails
-// with "pending (OPN-114)": the implementing tasks of add-open-distribution (OPN-103, OPN-111 to OPN-113,
-// OPN-116, OPN-117 and later) replace the stub of each step they need with a real one, and OPN-114
-// removes the @wip tags of the scenarios that then pass. Cucumber matches a step by its text whatever its
+// Steps of the @build-flavours @tooling scenarios (task OPN-101). The steps that are still stubs fail with
+// "pending (OPN-114)": they belong to scenarios that stay deferred (a real build of the open flavour, the commands of
+// docs/flavours.md that build, the device runs), the rest are real. Cucumber matches a step by its text whatever its
 // keyword, so each text is registered once.
 
 const stub = (text, pattern) => Given(new RegExp(pattern), () => {
   throw new Error(`pending (OPN-114): ${text}`);
 });
 
-stub("the build check inspects the application or bundle id of each", "^the build check inspects the application or bundle id of each$");
-stub("it reports a separate result for the open Android build and test run", "^it reports a separate result for the open Android build and test run$");
-stub("it reports a separate result for the store Android build and test run", "^it reports a separate result for the store Android build and test run$");
-stub("a built open package and a built store package", "^a built open package and a built store package$");
-stub("a change that breaks only the open flavour", "^a change that breaks only the open flavour$");
 stub("a clean checkout", "^a clean checkout$");
 stub("a developer runs the build for the \"open\" flavour", "^a developer runs the build for the \"([^\"]*)\" flavour$");
 stub("a device that has the store build with a library", "^a device that has the store build with a library$");
-stub("the build check runs on it", "^the build check runs on it$");
 stub("both appear with the names \"Golpo\" and \"Golpo Open\"", "^both appear with the names \"([^\"]*)\" and \"([^\"]*)\"$");
 stub("both apps are on the home screen", "^both apps are on the home screen$");
 stub("each command succeeds", "^each command succeeds$");
 stub("each produces the artefact the document names", "^each produces the artefact the document names$");
-stub("it names the open flavour", "^it names the open flavour$");
 stub("neither replaced the other", "^neither replaced the other$");
-stub("neither requests access to the storage or secure storage of the other", "^neither requests access to the storage or secure storage of the other$");
-stub("a change to be pushed", "^a change to be pushed$");
 stub("the app is produced as the open edition with the open identity", "^the app is produced as the open edition with the open identity$");
-stub("the check fails and names the missing size \"xxhdpi\"", "^the check fails and names the missing size \"([^\"]*)\"$");
 stub("the commands of docs/flavours.md are executed", "^the commands of docs\\/flavours\\.md are executed$");
-stub("the icon check runs", "^the icon check runs$");
-stub("the manifests of both flavours", "^the manifests of both flavours$");
 stub("the open build starts with an empty library and empty settings", "^the open build starts with an empty library and empty settings$");
 stub("the open icon carries a visible shape or text badge that the store icon lacks", "^the open icon carries a visible shape or text badge that the store icon lacks$");
-stub("the open icon set lacks the density \"xxhdpi\"", "^the open icon set lacks the density \"([^\"]*)\"$");
-stub("the open id ends in \".open\"", "^the open id ends in \"([^\"]*)\"$");
 stub("the owner compares the two icons", "^the owner compares the two icons$");
 stub("the owner installs and opens the open build", "^the owner installs and opens the open build$");
 stub("the owner looks at the home screen", "^the owner looks at the home screen$");
-stub("the build check fails", "^the build check fails$");
-stub("the build check runs", "^the build check runs$");
 stub("the store build and the open build are installed on one device", "^the store build and the open build are installed on one device$");
-stub("the store id does not", "^the store id does not$");
-stub("they are inspected for shared user ids, queries and app groups", "^they are inspected for shared user ids, queries and app groups$");
+
+// Every step below that needs a repository fixture or a copy of files keeps it in this world and the hook removes it.
+After(function () {
+  for (const f of this.fixtures ?? []) f.cleanup();
+  for (const d of this.tempDirs ?? []) rmSync(d, { recursive: true, force: true });
+});
 
 // Real steps (task OPN-103, add-open-distribution 1.3): the flavoured make targets refuse a build with
 // no flavour or an unknown one before anything is built (tools/lib/flavour.sh, exit 2), so these run
@@ -212,4 +204,135 @@ Then('it names the missing warning text', function () {
 });
 Then('neither address is present', function () {
   assert.deepEqual(this.guard.findings.filter((f) => ['releases-repository', 'altstore-source'].includes(f.marker?.id)), []);
+});
+
+// Real steps (task OPN-114, add-open-distribution 1.14).
+//
+// Both flavours before a push, break only in open, and the identifier check: the real `make build-check` logic
+// (tools/build-check/run.mjs) runs on a fixture repository with the stand-in build command of its own tests
+// (tools/build-check/test/fake-make.mjs), which writes pretend APKs and breaks the target the scenario names. Nothing is
+// built: no Flutter, Gradle or Xcode runs, and `make guard-flavours`, `make flavour-parity` and `make check` are pretend
+// targets there too. iOS is left out (SKIP_IOS) so that the steps run the same on every machine; the scenarios are
+// about the Android builds. tools/versions.env is the repository's own, so the ids are the real ones.
+const fixtureOf = (world) => {
+  const f = createFixture();
+  (world.fixtures ??= []).push(f);
+  f.write('tools/versions.env', readFileSync(join(repo, 'tools/versions.env'), 'utf8'));
+  f.write('app/lib/main.dart', 'void main() { print("a change to be pushed"); }\n');
+  f.commit();
+  return f;
+};
+const checkLine = (out, label) => out.split('\n').find((l) => /^(PASS|FAIL|SKIP|NOT CHECKED)\s/.test(l) && l.includes(label));
+
+Given('a change to be pushed', function () {
+  this.fixture = fixtureOf(this);
+  this.fake = {};
+});
+Given('a change that breaks only the open flavour', function () {
+  this.fixture = fixtureOf(this);
+  this.fake = { 'build-android-open': { status: 1 } };
+});
+When(/^the build check runs(?: on it)?$/, { timeout: 120_000 }, function () {
+  this.run = this.fixture.run({ SKIP_IOS: '1' }, this.fake);
+});
+Then(/^it reports a separate result for the (store|open) Android build and test run$/, function (flavour) {
+  const line = checkLine(this.run.out, `android ${flavour}`);
+  assert.ok(line, `no result line for android ${flavour}:\n${this.run.out}`);
+  assert.match(line, /^PASS\s/, line);
+  assert.deepEqual(this.fixture.calls().filter((c) => c === `build-android-${flavour}`), [`build-android-${flavour}`]);
+  const other = flavour === 'store' ? 'open' : 'store';
+  assert.notEqual(line, checkLine(this.run.out, `android ${other}`), 'the two flavours share one result line');
+});
+Then('the build check fails', function () {
+  assert.notEqual(this.run.code, 0, this.run.out);
+});
+Then('it names the open flavour', function () {
+  assert.match(checkLine(this.run.out, 'android open') ?? '', /^FAIL\s+android open\s/, this.run.out);
+  assert.match(this.run.out, /build-check: FAIL: android-open/);
+  // Only the open flavour broke, so the store one is reported on its own line and is not blamed.
+  assert.match(checkLine(this.run.out, 'android store') ?? '', /^PASS\s/, this.run.out);
+  assert.doesNotMatch(this.run.out, /build-check: FAIL:[^\n]*android-store/);
+});
+
+Given('a built open package and a built store package', function () {
+  this.fixture = fixtureOf(this);
+  const r = this.fixture.run({ SKIP_IOS: '1' });
+  assert.equal(r.code, 0, r.out);
+  this.apks = { store: 'app-store-debug.apk', open: 'app-open-debug.apk' };
+});
+When('the build check inspects the application or bundle id of each', function () {
+  const sdk = join(dirname(this.fixture.root), 'sdk');
+  this.ids = {};
+  for (const [flavour, name] of Object.entries(this.apks)) {
+    const apk = join(this.fixture.root, 'app/build/app/outputs/flutter-apk', name);
+    const result = verifyAndroid({ apk, flavour, root: this.fixture.root, env: { ANDROID_HOME: sdk } });
+    assert.deepEqual(result.problems.filter((p) => /application id/.test(p)), [], `${flavour}: ${result.problems}`);
+    this.ids[flavour] = /(?:^|\s)id (\S+), label/.exec(result.notes.join('\n'))?.[1];
+  }
+});
+Then(/^the open id ends in "([^"]*)"$/, function (suffix) {
+  assert.ok(this.ids.open?.endsWith(suffix), `open id: ${this.ids.open}`);
+});
+Then('the store id does not', function () {
+  assert.ok(this.ids.store, 'the build check did not read the store id');
+  assert.ok(!this.ids.store.endsWith('.open'), `store id: ${this.ids.store}`);
+  assert.notEqual(this.ids.store, this.ids.open);
+});
+
+// The icon check on a copy of the real icon files with one density of the open set removed.
+Given(/^the open icon set lacks the density "([^"]*)"$/, function (density) {
+  const root = mkdtempSync(join(tmpdir(), 'golpo-icons-'));
+  (this.tempDirs ??= []).push(root);
+  for (const rel of ['app/android/app/src/main/res', 'app/android/app/src/open/res', 'app/ios/Runner/Assets.xcassets', 'app/ios/Runner.xcodeproj/project.pbxproj']) {
+    mkdirSync(join(root, rel, '..'), { recursive: true });
+    cpSync(join(repo, rel), join(root, rel), { recursive: true });
+  }
+  assert.deepEqual(checkIcons(root), [], 'the copy of the committed icons is not clean to begin with');
+  rmSync(join(root, `app/android/app/src/open/res/mipmap-${density}`), { recursive: true });
+  this.iconRoot = root;
+});
+When('the icon check runs', function () {
+  this.problems = checkIcons(this.iconRoot);
+});
+Then(/^the check fails and names the missing size "([^"]*)"$/, function (density) {
+  assert.ok(this.problems.length > 0, 'the icon check passed');
+  assert.ok(this.problems.some((p) => p.startsWith(`open: ${density} `) && /is missing/.test(p)), this.problems.join('\n'));
+});
+
+// No cross-reads: the isolation check of the artefact guard (tools/release/guard/isolation.mjs) on what the app sources
+// give each edition: the Android manifests with the placeholders of that edition filled in, and the iOS entitlements
+// files that both editions are built from. The built packages are judged by `make guard-flavours`.
+const EDITION_IDS = () => {
+  const v = readFileSync(join(repo, 'tools/versions.env'), 'utf8');
+  const get = (k) => new RegExp(`^${k}=(.+)$`, 'm').exec(v)[1].trim();
+  return { store: get('APP_ID'), open: get('APP_ID_OPEN') };
+};
+Given('the manifests of both flavours', function () {
+  this.ids = EDITION_IDS();
+  this.manifests = Object.fromEntries(['store', 'open'].map((e) => [e, sourceManifests(repo, e, this.ids)]));
+  // The reader must see the files: the merged source holds the artwork provider with the edition's own authority.
+  const nodes = (n) => [n, ...n.children.flatMap(nodes)];
+  for (const edition of ['store', 'open']) {
+    const authorities = this.manifests[edition].flatMap(nodes).filter((n) => n.tag === 'provider').map((n) => n.attrs.get('authorities'));
+    assert.deepEqual(authorities, [`${this.ids[edition]}.artwork`]);
+  }
+});
+When('they are inspected for shared user ids, queries and app groups', function () {
+  this.isolation = { findings: [], schemes: {} };
+  for (const edition of ['store', 'open']) {
+    const schemes = new Set();
+    for (const manifest of this.manifests[edition]) {
+      const r = checkManifest(manifest, { edition, ids: this.ids });
+      this.isolation.findings.push(...r.findings.map((f) => ({ edition, ...f })));
+      for (const s of r.schemes) schemes.add(s);
+    }
+    this.isolation.schemes[edition] = schemes;
+  }
+  this.isolation.findings.push(...sharedSchemes(this.isolation.schemes.store, this.isolation.schemes.open));
+  this.isolation.findings.push(...checkSourceEntitlements(repo, this.ids).findings);
+});
+Then('neither requests access to the storage or secure storage of the other', function () {
+  assert.deepEqual(this.isolation.findings, []);
+  assert.deepEqual([...this.isolation.schemes.store], ['golpo-plugin']);
+  assert.deepEqual([...this.isolation.schemes.open], ['golpo-open-plugin']);
 });

@@ -134,8 +134,19 @@ final class PlaybackBackupDevice {
     BackupImportMode mode, {
     BackupSectionRegistry? registry,
   }) async {
+    final result = await tryImport(backup, mode, registry: registry);
+    expect(result, isA<BackupImported>(), reason: '$result');
+    return result as BackupImported;
+  }
+
+  /// Imports [backup] and returns the result, whether it was restored or refused.
+  Future<BackupImportResult> tryImport(
+    List<int> backup,
+    BackupImportMode mode, {
+    BackupSectionRegistry? registry,
+  }) {
     final source = MemoryImportFileSystem()..addFile(_path, backup);
-    final result = await BackupImporter(
+    return BackupImporter(
       database: db,
       storage: _storage,
       fileSystem: fs,
@@ -147,8 +158,6 @@ final class PlaybackBackupDevice {
       inflater: createIoZipInflater,
       clock: () => DateTime.utc(2026, 12, 19),
     ).import(source, _path, mode: mode);
-    expect(result, isA<BackupImported>(), reason: '$result');
-    return result as BackupImported;
   }
 
   /// `position/kind/note` of the book's bookmarks.
