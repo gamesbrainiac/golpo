@@ -413,7 +413,7 @@ export const COMMANDS = [
   { id: 'npx tsc', reason: 'compiles the SDK (no test runs)' },
   { id: 'npx vitest run (SDK, with exclusions)', reason: 'the SDK unit tests, only without the files the workflow leaves out by content (grep -rliE) and only when no other test file mentions the words' },
   { id: 'node bin/golpo-plugin.js docs', reason: 'prints the packaged documentation (docs, docs --sources); other golpo-plugin commands (test, conformance) are refused' },
-  { id: 'node tools/ci/whats-new.mjs output', reason: 'checks the text for the people who use the app and writes it to a file (bootstrap-foundation 7.32); it starts git only, and the script is scanned for test commands' },
+  { id: 'node tools/ci/whats-new.mjs output', reason: 'checks the text for the people who use the app and writes it to a file (bootstrap-foundation 7.32); it starts git only, and the script and every file it imports are scanned for test commands' },
 ];
 
 /** The shell scripts behind `make build-android-open-test`; one of them starting another script fails until it is listed here. */
@@ -838,7 +838,7 @@ export function checkRepository(root) {
       case 'node': {
         needGolpo();
         if (cwd === SDK_DIR && args[0] === 'bin/golpo-plugin.js' && args[1] === 'docs' && args.slice(2).every((x) => x === '--sources')) return;
-        if (cwd === '.' && args.join(' ') === 'tools/ci/whats-new.mjs output build/whats-new/output.txt') return scanScript(where, args[0]);
+        if (cwd === '.' && args.join(' ') === 'tools/ci/whats-new.mjs output build/whats-new/output.txt') return scanModules(where, args[0]);
         return refuse(where, argv, 'only `node bin/golpo-plugin.js docs [--sources]` in the SDK, and `node tools/ci/whats-new.mjs output build/whats-new/output.txt`');
       }
       default:
@@ -871,6 +871,26 @@ export function checkRepository(root) {
     const hit = TEST_RUNNERS.exec(body);
     if (hit) add(where, `${rel} runs a test command ("${hit[0]}")`);
     if (FORBIDDEN_WORDS.test(body)) add(where, `${rel} mentions torrents or debrid providers`);
+  }
+
+  /** A Node script and everything it imports. Quotes and commas go first, so that ['make', ['bdd']] reads like `make bdd`. */
+  function scanModules(where, start) {
+    const files = [start];
+    for (const rel of files) { // the list grows while it is read
+      const code = readText(rel).replace(/^\s*\/\/.*$/gm, '')
+        .replaceAll('cucumber\\.cjs', ''); // a file name in a pattern of classify.mjs; with the backslash it is no command
+      if (!code.trim()) add(where, `${rel} is missing or empty`);
+      const hit = TEST_RUNNERS.exec(code.replace(/[\s'"`,[\]]+/g, ' '));
+      if (hit) add(where, `${rel} runs a test command ("${hit[0]}")`);
+      if (FORBIDDEN_WORDS.test(code)) add(where, `${rel} mentions torrents or debrid providers`);
+      if (/\brequire\s*\(|\bcreateRequire\b|\bimport\s*\(\s*(?!['"][^'"]+['"]\s*\))/.test(code)) add(where, `${rel} loads a file that the guard cannot name`);
+      for (const [, , name] of code.matchAll(/(?:\bfrom|\bimport)\s*(?:\(\s*)?(['"])([^'"\n]+)\1/g)) {
+        if (name.startsWith('node:')) continue;
+        const next = join(dirname(rel), name);
+        if (!/^\.\.?\//.test(name)) add(where, `${rel} imports ${name}, a package that the guard does not read`);
+        else if (!files.includes(next)) files.push(next);
+      }
+    }
   }
 
   /** The APK build compiles and checks a file. Its scripts may run no test, no app and no script that is not scanned too. */

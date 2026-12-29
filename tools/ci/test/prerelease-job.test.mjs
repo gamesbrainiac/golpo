@@ -99,6 +99,18 @@ describe('the job prerelease', { skip: hasJq ? false : 'needs jq, which stands i
     for (const WHATS_NEW of ['', 'x'.repeat(8001), 'ask @somebody', '<img src=x>']) stops(world(), /no usable text/, { WHATS_NEW });
   });
 
+  it('refuses a picture and a link to another place even when the job apk let it through', () => {
+    for (const WHATS_NEW of ['![x](https://nafiulis.me/golpo/x.png)', 'https://example.org', 'HTTP://example.org', 'www.example.org', '[x](//example.org)', '[x](../../../evil)', '[x][y]', '[x]: //example.org', 'https://github.com/gamesbrainiac/golpo-other', 'https://github.com/gamesbrainiac/golpo/../../evil', 'https://github.com/gamesbrainiac/golpo/%2e%2e/x', 'https://nafiulis.me/golpo.example.org', 'https://nafiulis.me/golpo https://example.org', '- fine\n- [x](https://example.org)', 'x &#64;name', 'a ##[error]b']) {
+      const w = world();
+      stops(w, /a picture or a link that is not allowed/, { WHATS_NEW });
+      assert.equal(creates(w).length, 0);
+    }
+    for (const WHATS_NEW of ['See https://nafiulis.me/golpo.', '- [Guide](https://nafiulis.me/golpo/guide/#start), [code](https://github.com/gamesbrainiac/golpo/releases)\n- **New:** 100% yours & more!', 'আপনার বই']) {
+      const r = world().run({ WHATS_NEW });
+      assert.equal(r.code, 0, r.out);
+    }
+  });
+
   it('a second run changes nothing and passes, also when it built another file', () => {
     const w = world();
     assert.equal(w.run().code, 0);

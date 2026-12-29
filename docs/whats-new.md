@@ -6,7 +6,8 @@ build on the [releases page](https://github.com/gamesbrainiac/golpo/releases), f
 
 - The heading is the date: `## 2026-12-29`, and `## 2026-12-29 (2)` for a second section on the same day.
 - Write what a person sees or can do now, in plain words. Leave out how it was built.
-- When there is nothing to tell, the text is exactly: Nothing that you would notice in the app.
+- When there is nothing to tell, the text is exactly: Nothing that you would notice in the app. Write it only when it
+  is true. Without a new section the page says that no notes were written for the build.
 
 ## 2026-12-29
 

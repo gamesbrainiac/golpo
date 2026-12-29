@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { MAX_SECTION, MAX_SECTIONS, NOTES_FILE, NOTHING, asOutput, main, problemsOf, sectionsOf, whatsNew } from '../whats-new.mjs';
+import { MAX_SECTION, MAX_SECTIONS, NOTES_FILE, NOTHING, NO_NOTES, asOutput, main, problemsOf, sectionsOf, whatsNew } from '../whats-new.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 const base = mkdtempSync(join(tmpdir(), 'golpo-whats-new-'));
@@ -67,17 +67,19 @@ describe('which sections are news', () => {
   it('those above the ones that the last build had', () => {
     assert.equal(whatsNew(file(B, A), file(A)), B[1]);
     assert.equal(whatsNew(file(C, B, A), file(A)), `${C[1]}\n\n${B[1]}`, 'also the one of a push that made no build');
-    assert.equal(whatsNew(file(A), file(A)), NOTHING, 'old news is not repeated');
+    assert.equal(whatsNew(file(A), file(A)), NO_NOTES, 'old news is not repeated');
     assert.equal(whatsNew(file(A), ''), A[1], 'the file is new');
     assert.equal(whatsNew(file(B, A), null), B[1], 'without an earlier build only the newest');
   });
   it('a section that was changed counts again; an old one that was corrected does not', () => {
     assert.equal(whatsNew(file([B[0], 'Corrected.'], A), file(B, A)), 'Corrected.');
-    assert.equal(whatsNew(file(B, [A[0], 'Corrected.']), file(B, A)), NOTHING);
+    assert.equal(whatsNew(file(B, [A[0], 'Corrected.']), file(B, A)), NO_NOTES);
   });
   it('"nothing" is said once, and not beside real news', () => {
     assert.equal(whatsNew(file([C[0], NOTHING], B, A), file(A)), B[1]);
     assert.equal(whatsNew(file([C[0], NOTHING], [B[0], NOTHING], A), file(A)), NOTHING);
+    const written = file([B[0], NOTHING], A);
+    assert.equal(whatsNew(written, written), NO_NOTES, 'said for one build only: the lead has not said it for the next');
   });
   it('the number of sections is limited', () => {
     const many = Array.from({ length: 9 }, (_, i) => [`2026-12-${29 - i}`, `News ${i}.`]);
@@ -107,6 +109,7 @@ describe('which text may be published', () => {
     ['a mention', /notify/, 'thanks @somebody', 'write to a@example.org'],
     ['another link', /link to another place/, 'https://example.org', 'http://nafiulis.me/golpo', 'www.example.org', '[x](https://example.org)', '[x](../../../evil)', '[x][y]', '[x]: https://nafiulis.me/golpo', 'https://github.com/gamesbrainiac/golpo-other', 'https://github.com/gamesbrainiac/golpo/../../evil', 'https://nafiulis.me/golpo.example.org', 'HTTPS://EXAMPLE.ORG', 'ftp://example.org'],
     ['an internal number', /internal number/, 'Grouping (LIB-324).', 'fixes #12'],
+    ['a command in the log', /reads as a command/, 'a ##[error]b', '- ##[add-mask]a'],
     ['a block', /block of code/, '```\nx', '~~~\nx', '$$x$$'],
     ['a control or invisible character', /invisible/, 'a\tb', 'a\u200bb', 'a\u202eb', 'a\rb', 'a\u2028b', 'a\u001bb'],
     ['another shape', /neither a sentence/, '# Title', '--- ', '| a | b |', '    code', '=='],
@@ -135,13 +138,13 @@ describe('the job apk: output', () => {
     r.built();
     assert.equal(r.output(), A[1], 'a second run for the same commit says the same');
     r.commit({ 'app/lib/a.dart': '1' });
-    assert.equal(r.output(), NOTHING);
+    assert.equal(r.output(), NO_NOTES);
     r.commit({ [NOTES_FILE]: file(B, A) }); // its run failed: no tag
     r.commit({ 'app/lib/a.dart': '2' });
     assert.equal(r.output(), B[1]);
     r.built();
     r.commit({});
-    assert.equal(r.output(), NOTHING);
+    assert.equal(r.output(), NO_NOTES);
   });
   it('looks at the nearest build also behind a merge, and at no other tag', () => {
     const r = repository();
@@ -153,7 +156,7 @@ describe('the job apk: output', () => {
     r.commit({ [NOTES_FILE]: file(B, A) });
     r.built();
     r.git('merge', '-q', '--no-ff', '-m', 'm', 'side');
-    assert.equal(r.output(), NOTHING);
+    assert.equal(r.output(), NO_NOTES);
     const other = repository();
     other.commit({ [NOTES_FILE]: file(A) });
     other.git('tag', 'test-00000000'); // not the commit it names

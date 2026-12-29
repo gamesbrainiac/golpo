@@ -26,6 +26,10 @@
           [[ "$APK_SHA256" =~ ^[0-9a-f]{64}$ && "$ARTIFACT_ID" =~ ^[0-9]+$ ]] || fail "The job apk did not say which file it made."
           # A text from the repository. It is only ever written into a file; tools/ci/whats-new.mjs has checked it in the job apk.
           [[ -n "$WHATS_NEW" && ${#WHATS_NEW} -le 8000 && "$WHATS_NEW" != *[\<\>@]* ]] || fail "The job apk gave no usable text for What's new."
+          # Looked at again here, because the output of a job is only as good as the job: no picture, and no link but to the project.
+          rest="$(sed -E 's~(\]\()?https://(github\.com/gamesbrainiac/golpo|nafiulis\.me/golpo)(/[A-Za-z0-9_./-]*)?(#[A-Za-z0-9_-]+)?[).,;*]*([[:space:]]|$)~ ~g' <<< "$WHATS_NEW")"
+          bad='://|[Ww][Ww][Ww]\.|![[]|[]][(:[]|&#?[A-Za-z0-9]+;|##[[]'
+          [[ "$WHATS_NEW" != */..* && ! "$rest" =~ $bad ]] || fail "What's new has a picture or a link that is not allowed."
           short="${GITHUB_SHA:0:8}"
           tag="test-$short"
           name="Golpo-Open-test-$short.apk"

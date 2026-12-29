@@ -22,6 +22,8 @@ for (const p of [
   'tools/ci',
   'tools/android',
   'tools/lib',
+  'tools/build-check',
+  'tools/release',
   'tools/mock-store/package.json',
   'tools/mock-store/test',
   'tools/mock-store/conformance.sh',
@@ -437,6 +439,14 @@ test('what\'s new: the one command is allowed, another file, another mode or a s
   refused(workflow([command]), /non-root user/);
   for (const bad of ['node tools/ci/whats-new.mjs check', 'node tools/ci/whats-new.mjs output /tmp/x', `${command} more`]) refused(workflow([asGolpo(bad)]), /is refused/);
   refused(workflow([asGolpo(command)]), /runs a test command/, { 'tools/ci/whats-new.mjs': "spawnSync('sh', ['-c', 'make bdd']);\n" });
+  // a file it imports, and one that such a file imports
+  for (const rel of ['tools/build-check/classify.mjs', 'tools/release/release-notes.mjs', 'tools/release/version.mjs']) {
+    const text = readFileSync(join(repo, rel), 'utf8');
+    for (const [line, why] of [["spawnSync('npx', ['vitest', 'run']);", /runs a test command/], ["spawnSync('make', ['bdd']);", /runs a test command/], ["import 'left-pad';", /a package that the guard does not read/], ['await import(name);', /cannot name/], ["import './none.mjs';", /none\.mjs is missing/]]) {
+      const v = refused(workflow([asGolpo(command)]), why, { [rel]: `${text}\n${line}\n` });
+      assert.ok(v.some((m) => m.includes(rel) || /none\.mjs/.test(m)), v.join('\n'));
+    }
+  }
 });
 
 // ---- the one job that may write (bootstrap-foundation 7.32) ----------------------------------------------

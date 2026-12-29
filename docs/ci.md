@@ -119,7 +119,9 @@ section. It is not part of `make check`; there, a test only checks that the newe
 
 **Which sections are shown.** Those that the last test build on the releases page did not have, at most 5. That build is the
 nearest earlier commit with a tag `test-<8 characters>`, not the commit before the push, because the run of an earlier push
-may have failed. If nothing is new, the page says "Nothing that you would notice in the app." and does not repeat old news.
+may have failed. Without a new section the page says
+"No notes were written for this build." and does not repeat old news. "Nothing that you would notice in the app." stands there
+only when the lead wrote it.
 
 **What is allowed.** Sentences, simple lists, bold, `code`, and links to this repository or to `nafiulis.me/golpo`; at most
 1500 characters in a section. HTML, pictures, other links, `@`, blocks of code, invisible characters and internal numbers
@@ -127,8 +129,8 @@ such as tickets are refused. Then the job `apk` fails before it builds, and says
 
 **How the text stays text.** The job `apk` can only read the repository. It checks the text before the build starts, so that nothing
 the build downloads can change it, and hands it on as one job output with a random end mark, so that no line of the text can
-add another output. The job `prerelease` gets it in an environment variable, never inside the script. It looks at the length
-and for `<`, `>` and `@` once more, writes it into a file with `printf '%s'`, and gives `gh` that file. The shell does not
+add another output. The job `prerelease` gets it in an environment variable, never inside the script. It refuses
+HTML, `@`, pictures, other links and a text that is too long once more, in case the output of `apk` was forged, writes it into a file with `printf '%s'`, and gives `gh` that file. The shell does not
 read the text as a command at any point.
 
 ### How it is built

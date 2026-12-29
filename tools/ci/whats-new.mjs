@@ -7,7 +7,8 @@
 //
 // WHICH SECTIONS. A section is news when the last build on the releases page did not have it word for word. That build is the
 // nearest earlier commit with a tag `test-<8 characters>`, not the commit before the push: the run of an earlier push may have
-// failed or been dropped, and then its news was never shown. With nothing new the text is NOTHING, never old news.
+// failed or been dropped, and then its news was never shown. Without a new section the text is NO_NOTES: not old news, and
+// not NOTHING, which only the lead can know and write.
 //
 // THE TEXT GOES TO A PUBLIC PAGE through the one job that may write, so problemsOf() lets only plain sentences and lists pass.
 // It starts git with an argument list and nothing else, and it uses no network.
@@ -23,6 +24,7 @@ import { ticketsIn } from '../release/release-notes.mjs';
 
 export const NOTES_FILE = 'docs/whats-new.md';
 export const NOTHING = 'Nothing that you would notice in the app.';
+export const NO_NOTES = 'No notes were written for this build.';
 /** Characters in one section, and sections in one description (more than one only after pushes that made no build). */
 export const MAX_SECTION = 1500;
 export const MAX_SECTIONS = 5;
@@ -50,6 +52,7 @@ export function problemsOf({ heading, body }) {
   if (/[<>]|&#?\w+;/.test(body)) out.push('HTML, or one of the characters < and >');
   if (/!\[/.test(body)) out.push('a picture');
   if (body.includes('@')) out.push('an @, which can notify somebody on GitHub');
+  if (body.includes('##[')) out.push('##[, which GitHub reads as a command when the text is in a log');
   if (/```|~~~|\$\$/.test(body)) out.push('a block of code or of mathematics');
   const rest = body.replace(LINK, (url) => (url.includes('..') ? url : 'LINK')).replace(/\[[^[\]\n]+\]\(LINK\)/g, 'LINK');
   if (/:\/\/|\bwww\.|\]\s*[([:]/i.test(rest)) out.push('a link to another place than https://github.com/gamesbrainiac/golpo or https://nafiulis.me/golpo');
@@ -69,10 +72,11 @@ export function whatsNew(now, before) {
   // the newest section is checked even when it is not news, so that a mistake does not wait for the next one
   for (const s of news.length ? news : sections.slice(0, 1)) {
     const problems = problemsOf(s);
-    if (problems.length) throw new WhatsNewError(`${NOTES_FILE}, section "${s.heading.slice(0, 40)}": ${problems.join('; ')}`);
+    if (problems.length) throw new WhatsNewError(`${NOTES_FILE}, section "${s.heading.slice(0, 40).replace(/[[:]/g, '?')}": ${problems.join('; ')}`);
   }
   const order = sections.map((s) => HEADING.exec(s.heading)).map((m) => (m ? `${m[1]} ${(m[2] ?? '1').padStart(4, '0')}` : ''));
   if (order.length > 1 && order[0] <= order[1]) throw new WhatsNewError(`${NOTES_FILE}: the newest section must be the first one, with a heading of its own`);
+  if (news.length === 0) return NO_NOTES;
   return news.map((s) => s.body).filter((body) => body !== NOTHING).join('\n\n') || NOTHING;
 }
 
