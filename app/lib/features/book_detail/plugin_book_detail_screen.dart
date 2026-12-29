@@ -217,26 +217,23 @@ class _SessionViewState extends ConsumerState<_SessionView> {
     if (line != null) announceToScreenReader(context, line);
   }
 
-  /// A rate-limited failure keeps "Try again" off until the plugin's wait is
-  /// over; the wait is a one-shot timer on the app clock, cancelled on
+  /// A rate-limited failure, or a refused spend that came with a wait, keeps
+  /// "Try again" off until the wait is over; the wait is a one-shot timer on the app clock, cancelled on
   /// dispose, so it never keeps a frame scheduled.
   void _watch(AcquisitionState s) {
     _backoff?.cancel();
     _backoff = null;
     _retryBlocked = false;
-    if (s is AcquisitionFailed &&
-        s.failure.reason == AcquisitionFailureReason.rateLimited) {
-      final seconds = s.failure.retryAfterSeconds;
-      if (seconds != null) {
-        _retryBlocked = true;
-        _backoff = widget.session.services.clock.schedule(
-          Duration(seconds: seconds),
-          () {
-            if (!mounted) return;
-            setState(() => _retryBlocked = false);
-          },
-        );
-      }
+    final seconds = pluginBookWait(s);
+    if (seconds != null) {
+      _retryBlocked = true;
+      _backoff = widget.session.services.clock.schedule(
+        Duration(seconds: seconds),
+        () {
+          if (!mounted) return;
+          setState(() => _retryBlocked = false);
+        },
+      );
     }
   }
 
@@ -521,11 +518,8 @@ class _SessionViewState extends ConsumerState<_SessionView> {
     List<Widget> lead,
     List<_ActionSpec> actions,
   ) {
-    if (s is AcquisitionFailed &&
-        s.failure.reason == AcquisitionFailureReason.rateLimited &&
-        s.failure.retryAfterSeconds != null) {
-      lead.add(_Message(SearchStrings.tryAgainIn(s.failure.retryAfterSeconds)));
-    }
+    final wait = pluginBookWait(s);
+    if (wait != null) lead.add(_Message(SearchStrings.tryAgainIn(wait)));
     if (s.canRetry) {
       actions.add(
         _retrySpec(_retryBlocked ? null : () => unawaited(_retryTap())),

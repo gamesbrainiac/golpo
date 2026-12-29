@@ -133,13 +133,15 @@ void rateLimit() => testWidgets('the store asks to wait', (tester) async {
   expect(await it.app.downloads(), isEmpty);
   _saw('purchase: "$_nothingSpent"');
   await it.faults.clear();
-  // Golpo itself does not ask the store again before the 10 seconds that it
-  // asked for are over; the screen does not say how long that is.
-  final watch = Stopwatch()..start();
+  // The screen says how long the store asked to wait, and "Try again" is off
+  // until then: Golpo itself does not ask the store again meanwhile.
+  await it.reads('Try again in 10 seconds');
+  expect(it.isOn(pluginBookRetryKey), isFalse);
+  _saw('purchase: "Try again in 10 seconds", the button is off');
   await until(
     tester,
     'the wait that the store asked for is over',
-    () => watch.elapsed > const Duration(seconds: 11),
+    () => it.isOn(pluginBookRetryKey),
   );
   await it.press('Try again', pluginBookRetryKey);
   await it.shown('the confirmation again', find.byKey(spendSheetKey));
