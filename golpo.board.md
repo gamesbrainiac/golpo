@@ -880,6 +880,7 @@ agents:
   met-303: { model: sonnet, role: builder }
   sum-202: { model: opus, role: builder }
   loc-613: { model: sonnet, role: builder }
+  net-103: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -22248,13 +22249,12 @@ Log:
 - 2026-12-29T23:52:59Z met-301: done
 
 ### MET-302 Find missing details for one book, several or the whole library
-status: doing
+status: done
 agent: met-302
-lease: 2026-12-30T02:49:54Z
 depends: MET-301
 group: complete-book-details
 priority: medium
-updated: 2026-12-30T02:04:54Z
+updated: 2026-12-30T02:24:30Z
 
 Log:
 - 2026-12-29T17:26:46Z lead: added by lead
@@ -22267,6 +22267,7 @@ Log:
 - 2026-12-30T01:24:54Z met-302: heartbeat
 - 2026-12-30T01:45:05Z met-302: heartbeat
 - 2026-12-30T02:04:54Z met-302: heartbeat
+- 2026-12-30T02:24:30Z met-302: done
 
 ### MET-303 Details screen shows and edits the new details and their source
 status: done
@@ -22640,4 +22641,17 @@ Log:
 - 2026-12-30T01:44:55Z lead: Real recognition on the tablet passed 2026-12-30: 50 words in 6.5 s, one word off, no recording started
 - 2026-12-30T01:45:08Z loc-613: heartbeat
 - 2026-12-30T02:04:59Z loc-613: heartbeat
+
+### NET-103 A switch on a plugin page: allow any website, with a warning first
+status: doing
+agent: net-103
+lease: 2026-12-30T03:09:31Z
+depends: NET-102
+group: allow-any-host
+priority: high
+updated: 2026-12-30T02:24:31Z
+
+Log:
+- 2026-12-30T02:24:30Z lead: added by lead
+- 2026-12-30T02:24:31Z net-103: claimed
 

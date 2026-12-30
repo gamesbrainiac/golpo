@@ -39,3 +39,26 @@ An update that adds `*` to the network permissions MUST wait for the user's cons
 #### Scenario: Approved built-in update keeps settings and keys
 - **WHEN** the user approves that update on the screen that shows the new access
 - **THEN** the newer version is installed and enabled, and the settings and keys the user entered are kept
+
+### Requirement: The user can allow one plugin any website
+The page of an installed plugin that declares network domains without `*` SHALL offer the switch "Allow any website", off by default, in every edition. Turning it on MUST first show a warning that names the plugin and says what it could then send to any site, and MUST change nothing unless the user confirms there. Turning it off SHALL need no question. The choice SHALL hold for that plugin only, SHALL end when the plugin is removed or its signing key changes, and SHALL NOT be part of a backup.
+
+#### Scenario: Warning before any website is allowed
+- **WHEN** the user turns on "Allow any website" on the page of a plugin that declares only `api.example.org`
+- **THEN** a warning names the plugin and what it could send to any site, and the plugin's access is unchanged until the user confirms
+
+#### Scenario: Warning dismissed
+- **WHEN** the user cancels or dismisses that warning
+- **THEN** the switch is off and the plugin may contact only the websites it lists
+
+#### Scenario: Allowed any website by the user
+- **WHEN** the user confirms that warning
+- **THEN** the plugin's access list says that it can contact any website and that the user allowed it
+
+#### Scenario: Switch only where it means something
+- **WHEN** the page of a plugin that declares `*`, or no network domain, is opened
+- **THEN** it does not offer "Allow any website"
+
+#### Scenario: New signing key ends the choice
+- **WHEN** a plugin that the user allowed any website is updated to a version with another signing key
+- **THEN** the plugin may contact only the websites it lists until the user allows it again

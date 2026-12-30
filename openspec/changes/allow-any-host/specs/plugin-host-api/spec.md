@@ -38,3 +38,18 @@ For a plugin whose network permissions hold `*`, the host SHALL download a sampl
 #### Scenario: Sample at a private address refused
 - **WHEN** a plugin allowed `*` gives a sample whose host resolves to `192.168.1.1`
 - **THEN** no connection is made and the sample is unavailable
+
+### Requirement: Requests after the user allowed any website
+For a plugin that the user allowed any website, the host SHALL treat its network permissions as if they held `*`, for requests, downloads, texts, covers and samples alike. Every other network rule MUST stay. A request that starts after the choice is withdrawn MUST follow the declared list again. No other plugin's access SHALL change.
+
+#### Scenario: Unlisted host after the user allowed it
+- **WHEN** a plugin that declares only `api.example.org` and that the user allowed any website fetches `https://x7.cdn-of-the-day.net/file`
+- **THEN** the request is made, and the same request of another plugin that lists only `api.example.org` is refused
+
+#### Scenario: Local targets stay refused after the user allowed any website
+- **WHEN** such a plugin fetches a host that resolves to a private address, an IP literal or a plain HTTP address
+- **THEN** each request is refused
+
+#### Scenario: Choice withdrawn
+- **WHEN** the user turns "Allow any website" off and the plugin then fetches an unlisted host
+- **THEN** the request is refused with network reason `domain-not-allowed`
