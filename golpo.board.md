@@ -22387,11 +22387,11 @@ Log:
 ### SUM-202 Settings: address, token, model, test, consent
 status: doing
 agent: sum-202
-lease: 2026-12-30T04:49:54Z
+lease: 2026-12-30T05:29:54Z
 depends: SUM-201
 group: add-book-summaries
 priority: medium
-updated: 2026-12-30T04:04:54Z
+updated: 2026-12-30T04:44:54Z
 
 Log:
 - 2026-12-29T19:20:22Z lead: added by lead
@@ -22408,6 +22408,8 @@ Log:
 - 2026-12-30T03:24:54Z sum-202: heartbeat
 - 2026-12-30T03:44:55Z sum-202: heartbeat
 - 2026-12-30T04:04:54Z sum-202: heartbeat
+- 2026-12-30T04:24:54Z sum-202: heartbeat
+- 2026-12-30T04:44:54Z sum-202: heartbeat
 
 ### SUM-203 Local network permission on iOS and Android
 status: backlog
@@ -22655,11 +22657,11 @@ Log:
 ### NET-103 A switch on a plugin page: allow any website, with a warning first
 status: doing
 agent: net-103
-lease: 2026-12-30T04:49:56Z
+lease: 2026-12-30T05:29:56Z
 depends: NET-102
 group: allow-any-host
 priority: high
-updated: 2026-12-30T04:04:56Z
+updated: 2026-12-30T04:44:56Z
 
 Log:
 - 2026-12-30T02:24:30Z lead: added by lead
@@ -22672,4 +22674,6 @@ Log:
 - 2026-12-30T03:44:59Z net-103: heartbeat
 - 2026-12-30T04:04:51Z net-103: heartbeat
 - 2026-12-30T04:04:56Z net-103: heartbeat
+- 2026-12-30T04:24:56Z net-103: heartbeat
+- 2026-12-30T04:44:56Z net-103: heartbeat
 
