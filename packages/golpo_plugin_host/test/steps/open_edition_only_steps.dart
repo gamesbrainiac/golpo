@@ -181,13 +181,11 @@ void registerOpenEditionOnlySteps(StepRegistry registry) {
     ..define('the update is refused, and the message says to remove the '
         'installed plugin first and that its settings are lost', (ctx, args) {
       final outcome = ctx['open.update'];
-      expect(outcome, isA<UpdateRefused>());
+      expect(outcome, isA<PublisherRefused>());
+      final refused = outcome! as PublisherRefused;
+      expect(refused.decision, isA<DifferentPublisher>());
       expect(
-        (outcome! as UpdateRefused).reason,
-        UpdateRefusal.differentPublisher,
-      );
-      expect(
-        (outcome as UpdateRefused).userMessage,
+        refused.userMessage,
         "This update is from a different publisher: it is Golpo's own, and "
         'the installed plugin is not. To change to it, remove the installed '
         "plugin first and then install Golpo's. The settings of the installed "
