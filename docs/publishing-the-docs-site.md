@@ -90,6 +90,10 @@ sleep timer, bookmarks, search, the install prompt, downloads), the normal check
    what is no longer true. The page must claim nothing the app does not do, nothing unreleased and nothing untested.
 4. Run `make docs-site`.
 
+**Waiting for a release:** the sentence "Golpo Open also offers Audnexus" must not go live before a released Golpo Open really
+offers the plugin. Take it out of `landing.ts` before an earlier publish. When it is released, delete this paragraph and the
+comment beside the sentence.
+
 A new screen or feature that the page should show is a change to the test and to `landing.ts` together.
 
 ## What `main` holds

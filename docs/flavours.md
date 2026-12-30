@@ -237,7 +237,9 @@ make guard-flavours STORE=path/to/store.aab OPEN=path/to/open.apk
 The first form builds both release APKs (minutes, no device) and runs the development-trust guard on them too; the
 second runs both guards on files that exist (APK, AAB, IPA or `.app`) and builds nothing. The development-trust guard also fails
 when a file holds a plugin that no finished version has (`org.golpo.gutenberg.golpo`, `org.golpo.mockstore.golpo`); the first
-form compares the plugins with `app/release_plugins` as well. Exit 0: right. Exit 1: a leak, a missing marker or the wrong
+form compares the plugins with `app/release_plugins` as well. With `OPEN=<file>` alone nothing notices an open package that lacks
+Audnexus: the check of the release files does (`first-party-packages.mjs release-artefact`, part of the first form and of the
+release commands), and so does `make build-check` for debug builds. Exit 0: right. Exit 1: a leak, a missing marker or the wrong
 edition, each named with its file and ABI. Exit 2: a file could not be checked (damaged, unknown layout, no Dart
 snapshot, a debug build), which is never a pass. Behind `make` both show as a failed target; run the script itself for
 the exact code. A **debug** build cannot be judged: the compiler drops unused code only in release builds, so the

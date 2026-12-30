@@ -10,7 +10,8 @@ library;
 import 'package:golpo_bdd/golpo_bdd.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:golpo_plugin_host/testing.dart';
-import 'package:plugin_fixtures/generator.dart' show pinnedLabel;
+import 'package:plugin_fixtures/generator.dart'
+    show firstPartyLabel, pinnedLabel;
 import 'package:test/test.dart';
 
 import '../support/package_signer.dart';
@@ -34,6 +35,37 @@ final class _BeforeAudnexus implements BundledPluginCatalog {
   Future<Set<String>> reservedIds() async => {
     for (final p in await packages()) p.id,
   };
+}
+
+/// The app's plugins, with an Audnexus newer than any installed one.
+final class _NewerAudnexus implements BundledPluginCatalog {
+  static const version = '99.0.0';
+
+  final _app = TestOnlyBundledCatalog(openEdition: true);
+
+  @override
+  Future<List<BundledPluginPackage>> packages() async => [
+    for (final p in await _app.packages())
+      if (p.id == _audnexus) await _newer(p) else p,
+  ];
+
+  Future<BundledPluginPackage> _newer(BundledPluginPackage package) async {
+    final bytes = await signPackageAgain(
+      package.open(),
+      await TestSigningKey.fromLabel(firstPartyLabel),
+      version: version,
+    );
+    return BundledPluginPackage(
+      id: package.id,
+      version: version,
+      name: package.name,
+      description: package.description,
+      open: () => Stream.value(bytes),
+    );
+  }
+
+  @override
+  Future<Set<String>> reservedIds() => _app.reservedIds();
 }
 
 HostWorld _open(ScenarioContext ctx) => ctx['open.edition']! as HostWorld;
@@ -67,8 +99,10 @@ void registerOpenEditionOnlySteps(StepRegistry registry) {
   registry
     ..define('a fresh installation of Golpo Open', (ctx, args) => _device(ctx))
     ..define('Golpo Open launches', (ctx, args) async {
-      final world = _open(ctx)
-        ..catalog = TestOnlyBundledCatalog(openEdition: true);
+      final world = _open(ctx);
+      if (world.catalog is! _NewerAudnexus) {
+        world.catalog = TestOnlyBundledCatalog(openEdition: true);
+      }
       expect(await world.restart(), isA<PluginHostReady>());
       expect((world.handle! as PluginHostReady).seeding!.problems, isEmpty);
     })
@@ -133,6 +167,61 @@ void registerOpenEditionOnlySteps(StepRegistry registry) {
       expect(
         (await world.ready.settings.valuesFor(_audnexus))[_regionKey],
         _region,
+      );
+    })
+    ..define('Golpo Open has a newer Audnexus', (ctx, args) {
+      _open(ctx).catalog = _NewerAudnexus();
+    })
+    ..define('the user updates Audnexus', (ctx, args) async {
+      ctx['open.update'] = await _open(ctx).ready.updateBundled(
+        _audnexus,
+        consent: (_) async => fail('nothing is asked'),
+      );
+    })
+    ..define('the update is refused, and the message says to remove the '
+        'installed plugin first and that its settings are lost', (ctx, args) {
+      final outcome = ctx['open.update'];
+      expect(outcome, isA<UpdateRefused>());
+      expect(
+        (outcome! as UpdateRefused).reason,
+        UpdateRefusal.differentPublisher,
+      );
+      expect(
+        (outcome as UpdateRefused).userMessage,
+        "This update is from a different publisher: it is Golpo's own, and "
+        'the installed plugin is not. To change to it, remove the installed '
+        "plugin first and then install Golpo's. The settings of the installed "
+        'plugin are lost.',
+      );
+    })
+    ..define('the installed Audnexus and its region are unchanged', (
+      ctx,
+      args,
+    ) async {
+      final world = _open(ctx);
+      final row = (await world.ready.installed.byId(_audnexus))!;
+      expect(row.sourceKind, InstallSourceKind.file);
+      expect(row.version, isNot(_NewerAudnexus.version));
+      expect(world.ready.state.stateOf(_audnexus), isA<PluginEnabled>());
+      expect(
+        (await world.ready.settings.valuesFor(_audnexus))[_regionKey],
+        _region,
+      );
+    })
+    ..define("after removing it the user can install Golpo's Audnexus, "
+        'without the region', (ctx, args) async {
+      final world = _open(ctx);
+      expect(await world.ready.remove(_audnexus), isA<Removed>());
+      final result = await world.ready.installOffered(
+        _audnexus,
+        consent: (_) async => ConsentDecision.accept,
+      );
+      expect(result.outcome, isA<Installed>(), reason: '${result.outcome}');
+      final row = (await world.ready.installed.byId(_audnexus))!;
+      expect(row.version, _NewerAudnexus.version);
+      expect(
+        (await world.ready.settings.valuesFor(_audnexus))[_regionKey],
+        isNot(_region),
       );
     })
     ..define('its list of plugins names Audnexus', (ctx, args) {

@@ -446,6 +446,8 @@ export function renderLanding(sources: LandingSources): string {
     "</section>",
 
     '<section class="chapter" id="find" aria-labelledby="find-title">',
+    // Not for the live site before a release offers Audnexus: until then take its sentence out before publishing
+    // (docs/publishing-the-docs-site.md, "The landing page").
     chapter(
       "find",
       "Plugins go looking.",

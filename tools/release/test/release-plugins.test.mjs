@@ -222,6 +222,31 @@ describe("with the owner's key in the app", TIMEOUT, () => {
     refused(phase({ CONFIGURATION: 'Release-store' }, (framework) => rmSync(join(framework, 'flutter_assets'), { recursive: true })), /error: .* is not there/);
   });
 
+  it('the Gradle build does the same for every variant that is not a debug or profile one of the open edition', () => {
+    const gradle = readFileSync(join(REAL_ROOT, 'app/android/app/build.gradle.kts'), 'utf8');
+    const block = gradle.slice(gradle.indexOf('tasks.withType<com.flutter.gradle.tasks.CopyFlutterAssetsTask>().configureEach {'));
+    const parts = [
+      'val release = name.endsWith("Release")',
+      'val open = name.startsWith("copyFlutterAssetsOpen")',
+      'if (open && !release) return@configureEach',
+      'val source = golpoAppDir.resolve(if (release) "release_plugins" else "assets/plugins")',
+      'val list = if (open) source.resolve("index.json") else golpoAppDir.resolve("store_plugins/${if (release) "release" else "development"}.json")',
+      'doLast {',
+      'val names = list.readText()',
+      'target.deleteRecursively()',
+      'list.copyTo(target.resolve("index.json"))',
+      'source.listFiles { f -> f.extension == "golpo" && "\\"${f.name}\\"" in names }!!.forEach { it.copyTo(target.resolve(it.name)) }',
+    ];
+    let at_ = 0;
+    for (const part of parts) {
+      const found = block.indexOf(part, at_);
+      assert.ok(found >= 0, `missing or out of order: ${part}`);
+      at_ = found + part.length;
+    }
+    // no other line of the file touches the plugins of a build
+    assert.equal(gradle.split('CopyFlutterAssetsTask>()').length, 2);
+  });
+
   it('the Xcode project starts it right after Flutter, and stops when it fails', () => {
     const project = readFileSync(join(REAL_ROOT, 'app/ios/Runner.xcodeproj/project.pbxproj'), 'utf8');
     assert.match(project, /xcode_backend\.sh\\" build && \/bin\/sh \\"\$SRCROOT\/release_plugins\.sh\\"";/);

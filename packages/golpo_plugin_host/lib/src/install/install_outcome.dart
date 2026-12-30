@@ -8,6 +8,7 @@ import '../trust/trust_store.dart';
 import 'installed_plugins.dart';
 import 'package_fetch.dart';
 import 'permission_diff.dart';
+import 'publisher_keys.dart';
 import 'repo_resolver.dart';
 
 /// Spec text for a package that fails integrity or signature checks
@@ -34,6 +35,19 @@ const String differentPublisherInstalledMessage =
 /// "Different key for an installed id").
 const String differentPublisherUpdateMessage =
     'This update is from a different publisher';
+
+/// The same when the package is Golpo's own and the installed copy is not: the
+/// only way to Golpo's copy, and what it costs.
+const String golpoUpdateOfForeignCopyMessage =
+    "$differentPublisherUpdateMessage: it is Golpo's own, and the installed "
+    'plugin is not. To change to it, remove the installed plugin first and '
+    "then install Golpo's. The settings of the installed plugin are lost.";
+
+/// What a package signed by another key than the pinned one is refused with.
+String _differentPublisherMessage(PinRefused? pin) =>
+    pin?.trust == TrustLevel.firstParty
+    ? golpoUpdateOfForeignCopyMessage
+    : differentPublisherUpdateMessage;
 
 /// Spec text for a package that uses the id of a bundled plugin and is not
 /// signed by the first-party key (plugin-management spec, "Stranger's package
@@ -198,7 +212,7 @@ final class PublisherRefused extends InstallRefused {
   @override
   String get userMessage => switch (decision) {
     UnsignedReplacingSigned() => differentPublisherInstalledMessage,
-    DifferentPublisher() => differentPublisherUpdateMessage,
+    DifferentPublisher() => _differentPublisherMessage(decision),
     RevokedPublisher() =>
       'This plugin has been withdrawn because its publisher key is unsafe.',
   };
@@ -484,7 +498,7 @@ final class UpdateRefused extends InstallRefused {
     UpdateRefusal.versionCollision =>
       PackageErrorCode.manifestInvalidField.userMessage,
     UpdateRefusal.unsignedRelease => unsignedUpdateMessage,
-    UpdateRefusal.differentPublisher => differentPublisherUpdateMessage,
+    UpdateRefusal.differentPublisher => _differentPublisherMessage(pin),
     UpdateRefusal.revokedPublisher =>
       'This plugin has been withdrawn because its publisher key is unsafe.',
     UpdateRefusal.otherPlugin => 'This update is for a different plugin',

@@ -21,6 +21,16 @@ Feature: Audnexus is offered in the open edition only
     When Golpo Open launches
     Then there is one Audnexus, enabled and with the changed region
 
+  Scenario: Golpo's update for an Audnexus of another publisher
+    Given an installation of Golpo Open from before it had Audnexus
+    And the user installed Audnexus from a file and changed its region
+    And Golpo Open has a newer Audnexus
+    When Golpo Open launches
+    And the user updates Audnexus
+    Then the update is refused, and the message says to remove the installed plugin first and that its settings are lost
+    And the installed Audnexus and its region are unchanged
+    And after removing it the user can install Golpo's Audnexus, without the region
+
   Scenario: Store edition without Audnexus
     Given a fresh installation of the store edition
     And its list of plugins names Audnexus

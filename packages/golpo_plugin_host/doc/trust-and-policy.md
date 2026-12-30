@@ -356,8 +356,10 @@ Tick each item for the exact build being submitted.
       nothing of Golpo Open's own update check. Not done yet in the repository:
       no command makes a store build that is signed for a store.
 - [ ] A fresh install starts without plugins and offers exactly LibriVox and Open
-      Library (`offered-plugins-in-binary`). Project Gutenberg and Audnexus are
-      nowhere in it.
+      Library (`offered-plugins-in-binary`). The packages of Project Gutenberg
+      and Audnexus are not in the build and the app does not list them. Their ids
+      stay in the app's code, which holds the rules about them, and their file
+      names in Flutter's asset manifest (`AssetManifest.bin`).
 - [ ] An unsigned plugin installs from a file and from a link, and only after the
       warning and the tick (`any-source-installs`).
 - [ ] The app lists and links to no plugin by anyone else (`no-plugin-directory`).
