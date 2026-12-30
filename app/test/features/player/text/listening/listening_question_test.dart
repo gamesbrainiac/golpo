@@ -14,6 +14,7 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../support/listening_tab_harness.dart';
+import '../../../../support/paragraph_actions_harness.dart' show driven;
 import '../../../../support/real_font_harness.dart';
 
 void main() {
@@ -134,7 +135,7 @@ void main() {
   });
 
   testWidgets('language data that does not come: on, and the question to try '
-      'again; no ends it', (tester) async {
+      'again; no counts for that language only', (tester) async {
     final tab = await openListeningTab(
       tester,
       on: null,
@@ -147,8 +148,26 @@ void main() {
     await tab.letMessageGo(tester);
     expect(tab.message(tester), listeningDownloadQuestion('English'));
     await tab.tap(tester, languageDataNoKey);
-    expect(tab.message(tester), listeningStaysOff);
-    await expectOffAndNeverAskedAgain(tester);
+    expect(
+      tab.message(tester),
+      listeningLanguageDeclined(SearchStrings.languageName('en') ?? 'en'),
+    );
+    expect(await tab.choice(tester), ListeningChoice.on);
+    expect(
+      await driven(
+        tester,
+        () =>
+            ListeningSetting(DriftSettingsStore(tab.follow.db!))
+                .declinedLanguages(),
+      ),
+      {'en'},
+    );
+    await tab.letMessageGo(tester);
+    await tab.reopen(tester);
+    await tab.pause(tester);
+    expect(find.byKey(listeningQuestionKey), findsNothing);
+    expect(find.byKey(languageDataYesKey), findsNothing);
+    expect(await tab.choice(tester), ListeningChoice.on);
   });
 
   testWidgets('the data of a further language, left without an answer: not '

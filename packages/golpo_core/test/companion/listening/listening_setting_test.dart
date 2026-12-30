@@ -26,6 +26,17 @@ void main() {
     },
   );
 
+  test('declined languages are kept, sorted, and forgotten', () async {
+    expect(await setting.declinedLanguages(), isEmpty);
+    await setting.declineLanguage('fr');
+    await setting.declineLanguage('de');
+    await setting.declineLanguage('fr');
+    expect(await setting.declinedLanguages(), {'de', 'fr'});
+    await setting.forgetDeclined();
+    expect(await setting.declinedLanguages(), isEmpty);
+    expect(isBackupSettingExcluded(listeningDeclinedKey, 'de'), isTrue);
+  });
+
   test('what an installation before LOC-612 has stored', () async {
     final store = DriftSettingsStore(db);
     // On was a row with "true". Never touched was no row, and so was off.

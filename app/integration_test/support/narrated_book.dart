@@ -122,6 +122,41 @@ final class NarratedChapter {
   }
 }
 
+/// The paragraphs, as (chapter, block), the narrator was in at some moment from
+/// [from] to [to] of the audiobook, whose chapters are [story] one after the
+/// other. A book that plays on while something is waited for has moved through
+/// all of them, and a comparison that comes late may meet any (LOC-613).
+Set<(int, int)> narratorsBetween(
+  List<NarratedChapter> story,
+  Duration from,
+  Duration to,
+) {
+  if (to < from) throw ArgumentError('the audio went back: $to before $from');
+  final found = <(int, int)>{};
+  var start = Duration.zero;
+  for (final chapter in story) {
+    final end = start + chapter.length;
+    if (to >= start && from < end) {
+      Duration inside(Duration at) {
+        final local = at - start;
+        return local < Duration.zero
+            ? Duration.zero
+            : local > chapter.length
+            ? chapter.length
+            : local;
+      }
+
+      final first = chapter.blockAt(inside(from));
+      final last = chapter.blockAt(inside(to));
+      for (var block = first; block <= last; block++) {
+        found.add((chapter.index, block));
+      }
+    }
+    start = end;
+  }
+  return found;
+}
+
 /// The story's chapters, with the voice when the run has one.
 List<NarratedChapter> narratedStory() {
   final chapters = <List<String>>[];
