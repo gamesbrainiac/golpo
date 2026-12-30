@@ -3,7 +3,6 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/book_detail/book_details_text.dart';
-import 'package:golpo/features/book_detail/library_book_providers.dart';
 import 'package:golpo/features/library/edit/book_editor_provider.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/library/widgets/book_cover.dart';
@@ -243,8 +242,6 @@ class _EditItemScreenState extends ConsumerState<EditItemScreen> {
     if (!mounted) return;
     switch (result) {
       case BookEdited():
-        // The details are stored apart from the book: read them again.
-        ref.invalidate(libraryBookMetadataProvider(widget.item.id));
         Navigator.of(context).pop();
       case BookEditRejected(:final problem, :final field):
         setState(() {

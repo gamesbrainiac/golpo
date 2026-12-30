@@ -1274,6 +1274,12 @@ class DriftLibraryRepository implements LibraryRepository {
   };
 
   @override
+  Stream<BookMetadata?> watchMetadata(String bookId) => _db
+      .customSelect('SELECT 1', readsFrom: {_db.items, _db.bookDetailRows})
+      .watch()
+      .asyncMap((_) => getMetadata(bookId));
+
+  @override
   Future<BookMetadata?> getMetadata(String bookId) => _db.transaction(() async {
     final row = await _row(bookId);
     if (row == null || row.kind != ItemKind.book) return null;

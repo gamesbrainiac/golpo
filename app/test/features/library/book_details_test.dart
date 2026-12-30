@@ -210,6 +210,25 @@ void main() {
     );
   });
 
+  testWidgets('a detail found while the screen is open shows at once', (
+    tester,
+  ) async {
+    final book = await _seed(plugin: false);
+    await openLibraryBook(tester, book, overrides: [_installed]);
+    await _scrollTo(tester, find.byKey(bookDetailsKey));
+    expect(find.text('Made Up Audio'), findsNothing);
+
+    await tester.runAsync(
+      () => testLibrary.repository.fillMissingDetails(
+        book.id,
+        details: const BookDetailValues(publisher: 'Made Up Audio'),
+        source: const DetailSource.plugin(_plugin),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Made Up Audio'), findsOneWidget);
+  });
+
   testWidgets('a refused value names its field and keeps what was typed', (
     tester,
   ) async {

@@ -264,6 +264,10 @@ abstract interface class LibraryRepository {
   /// no such book.
   Future<BookMetadata?> getMetadata(String bookId);
 
+  /// [getMetadata] now and again after every change of a detail, also of one
+  /// that is stored apart from the book.
+  Stream<BookMetadata?> watchMetadata(String bookId);
+
   /// Fills details a book still lacks, as one compare-and-set: [author] is
   /// stored only while the book's author is null or blank, [coverPath] (a path
   /// relative to the storage root) only while the book has no cover. A value

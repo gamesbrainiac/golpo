@@ -39,11 +39,9 @@ final libraryBookCompanionSlotProvider = Provider.family<Widget?, String>(
 );
 
 /// The details of [bookId] besides the title, with where each came from.
-/// Read again whenever the book itself is.
-final libraryBookMetadataProvider = FutureProvider.autoDispose
-    .family<BookMetadata?, String>((ref, bookId) async {
+/// Live: a search for missing details that fills one shows at once.
+final libraryBookMetadataProvider = StreamProvider.autoDispose
+    .family<BookMetadata?, String>((ref, bookId) async* {
       final repo = await ref.watch(libraryRepositoryProvider.future);
-      // The book's own stream tells when a detail may have changed.
-      ref.watch(libraryBookDetailProvider(bookId));
-      return repo.getMetadata(bookId);
+      yield* repo.watchMetadata(bookId);
     });
