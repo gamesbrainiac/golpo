@@ -881,6 +881,7 @@ agents:
   sum-202: { model: opus, role: builder }
   loc-613: { model: sonnet, role: builder }
   net-103: { model: opus, role: builder }
+  met-304: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -22623,14 +22624,17 @@ Log:
 - 2026-12-30T00:53:04Z loc-612: done
 
 ### MET-304 Removing a plugin keeps its book details and offers to remove them
-status: backlog
+status: doing
+agent: met-304
+lease: 2026-12-30T05:33:38Z
 depends: MET-302
 group: complete-book-details
 priority: medium
-updated: 2026-12-30T00:08:45Z
+updated: 2026-12-30T04:48:38Z
 
 Log:
 - 2026-12-30T00:08:45Z lead: added by lead
+- 2026-12-30T04:48:38Z met-304: claimed
 
 ### LOC-613 A no to one language's data keeps listening on for the others; journey test on slow devices
 status: done
