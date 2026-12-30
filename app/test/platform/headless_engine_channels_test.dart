@@ -11,6 +11,7 @@ import 'package:golpo/platform/audio/nearby_devices_permission_adapter.dart';
 import 'package:golpo/platform/audio/notification_permission_adapter.dart';
 import 'package:golpo/platform/audio/output_switcher.dart';
 import 'package:golpo/platform/audio/system_volume_port.dart';
+import 'package:golpo/platform/local_network/local_network_access.dart';
 import 'package:golpo_core/golpo_core.dart';
 
 void main() {
@@ -55,6 +56,15 @@ void main() {
   });
 
   group('the headless answer of the permission channels', () {
+    test('the home network reads `unavailable`: not known', () async {
+      answer(localNetworkPermissionChannelName, (_) => 'unavailable');
+      final access = ChannelLocalNetworkAccess(
+        platform: TargetPlatform.android,
+      );
+      expect(await access.status(), LocalNetworkStatus.unknown);
+      expect(await access.request(), LocalNetworkStatus.unknown);
+    });
+
     test('Nearby devices reads `unavailable`', () async {
       answer(
         nearbyDevicesPermissionChannelName,

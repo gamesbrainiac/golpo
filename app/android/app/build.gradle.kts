@@ -101,6 +101,16 @@ androidComponents {
     }
 }
 
+// The permission for the home network (add-book-summaries task 2.3). Android 17 wants it from an app that targets API 37
+// or later, and wants it left out of the manifest of an app with a lower target. So it comes with the target by itself.
+androidComponents {
+    onVariants { variant ->
+        if (variant.targetSdk.apiLevel >= 37) {
+            variant.sources.manifests.addStaticManifestFile("src/localNetwork/AndroidManifest.xml")
+        }
+    }
+}
+
 android {
     namespace = "me.nafiulis.golpo"
     compileSdk = flutter.compileSdkVersion

@@ -12,9 +12,11 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_connection.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_controller.dart';
+import 'package:golpo/features/settings/ai_server/ai_server_local_network.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_screen.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_store.dart';
 import 'package:golpo/features/settings/ai_server/ai_summaries_visibility.dart';
+import 'package:golpo/platform/local_network/local_network_access.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 
@@ -80,6 +82,12 @@ final class AiServerLab {
   /// Whether nothing answers at the address.
   bool down = false;
 
+  /// The system's hold on the home network; open unless a test closes it.
+  final network = FakeLocalNetwork();
+
+  /// What the names of servers lead to; any other name is not found.
+  final Map<String, String> names = {};
+
   List<Override> get overrides => [
     ...overridesWithLibrary,
     aiServerRecordProvider.overrideWith((ref) => AiServerRecord(settings)),
@@ -89,6 +97,8 @@ final class AiServerLab {
   List<Override> get overridesWithLibrary => [
     aiSummariesShownProvider.overrideWithValue(true),
     aiServerSecureStoreProvider.overrideWithValue(store),
+    localNetworkAccessProvider.overrideWithValue(network),
+    aiServerResolverProvider.overrideWithValue(FakeNames(names)),
     aiServerConnectorProvider.overrideWithValue(
       (address, token) => _Led(connectToAiServer(address, token), this),
     ),
@@ -112,6 +122,51 @@ final class AiServerLab {
     );
     if (outcome.$2 case final error?) throw error;
     return outcome.$1 as T;
+  }
+}
+
+/// A system that keeps the app from the home network as the test says.
+final class FakeLocalNetwork implements LocalNetworkAccess {
+  LocalNetworkStatus now = LocalNetworkStatus.allowed;
+
+  /// The status after the question of Android.
+  LocalNetworkStatus afterRequest = LocalNetworkStatus.allowed;
+  LocalNetworkVerdict verdict = LocalNetworkVerdict.unknown;
+
+  /// Runs before [verdict] is answered.
+  Future<void> Function()? onProbe;
+
+  int requests = 0;
+  final List<String> probed = [];
+
+  @override
+  Future<LocalNetworkStatus> status() async => now;
+
+  @override
+  Future<LocalNetworkStatus> request() async {
+    requests++;
+    return now = afterRequest;
+  }
+
+  @override
+  Future<LocalNetworkVerdict> afterFailure(String host, int port) async {
+    probed.add('$host:$port');
+    await onProbe?.call();
+    return verdict;
+  }
+}
+
+/// A resolver that knows only [names], and records what it was asked.
+final class FakeNames implements HostResolver {
+  FakeNames(this.names);
+
+  final Map<String, String> names;
+  final List<String> asked = [];
+
+  @override
+  Future<List<InternetAddress>> lookup(String host) async {
+    asked.add(host);
+    return [if (names[host] case final found?) InternetAddress(found)];
   }
 }
 

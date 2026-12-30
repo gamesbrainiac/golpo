@@ -2,6 +2,8 @@
 /// before text is sent (add-book-summaries design D2, D4, D7 and D17).
 library;
 
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart'
     show SecureStoreException;
@@ -103,6 +105,35 @@ const aiConsentScope =
 const aiConsentYes = 'Agree';
 const aiConsentNo = 'Not now';
 
+// The question of the system about the home network, explained beforehand.
+const aiLocalNetworkTitle = 'Let Golpo reach your home network?';
+String aiLocalNetworkWhy(TargetPlatform platform) =>
+    'This server is in your home network. ${_system(platform)} may now ask '
+    'whether Golpo may connect to devices there. It calls this '
+    '"${_permission(platform)}".';
+const aiLocalNetworkLimits =
+    'For your summaries, Golpo connects only to the address you entered and '
+    'searches for no other device. If you do not allow it, Golpo cannot reach '
+    'this server.';
+const aiLocalNetworkGo = 'Continue';
+const aiLocalNetworkNotNow = 'Not now';
+const aiLocalNetworkSkipped =
+    'Not connected. Test the connection again when Golpo may reach your home '
+    'network.';
+const aiLocalNetworkOpenSettings = 'Open settings';
+
+/// Added to a failure where the system may have refused without saying so.
+String aiLocalNetworkMaybe(TargetPlatform platform) =>
+    '${_system(platform)} may also be keeping Golpo from your home network, '
+    'which Golpo cannot always tell. Look in the system settings of Golpo '
+    'whether "${_permission(platform)}" is allowed.';
+
+String _system(TargetPlatform platform) =>
+    platform == TargetPlatform.iOS ? 'iOS' : 'Android';
+
+String _permission(TargetPlatform platform) =>
+    platform == TargetPlatform.iOS ? 'Local Network' : 'Nearby devices';
+
 const aiServerRemove = 'Remove server';
 const aiServerRemoveTitle = 'Remove the server?';
 const aiServerRemoveBody =
@@ -152,6 +183,11 @@ String aiServerFailureText(
     'The server could not be reached. Check that it is running, that this '
         'device is in the same network, and that the server accepts other '
         'devices: Ollama does so only when OLLAMA_HOST is set to 0.0.0.0.',
+  AiServerFailure.localNetworkRefused =>
+    'Golpo is not allowed to connect to devices in your home network, so it '
+        'could not reach the server. Allow '
+        '"${_permission(defaultTargetPlatform)}" in the system settings of '
+        'Golpo, then try again.',
   AiServerFailure.certificate =>
     'The secure connection failed, because this device does not trust the '
         'certificate of the server. Check that the certificate is valid and '

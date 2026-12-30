@@ -6,13 +6,8 @@
 /// therefore lists its callers by name, and this file is the only one of the
 /// app on that list: everything else asks [aiServerConnectorProvider].
 ///
-/// Android: an app that targets API 37 or later must hold
-/// `ACCESS_LOCAL_NETWORK` before it may reach a computer in the home network.
-/// Golpo targets a lower one today. When `targetSdkVersion` reaches 37, the
-/// manifest has to declare the permission and it has to be asked for before
-/// [AiServerConnection.models] and [AiServerConnection.model] are used
-/// (SUM-203). iOS asks by itself at the first connection, with the text of
-/// `NSLocalNetworkUsageDescription` in `Info.plist`.
+/// The permission of the system for the home network is asked for before this
+/// is used, and a refusal is recognised after it: `ai_server_local_network.dart`.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
