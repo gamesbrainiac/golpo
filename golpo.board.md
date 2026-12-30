@@ -22629,13 +22629,12 @@ Log:
 - 2026-12-30T00:08:45Z lead: added by lead
 
 ### LOC-613 A no to one language's data keeps listening on for the others; journey test on slow devices
-status: doing
+status: done
 agent: loc-613
-lease: 2026-12-30T04:09:55Z
 depends: LOC-612
 group: locate-by-listening
 priority: high
-updated: 2026-12-30T03:24:55Z
+updated: 2026-12-30T03:37:22Z
 
 Log:
 - 2026-12-30T00:53:04Z lead: added by lead
@@ -22649,6 +22648,7 @@ Log:
 - 2026-12-30T02:44:56Z loc-613: heartbeat
 - 2026-12-30T03:04:55Z loc-613: heartbeat
 - 2026-12-30T03:24:55Z loc-613: heartbeat
+- 2026-12-30T03:37:22Z loc-613: done
 
 ### NET-103 A switch on a plugin page: allow any website, with a warning first
 status: doing
