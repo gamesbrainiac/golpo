@@ -22250,11 +22250,11 @@ Log:
 ### MET-302 Find missing details for one book, several or the whole library
 status: doing
 agent: met-302
-lease: 2026-12-30T01:30:04Z
+lease: 2026-12-30T02:09:54Z
 depends: MET-301
 group: complete-book-details
 priority: medium
-updated: 2026-12-30T00:45:04Z
+updated: 2026-12-30T01:24:54Z
 
 Log:
 - 2026-12-29T17:26:46Z lead: added by lead
@@ -22263,15 +22263,17 @@ Log:
 - 2026-12-30T00:13:35Z met-302: heartbeat
 - 2026-12-30T00:26:24Z met-302: heartbeat
 - 2026-12-30T00:45:04Z met-302: heartbeat
+- 2026-12-30T01:04:55Z met-302: heartbeat
+- 2026-12-30T01:24:54Z met-302: heartbeat
 
 ### MET-303 Details screen shows and edits the new details and their source
 status: doing
 agent: met-303
-lease: 2026-12-30T01:30:08Z
+lease: 2026-12-30T02:09:59Z
 depends: MET-202
 group: complete-book-details
 priority: medium
-updated: 2026-12-30T00:45:08Z
+updated: 2026-12-30T01:24:59Z
 
 Log:
 - 2026-12-29T17:26:46Z lead: added by lead
@@ -22279,6 +22281,8 @@ Log:
 - 2026-12-30T00:09:07Z met-303: heartbeat
 - 2026-12-30T00:26:24Z met-303: heartbeat
 - 2026-12-30T00:45:08Z met-303: heartbeat
+- 2026-12-30T01:04:56Z met-303: heartbeat
+- 2026-12-30T01:24:59Z met-303: heartbeat
 
 ### MET-401 Hardcover plugin: sign-in and lookup
 status: done
@@ -22380,17 +22384,19 @@ Log:
 ### SUM-202 Settings: address, token, model, test, consent
 status: doing
 agent: sum-202
-lease: 2026-12-30T01:30:11Z
+lease: 2026-12-30T02:10:00Z
 depends: SUM-201
 group: add-book-summaries
 priority: medium
-updated: 2026-12-30T00:45:11Z
+updated: 2026-12-30T01:25:00Z
 
 Log:
 - 2026-12-29T19:20:22Z lead: added by lead
 - 2026-12-30T00:25:54Z sum-202: claimed
 - 2026-12-30T00:26:25Z sum-202: heartbeat
 - 2026-12-30T00:45:11Z sum-202: heartbeat
+- 2026-12-30T01:04:57Z sum-202: heartbeat
+- 2026-12-30T01:25:00Z sum-202: heartbeat
 
 ### SUM-203 Local network permission on iOS and Android
 status: backlog
@@ -22424,13 +22430,12 @@ Log:
 - 2026-12-29T22:22:06Z lead: Merged. SUM-302 must store played stretches behind PlayedAudio (design D15).
 
 ### SUM-302 Store summaries (schema after version 10)
-status: doing
+status: done
 agent: sum-302
-lease: 2026-12-30T01:29:59Z
 depends: SUM-102,MET-202
 group: add-book-summaries
 priority: medium
-updated: 2026-12-30T00:44:59Z
+updated: 2026-12-30T01:33:22Z
 
 Log:
 - 2026-12-29T19:20:23Z lead: added by lead
@@ -22443,6 +22448,9 @@ Log:
 - 2026-12-30T00:09:05Z sum-302: heartbeat
 - 2026-12-30T00:26:23Z sum-302: heartbeat
 - 2026-12-30T00:44:59Z sum-302: heartbeat
+- 2026-12-30T01:04:53Z sum-302: heartbeat
+- 2026-12-30T01:25:03Z sum-302: heartbeat
+- 2026-12-30T01:33:22Z sum-302: done
 
 ### SUM-303 Make the four summaries
 status: backlog
@@ -22614,13 +22622,15 @@ Log:
 ### LOC-613 A no to one language's data keeps listening on for the others; journey test on slow devices
 status: doing
 agent: loc-613
-lease: 2026-12-30T01:38:05Z
+lease: 2026-12-30T02:10:02Z
 depends: LOC-612
 group: locate-by-listening
 priority: high
-updated: 2026-12-30T00:53:05Z
+updated: 2026-12-30T01:25:02Z
 
 Log:
 - 2026-12-30T00:53:04Z lead: added by lead
 - 2026-12-30T00:53:05Z loc-613: claimed
+- 2026-12-30T01:04:58Z loc-613: heartbeat
+- 2026-12-30T01:25:02Z loc-613: heartbeat
 
