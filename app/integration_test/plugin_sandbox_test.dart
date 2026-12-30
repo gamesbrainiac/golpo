@@ -76,10 +76,14 @@ void main() {
         return host;
       }
 
-      // The first start installs every plugin the app carries.
+      // The first start installs every plugin the app carries, but for those
+      // that only the user installs.
       final first = await launch();
       final seeded = await first.installed.all();
-      final carried = {for (final p in await first.catalog.packages()) p.id};
+      final carried = {
+        for (final p in await first.catalog.packages())
+          if (!p.onlyOnRequest) p.id,
+      };
       expect(carried, contains(_openLibrary));
       expect(seeded.map((p) => p.pluginId).toSet(), carried);
       expect(seeded.map((p) => p.trust).toSet(), {
