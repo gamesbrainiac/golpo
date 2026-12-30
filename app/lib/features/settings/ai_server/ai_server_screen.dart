@@ -176,6 +176,9 @@ class _FormState extends ConsumerState<_Form> {
   /// A change that is being written.
   var _saving = false;
 
+  /// Whether the running test was ended by removing the server.
+  var _isRemoving = false;
+
   /// The models of the last test, or null when there was none.
   List<String>? _models;
   String? _message;
@@ -231,6 +234,7 @@ class _FormState extends ConsumerState<_Form> {
     FocusScope.of(context).unfocus();
     final test = CancelToken();
     final controller = _controller;
+    _isRemoving = false;
     setState(() => _test = test);
     _say(null);
     void checkStopped() {
@@ -281,7 +285,10 @@ class _FormState extends ConsumerState<_Form> {
             typed,
             failure,
           );
-      if (!mounted) return;
+      // Removing the server stopped the test, and has its own message.
+      if (!mounted || failure == AiServerFailure.cancelled && _isRemoving) {
+        return;
+      }
       final text = aiServerErrorText(error);
       _say(
         maybe ? '$text ${aiLocalNetworkMaybe(defaultTargetPlatform)}' : text,
@@ -340,6 +347,7 @@ class _FormState extends ConsumerState<_Form> {
     );
     if (sure != true || !mounted) return;
     // It may still be before the request, which removing the server stops.
+    _isRemoving = _test != null;
     _test?.cancel();
     await _change(() async {
       await _controller.remove();

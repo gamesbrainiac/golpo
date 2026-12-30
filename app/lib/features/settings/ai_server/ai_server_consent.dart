@@ -22,7 +22,14 @@ const aiConsentNoKey = ValueKey('ai-consent-no');
 /// does not have, it is explained and asked for next, and a "not now" is null
 /// too. Fails like `AiServerController` does; `aiServerErrorText` has the words
 /// for it.
-Future<SummaryModel?> summaryModelAfterConsent(BuildContext context) async {
+///
+/// While [canAsk] says no, a question that would be needed is not shown and
+/// counts as a no: the user has gone elsewhere meanwhile.
+Future<SummaryModel?> summaryModelAfterConsent(
+  BuildContext context, {
+  bool Function()? canAsk,
+}) async {
+  bool mayAsk() => context.mounted && (canAsk?.call() ?? true);
   // Taken now: the widget of [context] may be gone when the answer comes.
   final container = ProviderScope.containerOf(context, listen: false);
   final setup = await container.read(aiServerProvider.future);
@@ -31,13 +38,20 @@ Future<SummaryModel?> summaryModelAfterConsent(BuildContext context) async {
     return container.read(summaryModelProvider);
   }
   if (setup.model == null && !setup.hasConsent) {
-    if (!context.mounted || !await askForAiConsent(context, address)) {
+    if (!mayAsk() ||
+        !context.mounted ||
+        !await askForAiConsent(context, address)) {
       return null;
     }
     await container.read(aiServerProvider.notifier).giveConsent(address);
   }
   if (context.mounted &&
-      !await askForLocalNetwork(context, address, isNew: false)) {
+      !await askForLocalNetwork(
+        context,
+        address,
+        isNew: false,
+        canAsk: mayAsk,
+      )) {
     return null;
   }
   return container.read(summaryModelProvider);

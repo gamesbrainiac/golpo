@@ -9,7 +9,8 @@
 ///
 /// Measured on 2026-12-30 with Gemma 4 26B, in tokens for each character:
 /// Bengali 0.22, Hindi 0.26, Russian 0.25, Arabic 0.31, Greek 0.41, Japanese
-/// 0.65, Chinese 0.71. English novels had 3.7 to 4.3 characters for a token
+/// 0.65, Chinese 0.71, Korean 0.53, Hebrew 0.47, Tamil 0.21, Thai 0.37,
+/// Georgian 0.43, Burmese 0.35, Khmer 0.46, Amharic 0.56. English novels had 3.7 to 4.3 characters for a token
 /// (0.23 to 0.27), nearly the same with Gemma 4, Qwen 3.5 and gpt-oss. `most`
 /// lies well above these numbers. Older models can need more for scripts other
 /// than Latin, also more than `most`. Scripts that are not in this list were
@@ -49,6 +50,13 @@ int tokenCost(String text) => estimateTokens(text).most + 2;
   if (rune < 0x700) return (900, 300);
   // The scripts of India, from Devanagari to Sinhala.
   if (rune >= 0x900 && rune < 0xE00) return (1000, 200);
+  // Thai; Burmese and Georgian; Ethiopic; Khmer.
+  if ((rune >= 0xE00 && rune < 0xE80) ||
+      (rune >= 0x1000 && rune < 0x1100) ||
+      (rune >= 0x1200 && rune < 0x13A0) ||
+      (rune >= 0x1780 && rune < 0x1800)) {
+    return (1200, 200);
+  }
   // More letters with accents (Vietnamese), dashes and curly quotes.
   if (rune >= 0x1E00 && rune < 0x2070) return (1500, 300);
   // Chinese, Japanese and Korean.

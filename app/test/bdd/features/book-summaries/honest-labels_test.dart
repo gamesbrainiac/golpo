@@ -1,7 +1,7 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
 
-@Tags(['book-summaries'])
+@Tags(['book-summaries', 'widget'])
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -13,6 +13,6 @@ void main() {
     testWidgets('''Label of a summary''', (tester) async {
       await aSummaryOfTheStorySoFarIsShown(tester);
       await itNamesTheModelTheChapterItReachesAndThatItCanBeWrong(tester);
-    }, tags: ['wip', 'widget']);
+    });
   });
 }
