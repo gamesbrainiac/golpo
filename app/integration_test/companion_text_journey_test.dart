@@ -497,6 +497,9 @@ void main() {
         matching: find.byType(Scrollable),
       ),
     );
+    // On a phone the row can be built while it is still below the screen.
+    await tester.ensureVisible(entry);
+    await tester.pumpAndSettle();
     await tester.tap(entry);
     await see(
       'the text shows chapter 10',
