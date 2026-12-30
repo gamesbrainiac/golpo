@@ -20,5 +20,5 @@
 ## 4. Audnexus plugin
 
 - [x] 4.1 `plugins/org.golpo.audnexus` after D6 and D7: lookup, confidence, cache, waiting after a 429, region setting, recorded answers (verify: its `npm test` with conformance; model: opus; depends: 1.1)
-- [ ] 4.2 Offer it in the open edition on Android and iOS after D8 (owner, 2026-12-30), and keep it out of the store edition, with a check on the built packages; add the requirement and its scenarios to the spec; update the metadata guide, the docs and the text of the landing page (verify: `make bundle-plugins`; `make flavour-parity`; `make build-check`; the documentation gates; model: opus; depends: 3.2, 4.1)
+- [x] 4.2 Offer it in the open edition on Android and iOS after D8 (owner, 2026-12-30), and keep it out of the store edition, with a check on the built packages; add the requirement and its scenarios to the spec; update the metadata guide, the docs and the text of the landing page (verify: `make bundle-plugins`; `make flavour-parity`; `make build-check`; the documentation gates; model: opus; depends: 3.2, 4.1)
 - [ ] 4.3 Lead: look up a real library on the tablet and the iPhone simulator (verify: a dated note in docs/device-tests.md; model: opus; depends: 4.2)

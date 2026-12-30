@@ -15,6 +15,8 @@ build on the [releases page](https://github.com/gamesbrainiac/golpo/releases), f
 - The player then has a third tab, "Recap". It has the story so far, the chapters you have heard, and a field to ask about a person or a place. The book needs a companion text.
 - A summary uses only the text up to where you have listened, so it does not give away what comes next. Golpo tells you what is sent, and asks before it sends text to your server for the first time.
 - Each summary says which AI wrote it, how far it reaches, and that it can be wrong. You can leave the player while a long one is being written, and you can stop it.
+- New in Golpo Open: the Audnexus plugin. It finds narrators, series, lengths, descriptions and covers for your audiobooks. You find it under Settings, Plugins, Add plugin; it is not installed by itself and needs no account. Its data is from Audible's catalogue, through the public Audnexus service, and covers load from an Amazon server. The store edition does not have it.
+- If you installed Audnexus from a file before, it stays as it is, with its settings.
 
 ## 2026-12-30 (2)
 

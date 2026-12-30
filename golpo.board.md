@@ -22315,12 +22315,12 @@ Log:
 - 2026-12-29T19:15:27Z lead: Merged 9e6d5cd8. The one failure of its full check (a test that counted the plugin folders) is fixed and passes alone; tools/test.sh now runs the plugin's tests.
 
 ### MET-402 Offer the Hardcover plugin in both editions, with docs
-status: review
+status: done
 agent: met-402
 depends: MET-302,MET-401
 group: complete-book-details
 priority: medium
-updated: 2026-12-30T22:47:37Z
+updated: 2026-12-30T23:49:58Z
 
 Log:
 - 2026-12-29T17:26:47Z lead: added by lead
@@ -22332,6 +22332,8 @@ Log:
 - 2026-12-30T22:37:22Z met-402: heartbeat
 - 2026-12-30T22:47:36Z met-402: Golpo Open offers Audnexus; store builds do not contain it, checked on real packages; gate and build-check green; guard files changed, so review
 - 2026-12-30T22:47:37Z met-402: sent to review
+- 2026-12-30T23:49:58Z met-402: done
+- 2026-12-30T23:49:58Z lead: approved in review, merged; closed by the lead under the builder's id
 
 ### MET-403 Lead: look up a real library on tablet and simulator
 status: backlog
