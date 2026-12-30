@@ -24,6 +24,7 @@ Audnexus was tried on 2026-12-29 with ten well-known titles: ten found, all with
 - **D6 Audnexus plugin.** Capability `metadata` only; hosts `api.audnex.us` and `m.media-amazon.com`, nothing else. One request per lookup, two when the first finds nothing; answers kept 24 hours, as the service allows; at most 60 requests a minute, and it waits after a 429. The region is a setting with `us` as the default. Descriptions arrive as plain text or HTML and leave the plugin as plain text. Ratings, ASINs of authors and links to a shop are dropped.
 - **D7 Texts and covers** belong to the publishers. They are stored on the listener's device and shown nowhere else; recorded answers in the repository carry invented descriptions and no pictures.
 - **D8 Offered in the app** only after the owner has said so: finished versions offer LibriVox and Open Library today. Until then the plugin is installed from a file or link.
+- **D9 When a plugin is removed** (owner, 2026-12-30: "Keep, offer to remove"), the details and covers it filled stay. When it filled any, the question before the removal has a switch, off by default: "Also remove the details it added to 40 books", with the real number. With the switch on they go after the plugin was removed, never when the removal failed; the user's own values and those from the files stay, and a field emptied this way counts as missing and not as cleared.
 
 ## Risks
 
