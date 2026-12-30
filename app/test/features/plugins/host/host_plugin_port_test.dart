@@ -10,6 +10,8 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/book_detail/plugin_book_ports.dart';
+import 'package:golpo/features/downloads/downloads_composition.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/plugins/host/host_plugin_port.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
@@ -101,6 +103,37 @@ void main() {
       expect(port.bundledPlugins, BundledPluginMode.seed);
       final statuses = await port.statuses();
       expect(statuses.map((s) => s.pluginId), contains(_librivox));
+    });
+
+    test('the choice of any website reaches the screens, the downloads and '
+        'the book page, for that plugin only (NET-103)', () async {
+      const id = 'org.golpo.openlibrary';
+      const other = 'org.golpo.gutenberg';
+      final elsewhere = Uri.parse('https://x7.cdn-of-the-day.net/file');
+      final downloads = HostDownloadsPluginSide(port.host);
+      final books = HostPluginBookPorts(port.host, SpendConfirmationIssuer());
+      Future<List<bool>> open(String id) async => [
+        (await port.installedPlugins())
+            .firstWhere((i) => i.pluginId == id)
+            .anyWebsiteAllowed,
+        downloads.allowlistOf(id)!.allowsUri(elsewhere),
+        (await books.allowlistOf(id))!.allowsUri(elsewhere),
+      ];
+      var events = 0;
+      final sub = port.pluginChanges.listen((_) => events++);
+      addTearDown(sub.cancel);
+
+      expect(await open(id), everyElement(isFalse));
+      expect(await port.setAnyWebsite(id, allowed: true), isTrue);
+      await pumpEventQueue();
+      expect(events, 1);
+      expect(await open(id), everyElement(isTrue));
+      expect(await open(other), everyElement(isFalse));
+      expect(await port.setAnyWebsite(id, allowed: false), isTrue);
+      expect(await open(id), everyElement(isFalse));
+      expect(downloads.allowlistOf('org.example.nobody'), isNull);
+      // LibriVox declares any website itself.
+      expect(await port.setAnyWebsite(_librivox, allowed: true), isFalse);
     });
 
     test('lists the built-in packages and the seeded ids', () async {

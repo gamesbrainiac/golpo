@@ -122,6 +122,7 @@ final class InstalledPluginView {
     this.usesSecureStorage = false,
     this.settings = const [],
     this.secretSettings = const [],
+    this.anyWebsiteAllowed = false,
   });
 
   /// Joins a record's [info] (null when the record is unreadable) with the
@@ -143,6 +144,7 @@ final class InstalledPluginView {
     iconPath: info?.iconPath,
     suspension: _suspensionOf(status.suspension),
     networkDomains: info?.networkDomains ?? const [],
+    anyWebsiteAllowed: info?.anyWebsiteAllowed ?? false,
     signInDomains: info?.signInDomains ?? const [],
     usesSecureStorage: info?.usesSecureStorage ?? false,
     // Secret settings are kept out of the ordinary rows: they have their own
@@ -174,6 +176,21 @@ final class InstalledPluginView {
   /// Hosts the plugin may connect to, as declared (exact or `*.` patterns).
   final List<String> networkDomains;
 
+  /// Whether the user allowed it any website beside [networkDomains].
+  final bool anyWebsiteAllowed;
+
+  /// Whether the user has that choice: only for a plugin that lists its
+  /// websites. One that declares any website has the access already, and one
+  /// that declares none never gets any.
+  bool get offersAnyWebsite =>
+      networkDomains.isNotEmpty && !networkDomains.contains(anyHostPermission);
+
+  /// Whether the user's choice is what lets it contact any website.
+  bool get anyWebsiteByUser => offersAnyWebsite && anyWebsiteAllowed;
+
+  /// Whether it may hold keys the user entered.
+  bool get holdsKeys => usesSecureStorage || secretSettings.isNotEmpty;
+
   /// Hosts its sign-in sheet may open.
   final List<String> signInDomains;
   final bool usesSecureStorage;
@@ -201,6 +218,7 @@ final class InstalledPluginView {
       other.iconPath == iconPath &&
       other.userEnabled == userEnabled &&
       other.usesSecureStorage == usesSecureStorage &&
+      other.anyWebsiteAllowed == anyWebsiteAllowed &&
       _sameSettings(other.settings, settings) &&
       _sameSettings(other.secretSettings, secretSettings) &&
       _sameList(other.networkDomains, networkDomains) &&

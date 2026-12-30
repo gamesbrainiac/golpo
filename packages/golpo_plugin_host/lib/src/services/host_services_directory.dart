@@ -8,9 +8,8 @@
 /// allowlist or a cookie jar.
 ///
 /// **Per-plugin services.** `fetch` is served by a [PluginFetchService]
-/// built for one plugin from its install record (the manifest's
-/// `permissions.network` allowlist, through the client factory) with that
-/// plugin's cookie jar as its per-hop hooks. It is built on the plugin's
+/// built for one plugin from its install record (the allowlist in force,
+/// `InstalledPlugin.allowlist`, through the client factory) with that plugin's cookie jar as its per-hop hooks. It is built on the plugin's
 /// first `fetch`; concurrent first uses share one build. Every other member
 /// (storage, secure storage, settings, crypto, auth) is forwarded unchanged
 /// to the shared dispatcher, whose services namespace by the same verified
@@ -27,7 +26,8 @@
 /// runtime that is being torn down, whose results the runtime discards.
 ///
 /// **Dropping.** On every change the state service publishes for a plugin
-/// (an update, a disable, a removal, a lock), and on [forget] (the
+/// (an update, a disable, a removal, a lock, the user's choice of any
+/// website), and on [forget] (the
 /// remover's `unpublish`), the plugin's services are dropped and its fetch
 /// requests in flight are aborted, so no request ever runs again on an old
 /// allowlist; the next `fetch` builds anew from the current record. When
@@ -276,7 +276,7 @@ final class HostServicesDirectory implements HostDispatcher {
     return _ready[id] = _Services(
       PluginFetchService(
         pluginId: id,
-        client: _clientFor(DomainAllowlist.fromManifest(record.manifest)),
+        client: _clientFor(record.allowlist),
         appVersion: _appVersion,
         connectivity: _connectivity,
         secrets: _secrets,

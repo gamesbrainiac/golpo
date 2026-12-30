@@ -211,7 +211,8 @@ void main() {
       expect(info.stage!.nothingSent, isTrue);
       expect(
         info.detail,
-        'cdn.example.org is missing from permissions.network',
+        'cdn.example.org is missing from permissions.network. '
+        'To let the plugin contact it, turn on "Allow any website" on its page',
       );
       expect(h.resolver.lookups, isEmpty);
     });

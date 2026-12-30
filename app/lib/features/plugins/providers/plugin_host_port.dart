@@ -26,6 +26,7 @@ final class PluginInstallInfo {
     this.signInDomains = const [],
     this.usesSecureStorage = false,
     this.settings = const [],
+    this.anyWebsiteAllowed = false,
   });
 
   final String pluginId;
@@ -47,6 +48,10 @@ final class PluginInstallInfo {
   /// `*.example.com` patterns, already validated ASCII (the adapter copies
   /// `InstalledPlugin.manifest.permissions.network`).
   final List<String> networkDomains;
+
+  /// Whether the user allowed the plugin any website beside
+  /// [networkDomains] (`InstalledPlugin.anyWebsiteAllowed`).
+  final bool anyWebsiteAllowed;
 
   /// The canonical sign-in hosts (`permissions.signInDomains`).
   final List<String> signInDomains;
@@ -119,6 +124,14 @@ abstract interface class OfferedPluginPort {
     String pluginId,
     ConsentHook consent,
   );
+}
+
+/// The user's choice to let one plugin contact any website (allow-any-host
+/// design D12). The production port implements it beside [PluginHostPort].
+abstract interface class PluginAnyWebsitePort {
+  /// Allows [pluginId] any website, or only the listed ones again, from its
+  /// next request on. False when nothing was changed.
+  Future<bool> setAnyWebsite(String pluginId, {required bool allowed});
 }
 
 /// The plugin host as the screens see it: [DeferredPluginHostPort] over

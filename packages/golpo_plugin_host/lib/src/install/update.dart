@@ -89,7 +89,9 @@
 /// because design D14 keeps "the data of the installed plugin ... only after
 /// that consent" (the full consent screen with the same-author warning).
 /// Nothing is wiped by an update; a refused or cancelled update never
-/// touches data. Removal (task 5.9) is the only wipe, and a removed id is a
+/// touches data. One thing is not data of the plugin and ends when the signing
+/// key changes, or when the new version has none: the user's choice of any
+/// website (allow-any-host design D12). Removal (task 5.9) is the only wipe, and a removed id is a
 /// fresh install that inherits nothing.
 ///
 /// **Running code.** The runtime of the old version is replaced through the
@@ -694,6 +696,12 @@ final class PluginUpdater {
           );
           if (n != 1) throw const _RowChanged();
           await trustStore.commit(decision);
+          // The choice of any website is about the author (allow-any-host
+          // design D12). Without a key nothing says it is the same one.
+          final signer = verified.trust.publisherKey?.keyId;
+          if (signer == null || signer != installed.signerKeyId) {
+            await endAnyWebsiteChoice(_db, id);
+          }
         });
       } on PinConflictException {
         return InstallConflict(id);

@@ -88,12 +88,10 @@ abstract interface class DownloadsPluginSide {
   /// Host-owned content keys, `golpo.book.<bookId>.key`.
   ContentKeyStore get contentKeys;
 
-  /// The plugin's network allowlist from its manifest, or null.
-  Future<DomainAllowlist?> allowlistOf(String pluginId);
-
-  /// The id of each installed plugin whose record changed (an update, say):
-  /// [allowlistOf] may answer something else now.
-  Stream<String> get recordChanges;
+  /// The websites the plugin may contact now, or null when it is not
+  /// installed. Asked again for every transfer and never kept: an update or
+  /// the user's choice of any website counts from the next one on.
+  DomainAllowlist? allowlistOf(String pluginId);
 
   /// The plugin's display name, or null (the tab shows the id).
   Future<String?> displayNameOf(String pluginId);
@@ -168,17 +166,8 @@ final class HostDownloadsPluginSide implements DownloadsPluginSide {
   }
 
   @override
-  Future<DomainAllowlist?> allowlistOf(String pluginId) async {
-    final record = await _host.installed.byId(pluginId);
-    return record == null
-        ? null
-        : DomainAllowlist.fromManifest(record.manifest);
-  }
-
-  @override
-  Stream<String> get recordChanges => _host.state.changes
-      .where((change) => change.status != null)
-      .map((change) => change.pluginId);
+  DomainAllowlist? allowlistOf(String pluginId) =>
+      _host.state.allowlistOf(pluginId);
 
   @override
   Future<String?> displayNameOf(String pluginId) async =>
@@ -217,10 +206,7 @@ final class UnavailableDownloadsPluginSide implements DownloadsPluginSide {
   ) async => const StartDescriptorFailed('unavailable');
 
   @override
-  Future<DomainAllowlist?> allowlistOf(String pluginId) async => null;
-
-  @override
-  Stream<String> get recordChanges => const Stream.empty();
+  DomainAllowlist? allowlistOf(String pluginId) => null;
 
   @override
   Future<void> fillCover(String bookId, String pluginId, Uri url) async {}
@@ -299,16 +285,7 @@ final class DownloadsComposition {
     required this.textStarter,
     required this._closeEngine,
     required this._reconciler,
-    required this._allowlists,
-  }) {
-    // An update may have added or removed hosts: a transfer that starts from
-    // now on, also of a queued download, follows the new manifest.
-    _recordChanges = plugins.recordChanges.listen((id) {
-      if (_allowlists.containsKey(id)) {
-        unawaited(_loadAllowlist(plugins, _allowlists, id));
-      }
-    });
-  }
+  });
 
   /// Builds the pipeline over [database] with its files under
   /// `<storageRoot>/Downloads`; nothing runs until [launch].
@@ -335,7 +312,6 @@ final class DownloadsComposition {
         observedStore ??
         ObservedDownloadStore(DriftDownloadStore(database, clock: clock));
     final cleanup = DownloadCleanup(fs, paths);
-    final allowlists = <String, DomainAllowlist>{};
     late final DownloadManager manager;
     final vault = ContentKeyVault(
       keys: plugins.contentKeys,
@@ -423,9 +399,8 @@ final class DownloadsComposition {
       handoff: handoff,
       // Unknown plugin: an empty allowlist, so every link is refused.
       allowlistFor: (pluginId) =>
-          allowlists[pluginId] ?? DomainAllowlist.parse(const []),
+          plugins.allowlistOf(pluginId) ?? DomainAllowlist.none,
       descriptorLookup: (entry) async {
-        await _loadAllowlist(plugins, allowlists, entry.pluginId);
         final DescriptorFetch fetched;
         try {
           fetched = await source.fetch(entry, CancelToken());
@@ -461,7 +436,7 @@ final class DownloadsComposition {
       freeSpace: freeSpace,
     );
     final textStarter = TextDownloadStarter(
-      descriptors: _AllowlistedTextDescriptors(plugins, allowlists),
+      descriptors: plugins.textDescriptors,
       manager: DownloadManagerSink(manager),
     );
     return DownloadsComposition._(
@@ -482,7 +457,6 @@ final class DownloadsComposition {
         fileRemover: cleanup,
         recovery: recovery ?? native,
       ),
-      allowlists: allowlists,
     );
   }
 
@@ -505,20 +479,13 @@ final class DownloadsComposition {
   /// reconciled at the next launch).
   final Future<void> Function() _closeEngine;
   final DownloadReconciler _reconciler;
-  final Map<String, DomainAllowlist> _allowlists;
-  late final StreamSubscription<String> _recordChanges;
   Future<DownloadLaunchReport?>? _launch;
 
-  /// Runs the launch sequence once (later calls share it): loads the
-  /// allowlists of the plugins with entries, then reconcile, sweep and
-  /// schedule. Never throws: a failure is logged and leaves the queue as
+  /// Runs the launch sequence once (later calls share it): reconcile, sweep
+  /// and schedule. Never throws: a failure is logged and leaves the queue as
   /// stored (the tab still lists it).
   Future<DownloadLaunchReport?> launch() => _launch ??= () async {
     try {
-      final pluginIds = {for (final e in await store.queue()) e.pluginId};
-      for (final id in pluginIds) {
-        await _loadAllowlist(plugins, _allowlists, id);
-      }
       return await manager.launch(_reconciler);
     } on Object catch (e) {
       logDownloadsProblem('The download queue could not start', e);
@@ -526,55 +493,19 @@ final class DownloadsComposition {
     }
   }();
 
-  /// The descriptor of an owned title for its first enqueue; loads the
-  /// plugin's allowlist first, so the transfer that follows has it.
+  /// The descriptor of an owned title for its first enqueue.
   Future<StartDescriptorResult> startDescriptor(
     PluginTitle title,
     CancelToken cancel,
-  ) async {
-    await _loadAllowlist(plugins, _allowlists, title.pluginId);
-    return plugins.startDescriptor(title, cancel);
-  }
+  ) => plugins.startDescriptor(title, cancel);
 
   /// Stops the manager (after the launch, if one runs), then the engine
   /// (part files are kept) and the controller.
   Future<void> dispose() async {
     await _launch;
-    await _recordChanges.cancel();
     await manager.dispose();
     await _closeEngine();
     controller.dispose();
-  }
-}
-
-/// Loads the plugin's allowlist before its first text descriptor is used, so
-/// the transfer that follows has it.
-final class _AllowlistedTextDescriptors implements TextDescriptorPort {
-  const _AllowlistedTextDescriptors(this._plugins, this._allowlists);
-
-  final DownloadsPluginSide _plugins;
-  final Map<String, DomainAllowlist> _allowlists;
-
-  @override
-  Future<StartDescriptorResult> fetch(
-    TextDownloadChoice choice,
-    CancelToken cancel,
-  ) async {
-    await _loadAllowlist(_plugins, _allowlists, choice.pluginId);
-    return _plugins.textDescriptors.fetch(choice, cancel);
-  }
-}
-
-Future<void> _loadAllowlist(
-  DownloadsPluginSide plugins,
-  Map<String, DomainAllowlist> into,
-  String pluginId,
-) async {
-  try {
-    final allowlist = await plugins.allowlistOf(pluginId);
-    if (allowlist != null) into[pluginId] = allowlist;
-  } on Object catch (e) {
-    logDownloadsProblem('A plugin allowlist could not be read', e);
   }
 }
 

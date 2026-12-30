@@ -426,8 +426,9 @@ final class TransferEnd {
         RequestStage.refused,
         RequestCause.hostNotInManifest,
         'The server redirects to a host that this file may not come from: it '
-        'is missing from permissions.network, or the link holds a secret and '
-        'left the site it belongs to',
+        'is missing from permissions.network ("Allow any website" on the '
+        "plugin's page would allow it), or the link holds a secret and left "
+        'the site it belongs to',
       ),
     ),
     (

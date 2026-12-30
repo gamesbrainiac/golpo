@@ -120,8 +120,7 @@ void main() {
   test('after a plugin update, the next file of a running download goes out '
       'under the new allowlist', () async {
     final policy = _RecordingPolicy(() async {
-      rig.plugins.updateTo(const ['other.example']);
-      await pumpEventQueue();
+      rig.plugins.network = const ['other.example'];
     });
     rig.transferPolicy = policy;
     await rig.launch();

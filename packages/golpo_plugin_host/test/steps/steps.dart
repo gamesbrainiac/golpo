@@ -8,6 +8,7 @@ library;
 import 'package:golpo_bdd/golpo_bdd.dart';
 
 import 'account_steps.dart';
+import 'any_website_choice_steps.dart';
 import 'app_wiring_steps.dart';
 import 'book_details_steps.dart';
 import 'cookie_jar_steps.dart';
@@ -43,6 +44,7 @@ import 'update_source_steps.dart';
 StepRegistry buildHostDomainRegistry() {
   final registry = StepRegistry();
   registerAccountSteps(registry);
+  registerAnyWebsiteChoiceSteps(registry);
   registerAppWiringSteps(registry);
   registerBookDetailsSteps(registry);
   registerCookieJarSteps(registry);

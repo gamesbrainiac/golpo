@@ -181,21 +181,8 @@ final class ScriptedPluginSide implements DownloadsPluginSide {
   /// The hosts in the plugin's manifest now.
   List<String> network = const ['files.example'];
 
-  final StreamController<String> _records = StreamController.broadcast();
-
-  /// The plugin was updated to a version that names [hosts].
-  void updateTo(List<String> hosts) {
-    network = hosts;
-    _records.add(wiringPluginId);
-  }
-
-  Future<void> close() => _records.close();
-
   @override
-  Stream<String> get recordChanges => _records.stream;
-
-  @override
-  Future<DomainAllowlist?> allowlistOf(String pluginId) async =>
+  DomainAllowlist? allowlistOf(String pluginId) =>
       DomainAllowlist.parse(network);
 
   @override
@@ -365,7 +352,6 @@ final class WiringRig {
   Future<void> close() async {
     await _shutDown();
     await accountChanges.close();
-    await plugins.close();
     await server.close();
     await dir.delete(recursive: true);
   }

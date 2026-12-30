@@ -299,12 +299,14 @@ void main() {
       expect(info.cause, 'host-not-in-manifest');
       expect(
         info.detail,
-        'cdn.example.net is missing from permissions.network',
+        'cdn.example.net is missing from permissions.network. '
+        'To let the plugin contact it, turn on "Allow any website" on its page',
       );
       expect(
         (await entries()).single.message,
         'GET https://cdn.example.net/x, nothing was sent. '
-        'cdn.example.net is missing from permissions.network',
+        'cdn.example.net is missing from permissions.network. '
+        'To let the plugin contact it, turn on "Allow any website" on its page',
       );
       expect(h.resolver.lookups, isEmpty);
     });

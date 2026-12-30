@@ -128,6 +128,30 @@ String anyWebsiteExplanation({required bool keys}) => keys
     : "This plugin isn't limited to a list of websites. It can send what you "
           'type into it to any site.';
 
+/// [anyWebsiteLine] for a plugin that lists its websites and that the user
+/// allowed any other one (allow-any-host design D12).
+const anyWebsiteByUserLine = '$anyWebsiteLine (allowed by you)';
+
+/// The switch in the access card, the line under it, and the button that
+/// confirms the warning.
+const allowAnyWebsiteLabel = 'Allow any website';
+const allowAnyWebsiteHint = "Lets this plugin contact websites it doesn't list";
+
+/// The warning before the switch goes on.
+String allowAnyWebsiteTitle(String name) => 'Let $name contact any website?';
+
+/// What the warning says. [keys] as in [anyWebsiteExplanation].
+String allowAnyWebsiteBody(String name, {required bool keys}) =>
+    '$name can then send what you type into it'
+    '${keys ? ', including keys you enter,' : ''} to any site. Golpo does not '
+    'check those sites.';
+const allowAnyWebsiteAdvice = 'Allow this only for a plugin you trust.';
+const allowAnyWebsiteCancelLabel = 'Cancel';
+
+/// When the choice could not be stored; the switch stays as it was.
+String allowAnyWebsiteFailedText(String name) =>
+    "Couldn't change which websites $name can contact. Try again.";
+
 /// The declared [domains] that name a website: all but `*`.
 List<String> namedDomains(List<String> domains) => [
   for (final d in domains)

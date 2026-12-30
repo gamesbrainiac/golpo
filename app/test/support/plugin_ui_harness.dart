@@ -59,6 +59,9 @@ class ScenarioPlugin {
   PluginSuspension? suspension;
   List<String> network = ['api.mockstore.test', 'cdn.mockstore.test'];
   List<String> signIn = ['login.mockstore.test'];
+
+  /// The user's choice, as the host would have stored it.
+  bool anyWebsiteAllowed = false;
   bool secureStorage = true;
   List<SettingField> settings = [];
   PluginAccountSnapshot? account;
@@ -71,6 +74,7 @@ class ScenarioPlugin {
     publisher: 'Acme',
     capabilities: capabilities,
     networkDomains: network,
+    anyWebsiteAllowed: anyWebsiteAllowed,
     signInDomains: signIn,
     usesSecureStorage: secureStorage,
     settings: settings,
@@ -304,7 +308,8 @@ class _ScenarioUrlSource implements InstallSource {
 }
 
 /// The host behind the screens' port: the scenario's plugins.
-class ScenarioHost implements PluginHostPort, OfferedPluginPort {
+class ScenarioHost
+    implements PluginHostPort, OfferedPluginPort, PluginAnyWebsitePort {
   ScenarioHost(this.scenario);
 
   final PluginScenario scenario;
@@ -421,6 +426,18 @@ class ScenarioHost implements PluginHostPort, OfferedPluginPort {
   @override
   Future<RemoveOutcome> remove(String pluginId) async =>
       removeResult ?? RemoveNotInstalled(pluginId);
+
+  /// Whether the choice of any website can be stored.
+  bool canStoreAnyWebsite = true;
+
+  @override
+  Future<bool> setAnyWebsite(String pluginId, {required bool allowed}) async {
+    if (!canStoreAnyWebsite) return false;
+    scenario.plugins.singleWhere((p) => p.id == pluginId).anyWebsiteAllowed =
+        allowed;
+    _changes.add(null);
+    return true;
+  }
 
   /// What [remove] answers (default: not installed).
   RemoveOutcome? removeResult;
@@ -687,6 +704,17 @@ Future<void> _scrollDetailTo(WidgetTester tester, Key key) async {
     find.byKey(detailListKey),
     const Offset(0, -200),
   );
+  await tester.pumpAndSettle();
+}
+
+/// Scrolls the detail screen until all of [finder] can be tapped.
+Future<void> showInPluginDetail(WidgetTester tester, Finder finder) async {
+  await tester.dragUntilVisible(
+    finder,
+    find.byKey(detailListKey),
+    const Offset(0, -200),
+  );
+  await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
 }
 

@@ -24,20 +24,20 @@ void main() {
       await theUserTurnsOnOnItsPage(tester, 'Allow any website');
       await aWarningNamesThePluginAndWhatItCouldSendToAnySite(tester);
       await thePluginMayStillContactOnly(tester, 'api.example.org');
-    }, tags: ['wip']);
+    });
     testWidgets('''Warning dismissed''', (tester) async {
       await anInstalledPluginThatDeclaresOnly(tester, 'api.example.org');
       await theUserTurnsOnOnItsPage(tester, 'Allow any website');
       await theUserDismissesTheWarning(tester);
       await theSwitchIsOff(tester, 'Allow any website');
       await thePluginMayStillContactOnly(tester, 'api.example.org');
-    }, tags: ['wip']);
+    });
     testWidgets('''Allowed any website by the user''', (tester) async {
       await anInstalledPluginThatDeclaresOnly(tester, 'api.example.org');
       await theUserTurnsOnOnItsPage(tester, 'Allow any website');
       await theUserConfirmsTheWarning(tester);
       await theAccessListSaysThatTheUserAllowedItAnyWebsite(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Switch only where it means something''', (tester) async {
       await anInstalledPluginThatDeclaresAndOneThatDeclaresNoWebsite(
         tester,
@@ -45,6 +45,6 @@ void main() {
       );
       await thePageOfEachIsOpened(tester);
       await neitherOffers(tester, 'Allow any website');
-    }, tags: ['wip']);
+    });
   });
 }

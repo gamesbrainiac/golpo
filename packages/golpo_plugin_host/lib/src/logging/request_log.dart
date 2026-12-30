@@ -522,6 +522,11 @@ String _seconds(Duration d) {
       : '${(tenths / 10).toStringAsFixed(1)} s';
 }
 
+/// Follows the explanation of a refused website that the user could allow
+/// (allow-any-host design D12). It names the switch on the plugin's page.
+const String allowAnyWebsiteHint =
+    'To let the plugin contact it, turn on "Allow any website" on its page';
+
 /// Which rule refused [address]: the cause and a sentence. The checks are the
 /// client's own, asked again only to name the one that failed.
 (String, String) explainRefusedAddress(
@@ -567,9 +572,12 @@ String _seconds(Duration d) {
       '$host is not the name of a public website',
     );
   }
+  const missing = 'is missing from permissions.network';
   return (
     RequestCause.hostNotInManifest,
-    '$host is missing from permissions.network',
+    allowlist != null && allowlist.withAnyHost().allowsHost(host)
+        ? '$host $missing. $allowAnyWebsiteHint'
+        : '$host $missing',
   );
 }
 

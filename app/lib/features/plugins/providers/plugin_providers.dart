@@ -330,6 +330,20 @@ class PluginActions extends Notifier<Set<String>> {
         }
       });
 
+  /// Lets the plugin contact any website, or only the listed ones again.
+  /// False when that could not be stored. The screen asks the user first
+  /// (`confirmAnyWebsite`).
+  Future<bool> setAnyWebsite(String pluginId, {required bool allowed}) =>
+      _busy(pluginId, () async {
+        final Object host = _host;
+        if (host is! PluginAnyWebsitePort) return false;
+        try {
+          return await host.setAnyWebsite(pluginId, allowed: allowed);
+        } on Object {
+          return false;
+        }
+      });
+
   /// Counts the plugin's in-progress downloads (what the remove dialog says).
   /// Zero when the downloads cannot be read.
   Future<int> inProgressDownloads(String pluginId) async {

@@ -66,6 +66,11 @@ const List<String> backupSecretSettingMarkers = [
 /// on: `requestLog.detailUntil.<pluginId>` (the plugin host writes them).
 const String requestLogDetailSettingPrefix = 'requestLog.detailUntil.';
 
+/// The settings that hold the user's choice to let one plugin contact any
+/// website: `plugins.anyWebsite.<pluginId>` (the plugin host writes them;
+/// allow-any-host design D12).
+const String pluginAnyWebsiteSettingPrefix = 'plugins.anyWebsite.';
+
 /// Whether the setting [key] with [value] stays out of a backup.
 ///
 /// Excluded: keys containing one of [backupSecretSettingMarkers] (any case),
@@ -76,7 +81,8 @@ const String requestLogDetailSettingPrefix = 'requestLog.detailUntil.';
 /// (`updates.`), the download hand-off memory (`download.handoff.`), the
 /// memory of books whose file tags were read (`details.file-read.`), the
 /// progress of a search for missing details (`details.search.`), the
-/// switch of the detailed request log ([requestLogDetailSettingPrefix]) and
+/// switch of the detailed request log ([requestLogDetailSettingPrefix]), the
+/// choice of any website for a plugin ([pluginAnyWebsiteSettingPrefix]) and
 /// values that contain [storageRootPath] (a device-specific absolute
 /// path; backups hold relative paths only).
 bool isBackupSettingExcluded(
@@ -117,6 +123,9 @@ bool isBackupSettingExcluded(
   if (lower == listeningSettingKey) return true;
   // The detailed request log of a plugin is on for a day on this device.
   if (key.startsWith(requestLogDetailSettingPrefix)) return true;
+  // The user decided this about a plugin on this device; a restored one asks
+  // again, and a backup file can never grant it.
+  if (key.startsWith(pluginAnyWebsiteSettingPrefix)) return true;
   if (backupSecretSettingMarkers.any(lower.contains)) return true;
   return storageRootPath != null &&
       storageRootPath.isNotEmpty &&
