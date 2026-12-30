@@ -22577,3 +22577,13 @@ Log:
 - 2026-12-29T23:48:38Z loc-612: heartbeat
 - 2026-12-29T23:52:45Z loc-612: heartbeat
 
+### MET-304 Removing a plugin keeps its book details and offers to remove them
+status: backlog
+depends: MET-302
+group: complete-book-details
+priority: medium
+updated: 2026-12-30T00:08:45Z
+
+Log:
+- 2026-12-30T00:08:45Z lead: added by lead
+

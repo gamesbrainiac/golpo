@@ -15,6 +15,7 @@
 - [x] 3.1 Enrichment fills every missing field from one candidate, sends the ISBN and applies the length rule (verify: `cd packages/golpo_plugin_host && fvm dart test -x fuzz test/enrichment`; model: opus; depends: 2.2)
 - [ ] 3.2 "Find missing details" for one book, a selection and the library, with progress, stop and going on after a restart (verify: `cd app && fvm flutter test test/features/library test/features/plugins`; model: opus; depends: 3.1)
 - [ ] 3.3 The details screen shows the new fields and their source, and they can be edited (verify: `cd app && fvm flutter test test/features/library`, goldens looked at; model: sonnet; depends: 2.2)
+- [ ] 3.4 Removing a plugin keeps its details and offers to remove them too, after D9; unused cover files are deleted (verify: `cd app && fvm flutter test test/features/plugins`; model: sonnet; depends: 3.2)
 
 ## 4. Audnexus plugin
 

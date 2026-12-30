@@ -42,3 +42,14 @@ The user SHALL be able to look for missing details of one book, of a selection a
 #### Scenario: A source that needs a sign-in
 - **WHEN** a source needs a sign-in the user has not made
 - **THEN** the other sources are still asked and the user is told where to sign in
+
+### Requirement: Details of a removed plugin
+The system SHALL keep the details and covers that a plugin filled when that plugin is removed, and SHALL offer in the question before the removal to remove them too, off by default and with the number of books. The user's own values and those from the files MUST stay in both cases.
+
+#### Scenario: The details stay
+- **WHEN** the user removes a plugin that filled details and leaves the switch off
+- **THEN** the books keep those details
+
+#### Scenario: The details go with the plugin
+- **WHEN** the user removes a plugin that filled details of 3 books and turns the switch on
+- **THEN** its details and covers are gone from those 3 books, and values from the user and from the files are still there
