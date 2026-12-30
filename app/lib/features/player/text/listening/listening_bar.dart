@@ -586,13 +586,13 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
 
   /// The listener said no to the data of this text's language while listening
   /// was on.
+  /// Not known yet counts as declined: the question waits for the answer.
   bool get _declined =>
       ref
-          .read(listeningSwitchProvider)
+          .read(listeningDeclinedProvider)
           .value
-          ?.declined
-          .contains(widget.text?.language) ??
-      false;
+          ?.contains(widget.text?.language) ??
+      true;
 
   String get _dataQuestion =>
       (_onAndroid
@@ -611,6 +611,7 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(listeningDeclinedProvider);
     final now = ref.watch(listeningSwitchShownProvider)
         ? ref.watch(listeningSwitchProvider).value
         : null;

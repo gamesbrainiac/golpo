@@ -60,7 +60,6 @@ final class ListeningSwitchState {
     this.language,
     this.step = ListeningStep.idle,
     this.attemptFailed = false,
-    this.declined = const {},
   });
 
   /// The listener has said yes, so Golpo listens. A lost permission or language
@@ -88,11 +87,6 @@ final class ListeningSwitchState {
 
   /// The last try to load language data was refused or failed.
   final bool attemptFailed;
-
-  /// The languages whose data the listener said no to while listening was on
-  /// (LOC-613): the estimate serves there, and Golpo does not ask again until
-  /// the switch is turned off and on in Settings.
-  final Set<String> declined;
 
   /// What the section says is wrong, if anything.
   ListeningSwitchProblem? get problem => switch (support) {
@@ -128,7 +122,6 @@ final class ListeningSwitchState {
     String? language,
     ListeningStep? step,
     bool? attemptFailed,
-    Set<String>? declined,
   }) => ListeningSwitchState(
     on: on ?? this.on,
     unasked: on == null && unasked,
@@ -136,7 +129,6 @@ final class ListeningSwitchState {
     language: language ?? this.language,
     step: step ?? this.step,
     attemptFailed: attemptFailed ?? this.attemptFailed,
-    declined: declined ?? this.declined,
   );
 }
 
@@ -173,6 +165,37 @@ final listeningSettingProvider = FutureProvider<ListeningSetting>(
 
 /// The switch and what the device says about it. The Text tab and the
 /// listening service read [listeningEnabledProvider].
+/// The languages whose data the listener said no to while listening was on
+/// (LOC-613): the estimate serves there, and Golpo does not ask again until the
+/// switch is turned off and on in Settings. Apart from the switch, so that the
+/// switch is known as early as before.
+final listeningDeclinedProvider =
+    AsyncNotifierProvider<ListeningDeclinedController, Set<String>>(
+      ListeningDeclinedController.new,
+    );
+
+/// See [listeningDeclinedProvider].
+class ListeningDeclinedController extends AsyncNotifier<Set<String>> {
+  @override
+  Future<Set<String>> build() async =>
+      (await ref.watch(listeningSettingProvider.future)).declinedLanguages();
+
+  /// Remembers a no to [language].
+  Future<void> add(String language) async {
+    final current = await future;
+    await (await ref.read(listeningSettingProvider.future))
+        .declineLanguage(language);
+    state = AsyncData({...current, language});
+  }
+
+  /// Forgets them all.
+  Future<void> forget() async {
+    if ((await future).isEmpty) return;
+    await (await ref.read(listeningSettingProvider.future)).forgetDeclined();
+    state = const AsyncData({});
+  }
+}
+
 final listeningSwitchProvider =
     AsyncNotifierProvider<ListeningSwitchController, ListeningSwitchState>(
       ListeningSwitchController.new,
@@ -217,7 +240,6 @@ class ListeningSwitchController extends AsyncNotifier<ListeningSwitchState> {
     return ListeningSwitchState(
       on: choice == ListeningChoice.on,
       unasked: choice == ListeningChoice.unasked,
-      declined: await setting.declinedLanguages(),
     );
   }
 
@@ -314,14 +336,8 @@ class ListeningSwitchController extends AsyncNotifier<ListeningSwitchState> {
     final current = await future;
     if (!current.canChange || current.on) return;
     _askedInText = false;
-    await _forgetDeclined();
-    _set(
-      _now.copyWith(
-        step: ListeningStep.checking,
-        attemptFailed: false,
-        declined: const {},
-      ),
-    );
+    await ref.read(listeningDeclinedProvider.notifier).forget();
+    _set(_now.copyWith(step: ListeningStep.checking, attemptFailed: false));
     final asked = await _ask();
     _inUse = asked.all;
     _set(_now.copyWith(language: asked.language));
@@ -331,19 +347,12 @@ class ListeningSwitchController extends AsyncNotifier<ListeningSwitchState> {
   /// The Text tab shows Golpo's question. From now on it counts as answered
   /// with no until the listener says yes, so a question that is left without an
   /// answer, also by closing the app, never comes back by itself.
-  Future<void> _forgetDeclined() async {
-    if (_now.declined.isEmpty) return;
-    await (await ref.read(listeningSettingProvider.future)).forgetDeclined();
-  }
-
   /// A no to the data of [language] while listening is on: it counts for that
   /// language only, and is not asked about again (LOC-613).
   Future<void> declineLanguage(String language) async {
     final current = await future;
     if (!current.on) return;
-    await (await ref.read(listeningSettingProvider.future))
-        .declineLanguage(language);
-    _set(_now.copyWith(declined: {..._now.declined, language}));
+    await ref.read(listeningDeclinedProvider.notifier).add(language);
   }
 
   Future<void> questionShown() async {
@@ -360,10 +369,9 @@ class ListeningSwitchController extends AsyncNotifier<ListeningSwitchState> {
     final current = await future;
     if (current.step != ListeningStep.idle || current.on) return;
     _askedInText = true;
-    await _forgetDeclined();
+    await ref.read(listeningDeclinedProvider.notifier).forget();
     _set(
       current.copyWith(
-        declined: const {},
         on: false,
         language: language,
         step: ListeningStep.checking,
