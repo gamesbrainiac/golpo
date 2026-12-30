@@ -21,6 +21,7 @@ import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
 import 'package:golpo/features/plugins/log/plugin_log_screen.dart';
 import 'package:golpo/features/search/search_screen.dart';
 import 'package:golpo/features/settings/acquisition_history_screen.dart';
+import 'package:golpo/features/settings/ai_server/ai_server_screen.dart';
 import 'package:golpo/features/settings/listening_attempts_screen.dart';
 import 'package:golpo/features/settings/settings_screen.dart';
 import 'package:golpo/features/settings/unlinked_texts_screen.dart';
@@ -144,6 +145,11 @@ GoRouter buildRouter({
                 path: listeningAttemptsRoutePath,
                 name: listeningAttemptsRouteName,
                 builder: (context, state) => const ListeningAttemptsScreen(),
+              ),
+              SubPageRoute(
+                path: aiServerRoutePath,
+                name: aiServerRouteName,
+                builder: (context, state) => const AiServerScreen(),
               ),
               SubPageRoute(
                 path: acquisitionHistoryRoutePath,

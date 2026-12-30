@@ -7,7 +7,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 /// What the app asks for in the native project files (task 7.13): iOS has no
-/// Cast, so no local network string and no Bonjour entry; Android names the
+/// Cast, so no Bonjour entry, and its local network text is not about audio
+/// (`no_cast_on_ios_test.dart` holds what it is about); Android names the
 /// two Nearby devices permissions and nothing else for audio output. Asked
 /// only on first use is proved by `nearby_devices_permission_test.dart`.
 void main() {
@@ -16,12 +17,21 @@ void main() {
       .readAsStringSync();
 
   group('iOS Info.plist', () {
-    test('has no local network usage string and no Bonjour services', () {
-      expect(plist, contains('UIBackgroundModes'), reason: 'the right file');
-      expect(plist, isNot(contains('NSLocalNetworkUsageDescription')));
-      expect(plist, isNot(contains('NSBonjourServices')));
-      expect(plist.toLowerCase(), isNot(contains('googlecast')));
-    });
+    test(
+      'asks for no local network for audio, and has no Bonjour services',
+      () {
+        expect(plist, contains('UIBackgroundModes'), reason: 'the right file');
+        expect(
+          RegExp(
+            r'<key>NSLocalNetworkUsageDescription</key>\s*<string>.*(speaker|audio|cast)',
+            caseSensitive: false,
+          ).hasMatch(plist),
+          isFalse,
+        );
+        expect(plist, isNot(contains('NSBonjourServices')));
+        expect(plist.toLowerCase(), isNot(contains('googlecast')));
+      },
+    );
 
     test('keeps audio playing in the background, for AirPlay too', () {
       final modes = RegExp(
