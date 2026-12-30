@@ -20,6 +20,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../support/auto_scroll_harness.dart';
 import '../../../../support/fake_chapter_review_port.dart';
 import '../../../../support/listening_tab_harness.dart';
+import '../../../../support/paragraph_actions_harness.dart' show driven;
 import '../../../../support/real_font_harness.dart';
 
 void main() {
@@ -409,7 +410,36 @@ void main() {
     expect(find.byKey(followIndicatorKey), findsNothing);
   });
 
-  testWidgets('"Not now" to the language data: off, and not asked again', (
+  testWidgets('"Not now" to the data while listening is on: that language '
+      'only, not asked again, the estimate serves', (tester) async {
+    final tab = await openListeningTab(
+      tester,
+      support: SpeechSupport.needsDownload,
+    );
+    await tab.tap(tester, languageDataNoKey);
+    expect(
+      tab.message(tester),
+      listeningLanguageDeclined(SearchStrings.languageName('en') ?? 'en'),
+    );
+    expect(await tab.choice(tester), ListeningChoice.on);
+    expect(
+      await driven(
+        tester,
+        () =>
+            ListeningSetting(DriftSettingsStore(tab.follow.db!))
+                .declinedLanguages(),
+      ),
+      {'en'},
+    );
+    expect(tab.recogniser.prepared, isEmpty);
+    expect(find.byKey(languageDataYesKey), findsNothing);
+    await tab.pause(tester);
+    await tab.play(tester);
+    expect(find.byKey(languageDataYesKey), findsNothing);
+    expect(find.byKey(followIndicatorKey), findsOneWidget);
+  });
+
+  testWidgets('turning the switch off and on forgets the declined languages', (
     tester,
   ) async {
     final tab = await openListeningTab(
@@ -417,14 +447,19 @@ void main() {
       support: SpeechSupport.needsDownload,
     );
     await tab.tap(tester, languageDataNoKey);
-    expect(tab.message(tester), listeningStaysOff);
-    expect(await tab.choice(tester), ListeningChoice.off);
-    expect(tab.recogniser.prepared, isEmpty);
-    expect(find.byKey(languageDataYesKey), findsNothing);
-    await tab.pause(tester);
-    await tab.play(tester);
-    expect(find.byKey(languageDataYesKey), findsNothing);
-    expect(find.byKey(followIndicatorKey), findsOneWidget);
+    tab.setOn(false);
+    await tab.settle(tester);
+    tab.setOn(true);
+    await tab.settle(tester);
+    expect(
+      await driven(
+        tester,
+        () =>
+            ListeningSetting(DriftSettingsStore(tab.follow.db!))
+                .declinedLanguages(),
+      ),
+      isEmpty,
+    );
   });
 
   testWidgets('language data that does not come: the question stays', (

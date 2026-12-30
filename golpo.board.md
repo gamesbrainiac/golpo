@@ -22387,11 +22387,11 @@ Log:
 ### SUM-202 Settings: address, token, model, test, consent
 status: doing
 agent: sum-202
-lease: 2026-12-30T02:49:57Z
+lease: 2026-12-30T04:09:54Z
 depends: SUM-201
 group: add-book-summaries
 priority: medium
-updated: 2026-12-30T02:04:57Z
+updated: 2026-12-30T03:24:54Z
 
 Log:
 - 2026-12-29T19:20:22Z lead: added by lead
@@ -22402,6 +22402,10 @@ Log:
 - 2026-12-30T01:25:00Z sum-202: heartbeat
 - 2026-12-30T01:45:06Z sum-202: heartbeat
 - 2026-12-30T02:04:57Z sum-202: heartbeat
+- 2026-12-30T02:26:24Z sum-202: heartbeat
+- 2026-12-30T02:44:54Z sum-202: heartbeat
+- 2026-12-30T03:04:53Z sum-202: heartbeat
+- 2026-12-30T03:24:54Z sum-202: heartbeat
 
 ### SUM-203 Local network permission on iOS and Android
 status: backlog
@@ -22625,13 +22629,12 @@ Log:
 - 2026-12-30T00:08:45Z lead: added by lead
 
 ### LOC-613 A no to one language's data keeps listening on for the others; journey test on slow devices
-status: doing
+status: done
 agent: loc-613
-lease: 2026-12-30T02:49:59Z
 depends: LOC-612
 group: locate-by-listening
 priority: high
-updated: 2026-12-30T02:04:59Z
+updated: 2026-12-30T03:37:22Z
 
 Log:
 - 2026-12-30T00:53:04Z lead: added by lead
@@ -22641,17 +22644,27 @@ Log:
 - 2026-12-30T01:44:55Z lead: Real recognition on the tablet passed 2026-12-30: 50 words in 6.5 s, one word off, no recording started
 - 2026-12-30T01:45:08Z loc-613: heartbeat
 - 2026-12-30T02:04:59Z loc-613: heartbeat
+- 2026-12-30T02:26:27Z loc-613: heartbeat
+- 2026-12-30T02:44:56Z loc-613: heartbeat
+- 2026-12-30T03:04:55Z loc-613: heartbeat
+- 2026-12-30T03:24:55Z loc-613: heartbeat
+- 2026-12-30T03:37:22Z loc-613: done
 
 ### NET-103 A switch on a plugin page: allow any website, with a warning first
 status: doing
 agent: net-103
-lease: 2026-12-30T03:09:31Z
+lease: 2026-12-30T04:09:56Z
 depends: NET-102
 group: allow-any-host
 priority: high
-updated: 2026-12-30T02:24:31Z
+updated: 2026-12-30T03:24:56Z
 
 Log:
 - 2026-12-30T02:24:30Z lead: added by lead
 - 2026-12-30T02:24:31Z net-103: claimed
+- 2026-12-30T02:26:27Z net-103: heartbeat
+- 2026-12-30T02:44:58Z net-103: heartbeat
+- 2026-12-30T03:00:35Z net-103: heartbeat
+- 2026-12-30T03:04:57Z net-103: heartbeat
+- 2026-12-30T03:24:56Z net-103: heartbeat
 

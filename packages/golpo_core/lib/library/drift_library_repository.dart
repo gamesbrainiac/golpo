@@ -1275,7 +1275,12 @@ class DriftLibraryRepository implements LibraryRepository {
 
   @override
   Stream<BookMetadata?> watchMetadata(String bookId) => _db
-      .customSelect('SELECT 1', readsFrom: {_db.items, _db.bookDetailRows})
+      // Drift tells live queries apart by their text alone, not by the tables
+      // they read: each one needs its own (test/library/live_queries_test.dart).
+      .customSelect(
+        "SELECT 'book details'",
+        readsFrom: {_db.items, _db.bookDetailRows},
+      )
       .watch()
       .asyncMap((_) => getMetadata(bookId));
 

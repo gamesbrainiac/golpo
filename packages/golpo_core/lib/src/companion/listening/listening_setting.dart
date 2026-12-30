@@ -14,6 +14,11 @@ import '../../../library/settings_store.dart';
 /// data belong to the device, so the question comes once on a new one.
 const String listeningSettingKey = 'companion.listening';
 
+/// The settings key of the languages whose data the listener said no to while
+/// listening was on (LOC-613): BCP 47 tags, comma separated, or no row. Kept
+/// out of backups like the switch.
+const String listeningDeclinedKey = 'companion.listening.declined';
+
 /// What the listener has said about listening on this device.
 enum ListeningChoice {
   /// Nothing yet: Golpo asks when the text of a book is first shown.
@@ -44,6 +49,28 @@ final class ListeningSetting {
   /// Stores a choice.
   Future<void> setOn({required bool on}) =>
       _settings.setBool(listeningSettingKey, on);
+
+  /// The languages whose data the listener declined while listening was on.
+  Future<Set<String>> declinedLanguages() async {
+    final stored = await _settings.getString(listeningDeclinedKey);
+    if (stored == null) return {};
+    return {
+      for (final tag in stored.split(','))
+        if (tag.trim().isNotEmpty) tag.trim(),
+    };
+  }
+
+  /// Remembers a no to the data of [language].
+  Future<void> declineLanguage(String language) async {
+    final all = {...await declinedLanguages(), language.trim()}..remove('');
+    await _settings.setString(
+      listeningDeclinedKey,
+      (all.toList()..sort()).join(','),
+    );
+  }
+
+  /// Forgets every declined language.
+  Future<void> forgetDeclined() => _settings.remove(listeningDeclinedKey);
 }
 
 /// The languages (BCP 47) of the texts that are linked to an audiobook, each
