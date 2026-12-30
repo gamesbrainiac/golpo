@@ -22386,13 +22386,12 @@ Log:
 - 2026-12-30T00:25:51Z sum-201: done
 
 ### SUM-202 Settings: address, token, model, test, consent
-status: doing
+status: done
 agent: sum-202
-lease: 2026-12-30T05:29:54Z
 depends: SUM-201
 group: add-book-summaries
 priority: medium
-updated: 2026-12-30T04:44:54Z
+updated: 2026-12-30T04:55:15Z
 
 Log:
 - 2026-12-29T19:20:22Z lead: added by lead
@@ -22411,6 +22410,8 @@ Log:
 - 2026-12-30T04:04:54Z sum-202: heartbeat
 - 2026-12-30T04:24:54Z sum-202: heartbeat
 - 2026-12-30T04:44:54Z sum-202: heartbeat
+- 2026-12-30T04:55:15Z sum-202: done
+- 2026-12-30T04:55:15Z lead: Security review by a separate opus agent: approved at 7ae3e369
 
 ### SUM-203 Local network permission on iOS and Android
 status: backlog
