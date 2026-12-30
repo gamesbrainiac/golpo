@@ -14,6 +14,7 @@ import 'package:golpo/features/plugins/enrichment/candidate_sheet.dart';
 import 'package:golpo/features/plugins/enrichment/details_lookup_port.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library_import_io.dart';
+import 'package:golpo_plugin_host/golpo_plugin_host.dart' show BookLookup;
 import 'package:golpo_plugin_host/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -71,6 +72,17 @@ final class _RealZonePort implements DetailsLookupPort {
   @override
   Future<LookupResult> lookUp(String bookId) =>
       _real(() => _port.lookUp(bookId));
+
+  @override
+  Future<List<DetailSourcePlugin>> sources() => _real(_port.sources);
+
+  @override
+  Future<BookLookup> findMissing(String bookId, {required Set<String> only}) =>
+      _real(() => _port.findMissing(bookId, only: only));
+
+  @override
+  Future<bool> applyDetails(String bookId, DetailCandidate c) =>
+      _real(() => _port.applyDetails(bookId, c));
 
   @override
   Future<Uint8List?> downloadCover(String bookId, DetailCandidate c) =>

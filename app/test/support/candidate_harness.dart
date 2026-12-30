@@ -5,9 +5,13 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/library/edit/book_editor_provider.dart';
+import 'package:golpo/features/library/widgets/library_sort_button.dart';
 import 'package:golpo/features/library/widgets/row_actions.dart';
 import 'package:golpo/features/plugins/enrichment/details_lookup_port.dart';
+import 'package:golpo/features/plugins/enrichment/details_search_sheet.dart';
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_plugin_host/golpo_plugin_host.dart'
+    show BookLookup, BookLookupOutcome;
 import 'package:material_ui/material_ui.dart' show Key;
 
 import 'delete_checks.dart';
@@ -101,6 +105,48 @@ final class FakeDetailsLookup implements DetailsLookupPort {
 
   @override
   Future<LookupResult> lookUp(String bookId) async => lookUpResult;
+
+  /// The plugins a search for missing details may ask.
+  List<DetailSourcePlugin> sourcePlugins = [
+    (id: 'open-library', name: 'Open Library'),
+  ];
+
+  /// How the lookup of a book ends, by id; one that is not here is filled. A
+  /// list with several answers gives them one after the other.
+  final Map<String, List<BookLookup>> missingBy = {};
+
+  /// Holds back the answer of [findMissing] while set.
+  Completer<void>? gate;
+
+  /// Every call of [findMissing]: the book and the plugins it may ask.
+  final List<(String, Set<String>)> searched = [];
+
+  /// Candidates whose other details were added.
+  final List<String> detailed = [];
+
+  /// Whether adding those details works.
+  bool detailsWork = true;
+
+  @override
+  Future<List<DetailSourcePlugin>> sources() async => sourcePlugins;
+
+  @override
+  Future<BookLookup> findMissing(
+    String bookId, {
+    required Set<String> only,
+  }) async {
+    searched.add((bookId, only));
+    await gate?.future;
+    final answers = missingBy[bookId];
+    if (answers == null) return const BookLookup(BookLookupOutcome.filled);
+    return answers.length == 1 ? answers.single : answers.removeAt(0);
+  }
+
+  @override
+  Future<bool> applyDetails(String bookId, DetailCandidate candidate) async {
+    if (detailsWork) detailed.add(candidate.key);
+    return detailsWork;
+  }
 
   @override
   Future<Uint8List?> downloadCover(
@@ -209,4 +255,27 @@ Future<void> seedKeptCandidates(String title, String pluginName) async {
   final book = await testLibrary.addBook(title);
   seedBookFiles(book);
   fakeDetails.keptBy[book.id] = threeKeptCandidates(pluginName);
+}
+
+/// Lets a search for missing details run to its end or its next wait.
+Future<void> pumpDetailsSearch(WidgetTester tester) async {
+  for (var i = 0; i < 20; i++) {
+    await tester.pump(const Duration(milliseconds: 60));
+  }
+}
+
+/// Opens "Find missing details" for the whole library.
+Future<void> openLibrarySearch(WidgetTester tester) async {
+  await ensureCandidateApp(tester);
+  await tester.tap(find.byKey(librarySortButtonKey));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(libraryFindDetailsEntryKey));
+  await tester.pumpAndSettle();
+}
+
+/// Starts it and lets it run.
+Future<void> searchWholeLibrary(WidgetTester tester) async {
+  await openLibrarySearch(tester);
+  await tester.tap(find.byKey(detailsSearchStartKey));
+  await pumpDetailsSearch(tester);
 }

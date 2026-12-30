@@ -9,6 +9,7 @@ import 'package:golpo/features/library/widgets/library_filter_button.dart';
 import 'package:golpo/features/library/widgets/library_search_field.dart';
 import 'package:golpo/features/library/widgets/library_search_results.dart';
 import 'package:golpo/features/library/widgets/library_sort_button.dart';
+import 'package:golpo/features/plugins/enrichment/details_search_sheet.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
 import 'package:golpo/widgets/empty_state.dart';
@@ -96,6 +97,7 @@ class _LibraryFolderScreenState extends ConsumerState<LibraryFolderScreen> {
               ),
         children: [
           const ImportProgressStrip(),
+          const DetailsSearchStrip(),
           if (!missing && searchOpen) LibrarySearchField(parentId: folderId),
           Expanded(
             child: searching && !missing

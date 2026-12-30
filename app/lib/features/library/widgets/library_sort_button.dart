@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/library/selection/selection_state.dart';
 import 'package:golpo/features/library/widgets/library_filter_button.dart';
+import 'package:golpo/features/plugins/enrichment/details_search_sheet.dart';
+import 'package:golpo/features/plugins/enrichment/details_search_text.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,6 +20,12 @@ const _target = 44.0;
 const librarySelectEntryKey = ValueKey('library-select-entry');
 
 const _selectChoice = 'select-items';
+
+/// Key of the "Find missing details" entry of the menu (for every book of the
+/// level and the folders in it).
+const libraryFindDetailsEntryKey = ValueKey('library-find-details-entry');
+
+const _findDetailsChoice = 'find-details';
 
 /// What each sort is called in the menu and in the announced label.
 String librarySortLabel(LibrarySort sort) => switch (sort) {
@@ -87,6 +97,8 @@ class _LibrarySortButtonState extends ConsumerState<LibrarySortButton> {
             context,
             '$selectionModeOnText, ${selectionCountText(0)}',
           );
+        } else if (choice == _findDetailsChoice) {
+          unawaited(findMissingDetailsIn(context, ref, widget.parentId));
         }
       },
       itemBuilder: (_) => [
@@ -119,6 +131,12 @@ class _LibrarySortButtonState extends ConsumerState<LibrarySortButton> {
           value: _selectChoice,
           height: _target,
           child: Text(selectItemsTooltip),
+        ),
+        const PopupMenuItem<Object>(
+          key: libraryFindDetailsEntryKey,
+          value: _findDetailsChoice,
+          height: _target,
+          child: Text(DetailsSearchText.action),
         ),
       ],
     );

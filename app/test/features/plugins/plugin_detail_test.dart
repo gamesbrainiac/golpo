@@ -332,7 +332,8 @@ void main() {
       await _scrollTo(tester, find.byKey(detailMetadataDisclosureKey));
       expect(
         tester.widget<Text>(find.byKey(detailMetadataDisclosureKey)).data,
-        'Looks up the title and author of books you import',
+        'Looks up books you import or ask about by their title and author, '
+        'and their ISBN if known',
       );
     });
 
