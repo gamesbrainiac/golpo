@@ -13,6 +13,8 @@ import 'package:drift/drift.dart';
 
 import '../../library/db/library_database.dart';
 import '../../library/library_repository.dart';
+import '../search/cancel_token.dart';
+import 'ai_server_failure.dart';
 import 'heard_plan.dart';
 import 'name_query.dart';
 
@@ -97,6 +99,13 @@ final class SummaryPlace {
 
   /// The first block of it that is not covered.
   final int blockEnd;
+
+  /// Whether this lies later in the audiobook than [other].
+  bool isAfter(SummaryPlace other) =>
+      audioChapter > other.audioChapter ||
+      audioChapter == other.audioChapter &&
+          (textChapter > other.textChapter ||
+              textChapter == other.textChapter && blockEnd > other.blockEnd);
 
   @override
   bool operator ==(Object other) =>
@@ -245,13 +254,16 @@ final class SummaryStore {
   /// stays.
   ///
   /// A summary that is finished after its book or text was removed is
-  /// returned and not stored.
+  /// returned and not stored. One whose [cancel] is cancelled before it is
+  /// written is not stored either, and this fails with
+  /// [AiServerFailure.cancelled].
   Future<BookSummary> obtain(
     String bookId,
     SummarySubject subject,
     SummaryBasis basis,
     Future<MadeSummary> Function() make, {
     bool again = false,
+    CancelToken? cancel,
   }) async {
     if (!again) {
       final stored = await read(bookId, subject);
@@ -268,9 +280,22 @@ final class SummaryStore {
       // Whole seconds, the precision Drift stores.
       createdAt: DateTime.fromMillisecondsSinceEpoch(ms - ms % 1000),
     );
-    await _guard('Storing', () => _write(bookId, basis.textId, summary));
+    final stopped = await _guard(
+      'Storing',
+      () => _write(bookId, basis.textId, summary, cancel),
+    );
+    if (stopped) throw const AiServerException(AiServerFailure.cancelled);
     return summary;
   }
+
+  /// Whether [textId] is still the text of [bookId].
+  Future<bool> hasText(String bookId, String textId) =>
+      _guard('Reading', () async => await _linked(bookId, textId) != null);
+
+  Future<CompanionTextRow?> _linked(String bookId, String textId) =>
+      (_db.select(_db.companionTexts)
+            ..where((t) => t.id.equals(textId) & t.bookId.equals(bookId)))
+          .getSingleOrNull();
 
   /// Removes the summary of [subject] in [bookId].
   Future<void> remove(String bookId, SummarySubject subject) => _guard(
@@ -280,31 +305,35 @@ final class SummaryStore {
     )..where((t) => _is(t, bookId, subject))).go(),
   );
 
-  Future<void> _write(String bookId, String textId, BookSummary s) =>
-      _db.transaction(() async {
-        final linked =
-            await (_db.select(_db.companionTexts)
-                  ..where((t) => t.id.equals(textId) & t.bookId.equals(bookId)))
-                .getSingleOrNull();
-        if (linked == null) return;
-        await _db
-            .into(_db.bookSummaries)
-            .insertOnConflictUpdate(
-              BookSummariesCompanion.insert(
-                bookId: bookId,
-                kind: s.subject.kind.name,
-                subject: s.subject._key,
-                name: Value(s.subject.name),
-                audioChapter: s.reaches.audioChapter,
-                textChapter: s.reaches.textChapter,
-                blockEnd: s.reaches.blockEnd,
-                model: s.model,
-                fingerprint: s.fingerprint,
-                body: s.text,
-                createdAt: s.createdAt,
-              ),
-            );
-      });
+  /// Whether [cancel] came first, so that nothing was written.
+  Future<bool> _write(
+    String bookId,
+    String textId,
+    BookSummary s,
+    CancelToken? cancel,
+  ) => _db.transaction(() async {
+    final linked = await _linked(bookId, textId);
+    if (cancel?.isCancelled ?? false) return true;
+    if (linked == null) return false;
+    await _db
+        .into(_db.bookSummaries)
+        .insertOnConflictUpdate(
+          BookSummariesCompanion.insert(
+            bookId: bookId,
+            kind: s.subject.kind.name,
+            subject: s.subject._key,
+            name: Value(s.subject.name),
+            audioChapter: s.reaches.audioChapter,
+            textChapter: s.reaches.textChapter,
+            blockEnd: s.reaches.blockEnd,
+            model: s.model,
+            fingerprint: s.fingerprint,
+            body: s.text,
+            createdAt: s.createdAt,
+          ),
+        );
+    return false;
+  });
 
   static Expression<bool> _is(
     $BookSummariesTable t,

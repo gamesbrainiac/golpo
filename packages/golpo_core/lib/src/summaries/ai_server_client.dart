@@ -21,6 +21,15 @@
 /// book text only with an [AiServerConsent] for them. The list of models needs
 /// no consent: the user has just typed the address and tests the connection,
 /// and no book text goes out.
+///
+/// ## Thinking
+///
+/// A question goes out with `reasoning_effort: "none"` (design D19). When the
+/// server answers it with status 400, and only then, it is asked once more
+/// without the field. That is a whole new request: the address is resolved and
+/// checked again, and the token and the consent are the same ones. When it
+/// succeeds, [ReasoningRefusals] keeps the address and the model.
+///
 /// Nothing is logged, and an [AiServerException] says what kind of thing went
 /// wrong and never quotes the cause.
 library;
@@ -62,6 +71,19 @@ final class AiServerLimits {
   final int maxAnswerBytes;
 }
 
+/// The models, each at its address, for which the server refused the field
+/// `reasoning_effort`, until the app ends:
+/// after a restart one refused request finds it out again.
+final class ReasoningRefusals {
+  /// An empty memory of its own, for a test.
+  ReasoningRefusals();
+
+  /// The one that every client uses.
+  static final shared = ReasoningRefusals();
+
+  final _models = <(AiServerAddress, String)>{};
+}
+
 /// See the library comment. Holds no connection between requests.
 final class AiServerClient {
   const AiServerClient(
@@ -70,6 +92,7 @@ final class AiServerClient {
     this._limits = const AiServerLimits(),
     this._resolver = const SystemHostResolver(),
     this._connector = const SystemPinnedConnector(),
+    this._refusals,
   });
 
   final AiServerAddress address;
@@ -79,6 +102,9 @@ final class AiServerClient {
 
   /// Makes the connections for HTTPS.
   final PinnedConnector _connector;
+
+  /// [ReasoningRefusals.shared] when null.
+  final ReasoningRefusals? _refusals;
 
   /// The names of the models the server offers. Needs no consent, because it
   /// sends no book text. Fails with an [AiServerException] only.
@@ -127,31 +153,55 @@ final class AiServerClient {
     String text,
     CancelToken? cancel,
   ) async {
-    final answer = await _send(
-      'chat/completions',
-      {
-        'model': model,
-        'messages': [
-          {'role': 'system', 'content': instruction},
-          {'role': 'user', 'content': text},
-        ],
-        'stream': false,
-      },
-      _limits.answer,
-      cancel,
-    );
-    if (answer
-        case {'choices': [{'message': {'content': final String content}}, ...]}
-        when content.trim().isNotEmpty) {
-      return SummaryAnswer(
-        content,
-        readTokens: switch (answer) {
-          {'usage': {'prompt_tokens': final int tokens}} => tokens,
-          _ => null,
-        },
-      );
+    final answer = await _ask(model, {
+      'model': model,
+      'messages': [
+        {'role': 'system', 'content': instruction},
+        {'role': 'user', 'content': text},
+      ],
+      'stream': false,
+    }, cancel);
+    switch (answer) {
+      case {'choices': [{'finish_reason': 'length'}, ...]}:
+        throw const AiServerException(AiServerFailure.answerCutOff);
+      case {'choices': [{'finish_reason': 'content_filter'}, ...]}:
+        throw const AiServerException(AiServerFailure.refused);
+      case {'choices': [{'message': {'content': final String content}}, ...]}:
+        final spoken = _withoutThinking(content);
+        if (spoken.isEmpty) break;
+        return SummaryAnswer(
+          spoken,
+          readTokens: switch (answer) {
+            {'usage': {'prompt_tokens': final int tokens}} => tokens,
+            _ => null,
+          },
+        );
     }
     throw const AiServerException(AiServerFailure.invalidAnswer);
+  }
+
+  /// Sends the question [body]; see "Thinking" in the library comment. Both
+  /// requests together have the time of one.
+  Future<Map<String, Object?>> _ask(
+    String model,
+    Map<String, Object?> body,
+    CancelToken? cancel,
+  ) async {
+    const path = 'chat/completions';
+    final refusing = (_refusals ?? ReasoningRefusals.shared)._models;
+    final spent = Stopwatch()..start();
+    if (!refusing.contains((address, model))) {
+      try {
+        final thinkingOff = {...body, 'reasoning_effort': 'none'};
+        return await _send(path, thinkingOff, _limits.answer, cancel);
+      } on AiServerException catch (e) {
+        if (e.statusCode != HttpStatus.badRequest) rethrow;
+      }
+    }
+    final left = _limits.answer - spent.elapsed;
+    final answer = await _send(path, body, left, cancel);
+    refusing.add((address, model));
+    return answer;
   }
 
   /// One request; a POST when there is a [body].
@@ -444,6 +494,20 @@ bool _isModelName(String id) =>
     id.trim().isNotEmpty &&
     id.length <= _maxModelName &&
     !_oddCharacter.hasMatch(id);
+
+final _thinkingTag = RegExp(
+  '<(/?)(?:think|thinking|thought|reasoning)>',
+  caseSensitive: false,
+);
+
+/// [content] after the thinking that some models write in front of it between
+/// tags. The first tag can be missing, because some servers cut it off. Empty
+/// when the thinking does not end.
+String _withoutThinking(String content) {
+  final tag = _thinkingTag.allMatches(content).lastOrNull;
+  if (tag == null) return content.trim();
+  return tag[1]!.isEmpty ? '' : content.substring(tag.end).trim();
+}
 
 void _ignore(Object _) {}
 

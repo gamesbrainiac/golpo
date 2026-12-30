@@ -79,10 +79,14 @@ final class HeardText {
   /// The text of [plan], whose chapters [loadChapter] reads
   /// (`OpenedCompanionText.loadChapter`) and [index] counts.
   HeardText({
+    required this.textId,
     required this.plan,
     required this._index,
     required this._loadChapter,
   });
+
+  /// The id of the companion text it is from.
+  final String textId;
 
   /// What was heard.
   final HeardPlan plan;
@@ -97,6 +101,18 @@ final class HeardText {
     final out = <String>[];
     final read = await _eachBlock(section, pace, (_, text) => out.add(text));
     return read ? out : null;
+  }
+
+  /// How many counted words were heard of [section] of [plan].
+  int wordsOf(HeardSection section) {
+    final chapter = _index.chapters[section.textChapter];
+    var words = 0;
+    for (final (first, end) in section.blocks) {
+      for (var b = first; b < end; b++) {
+        words += chapter.wordsInBlock(b);
+      }
+    }
+    return words;
   }
 
   /// The heard paragraphs in which [name] occurs (see [NameQuery]).
