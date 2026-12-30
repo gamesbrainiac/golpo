@@ -22267,13 +22267,12 @@ Log:
 - 2026-12-30T01:24:54Z met-302: heartbeat
 
 ### MET-303 Details screen shows and edits the new details and their source
-status: doing
+status: done
 agent: met-303
-lease: 2026-12-30T02:09:59Z
 depends: MET-202
 group: complete-book-details
 priority: medium
-updated: 2026-12-30T01:24:59Z
+updated: 2026-12-30T01:35:01Z
 
 Log:
 - 2026-12-29T17:26:46Z lead: added by lead
@@ -22283,6 +22282,7 @@ Log:
 - 2026-12-30T00:45:08Z met-303: heartbeat
 - 2026-12-30T01:04:56Z met-303: heartbeat
 - 2026-12-30T01:24:59Z met-303: heartbeat
+- 2026-12-30T01:35:01Z met-303: done
 
 ### MET-401 Hardcover plugin: sign-in and lookup
 status: done
