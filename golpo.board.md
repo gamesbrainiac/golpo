@@ -22433,12 +22433,12 @@ Log:
 - 2026-12-30T04:55:15Z lead: Security review by a separate opus agent: approved at 7ae3e369
 
 ### SUM-203 Local network permission on iOS and Android
-status: review
+status: done
 agent: sum-203
 depends: SUM-202
 group: add-book-summaries
 priority: medium
-updated: 2026-12-30T22:01:43Z
+updated: 2026-12-30T22:02:14Z
 
 Log:
 - 2026-12-29T19:20:23Z lead: added by lead
@@ -22449,6 +22449,8 @@ Log:
 - 2026-12-30T20:48:00Z sum-203: sent to review
 - 2026-12-30T21:59:52Z sum-203: review points fixed, head b1dd13d3; for a second look by the reviewer
 - 2026-12-30T22:01:43Z lead: approved in the second security review, merged e1c5137f
+- 2026-12-30T22:02:14Z sum-203: done
+- 2026-12-30T22:02:14Z lead: closed by the lead under the builder's id: the builder's session has ended
 
 ### SUM-301 Text up to the furthest place heard, passages for a name
 status: done

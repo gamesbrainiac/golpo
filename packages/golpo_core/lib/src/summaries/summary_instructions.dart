@@ -50,6 +50,16 @@ abstract final class SummaryInstructions {
       'what matters for understanding the next chapter, and end with where '
       'things stand now.';
 
+  /// Shortens some neighbouring chapter summaries, when all of them together
+  /// are too long for [storySoFar].
+  static const storyStep =
+      '${_base}The text is a series of chapter summaries in the order of the '
+      'book. It is one step towards a longer story so far. Shorten it to one '
+      'text of at most 80 words. Keep the names, who is who, what is a '
+      'disguise or a lie, and what is still open; leave out scenery and moods. '
+      'When something happened before the events around it, say so. Add '
+      'nothing.';
+
   static String _named(String name, String question) =>
       '${_base}The text has two parts: summaries of the chapters that mention '
       '"$name", and passages from the book that mention "$name". Say in at '
@@ -70,7 +80,7 @@ abstract final class SummaryInstructions {
   /// Every text that has a part in a summary of [kind], for its fingerprint.
   static List<String> usedFor(SummaryKind kind) => switch (kind) {
     SummaryKind.chapter => [chapter, chapterPart('', ''), joinParts],
-    SummaryKind.storySoFar => const [storySoFar],
+    SummaryKind.storySoFar => const [storySoFar, storyStep],
     SummaryKind.character => [character('')],
     SummaryKind.place => [place('')],
   };

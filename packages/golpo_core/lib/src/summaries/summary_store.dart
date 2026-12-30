@@ -100,6 +100,13 @@ final class SummaryPlace {
   /// The first block of it that is not covered.
   final int blockEnd;
 
+  /// Whether this lies later in the audiobook than [other].
+  bool isAfter(SummaryPlace other) =>
+      audioChapter > other.audioChapter ||
+      audioChapter == other.audioChapter &&
+          (textChapter > other.textChapter ||
+              textChapter == other.textChapter && blockEnd > other.blockEnd);
+
   @override
   bool operator ==(Object other) =>
       other is SummaryPlace &&
@@ -281,6 +288,15 @@ final class SummaryStore {
     return summary;
   }
 
+  /// Whether [textId] is still the text of [bookId].
+  Future<bool> hasText(String bookId, String textId) =>
+      _guard('Reading', () async => await _linked(bookId, textId) != null);
+
+  Future<CompanionTextRow?> _linked(String bookId, String textId) =>
+      (_db.select(_db.companionTexts)
+            ..where((t) => t.id.equals(textId) & t.bookId.equals(bookId)))
+          .getSingleOrNull();
+
   /// Removes the summary of [subject] in [bookId].
   Future<void> remove(String bookId, SummarySubject subject) => _guard(
     'Removing',
@@ -296,10 +312,7 @@ final class SummaryStore {
     BookSummary s,
     CancelToken? cancel,
   ) => _db.transaction(() async {
-    final linked =
-        await (_db.select(_db.companionTexts)
-              ..where((t) => t.id.equals(textId) & t.bookId.equals(bookId)))
-            .getSingleOrNull();
+    final linked = await _linked(bookId, textId);
     if (cancel?.isCancelled ?? false) return true;
     if (linked == null) return false;
     await _db

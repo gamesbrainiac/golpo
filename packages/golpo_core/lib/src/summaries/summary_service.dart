@@ -6,6 +6,8 @@
 ///   gone on meanwhile.
 /// - The model is asked for anew before every request, and with it the
 ///   consent. A stopped job sends nothing more and stores nothing more.
+/// - Before every request the book must still have the same text. When it was
+///   removed or replaced, the job ends.
 /// - Text that does not fit the context goes out in parts, whose answers are
 ///   joined, in several steps when they do not fit either.
 /// - An answer about text that the server cut off, and one that is empty, is
@@ -48,12 +50,22 @@ const _leastTextTokens = 256;
 /// a model fills it with inventions.
 const _shortChapterWords = 100;
 
+/// With fewer words heard there is no story of 150 to 250 words to tell.
+const _leastStoryWords = 250;
+
 /// See the library comment.
 final class SummaryService {
   /// Creates the service. [heardText] is `HeardTextSource.of`, [heardBefore]
   /// is `HeardBefore.questionFor`. [model] gives the model to use now, or null
   /// when none is set up or the user has not agreed; it is called before every
   /// request.
+  ///
+  /// [model] must read the provider that takes a model back
+  /// (`summaryModelProvider` of the app) anew each time, and never hand out one
+  /// that was kept or made elsewhere. Only that one fails with
+  /// [AiServerFailure.cancelled] when the server is changed or removed or the
+  /// consent is withdrawn, which also ends a request that is running. This
+  /// service cannot notice that by itself.
   SummaryService({
     required this._heardText,
     required this._heardBefore,
@@ -106,6 +118,9 @@ final class SummaryService {
   /// It needs no consent to call this: without one it ends with
   /// [SummaryNeedsConsent] and nothing was sent, so ask then and call it once
   /// more.
+  ///
+  /// When another job has meanwhile stored one that reaches further and is
+  /// current, that one is the result: it is never replaced by an older one.
   SummaryJob summarise(
     String bookId,
     SummarySubject subject, {
@@ -128,20 +143,14 @@ final class SummaryService {
     bool again,
   ) async {
     try {
-      final heard = await _heardOf(bookId);
-      job._checkStopped();
-      final basis = heard.basisOf(subject);
-      if (basis == null) {
-        return SummaryNothingHeard(heard.text.plan.leftOut);
-      }
-      if (!again) {
-        final stored = await _store.read(bookId, subject);
-        if (stored != null && stored.isCurrent(basis)) {
-          return SummaryReady(stored);
+      while (true) {
+        try {
+          return await _attempt(job, bookId, subject, again);
+        } on _Overtaken {
+          // Once more, with all that was heard by now.
+          again = false;
         }
       }
-      final work = _Work(this, job, bookId, heard);
-      return SummaryReady(await work.make(subject, basis, again));
     } on _Unavailable catch (e) {
       return e.why;
     } on _Ended catch (e) {
@@ -154,6 +163,44 @@ final class SummaryService {
       };
     } on LibraryException {
       return const SummaryStorageFailed();
+    } on Object {
+      return const SummaryFailed();
+    }
+  }
+
+  Future<SummaryOutcome> _attempt(
+    SummaryJob job,
+    String bookId,
+    SummarySubject subject,
+    bool again,
+  ) async {
+    final heard = await _heardOf(bookId);
+    job._checkStopped();
+    final basis = heard.basisOf(subject);
+    if (basis == null) {
+      return SummaryNothingHeard(heard.text.plan.leftOut);
+    }
+    if (!again) {
+      final stored = await _store.read(bookId, subject);
+      if (stored != null && stored.isCurrent(basis)) {
+        return SummaryReady(stored);
+      }
+    }
+    if (subject.kind == SummaryKind.storySoFar &&
+        heard.storyWords < _leastStoryWords) {
+      return const SummaryTooLittleHeard();
+    }
+    final work = _Work(this, job, bookId, heard);
+    return SummaryReady(await work.make(subject, basis, again));
+  }
+
+  /// Whether a stored summary fits what is heard by now.
+  Future<bool> _isCurrentNow(String bookId, BookSummary stored) async {
+    try {
+      final basis = (await _heardOf(bookId)).basisOf(stored.subject);
+      return basis != null && stored.isCurrent(basis);
+    } on _Unavailable {
+      return false;
     }
   }
 
@@ -274,6 +321,11 @@ final class _Unavailable implements Exception {
   final SummaryUnavailable why;
 }
 
+/// Another job has stored a summary that reaches further than this one would.
+final class _Overtaken implements Exception {
+  const _Overtaken();
+}
+
 Future<List<String>> _paragraphs(HeardText text, HeardSection section) async =>
     await text.paragraphsOf(section) ??
     (throw const _Unavailable(SummaryTextUnreadable()));
@@ -305,6 +357,9 @@ final class _Heard {
     final basis = basisOf(summary.subject);
     return basis != null && summary.isCurrent(basis);
   }
+
+  int get storyWords =>
+      story.fold(0, (sum, i) => sum + text.wordsOf(sections[i]));
 
   SummaryBasis chapterBasis(int i) => _basis(i, _fingerprints[i]);
 
@@ -374,21 +429,27 @@ final class _Work {
     SummaryBasis basis,
     bool again,
     Future<String> Function(_Writer writer) write,
-  ) => _service._inTurn(
-    _job,
-    () => _store.obtain(
+  ) => _service._inTurn(_job, () async {
+    // Nobody else writes one before this turn is over.
+    final stored = await _store.read(_bookId, subject);
+    if (stored != null &&
+        stored.reaches.isAfter(basis.reaches) &&
+        await _service._isCurrentNow(_bookId, stored)) {
+      throw const _Overtaken();
+    }
+    return _store.obtain(
       _bookId,
       subject,
       basis,
       () async {
-        final writer = _Writer(_service, _job, await _service._model());
+        final writer = _Writer(this, await _service._model());
         final text = await write(writer);
         return MadeSummary(text: text, model: writer.modelName);
       },
       again: again,
       cancel: _job._cancel,
-    ),
-  );
+    );
+  });
 
   Future<BookSummary> _chapter(
     int i, {
@@ -426,7 +487,9 @@ final class _Work {
           ));
         }
         tell(parts.length, parts.length + 1);
-        return _join(writer, SummaryInstructions.joinParts, 'Part', answers);
+        // Two parts or more are always longer than what this asks for.
+        const join = SummaryInstructions.joinParts;
+        return _join(writer, join, join, 'Part', answers);
       },
     );
   }
@@ -463,7 +526,9 @@ final class _Work {
     }
     return _obtain(const SummarySubject.storySoFar(), basis, again, (writer) {
       _job._tell(SummaryProgress(done: missing.length, total: steps));
-      return _join(writer, SummaryInstructions.storySoFar, 'Chapter', [
+      const story = SummaryInstructions.storySoFar;
+      const step = SummaryInstructions.storyStep;
+      return _join(writer, story, step, 'Chapter', [
         for (final (at, i) in chapters.indexed)
           (first: at + 1, last: at + 1, text: texts[i]!),
       ]);
@@ -529,14 +594,16 @@ final class _Work {
   });
 
   /// One text from [pieces], called "Part 1" or "Chapter 1" by [word]. When
-  /// they do not fit, neighbours are joined first, as often as needed.
+  /// they do not fit, neighbours are joined by [step] first, as often as
+  /// needed.
   Future<String> _join(
     _Writer writer,
     String instruction,
+    String step,
     String word,
     List<_Piece> pieces,
   ) async {
-    final room = writer.room(instruction);
+    final room = min(writer.room(instruction), writer.room(step));
     String labelled(_Piece p) => p.first == p.last
         ? '$word ${p.first}: ${p.text}'
         : '${word}s ${p.first} to ${p.last}: ${p.text}';
@@ -560,15 +627,20 @@ final class _Work {
       }
       final next = <_Piece>[
         for (final group in groups)
-          (
-            first: group.first.first,
-            last: group.last.last,
-            text: await writer.ask(instruction, textOf(group)),
-          ),
+          // One that is left alone is short enough, unless it was cut.
+          if (group.length == 1 && now.contains(group.single))
+            group.single
+          else
+            (
+              first: group.first.first,
+              last: group.last.last,
+              text: await writer.ask(step, textOf(group)),
+            ),
       ];
-      // A model that does not get shorter would be asked for ever.
-      if (cost(next) * 4 > cost(now) * 3) {
-        throw const AiServerException(AiServerFailure.invalidAnswer);
+      // It does not get shorter, and would be asked for ever. Only a larger
+      // context helps.
+      if (cost(next) * 10 > cost(now) * 9) {
+        throw const _Ended(SummaryTextCutOff());
       }
       now = next;
     }
@@ -606,10 +678,9 @@ const _headingTokens = 32;
 /// chosen at the start: its name is on the label, and its context size cut the
 /// parts.
 final class _Writer {
-  _Writer(this._service, this._job, this._first);
+  _Writer(this._work, this._first);
 
-  final SummaryService _service;
-  final SummaryJob _job;
+  final _Work _work;
   final SummaryModel? _first;
 
   String get modelName => _first?.name ?? '';
@@ -630,9 +701,15 @@ final class _Writer {
 
   /// The answer to one request, checked.
   Future<String> ask(String instruction, String text) async {
-    _job._checkStopped();
-    final model = await _service._model();
-    _job._checkStopped();
+    final job = _work._job;
+    job._checkStopped();
+    final textId = _work._heard.text.textId;
+    if (!await _work._store.hasText(_work._bookId, textId)) {
+      throw const _Ended(SummaryStopped());
+    }
+    // The last thing before the request, so that nothing comes between.
+    final model = await _work._service._model();
+    job._checkStopped();
     if (model == null || _first == null) {
       throw const _Ended(SummaryNeedsConsent());
     }
@@ -643,9 +720,9 @@ final class _Writer {
     final answer = await model.answer(
       instruction: instruction,
       text: text,
-      cancel: _job._cancel,
+      cancel: job._cancel,
     );
-    _job._checkStopped();
+    job._checkStopped();
     final expected =
         estimateTokens(instruction).expected + estimateTokens(text).expected;
     // Zero is how some servers say nothing (D14: then it is not judged).

@@ -13,6 +13,21 @@ import '../support/summary_rig.dart';
 
 const _story = SummarySubject.storySoFar();
 
+const _words = {
+  'English':
+      'The stranger came early in February and asked for a room with a fire',
+  'Russian': 'Незнакомец появился в начале февраля и потребовал себе комнату с камином',
+  'Greek': 'Ο ξένος ήρθε στις αρχές του Φεβρουαρίου και ζήτησε ένα δωμάτιο',
+  'Hindi': 'अजनबी फरवरी की शुरुआत में आया और उसने एक कमरा माँगा जिसमें आग थी',
+  'Bengali': 'আগন্তুক ফেব্রুয়ারির শুরুতে এসে আগুনসহ একটি ঘর চেয়েছিল',
+};
+
+/// [count] words that repeat [unit].
+String _write(String unit, int count) {
+  final words = unit.split(' ');
+  return '${[for (var i = 0; i < count; i++) words[i % words.length]].join(' ')}.';
+}
+
 void main() {
   late SummaryRig rig;
 
@@ -124,10 +139,9 @@ void main() {
       ];
       rig.playChapters(1);
       model().reply = (a) => a.text;
-      final outcome = await rig.get(SummarySubject.chapter(0));
       expect(
-        (outcome as SummaryServerFailed).failure,
-        AiServerFailure.invalidAnswer,
+        await rig.get(SummarySubject.chapter(0)),
+        isA<SummaryTextCutOff>(),
       );
       expect(await storedChapters(), isEmpty);
     });
@@ -211,10 +225,15 @@ void main() {
       rig.playChapters(30);
       final long = 'A sentence about it. ' * 30;
       model().reply = (a) =>
-          a.instruction == SummaryInstructions.storySoFar ? 'Short.' : long;
+          a.instruction == SummaryInstructions.storyStep ? 'Short.' : long;
       await ready(_story);
       final story = model().asked.skip(30).toList();
       expect(story.length, greaterThan(2));
+      expect(story.last.instruction, SummaryInstructions.storySoFar);
+      expect(
+        {for (final a in story.take(story.length - 1)) a.instruction},
+        {SummaryInstructions.storyStep},
+      );
       expect(story.first.text, startsWith('Chapter 1: A sentence'));
       expect(story.last.text, matches(RegExp(r'^Chapters 1 to \d+: Short\.')));
       expect(story.last.text, contains(' to 30: Short.'));
@@ -224,6 +243,77 @@ void main() {
           lessThanOrEqualTo(4096 - 1000),
         );
       }
+    });
+
+    for (final MapEntry(key: script, value: unit) in _words.entries) {
+      for (final count in [3, 5, 8, 20, 60]) {
+        test('$script, $count chapters, the smallest context, a model that '
+            'writes as much as it was asked for', () async {
+          rig.chapters = [
+            for (var c = 1; c <= count; c++)
+              [for (var p = 1; p <= 4; p++) markedParagraph(c, p)],
+          ];
+          rig.playChapters(count.toDouble());
+          model().reply = (a) => _write(unit, switch (a.instruction) {
+            SummaryInstructions.storySoFar => 250,
+            SummaryInstructions.storyStep => 80,
+            _ => 150,
+          });
+          await ready(_story);
+          for (final a in model().asked) {
+            expect(
+              tokenCost(a.instruction) + tokenCost(a.text),
+              lessThanOrEqualTo(4096 - 1000),
+            );
+          }
+          expect(model().asked.length, lessThan(count * 2 + 2));
+        });
+      }
+    }
+
+    test('steps that do not get shorter end with the advice', () async {
+      rig.playChapters(8);
+      model().reply = (_) => _write(_words['Russian']!, 400);
+      expect(await rig.get(_story), isA<SummaryTextCutOff>());
+      expect(await storedChapters(), hasLength(8));
+    });
+
+    test('too little heard', () async {
+      rig.playChapters(0.2);
+      expect(await rig.get(_story), isA<SummaryTooLittleHeard>());
+      expect(model().asked, isEmpty);
+      rig.playChapters(0.5);
+      await ready(_story);
+    });
+
+    test('an older job replaces nothing newer', () async {
+      rig.playChapters(2.5);
+      final gate = Completer<String>();
+      final started = Completer<void>();
+      model().reply = (_) {
+        if (!started.isCompleted) started.complete();
+        return gate.future;
+      };
+      // Waits in its first chapter while the listener goes on and a second
+      // one is asked for, which finishes first.
+      final old = rig.service.summarise(rig.bookId, _story, again: true);
+      await started.future;
+      rig.playChapters(4);
+      final further = rig.service.summarise(rig.bookId, _story);
+      final last = rig.service.summarise(rig.bookId, SummarySubject.chapter(2));
+      await pumpEventQueue();
+      gate.complete('Done.');
+      for (final job in [old, further, last]) {
+        final s = (await job.outcome as SummaryReady).summary;
+        expect(s.reaches.blockEnd, 20);
+      }
+      for (final s in await rig.store.all(rig.bookId)) {
+        expect(s.reaches.blockEnd, 20, reason: '$s');
+      }
+      expect(
+        (await rig.store.read(rig.bookId, _story))!.reaches.textChapter,
+        3,
+      );
     });
 
     test('takes a very short chapter as it is, and no preface', () async {
@@ -371,6 +461,46 @@ void main() {
       expect(await storedChapters(), isEmpty);
     });
 
+    test('the server removed during a request ends it at once', () async {
+      rig.playChapters(3);
+      final asked = model();
+      final started = Completer<void>();
+      final revoked = Completer<String>();
+      asked.reply = (_) {
+        started.complete();
+        return revoked.future;
+      };
+      final job = rig.service.summarise(rig.bookId, _story);
+      await started.future;
+      rig.model = null;
+      // As the model of the app does it.
+      revoked.completeError(const AiServerException(AiServerFailure.cancelled));
+      expect(await job.outcome, isA<SummaryStopped>());
+      expect(asked.asked, hasLength(1));
+      expect(await rig.store.all(rig.bookId), isEmpty);
+    });
+
+    for (final replaced in [false, true]) {
+      test('a text that was ${replaced ? 'replaced' : 'removed'} is not sent '
+          'any further', () async {
+        rig.playChapters(3);
+        model().reply = (_) async {
+          if (replaced) {
+            await rig.replaceText();
+          } else {
+            await rig.world.service.unlink(
+              rig.bookId,
+              choice: UnlinkChoice.keepFile,
+            );
+          }
+          return 'One.';
+        };
+        expect(await rig.get(_story), isA<SummaryStopped>());
+        expect(model().asked, hasLength(1));
+        expect(await rig.store.all(rig.bookId), isEmpty);
+      });
+    }
+
     test('another model between two parts gets none of them', () async {
       rig.chapters = [
         [for (var p = 1; p <= 90; p++) markedParagraph(1, p)],
@@ -474,6 +604,57 @@ void main() {
       expect(await one(), isA<SummaryTextCutOff>());
       expect(await storedChapters(), isEmpty);
     });
+
+    test('a chapter for 16,384 tokens at a server with 4,096', () async {
+      rig.chapters = [
+        [
+          for (var i = 0; i < 114; i++)
+            'The stranger came early in February, one wintry day, through a '
+                'biting wind and a driving snow, the last snowfall of the year, '
+                'over the down, walking from Bramblehurst railway station.',
+        ],
+      ];
+      rig.playChapters(1);
+      model().contextTokens = 16384;
+      model().readTokens = (_) => 4096;
+      final chars = rig.chapters.single.join('\n\n').length;
+      expect(chars, inInclusiveRange(20800, 21400));
+      expect(await one(), isA<SummaryTextCutOff>());
+    });
+
+    test(
+      'near the limit: every good count passes, a clear loss does not',
+      () async {
+        // Characters for a token, as measured with novels.
+        for (final (perToken, share, passes) in [
+          (3.7, 1.0, true),
+          (4.3, 1.0, true),
+          (4.3, 0.9, true),
+          (4.0, 0.7, false),
+          (4.3, 0.7, false),
+        ]) {
+          model().readTokens = (a) =>
+              ((a.instruction.length + a.text.length) / perToken * share)
+                  .round();
+          final outcome = await rig.get(SummarySubject.chapter(0), again: true);
+          expect(
+            outcome,
+            passes ? isA<SummaryReady>() : isA<SummaryTextCutOff>(),
+            reason: '$perToken $share',
+          );
+        }
+      },
+    );
+
+    test(
+      'an error nobody expected has an outcome and gives nothing away',
+      () async {
+        model().reply = (_) => throw StateError('the text of the book');
+        final outcome = await one();
+        expect(outcome, isA<SummaryFailed>());
+        expect('$outcome', isNot(contains('book')));
+      },
+    );
 
     test('a server that reports enough, or nothing', () async {
       for (final read in [null, 0, 1400, 9000]) {
