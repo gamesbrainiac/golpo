@@ -659,6 +659,16 @@ final class _Journey {
       return;
     }
     await _question();
+    // Without an answer nothing listens, and Android is asked for nothing.
+    await play();
+    await wait(_quiet);
+    await pause();
+    await wait(_quiet);
+    await _question();
+    expect(container.read(listeningEnabledProvider), isFalse);
+    expect(untouched.asked, isEmpty);
+    expect(await heardPoints(0), isEmpty);
+    _saw('question: no answer, play and pause asked for nothing');
     await tap('Not now', listeningOfferNoKey);
     await _asksNoMore();
     await see('its message goes', () => message == null);

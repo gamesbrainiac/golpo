@@ -17,8 +17,8 @@ import '../../integration_test/support/real_recognition.dart';
 import 'journey_on_host.dart';
 
 void main() {
-  test('Android starts nothing by itself; a pause finds the place, and play '
-      'brings the text back', () async {
+  test('Android starts nothing without an answer or after a no; after a yes a '
+      'pause finds the place, and play brings the text back', () async {
     final result = await journeyOnHost('listening');
     final log = '${result['log']}';
     expect(result['passed'], isTrue, reason: log);
@@ -27,6 +27,7 @@ void main() {
       'left alone',
       'switch',
       'reading',
+      'question',
       'goes on',
       'found',
       'back',
@@ -43,6 +44,7 @@ void main() {
         for (final name in [
           'as-installed',
           'switch',
+          'question',
           'found',
           'back',
           'own-mark',
