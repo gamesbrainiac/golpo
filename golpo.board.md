@@ -879,6 +879,7 @@ agents:
   met-302: { model: opus, role: builder }
   met-303: { model: sonnet, role: builder }
   sum-202: { model: opus, role: builder }
+  loc-613: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -22249,31 +22250,35 @@ Log:
 ### MET-302 Find missing details for one book, several or the whole library
 status: doing
 agent: met-302
-lease: 2026-12-30T00:58:35Z
+lease: 2026-12-30T01:30:04Z
 depends: MET-301
 group: complete-book-details
 priority: medium
-updated: 2026-12-30T00:13:35Z
+updated: 2026-12-30T00:45:04Z
 
 Log:
 - 2026-12-29T17:26:46Z lead: added by lead
 - 2026-12-29T23:53:00Z met-302: claimed
 - 2026-12-30T00:09:07Z met-302: heartbeat
 - 2026-12-30T00:13:35Z met-302: heartbeat
+- 2026-12-30T00:26:24Z met-302: heartbeat
+- 2026-12-30T00:45:04Z met-302: heartbeat
 
 ### MET-303 Details screen shows and edits the new details and their source
 status: doing
 agent: met-303
-lease: 2026-12-30T00:54:07Z
+lease: 2026-12-30T01:30:08Z
 depends: MET-202
 group: complete-book-details
 priority: medium
-updated: 2026-12-30T00:09:07Z
+updated: 2026-12-30T00:45:08Z
 
 Log:
 - 2026-12-29T17:26:46Z lead: added by lead
 - 2026-12-29T23:53:00Z met-303: claimed
 - 2026-12-30T00:09:07Z met-303: heartbeat
+- 2026-12-30T00:26:24Z met-303: heartbeat
+- 2026-12-30T00:45:08Z met-303: heartbeat
 
 ### MET-401 Hardcover plugin: sign-in and lookup
 status: done
@@ -22375,15 +22380,17 @@ Log:
 ### SUM-202 Settings: address, token, model, test, consent
 status: doing
 agent: sum-202
-lease: 2026-12-30T01:10:54Z
+lease: 2026-12-30T01:30:11Z
 depends: SUM-201
 group: add-book-summaries
 priority: medium
-updated: 2026-12-30T00:25:54Z
+updated: 2026-12-30T00:45:11Z
 
 Log:
 - 2026-12-29T19:20:22Z lead: added by lead
 - 2026-12-30T00:25:54Z sum-202: claimed
+- 2026-12-30T00:26:25Z sum-202: heartbeat
+- 2026-12-30T00:45:11Z sum-202: heartbeat
 
 ### SUM-203 Local network permission on iOS and Android
 status: backlog
@@ -22419,11 +22426,11 @@ Log:
 ### SUM-302 Store summaries (schema after version 10)
 status: doing
 agent: sum-302
-lease: 2026-12-30T00:54:05Z
+lease: 2026-12-30T01:29:59Z
 depends: SUM-102,MET-202
 group: add-book-summaries
 priority: medium
-updated: 2026-12-30T00:09:05Z
+updated: 2026-12-30T00:44:59Z
 
 Log:
 - 2026-12-29T19:20:23Z lead: added by lead
@@ -22434,6 +22441,8 @@ Log:
 - 2026-12-29T23:48:42Z sum-302: heartbeat
 - 2026-12-29T23:52:49Z sum-302: heartbeat
 - 2026-12-30T00:09:05Z sum-302: heartbeat
+- 2026-12-30T00:26:23Z sum-302: heartbeat
+- 2026-12-30T00:44:59Z sum-302: heartbeat
 
 ### SUM-303 Make the four summaries
 status: backlog
@@ -22570,13 +22579,12 @@ Log:
 - 2026-12-29T21:25:54Z lead: Merged 9c984dd8. The device journey on the tablet is still to run.
 
 ### LOC-612 Listening is on from the start and asks once
-status: doing
+status: done
 agent: loc-612
-lease: 2026-12-30T00:54:04Z
 depends: LOC-611
 group: locate-by-listening
 priority: high
-updated: 2026-12-30T00:09:04Z
+updated: 2026-12-30T00:53:04Z
 
 Log:
 - 2026-12-29T19:28:04Z lead: added by lead
@@ -22589,6 +22597,9 @@ Log:
 - 2026-12-29T23:48:38Z loc-612: heartbeat
 - 2026-12-29T23:52:45Z loc-612: heartbeat
 - 2026-12-30T00:09:04Z loc-612: heartbeat
+- 2026-12-30T00:26:22Z loc-612: heartbeat
+- 2026-12-30T00:45:14Z loc-612: heartbeat
+- 2026-12-30T00:53:04Z loc-612: done
 
 ### MET-304 Removing a plugin keeps its book details and offers to remove them
 status: backlog
@@ -22599,4 +22610,17 @@ updated: 2026-12-30T00:08:45Z
 
 Log:
 - 2026-12-30T00:08:45Z lead: added by lead
+
+### LOC-613 A no to one language's data keeps listening on for the others; journey test on slow devices
+status: doing
+agent: loc-613
+lease: 2026-12-30T01:38:05Z
+depends: LOC-612
+group: locate-by-listening
+priority: high
+updated: 2026-12-30T00:53:05Z
+
+Log:
+- 2026-12-30T00:53:04Z lead: added by lead
+- 2026-12-30T00:53:05Z loc-613: claimed
 
