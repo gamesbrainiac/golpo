@@ -115,6 +115,9 @@ class BookDetailsSection extends ConsumerWidget {
         meta.series.value == null
             ? null
             : BookDetailsText.series(meta.series.value!),
+      MissingDetail.language =>
+        // Its name, such as "English"; the code where Golpo knows none.
+        SearchStrings.languageName(meta.language.value) ?? meta.language.value,
       _ => meta[field].value as String?,
     };
     return text == null || text.trim().isEmpty ? null : text;

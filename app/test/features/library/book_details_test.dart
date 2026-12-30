@@ -201,7 +201,9 @@ void main() {
     expect(meta.narrators.source, const DetailSource.file());
     await _scrollTo(tester, find.byKey(bookDetailsKey));
     expect(find.text('Made Up Audio'), findsNothing);
-    expect(find.text('pt-BR'), findsOneWidget);
+    // The name of the language, not its code.
+    expect(find.text('Portuguese'), findsOneWidget);
+    expect(find.text('pt-BR'), findsNothing);
     expect(
       tester.widget<Text>(find.byKey(bookDetailsSourceKey)).data,
       contains('Edited by you: Language'),
