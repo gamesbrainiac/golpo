@@ -34,6 +34,9 @@ final _rules = <RegExp, Set<String>>{
   ): {
     '$_summaries/ai_server_client.dart',
     'packages/golpo_core/lib/summaries_io.dart',
+    // Makes the client for the settings and the summaries of the app, and
+    // hands out only the interface it declares (SUM-202).
+    'app/lib/features/settings/ai_server/ai_server_connection.dart',
   },
 };
 

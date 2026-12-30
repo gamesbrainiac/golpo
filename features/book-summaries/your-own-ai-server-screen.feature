@@ -1,13 +1,11 @@
-@book-summaries
+@book-summaries @widget
 Feature: Your own AI server on the screen
   The user enters the address of an AI server, an optional token and a model, tests the connection and can remove it all again.
 
-  @wip @SUM-202 @widget
   Scenario: A server on the home network
     When the user enters "http://192.168.1.20:11434/v1", leaves the token empty and tests the connection
     Then the models of that server are listed to choose from
 
-  @wip @SUM-202 @widget
   Scenario: Wrong token
     When the server refuses the token
     Then the user is told so, and the message does not contain the token

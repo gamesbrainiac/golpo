@@ -27,9 +27,15 @@ import 'package:golpo/features/plugins/detail/plugin_detail_screen.dart';
 import 'package:golpo/features/plugins/detail/plugin_secret_row.dart';
 import 'package:golpo/features/plugins/detail/plugin_settings_section.dart';
 import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
+import 'package:golpo/features/settings/ai_server/ai_server_controller.dart';
+import 'package:golpo/features/settings/ai_server/ai_server_pickers.dart';
+import 'package:golpo/features/settings/ai_server/ai_server_screen.dart';
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_plugin_host/golpo_plugin_host.dart'
+    show InMemorySecureKeyValueStore;
 import 'package:material_ui/material_ui.dart';
 
+import '../support/ai_server_harness.dart';
 import '../support/bookmark_harness.dart';
 import '../support/device_fixtures.dart';
 import '../support/drag_harness.dart' show openMoveSheet;
@@ -189,7 +195,40 @@ final _surfaces = [
       );
     },
   ),
+  const _Surface(
+    'address of the AI server',
+    'features/settings/ai_server/ai_server_screen.dart',
+    aiServerAddressKey,
+    _openAiServer,
+  ),
+  const _Surface(
+    'token of the AI server',
+    'features/settings/ai_server/ai_server_screen.dart',
+    aiServerTokenKey,
+    _openAiServer,
+  ),
+  _Surface(
+    'model of the AI server',
+    'features/settings/ai_server/ai_server_pickers.dart',
+    aiModelFieldKey,
+    (tester) async {
+      await _openAiServer(tester, address: homeAddress);
+      await _tap(tester, find.byKey(aiServerModelKey));
+    },
+  ),
 ];
+
+Future<void> _openAiServer(WidgetTester tester, {String? address}) async {
+  final store = InMemorySecureKeyValueStore();
+  if (address != null) {
+    await seedAiServer(store, address: address, model: null);
+  }
+  await pumpGolpoApp(
+    tester,
+    location: aiServerLocation,
+    overrides: [aiServerSecureStoreProvider.overrideWithValue(store)],
+  );
+}
 
 Future<void> _openNewFolder(WidgetTester tester) async {
   await testLibrary.addBook('Dune');

@@ -23,6 +23,7 @@
       "appPermissions": {
         "entitlements": [],
         "privacy": {
+          "NSLocalNetworkUsageDescription": "Golpo connects to the AI server on your home network that you entered in Settings, to write summaries of your books.",
           "NSSpeechRecognitionUsageDescription": "Golpo turns a few seconds of your audiobook into words on this device to find your place in the text. It does not use the microphone."
         }
       }

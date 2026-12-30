@@ -36,10 +36,10 @@ describe('the real app/ios', () => {
     assert.deepEqual(checkListed(fragment, REAL), []);
     assert.ok(audit(REAL).capabilities.some((c) => c.what.startsWith('background mode audio')));
   });
-  it('lists no local network key, no remote push, no CarPlay', () => {
+  it('lists the local network text for the AI server only, no Bonjour, no remote push, no CarPlay', () => {
     const r = audit(REAL);
     assert.deepEqual(r.findings, []);
-    assert.equal(Object.keys(r.privacy).some((k) => /LocalNetwork/.test(k)), false);
+    assert.match(r.privacy.NSLocalNetworkUsageDescription, /AI server on your home network/);
   });
 });
 
@@ -72,10 +72,10 @@ describe('made-up files', () => {
     assert.equal(refusalReason('com.apple.developer.something-new') !== null, true);
     assert.equal(refusalReason('com.apple.security.application-groups'), null);
   });
-  it('fails on remote push and local network settings in Info.plist', () => {
+  it('fails on remote push and on a search in the local network in Info.plist', () => {
     assert.throws(() => generate(fake({ 'Runner/Info.plist': { UIBackgroundModes: ['audio', 'remote-notification'] } })), /remote-notification/);
     assert.throws(() => generate(fake({ 'Runner/Info.plist': { NSBonjourServices: ['_googlecast._tcp'] } })), /local network/);
-    assert.throws(() => generate(fake({ 'Runner/Info.plist': { NSLocalNetworkUsageDescription: 'x' } })), /local network/);
+    assert.deepEqual(generate(fake({ 'Runner/Info.plist': { NSLocalNetworkUsageDescription: 'x' } })).privacy, { NSLocalNetworkUsageDescription: 'x' });
   });
   it('fails on a project that names a missing entitlements file or switches a capability on', () => {
     assert.throws(() => generate(fake({ ...base, 'Runner.xcodeproj/project.pbxproj': 'CODE_SIGN_ENTITLEMENTS = Runner/Gone.entitlements;' })), /does not exist/);
@@ -102,7 +102,7 @@ describe('the command', () => {
     const fragment = JSON.parse(out.stdout);
     // no entitlement at all; the privacy part is what the Info.plist files declare, and the AltStore base lists exactly that
     assert.deepEqual(fragment.entitlements, []);
-    assert.deepEqual(Object.keys(fragment.privacy), ['NSSpeechRecognitionUsageDescription']);
+    assert.deepEqual(Object.keys(fragment.privacy), ['NSLocalNetworkUsageDescription', 'NSSpeechRecognitionUsageDescription']);
     assert.deepEqual(fragment, JSON.parse(readFileSync(join(here, '../altstore/base.json'), 'utf8')).apps[0].appPermissions);
     const root = fake({ ...base, 'Runner/Runner.entitlements': { 'keychain-access-groups': ['a'] } });
     const file = join(root, 'listed.json');

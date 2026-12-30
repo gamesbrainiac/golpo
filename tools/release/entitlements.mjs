@@ -16,7 +16,7 @@
 // Failures (each names the file and the key):
 //   - an entitlement a free Apple ID cannot grant (FREE_ACCOUNT_REFUSED) unless `allow` names it WITH a reason;
 //   - a listed entitlement set that differs from the real one (`checkListed`);
-//   - an Info.plist setting that needs such an entitlement (remote-notification, voip, a local network request);
+//   - an Info.plist setting that needs such an entitlement (remote-notification, voip), or a search in the local network (Bonjour);
 //   - a capability switched on in the project file, or an entitlements file the project names but that does not exist.
 //
 // CLI: node entitlements.mjs [--root <repo>] [--out <file>]   writes the fragment (stdout when no --out)
@@ -84,10 +84,13 @@ const MODE_NEEDS = Object.freeze({
   voip: 'aps-environment (VoIP push)',
   'push-to-talk': 'com.apple.developer.push-to-talk',
 });
-/** Info.plist keys the owner decision of 2026-12-26 forbids: no Chromecast on iOS, so no local network access. */
+/**
+ * Info.plist keys the owner decision of 2026-12-26 forbids: no Chromecast on iOS, so Golpo searches the local network for
+ * nothing. NSLocalNetworkUsageDescription is allowed since add-book-summaries (SUM-202): iOS shows it when Golpo connects to
+ * the address of the listener's own AI server. It needs no entitlement, so a free Apple ID can sign the app.
+ */
 export const FORBIDDEN_PLIST_KEYS = Object.freeze({
-  NSLocalNetworkUsageDescription: 'there is no local network access on iPhone (owner decision of 2026-12-26: no Chromecast on iOS)',
-  NSBonjourServices: 'there is no local network access on iPhone (owner decision of 2026-12-26: no Chromecast on iOS)',
+  NSBonjourServices: 'there is no search in the local network on iPhone (owner decision of 2026-12-26: no Chromecast on iOS)',
 });
 /** Info.plist background modes that need no entitlement, with what the app uses them for (shown by --report). */
 const MODE_NOTES = Object.freeze({ audio: 'background playback and lock-screen controls', fetch: 'background fetch', processing: 'background processing tasks' });

@@ -34,7 +34,8 @@ first release from (it adds the version entries; `--source` takes over after tha
   (`tools/brand/lib.mjs`), so change the palette, not this value alone.
 - `apps[0].screenshotURLs`: the three pictures above.
 - `apps[0].appPermissions.privacy`: one plain-language text for each `NS...UsageDescription` key of the iOS
-  `Info.plist` files. The app declares one today (`NSSpeechRecognitionUsageDescription`, the text-position matching). `test/altstore-assets.test.mjs` compares the
+  `Info.plist` files. The app declares two today (`NSLocalNetworkUsageDescription`, the listener's own AI server;
+  `NSSpeechRecognitionUsageDescription`, the text-position matching). `test/altstore-assets.test.mjs` compares the
   keys with the plist files and fails when a key is added there and not here, so a new permission cannot be forgotten.
   Write each text to say the same as the app's own string, in words a person reads before installing.
 - `apps[0].appPermissions.entitlements`: the one place for the entitlement list (an array of plain sentences). It is empty

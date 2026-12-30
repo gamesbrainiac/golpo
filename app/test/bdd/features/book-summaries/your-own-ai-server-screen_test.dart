@@ -1,7 +1,7 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
 
-@Tags(['book-summaries'])
+@Tags(['book-summaries', 'widget'])
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -18,10 +18,10 @@ void main() {
         'http://192.168.1.20:11434/v1',
       );
       await theModelsOfThatServerAreListedToChooseFrom(tester);
-    }, tags: ['wip', 'widget']);
+    });
     testWidgets('''Wrong token''', (tester) async {
       await theServerRefusesTheToken(tester);
       await theUserIsToldSoAndTheMessageDoesNotContainTheToken(tester);
-    }, tags: ['wip', 'widget']);
+    });
   });
 }

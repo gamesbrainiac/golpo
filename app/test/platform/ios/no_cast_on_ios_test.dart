@@ -6,9 +6,10 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The iOS project has no Cast (owner decision of 2026-12-26, add-playback
-/// task 7.22): no Google Cast library, no `_googlecast` Bonjour entry and no
-/// local network usage string. Anything that later needs local network access
-/// on iOS must change this test on purpose.
+/// task 7.22): no Google Cast library and no Bonjour entry, so it searches the
+/// local network for nothing. The one local network text is for the listener's
+/// own AI server (add-book-summaries, SUM-202), and says so. Anything else that
+/// needs local network access on iOS must change this test on purpose.
 Directory _repo() {
   var d = Directory.current.absolute;
   while (!File('${d.path}/Makefile').existsSync()) {
@@ -46,11 +47,16 @@ void main() {
     expect(hits, isEmpty);
   });
 
-  test('Info.plist has no local network string and no Bonjour services', () {
+  test('Info.plist has the local network text of the AI server, no Bonjour', () {
     final plist = File('${_repo().path}/app/ios/Runner/Info.plist')
         .readAsStringSync();
     expect(plist, contains('UIBackgroundModes'), reason: 'the right file');
-    expect(plist, isNot(contains('NSLocalNetworkUsageDescription')));
+    // Both editions are built from this one file.
+    final text = RegExp(
+      r'<key>NSLocalNetworkUsageDescription</key>\s*<string>(.*?)</string>',
+    ).allMatches(plist).single.group(1);
+    expect(text, contains('the AI server on your home network'));
+    expect(text!.toLowerCase(), isNot(matches('cast|speaker|play')));
     expect(plist, isNot(contains('NSBonjourServices')));
     expect(plist.toLowerCase(), isNot(contains('googlecast')));
   });
