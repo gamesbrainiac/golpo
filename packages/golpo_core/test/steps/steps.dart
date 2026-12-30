@@ -7,6 +7,7 @@
 /// next to this one and call it from [buildDomainRegistry].
 library;
 
+import 'ai_server_steps.dart';
 import 'audio_output_steps.dart';
 import 'book_acquisition_steps.dart';
 import 'book_details_steps.dart';
@@ -42,6 +43,7 @@ import 'unified_search_steps.dart';
 StepRegistry buildDomainRegistry() {
   final registry = StepRegistry();
   registerPlaybackBackgroundSteps(registry);
+  registerAiServerSteps(registry);
   registerAudioOutputSteps(registry);
   registerBookmarksSteps(registry);
   registerBuildFlavoursSteps(registry);

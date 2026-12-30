@@ -1,0 +1,74 @@
+/// What can go wrong with an AI server, in a form that is safe to show and to
+/// log (add-book-summaries design D3 and D4).
+library;
+
+/// Why a request to an AI server failed. The [message] is fixed text: it never
+/// holds an address, a token, book text or an answer.
+enum AiServerFailure {
+  /// The typed address is not one Golpo can use.
+  invalidAddress(
+    'This is not a valid address. It looks like '
+    'http://192.168.1.20:11434/v1.',
+  ),
+
+  /// The token holds something a token cannot hold, such as a line break.
+  invalidToken('The token contains characters that a token cannot have.'),
+
+  /// Plain HTTP to an address outside the home network.
+  needsHttps(
+    'This address needs HTTPS. Plain HTTP works only on your home network.',
+  ),
+
+  /// The name of the server has no address.
+  notFound('No server with this name was found.'),
+
+  /// The connection was not made, or it broke.
+  cannotConnect('Golpo could not connect to the server.'),
+
+  /// The secure connection failed, for example over a bad certificate.
+  certificate('The secure connection to the server failed.'),
+
+  /// The server took longer than allowed.
+  timeout('The server took too long to answer.'),
+
+  /// The server refused the token, or wants one (401 or 403).
+  tokenRefused('The server did not accept the token.'),
+
+  /// The server sent the request elsewhere, which is never followed.
+  redirected('The server points to another address. Enter that one instead.'),
+
+  /// Any other status that is not a success.
+  refused('The server refused the request.'),
+
+  /// The answer is larger than allowed.
+  tooLarge('The answer of the server is too large.'),
+
+  /// The answer is empty, not JSON or not what the protocol says.
+  invalidAnswer('The server sent an answer that Golpo does not understand.'),
+
+  /// The user has not agreed to send text to this address.
+  noConsent('You have not agreed to send text to this address.'),
+
+  /// The user stopped the request.
+  cancelled('The request was stopped.');
+
+  const AiServerFailure(this.message);
+
+  final String message;
+}
+
+/// A failed request. It carries no detail of the cause on purpose: the texts
+/// of `dart:io` and of the JSON parser quote addresses and content.
+final class AiServerException implements Exception {
+  const AiServerException(this.failure, {this.statusCode});
+
+  final AiServerFailure failure;
+
+  /// The HTTP status, when the server answered with one that is an error.
+  final int? statusCode;
+
+  @override
+  String toString() =>
+      'AiServerException(${failure.name}'
+      '${statusCode == null ? '' : ', status $statusCode'})';
+}
