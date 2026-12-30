@@ -5,6 +5,7 @@ library;
 
 import 'dart:typed_data';
 
+import '../book_metadata.dart';
 import '../cover_reencoder.dart';
 import '../import/import_file_system.dart';
 import '../import/import_pipeline.dart';
@@ -44,7 +45,18 @@ final class RemoveCover extends CoverChange {
 
 /// The fields to change; a null field stays as it is.
 final class BookEdit {
-  const BookEdit({this.title, this.author, this.cover});
+  const BookEdit({
+    this.title,
+    this.author,
+    this.cover,
+    this.narrators,
+    this.series,
+    this.description,
+    this.publisher,
+    this.releaseDate,
+    this.language,
+    this.isbn,
+  });
 
   /// The new title (trimmed; must not be empty).
   final String? title;
@@ -54,6 +66,28 @@ final class BookEdit {
 
   /// The new cover or its removal.
   final CoverChange? cover;
+
+  /// The other details (complete-book-details D1). A [FieldChange] with a
+  /// null, blank or empty value clears the detail and keeps it from being
+  /// filled again; the limits and checks are those of [encodeDetail].
+  final FieldChange<List<String>?>? narrators;
+  final FieldChange<BookSeries?>? series;
+  final FieldChange<String?>? description;
+  final FieldChange<String?>? publisher;
+  final FieldChange<String?>? releaseDate;
+  final FieldChange<String?>? language;
+  final FieldChange<String?>? isbn;
+
+  /// The detail changes by field.
+  Map<MissingDetail, FieldChange<Object?>?> get detailChanges => {
+    MissingDetail.narrators: narrators,
+    MissingDetail.series: series,
+    MissingDetail.description: description,
+    MissingDetail.publisher: publisher,
+    MissingDetail.releaseDate: releaseDate,
+    MissingDetail.language: language,
+    MissingDetail.isbn: isbn,
+  };
 }
 
 /// Why an edit was refused. Nothing was changed.
@@ -66,6 +100,14 @@ enum BookEditProblem {
 
   /// The author is longer than [maxAuthorLength].
   authorTooLong,
+
+  /// A value of [BookEditRejected.field] is longer, or has more entries, than
+  /// [BookDetailLimits] allows.
+  detailTooLong,
+
+  /// A value of [BookEditRejected.field] is not a date, a language tag, an
+  /// ISBN or a name.
+  detailInvalid,
 
   /// The image is not a JPEG or PNG, is too large, or cannot be decoded.
   coverUnreadable,
@@ -97,13 +139,17 @@ final class BookEdited extends BookEditResult {
 
 /// The edit was refused and nothing changed.
 final class BookEditRejected extends BookEditResult {
-  const BookEditRejected(this.problem, this.message);
+  const BookEditRejected(this.problem, this.message, {this.field});
 
   /// Machine-readable reason.
   final BookEditProblem problem;
 
   /// Human-readable detail.
   final String message;
+
+  /// The detail the problem is about, for [BookEditProblem.detailTooLong] and
+  /// [BookEditProblem.detailInvalid].
+  final MissingDetail? field;
 }
 
 /// Edits a book's details. Never touches the audio files.
@@ -177,8 +223,16 @@ final class BookEditor {
         'An author can have at most $maxAuthorLength characters.',
       );
     }
+    for (final MapEntry(key: field, value: change)
+        in edit.detailChanges.entries) {
+      if (change == null) continue;
+      final problem = encodeDetail(field, change.value, lenient: false).problem;
+      if (problem != null) return _detailRejected(field, problem);
+    }
     if (item is! LibraryBook) {
-      if (edit.author != null || edit.cover != null) {
+      if (edit.author != null ||
+          edit.cover != null ||
+          edit.detailChanges.values.any((c) => c != null)) {
         return const BookEditRejected(
           BookEditProblem.notFound,
           'A folder has only a title.',
@@ -231,6 +285,13 @@ final class BookEditor {
         title: title,
         author: edit.author == null ? null : FieldChange(author),
         coverPath: coverChange,
+        narrators: edit.narrators,
+        series: edit.series,
+        description: edit.description,
+        publisher: edit.publisher,
+        releaseDate: edit.releaseDate,
+        language: edit.language,
+        isbn: edit.isbn,
       );
       result = BookEdited(updated);
     } on LibraryException catch (e) {
@@ -248,6 +309,17 @@ final class BookEditor {
     }
     return result;
   }
+
+  BookEditRejected _detailRejected(
+    MissingDetail field,
+    DetailProblem why,
+  ) => BookEditRejected(
+    why == DetailProblem.tooLong
+        ? BookEditProblem.detailTooLong
+        : BookEditProblem.detailInvalid,
+    'The ${field.name} is ${why == DetailProblem.tooLong ? 'too long' : 'not valid'}.',
+    field: field,
+  );
 
   BookEditProblem _problemOf(LibraryException e) => switch (e.kind) {
     LibraryErrorKind.invalidTitle => BookEditProblem.emptyTitle,

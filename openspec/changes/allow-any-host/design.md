@@ -70,6 +70,20 @@ The Dart client and the SDK's mock host and live transport share the rule and th
 
 The launch run applies a newer built-in version only when it asks for nothing new; its consent hook declines. No screen offered the declined version, so the first built-in plugin with new access (LibriVox with `"*"`) could never have updated. The host now lists the newer built-in versions that are left (`PluginHost.bundledUpdates`) and applies one with a given consent hook (`updateBundled`). The plugin list shows "Update available", and the plugin's "Updates" card shows the Update button, in every edition. The button opens the existing permission change screen. No sheet opens by itself at launch.
 
+### D12. The user may lift the list of one plugin (NET-103)
+
+Owner decision of 2026-12-30: "Give the option for a plugin to connect to any website as an option in settings. Warn the user before they select this option." It helps with a plugin that lists its hosts but gets links to hosts nobody listed.
+
+- **Where**: a switch "Allow any website" in the access card of the plugin's own page (Settings, Plugins), per plugin, off by default, in every edition. There is no switch for all plugins at once: the decision is about one plugin's author. It is not shown for a plugin that declares `"*"` (it has the access) or no network domain at all (it never gets any).
+- **Warning first**: turning it on opens a dialog; nothing changes until "Allow any website" is pressed there. "Cancel" is the safe choice, and dismissing the dialog is a cancel. It names the plugin and says that it can then send what the user types into it (with a secret setting or secure storage: including keys they enter) to any site, that Golpo does not check those sites, and that the user should allow it only for a plugin they trust. Turning it off asks nothing.
+- **What it does**: the plugin's effective list gets `"*"`, in one place, from which `host.fetch`, downloads, texts, covers, samples and the engines all take it. Every other rule stays as with a declared `"*"`: HTTPS only, no IP literals, no private or local addresses, D5 development hosts, D6 secret links, D7 samples through the host, D10 redirects. Sign-in domains are not widened.
+- **Effect at once**: a request that starts after the change follows it; a download that is under way keeps the list it started with.
+- **Stored** by plugin id with the plugin's other host-side state, never where a plugin can read or write it. Not in backups: a restored device asks again. Removed with the plugin. It ends when the plugin's signing key changes and stays over an update by the same key.
+- **The plugin is not told**, so there is no new API member or version, and authors still list their hosts.
+- The access card says "Can contact any website (allowed by you)". The request log's explanation of a refused unlisted host names the switch.
+
+Alternative: one switch for all plugins. Rejected: it would also open plugins the user never thought about.
+
 ## Risks / Trade-offs
 
 - [A plugin with `"*"` can send anything it knows anywhere] -> said on every consent screen; the network guide tells authors to list hosts when they can; revocation still applies.

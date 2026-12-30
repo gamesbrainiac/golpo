@@ -8,3 +8,7 @@
 - [x] 1.4 App screens: consent, update and detail texts, the search sources line, and samples through the host (verify: `cd app && fvm flutter test test/features/plugins test/features/book_detail test/bdd`; model: sonnet; depends: 1.2)
 - [x] 1.5 SDK: validation, API 1.3 types, mock host, vetted live transport and the regenerated limits (verify: `npm --prefix packages/plugin_sdk test`; model: sonnet; depends: 1.2)
 - [x] 1.6 Documentation: manifest and network pages, security, limits, errors, API history, publishing advice, the skill and its copies, and `docs/downloads.md` (verify: the documentation gates of `make check`; model: sonnet; depends: 1.5)
+
+## 2. The user's choice
+
+- [ ] 2.1 The switch "Allow any website" on a plugin's page with its warning, the stored choice and the one effective list, with scenarios, goldens and the user and author guides (design D12; tag security) (verify: `cd app && fvm flutter test test/features/plugins test/bdd`, `fvm dart test packages/golpo_plugin_host/test`; model: opus; depends: 1.6)

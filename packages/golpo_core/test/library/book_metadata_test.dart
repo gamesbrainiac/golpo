@@ -65,6 +65,44 @@ void main() {
       });
     });
 
+    test(
+      'a chosen match replaces a plugin, not the user or the file',
+      () async {
+        await repo.fillMissingDetails(id, details: _all, source: _other);
+        await repo.updateBookDetails(id, language: const FieldChange('bn'));
+        await repo.fillMissingDetails(
+          id,
+          details: const BookDetailValues(publisher: 'From tags'),
+          source: _file,
+        );
+        await repo.fillMissingDetails(
+          id,
+          details: const BookDetailValues(
+            narrators: ['New'],
+            publisher: 'New',
+            language: 'fr',
+          ),
+          source: _plugin,
+          replacingPlugins: {
+            MissingDetail.narrators,
+            MissingDetail.publisher,
+            MissingDetail.releaseDate,
+            MissingDetail.language,
+          },
+        );
+        final now = await details();
+        expect(now['narrators'], '[New] @ plugin(org.example.meta)');
+        expect(now['publisher'], 'From tags @ file');
+        expect(now['language'], 'bn @ user');
+        // Given up although the choice says nothing about it.
+        expect(now, isNot(contains('releaseDate')));
+        expect(
+          now['series'],
+          'BookSeries(Saga, 0.5) @ plugin(org.example.other)',
+        );
+      },
+    );
+
     test('a plugin fills only gaps', () async {
       await repo.updateBookDetails(id, narrators: const FieldChange(['Me']));
       await repo.fillMissingDetails(

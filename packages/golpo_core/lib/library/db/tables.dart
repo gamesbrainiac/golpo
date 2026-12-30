@@ -744,3 +744,96 @@ class BookDetailRows extends Table {
     'CHECK ("value" IS NOT NULL OR "origin" = \'user\')',
   ];
 }
+
+/// The audio of a book that was really played (add-book-summaries design
+/// D15), in milliseconds of the book's own timeline. The stretches of one book
+/// lie apart: one that touches another is joined to it when it is written, so
+/// a book listened to from start to end has one row (schema v11). Written and
+/// read through `played_rows.dart` only. Rows go with the book.
+@DataClassName('PlayedStretchRow')
+class PlayedStretches extends Table {
+  /// The book.
+  TextColumn get bookId =>
+      text().references(Items, #id, onDelete: KeyAction.cascade)();
+
+  /// Where playing began.
+  IntColumn get startMs =>
+      integer().check(const CustomExpression<bool>('"start_ms" >= 0'))();
+
+  /// Where it stopped.
+  IntColumn get endMs => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {bookId, startMs};
+
+  @override
+  List<String> get customConstraints => ['CHECK ("end_ms" > "start_ms")'];
+}
+
+/// Whether the listener was asked "Have you heard everything up to here?"
+/// about a book begun before Golpo recorded what is played, and the answer
+/// (add-book-summaries design D16, schema v11). No row: not asked. After a yes
+/// the audio itself is in [PlayedStretches]. Rows go with the book.
+@DataClassName('HeardBeforeAnswerRow')
+class HeardBeforeAnswers extends Table {
+  /// The book.
+  TextColumn get bookId =>
+      text().references(Items, #id, onDelete: KeyAction.cascade)();
+
+  /// The answer.
+  BoolColumn get heard => boolean()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {bookId};
+}
+
+/// Summaries an AI made (add-book-summaries design D8, schema v11). Rows go
+/// with the book and with its text, and are never part of a backup: they can
+/// be made again. Written and read through `SummaryStore` only.
+@DataClassName('BookSummaryRow')
+class BookSummaries extends Table {
+  /// The book.
+  TextColumn get bookId =>
+      text().references(Items, #id, onDelete: KeyAction.cascade)();
+
+  /// What was summarised: the name of a `SummaryKind`.
+  TextColumn get kind => text().check(
+    const CustomExpression<bool>(
+      "\"kind\" IN ('chapter', 'storySoFar', 'character', 'place')",
+    ),
+  )();
+
+  /// Which one: the text chapter's index, the folded name, or empty for the
+  /// story so far.
+  TextColumn get subject => text()();
+
+  /// The name as the user wrote it, for a character or place.
+  TextColumn get name => text().nullable()();
+
+  /// How far it reaches: the audio chapter, ...
+  IntColumn get audioChapter =>
+      integer().check(const CustomExpression<bool>('"audio_chapter" >= 0'))();
+
+  /// ... the text chapter ...
+  IntColumn get textChapter =>
+      integer().check(const CustomExpression<bool>('"text_chapter" >= 0'))();
+
+  /// ... and the first block of it that is not covered.
+  IntColumn get blockEnd =>
+      integer().check(const CustomExpression<bool>('"block_end" >= 0'))();
+
+  /// The model that made it.
+  TextColumn get model => text()();
+
+  /// Fingerprint of the text it was made from.
+  TextColumn get fingerprint => text()();
+
+  /// The summary.
+  TextColumn get body => text()();
+
+  /// When it was made.
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {bookId, kind, subject};
+}

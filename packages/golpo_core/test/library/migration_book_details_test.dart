@@ -39,7 +39,7 @@ void main() {
           as LibraryOpened;
 
   test('a version 9 database with data keeps every row and matches a new '
-      'version 10', () async {
+      'version 11', () async {
     expect(userVersionOf(path), 9);
     final raw = sqlite3.open(path);
     final before = <String, List<Map<String, Object?>>>{};
@@ -62,9 +62,9 @@ void main() {
 
     expect(
       (opened.fromVersion, opened.toVersion, opened.migrated),
-      (9, 10, true),
+      (9, 11, true),
     );
-    expect(userVersionOf(path), 10);
+    expect(userVersionOf(path), 11);
     final db = sqlite3.open(path);
     try {
       for (final MapEntry(key: name, value: rows) in before.entries) {
@@ -143,11 +143,11 @@ void main() {
   test('a database of a newer version is refused, not changed', () async {
     await migrate();
     sqlite3.open(path)
-      ..execute('PRAGMA user_version = 11')
+      ..execute('PRAGMA user_version = 12')
       ..close();
     final outcome = await testRunner(migrations: coreLibraryMigrations())
         .prepare(path);
     expect(outcome, isA<LibraryNewerSchema>());
-    expect(userVersionOf(path), 11);
+    expect(userVersionOf(path), 12);
   });
 }

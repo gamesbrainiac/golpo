@@ -3,6 +3,7 @@ library;
 
 import '../../library/library_repository.dart';
 import '../../library/progress_store.dart';
+import '../../src/summaries/played_audio.dart';
 import '../playback_store.dart';
 
 /// Adapts a [ProgressStore] to the [PlaybackStore] the engine depends on.
@@ -28,12 +29,16 @@ final class ProgressPlaybackStore implements PlaybackStore {
   }
 
   @override
-  Future<void> savePosition(String bookId, int positionMs) async {
+  Future<void> savePosition(
+    String bookId,
+    int positionMs, {
+    List<PlayedSpan> played = const [],
+  }) async {
     // The progress store coalesces positions without checking the book.
     if (await progress.getProgress(bookId) == null) {
       throw PlaybackStoreException(bookId, 'No book with id $bookId.');
     }
-    await progress.setPosition(bookId, positionMs);
+    await progress.setPosition(bookId, positionMs, played: played);
   }
 
   @override

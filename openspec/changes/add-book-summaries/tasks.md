@@ -14,7 +14,7 @@
 ## 3. Summaries
 
 - [x] 3.1 Text up to the furthest place heard, chapter by chapter, and the passages for a name, after D5 and D6 (verify: `cd packages/golpo_core && fvm dart test -x fuzz test/summaries`; model: opus; depends: 1.2)
-- [ ] 3.2 Store summaries after D8, with a migration from schema version 10 (verify: `cd packages/golpo_core && fvm dart test -x fuzz test/library`; model: opus; depends: 1.2, complete-book-details/2.2)
+- [x] 3.2 Store summaries after D8, with a migration from schema version 10 (verify: `cd packages/golpo_core && fvm dart test -x fuzz test/library`; model: opus; depends: 1.2, complete-book-details/2.2)
 - [ ] 3.3 Make the four summaries: parts and joining, context size, cut-off check, stop, reuse; the consent is checked again before each part of a long text (verify: `cd packages/golpo_core && fvm dart test -x fuzz test/summaries`; model: opus; depends: 1.1, 2.1, 3.1, 3.2)
 - [x] 3.4 Lead: mockups for the owner to choose from: where the summaries are found and how they look (verify: the choice is in design.md; model: opus; depends: none)
 - [ ] 3.5 The Recap tab after D13, with the label of D9 (verify: `cd app && fvm flutter test test/features/player`, goldens looked at; model: opus; depends: 2.2, 3.3, 3.4)

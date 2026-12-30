@@ -97,9 +97,11 @@ String capabilityAccessLine(PluginCapability c) => switch (c) {
 };
 
 /// Shown on the detail screen of a plugin that declares `metadata`: what is
-/// sent when a book is imported (design W10, open question Q4).
+/// sent when a book is imported or the user looks for its details (design W10,
+/// open question Q4; complete-book-details D5).
 const metadataDisclosureLine =
-    'Looks up the title and author of books you import';
+    'Looks up books you import or ask about by their title and author, and '
+    'their ISBN if known';
 
 const noNetworkAccessLine = "This plugin can't connect to any website.";
 const networkHeading = 'Connects to these websites';

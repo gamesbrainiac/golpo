@@ -44,6 +44,46 @@ void main() {
     expect((await current()).title, 'Dune');
   });
 
+  test(
+    'details are saved as the user\'s; a refused one names its field',
+    () async {
+      final ok = await editor.edit(
+        book.id,
+        const BookEdit(
+          narrators: FieldChange(['Ana Reis']),
+          isbn: FieldChange('978-0-306-40615-7'),
+        ),
+      );
+      expect(ok, isA<BookEdited>());
+      final meta = (await world.repo.getMetadata(book.id))!;
+      expect(meta.narrators.value, ['Ana Reis']);
+      expect(meta.narrators.source, const DetailSource.user());
+      expect(meta.isbn.value, '9780306406157');
+
+      final bad = await editor.edit(
+        book.id,
+        const BookEdit(
+          publisher: FieldChange('Fine'),
+          releaseDate: FieldChange('last week'),
+        ),
+      );
+      final rejected = bad as BookEditRejected;
+      expect(rejected.problem, BookEditProblem.detailInvalid);
+      expect(rejected.field, MissingDetail.releaseDate);
+      expect((await world.repo.getMetadata(book.id))!.publisher.value, isNull);
+
+      final cleared = await editor.edit(
+        book.id,
+        const BookEdit(narrators: FieldChange(null)),
+      );
+      expect(cleared, isA<BookEdited>());
+      expect(
+        (await world.repo.getMetadata(book.id))!.narrators.isCleared,
+        isTrue,
+      );
+    },
+  );
+
   test('a title is trimmed and limited', () async {
     final ok = await editor.edit(book.id, const BookEdit(title: '  Dune 2 '));
     expect((ok as BookEdited).item.title, 'Dune 2');

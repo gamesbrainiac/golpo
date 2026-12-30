@@ -22,14 +22,14 @@ void main() {
       await theTwoOthersAreFilledOrOfferTheirMatchesAndTheUserIsToldThatNothingWasFoundForTheThird(
         tester,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Stopped search''', (tester) async {
       await theUserStopsASearchThroughTheLibrary(tester);
       await noFurtherBookIsLookedUpAndTheDetailsFoundSoFarStay(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''A source that needs a sign-in''', (tester) async {
       await aSourceNeedsASigninTheUserHasNotMade(tester);
       await theOtherSourcesAreStillAskedAndTheUserIsToldWhereToSignIn(tester);
-    }, tags: ['wip']);
+    });
   });
 }
