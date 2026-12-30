@@ -47,13 +47,13 @@ As built (SUM-202): the row in Settings is hidden behind `aiSummariesAvailable` 
   | Model (download) | 26 summaries, without thinking | Finding |
   | --- | --- | --- |
   | Gemma 4 26B (16 GB) | 4 min | **Recommended.** The plot is right, a wrong detail now and then. A chapter takes about 10 seconds. |
-  | Gemma 4 12B (7.7 GB) | 8 min | Usable when there is less memory. More odd sentences. |
+  | Gemma 4 12B (7.7 GB) | 8 min | Below the bar. With the final instructions its story so far said that Gregory, not Syme, is the detective, and it took two narrators for one person. Name it only as a fallback for computers with less memory, with that warning. |
   | Qwen 3.5 27B (19 GB) | 19 min | The most detail, but swaps people now and then ("Sunday commands Syme to reveal himself"). |
   | gpt-oss 20B (13 GB) | 4 min | Not recommended: invents events (a shot is fired, Sunday "has recently died"). |
 
   *The bar.* No event after the place reached. No main event invented or given to the wrong person. A disguise or a lie is told as one. Earlier events told late are marked as earlier. At most one wrong detail in a chapter summary. A model that misses this in more than one of ten summaries is not recommended.
 
-  *Thinking off.* These models think before they answer unless told otherwise: Gemma 4 12B then took 2 to 5 minutes for a chapter and was not clearly better. Golpo sends `reasoning_effort: "none"`. A server that refuses the field with a 400 is asked once more without it, at the same address and under the same consent, and Golpo remembers that for the address.
+  *Thinking off.* These models think before they answer unless told otherwise: Gemma 4 12B then took 2 to 5 minutes for a chapter and was not clearly better, Gemma 4 26B took 105 seconds for a chapter instead of about 20 with its loading (one chapter tried). Golpo sends `reasoning_effort: "none"`. A server that refuses the field with a 400 is asked once more without it, at the same address and under the same consent, and Golpo remembers that for the address.
 
   *Instructions.* Use only the text, not what the model knows of the book; do not guess what comes next; keep apart what happens, what someone says or believes, and what is a disguise; say "someone" rather than guess a name; an "I" is told in the third person, by name when the text gives it; the language of the text; plain sentences in the present tense, no headings, lists or opinions. Chapter: 100 to 150 words, ends with the situation at the end. Story so far: 150 to 250 words in the order in which things happened, not the order of telling. Person or place: at most 80 words, and it says so when the text does not tell.
 
