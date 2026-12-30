@@ -5,6 +5,7 @@
 library;
 
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:drift/native.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -61,12 +62,23 @@ void main() {
     expect((details, estimates), (2, 2));
   });
 
-  test('no live query has the text of another', () {
+  test('no live query has the text of another', () async {
+    // Absolute: the working directory belongs to the whole process, and a test
+    // running beside this one may change it.
+    final library = await Isolate.resolvePackageUri(
+      Uri.parse('package:golpo_core/golpo_core.dart'),
+    );
+    final core = File.fromUri(library!).parent;
+    final packages = core.parent.parent;
     final texts = <String, String>{};
     final live = RegExp(
       r'''customSelect\(\s*(?://[^\n]*\s*)*((?:'[^'\n]*'|"[^"\n]*")\s*)+,?[^;]*?\)\s*\.watch\w*\(''',
     );
-    for (final root in ['lib', '../golpo_plugin_host/lib', '../../app/lib']) {
+    for (final root in [
+      core.path,
+      '${packages.path}/golpo_plugin_host/lib',
+      '${packages.parent.path}/app/lib',
+    ]) {
       for (final file in Directory(
         root,
       ).listSync(recursive: true).whereType<File>()) {
