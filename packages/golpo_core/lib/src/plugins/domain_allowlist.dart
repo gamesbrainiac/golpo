@@ -260,7 +260,11 @@ final class DomainAllowlist {
     return DomainAllowlist._(parsed);
   }
 
-  /// The allowlist of a validated [manifest] (see [DomainAllowlist.parse]).
+  /// The list a validated [manifest] declares (see [DomainAllowlist.parse]).
+  ///
+  /// It does not know the user's choice (allow-any-host design D12). Whatever
+  /// checks an installed plugin's address takes `InstalledPlugin.allowlist` of
+  /// the plugin host instead, the one place that applies the choice.
   factory DomainAllowlist.fromManifest(PluginManifest manifest) =>
       DomainAllowlist.parse(
         manifest.permissions.network,
@@ -285,6 +289,26 @@ final class DomainAllowlist {
 
   /// Whether the list holds [anyHostPermission].
   bool get allowsAnyHost => _patterns.any((p) => p.isAnyHost);
+
+  /// This list with [anyHostPermission] added, for a plugin that the user
+  /// allowed any website (allow-any-host design D12). A list that has it
+  /// already, or that allows no host at all, stays as it is.
+  ///
+  /// The result never holds more than [maxPatterns] entries, because every
+  /// engine refuses a longer list as a whole. A full list gives up its last
+  /// entry that [anyHostPermission] covers anyway.
+  DomainAllowlist withAnyHost() {
+    if (isEmpty || allowsAnyHost) return this;
+    final kept = [..._patterns];
+    if (kept.length >= maxPatterns) {
+      final spare = kept.lastIndexWhere(
+        (p) => DomainPattern.anyHost.matches(p.host),
+      );
+      if (spare < 0) return this;
+      kept.removeAt(spare);
+    }
+    return DomainAllowlist._([...kept, DomainPattern.anyHost]);
+  }
 
   /// Whether an entry that names a host (exact or wildcard) covers [host].
   /// False for a host that only [anyHostPermission] lets through. The

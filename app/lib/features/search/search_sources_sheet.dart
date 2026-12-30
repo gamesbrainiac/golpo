@@ -139,7 +139,10 @@ class _SourceRow extends StatelessWidget {
                     style: theme.textTheme.bodySmall,
                   ),
                 Text(
-                  SearchScreenText.domainsLine(plugin.networkDomains),
+                  SearchScreenText.domainsLine(
+                    plugin.networkDomains,
+                    anyWebsiteByUser: plugin.anyWebsiteByUser,
+                  ),
                   key: searchSourceDomainsKey(plugin.pluginId),
                   style: theme.textTheme.bodySmall,
                 ),

@@ -38,7 +38,7 @@ import '../services/secure_http_client.dart';
 
 /// The allowlist of the installed plugin [pluginId] (its manifest's
 /// `permissions.network`), or null when it is not installed. The host passes
-/// the install store's record through `DomainAllowlist.fromManifest`.
+/// the install store's `InstalledPlugin.allowlist`.
 typedef PluginAllowlistLookup = Future<DomainAllowlist?> Function(
   String pluginId,
 );

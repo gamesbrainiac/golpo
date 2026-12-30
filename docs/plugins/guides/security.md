@@ -82,6 +82,15 @@ Some services hand out links on servers that you cannot list in advance. A downl
 
 **Take care with keys in an address.** A key in the query of a `host.fetch` address goes to the host that you name. Never copy it into an address that a server gives you. The headers of a download file never leave the file's first host. A file link that carries a key from the user's secrets may redirect only inside the link's own domain, also with `"*"`.
 
+### When the user allows any website
+
+A user can turn on "Allow any website" for one plugin on its page in the app. Golpo shows a warning first. The app offers the switch only for a plugin that lists at least one website and does not declare `"*"`.
+
+- **Still list your hosts.** The switch is off for every user at first, and most users never turn it on. A plugin that needs it is broken for them.
+- **Your plugin is not told.** No member of the [host API](glossary.md#host-api) says that the switch is on. `host.fetch` answers instead of failing with `domain-not-allowed`. Do not ask the user to turn the switch on in place of a manifest entry.
+- **The same rules hold as with `"*"`.** The rules above stay, and so does the rule for a file link that carries a key. The switch never adds a sign-in domain.
+- **It can end at any time.** Turning it off applies to the next request and stops a running `host.fetch`. A download that is under way may still finish all its files with the old list. It also ends when the user removes the plugin or when the signing key changes. For an unsigned plugin it ends at every update.
+
 ## Handle tokens and user data
 
 ### Keep secrets in secure storage

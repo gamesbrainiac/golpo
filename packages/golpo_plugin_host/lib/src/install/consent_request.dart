@@ -134,6 +134,12 @@ final class ConsentRequest {
     );
   }
 
+  /// Whether the plugin may contact any website once this is accepted: it
+  /// declares so, or the user allowed it and that choice stays.
+  bool get reachesAnyWebsite =>
+      networkDomains.contains(anyHostPermission) ||
+      update?.anyWebsite == AnyWebsiteAfterUpdate.stays;
+
   /// Set when this is the consent for an update of an installed plugin
   /// (task 5.6); null for a new install.
   final UpdateConsentDetails? update;
@@ -222,6 +228,19 @@ final class ConsentRequest {
   String toString() => 'ConsentRequest($pluginId $version, ${trust.name})';
 }
 
+/// What an update does to the user's choice of any website for the plugin
+/// (allow-any-host design D12).
+enum AnyWebsiteAfterUpdate {
+  /// The user made no such choice, or it means nothing for the new version.
+  notChosen,
+
+  /// The same key signed the new version, so it may still contact any website.
+  stays,
+
+  /// The new version has another key or none: the user has to allow it again.
+  ends,
+}
+
 /// What an update's consent screen adds to a [ConsentRequest] (task 5.6;
 /// plugin-management spec, "Updates with permission re-consent", "Same key
 /// for an installed id", "Unsigned plugin update").
@@ -230,6 +249,7 @@ final class UpdateConsentDetails {
     required this.installedVersion,
     required this.diff,
     required this.fullConsent,
+    this.anyWebsite = AnyWebsiteAfterUpdate.notChosen,
   });
 
   /// The version installed now (from the install record).
@@ -244,6 +264,9 @@ final class UpdateConsentDetails {
   /// Otherwise the screen shows only [diff]'s added and removed
   /// permissions.
   final bool fullConsent;
+
+  /// What becomes of the user's choice of any website.
+  final AnyWebsiteAfterUpdate anyWebsite;
 
   /// Spec text shown on the full consent screen of such an update.
   static const sameAuthorWarning =

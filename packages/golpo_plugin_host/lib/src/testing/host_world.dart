@@ -178,6 +178,9 @@ final class HostWorld {
   /// Makes the plugins' HTTP clients; default: the real one.
   PluginHttpClientFactory? httpClientFor;
 
+  /// Where the host keeps covers; default: nowhere, so it fetches none.
+  StorageRoot? storageRoot;
+
   /// The key loader; default: the shipped key file, parsed as the app does
   /// for [productBuild].
   FirstPartyKeysLoader? keys;
@@ -200,6 +203,7 @@ final class HostWorld {
     catalog: catalog,
     bundledPlugins: bundledPlugins,
     httpClientFor: httpClientFor,
+    storageRoot: storageRoot,
     secureStore: secureStore,
     signInPresenter: signInPresenter,
     signInFlavour: signInFlavour,

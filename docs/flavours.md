@@ -289,6 +289,7 @@ A backup never carries:
 - download network settings (Wi-Fi only, and the per-plugin network choices);
 - acquisition history (the record of what the search and download feature fetched);
 - search settings and search history choices, which describe the device;
+- the choice "Allow any website" of a plugin: it is made on each device, after its warning. This is about Golpo's own backups: the operating system's backup of the whole device may carry the choice;
 - device-specific absolute paths.
 
 A backup made by a newer version of the app is refused with a message to update the app first.

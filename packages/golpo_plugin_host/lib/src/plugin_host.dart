@@ -918,10 +918,7 @@ extension on PluginHost {
 
   static PluginAllowlistLookup _allowlistsOf(InstalledPluginStore installed) =>
       (id) async {
-        final record = await installed.byId(id);
-        return record == null
-            ? null
-            : DomainAllowlist.fromManifest(record.manifest);
+        return (await installed.byId(id))?.allowlist;
       };
 }
 

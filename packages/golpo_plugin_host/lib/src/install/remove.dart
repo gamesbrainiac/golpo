@@ -488,6 +488,7 @@ final class PluginRemover {
           updateKind: UpdateKind.delete,
         );
         await trustStore.removePin(id);
+        await endAnyWebsiteChoice(_db, id);
       });
     } on Object catch (e) {
       if (!resume) await _deleteQuietly(tombstone);

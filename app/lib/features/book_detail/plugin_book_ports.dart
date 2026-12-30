@@ -97,10 +97,7 @@ final class HostPluginBookPorts implements PluginBookPorts {
   @override
   Future<DomainAllowlist?> allowlistOf(String pluginId) async {
     try {
-      final record = await _host.installed.byId(pluginId);
-      return record == null
-          ? null
-          : DomainAllowlist.fromManifest(record.manifest);
+      return (await _host.installed.byId(pluginId))?.allowlist;
     } on Object {
       return null;
     }

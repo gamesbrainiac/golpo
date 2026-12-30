@@ -125,6 +125,8 @@ For building, you only need to know this:
 
 Both editions add any other plugin the same way: Settings, Plugins, Add plugin, then pick a package file, paste a link or give a GitHub address. An unsigned plugin shows "Unverified plugin" and needs the "I understand the risk" tick first.
 
+A plugin reaches only the websites it lists, and its page under Settings, Plugins shows them. When a plugin you trust fails because a website is missing from its list, turn on "Allow any website" at the bottom of "What it can access" on that page. Golpo warns you first, because the plugin can then send anything it knows to any website: what you type into it, the books it looks up and keys you entered earlier. The choice is for that plugin only. It ends when you turn it off, when you remove the plugin, or when an update comes from a different signing key. For an unsigned plugin it ends at every update. A download that is under way when you turn it off may still finish.
+
 They have different application ids, so both can be installed on one phone with separate data. More in [`docs/flavours.md`](docs/flavours.md).
 
 ### Adding a plugin

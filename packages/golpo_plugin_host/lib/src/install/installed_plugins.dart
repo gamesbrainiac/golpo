@@ -15,6 +15,14 @@
 /// (`PluginBundle.sha256`). A file changed on disk after install is
 /// therefore detected at load and reported as [InstalledFilesDamaged] (spec:
 /// "Bundle tampered on device after install" -> `damaged`, offer reinstall).
+///
+/// **Any website.** The user may lift the list of websites of one plugin
+/// (allow-any-host design D12). The choice is a row of the app's `settings`
+/// table, [pluginAnyWebsiteSettingPrefix] and the plugin id, which no host
+/// member reads or writes and no backup holds. Its value names the signer it
+/// was made for, so it counts for no other one. [InstalledPlugin.allowlist] is
+/// the one place that applies it.
+///
 /// Trust is not recomputed at load: the signature was checked at install,
 /// and revocation is applied separately (tasks 5.3, 5.7).
 library;
@@ -29,6 +37,7 @@ import '../gateway/gateway_plugins.dart';
 import '../policy.dart';
 import '../runtime/plugin_runtime.dart';
 import 'archive_reader.dart' show manifestEntryName, signatureEntryName;
+import 'consent_request.dart' show AnyWebsiteAfterUpdate;
 import 'install_layout.dart';
 import 'install_source.dart';
 import 'package_integrity.dart';
@@ -129,6 +138,7 @@ final class InstalledPlugin {
     required this.iconSha256,
     this.updateChecks = true,
     this.sourceUnpacked = false,
+    this.anyWebsiteAllowed = false,
   });
 
   final String pluginId;
@@ -175,6 +185,43 @@ final class InstalledPlugin {
   /// [addSourceUnpackedColumnSql]).
   final bool sourceUnpacked;
 
+  /// Whether the user allowed this plugin any website, for the author it has
+  /// now (see [InstalledPluginStore.setAnyWebsite]).
+  final bool anyWebsiteAllowed;
+
+  /// Whether that choice means anything: the plugin names websites, and not
+  /// any website itself.
+  bool get canAllowAnyWebsite => _namesWebsites(manifest);
+
+  /// What an update to [offered], signed by [offeredKeyId], does to the
+  /// choice.
+  AnyWebsiteAfterUpdate anyWebsiteAfter(
+    PluginManifest offered, {
+    required String? offeredKeyId,
+  }) => !anyWebsiteAllowed || !_namesWebsites(offered)
+      ? AnyWebsiteAfterUpdate.notChosen
+      : anyWebsiteChoiceStays(
+          installedKeyId: signerKeyId,
+          offeredKeyId: offeredKeyId,
+        )
+      ? AnyWebsiteAfterUpdate.stays
+      : AnyWebsiteAfterUpdate.ends;
+
+  static bool _namesWebsites(PluginManifest manifest) {
+    final declared = DomainAllowlist.fromManifest(manifest);
+    return !declared.isEmpty && !declared.allowsAnyHost;
+  }
+
+  /// The websites this plugin may contact now: what its manifest declares,
+  /// with the user's choice applied. Every check of a plugin's address takes
+  /// this list, and nothing else builds one from a manifest.
+  late final DomainAllowlist allowlist = switch (DomainAllowlist.fromManifest(
+    manifest,
+  )) {
+    final declared when anyWebsiteAllowed => declared.withAnyHost(),
+    final declared => declared,
+  };
+
   /// The address updates are looked up at, or null for a plugin installed
   /// from a file or bundled with the app (they have no update source).
   UpdateSource? get updateSource => sourceKind.checksForUpdates
@@ -190,8 +237,14 @@ final class InstalledPlugin {
 
   /// The gateway's view of this plugin (what `GatewayPluginDirectory`
   /// answers once it is backed by this table).
-  GatewayPlugin toGatewayPlugin() =>
-      GatewayPlugin.fromManifest(manifest, enabled: enabled);
+  /// [enabled] replaces the row's switch, [disabledReason] says why it is off.
+  GatewayPlugin toGatewayPlugin({bool? enabled, String? disabledReason}) =>
+      GatewayPlugin.fromManifest(
+        manifest,
+        allowlist: allowlist,
+        enabled: enabled ?? this.enabled,
+        disabledReason: disabledReason,
+      );
 
   /// The scheduler's view, with the bundle at [layout]'s path. The worker
   /// re-hashes the bundle against [bundleSha256] on load.
@@ -278,7 +331,7 @@ final class InstalledPluginStore {
   Future<InstalledPlugin?> byId(String pluginId) async {
     final rows = await _db
         .customSelect(
-          'SELECT * FROM plugin_installs WHERE plugin_id = ?',
+          '$_selectRecords WHERE i.plugin_id = ?',
           variables: [Variable<String>(pluginId)],
         )
         .get();
@@ -318,11 +371,31 @@ final class InstalledPluginStore {
     return changed > 0;
   }
 
+  /// Records the user's choice to let [pluginId] contact any website, for the
+  /// author it has now, or takes it back. Returns false when it was not
+  /// installed, or when [allowed] means nothing for it
+  /// ([InstalledPlugin.canAllowAnyWebsite]). `PluginStateService.setAnyWebsite`
+  /// is what the app calls: it also makes the choice take effect.
+  Future<bool> setAnyWebsite(String pluginId, {required bool allowed}) =>
+      _db.transaction(() async {
+        if (!allowed) {
+          await endAnyWebsiteChoice(_db, pluginId);
+          return contains(pluginId);
+        }
+        final plugin = await byId(pluginId);
+        if (plugin == null || !plugin.canAllowAnyWebsite) return false;
+        await DriftSettingsStore(_db).setString(
+          '$pluginAnyWebsiteSettingPrefix$pluginId',
+          _anyWebsiteChoiceFor(plugin.signerKeyId, plugin.manifestSha256),
+        );
+        return true;
+      });
+
   /// Every installed plugin, by id. Throws
   /// [InstalledPluginCorruptionException] for an invalid row.
   Future<List<InstalledPlugin>> all() async {
     final rows = await _db
-        .customSelect('SELECT * FROM plugin_installs ORDER BY plugin_id')
+        .customSelect('$_selectRecords ORDER BY i.plugin_id')
         .get();
     return [for (final r in rows) _recordOf(r.data)];
   }
@@ -401,6 +474,30 @@ final class InstalledPluginStore {
     return InstalledFilesIntact(plugin.bundleFile(layout));
   }
 }
+
+/// Every record with the user's choice of any website beside it.
+const String _selectRecords =
+    'SELECT i.*, s.value AS any_website FROM plugin_installs i '
+    "LEFT JOIN settings s ON s.key = '$pluginAnyWebsiteSettingPrefix' "
+    '|| i.plugin_id';
+
+/// What the choice of any website is stored as: whom it was made for. A
+/// signed plugin's author is its key. Nothing says who made the next version
+/// of an unsigned one, so there the choice is for this version only.
+String _anyWebsiteChoiceFor(String? signerKeyId, String manifestSha256) =>
+    signerKeyId == null ? 'unsigned:$manifestSha256' : 'key:$signerKeyId';
+
+/// Whether the choice stays over an update from [installedKeyId] to
+/// [offeredKeyId]. Only one key on both sides says it is the same author.
+bool anyWebsiteChoiceStays({
+  required String? installedKeyId,
+  required String? offeredKeyId,
+}) => offeredKeyId != null && offeredKeyId == installedKeyId;
+
+/// Forgets the user's choice of any website for [pluginId]. Run in the
+/// transaction that installs it, removes it or changes its signing key.
+Future<void> endAnyWebsiteChoice(LibraryDatabase db, String pluginId) =>
+    DriftSettingsStore(db).remove('$pluginAnyWebsiteSettingPrefix$pluginId');
 
 /// The row values for a new install (used by the installer).
 List<Variable<Object>> installRowValues({
@@ -539,6 +636,8 @@ InstalledPlugin _recordOf(Map<String, Object?> row) {
     enabled: enabled == 1,
     updateChecks: updateChecks == 1,
     sourceUnpacked: sourceUnpacked == 1,
+    anyWebsiteAllowed:
+        row['any_website'] == _anyWebsiteChoiceFor(keyId, manifestSha),
     manifest: manifest,
     canonicalManifest: manifestText,
     manifestSha256: manifestSha,

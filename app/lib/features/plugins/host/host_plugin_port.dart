@@ -54,6 +54,7 @@ final class HostPluginPort
     implements
         PluginHostPort,
         OfferedPluginPort,
+        PluginAnyWebsitePort,
         PluginSettingsPort,
         PluginLogPort,
         PluginUpdatePort {
@@ -134,6 +135,7 @@ final class HostPluginPort
                   plugin.manifest.icon!.file,
                 ),
           networkDomains: plugin.manifest.permissions.network,
+          anyWebsiteAllowed: plugin.anyWebsiteAllowed,
           signInDomains: plugin.manifest.permissions.signInDomains,
           usesSecureStorage: plugin.manifest.permissions.secureStorage,
           settings: plugin.manifest.settings,
@@ -153,6 +155,10 @@ final class HostPluginPort
 
   @override
   Future<RemoveOutcome> remove(String pluginId) => host.remove(pluginId);
+
+  @override
+  Future<bool> setAnyWebsite(String pluginId, {required bool allowed}) =>
+      host.state.setAnyWebsite(pluginId, allowed: allowed);
 
   // -------------------------------------------------------------------------
   // Accounts and credit alerts.
@@ -485,7 +491,11 @@ Stream<T> _afterReady<T>(
 
 /// [PluginHostPort] over the host handle of `pluginHostProvider`.
 final class DeferredPluginHostPort
-    implements PluginHostPort, OfferedPluginPort, PluginUpdatePort {
+    implements
+        PluginHostPort,
+        OfferedPluginPort,
+        PluginAnyWebsitePort,
+        PluginUpdatePort {
   /// [checkerFor] builds the link update checker of the started host (task
   /// 6.14); without it no update is ever checked.
   DeferredPluginHostPort(
@@ -602,6 +612,10 @@ final class DeferredPluginHostPort
   @override
   Future<RemoveOutcome> remove(String pluginId) =>
       _use((p) => p.remove(pluginId));
+
+  @override
+  Future<bool> setAnyWebsite(String pluginId, {required bool allowed}) =>
+      _use((p) => p.setAnyWebsite(pluginId, allowed: allowed));
 }
 
 /// [PluginSettingsPort] over the host handle of `pluginHostProvider`.

@@ -67,7 +67,7 @@ The key and the initialisation values that decrypt a downloaded file. A content 
 
 **Permission.** An entry in the manifest's `permissions` that grants a member of the host object. Examples are `permissions.network`, `permissions.secureStorage` and `permissions.signIn`.
 
-**Allowlist.** The list of host names in `permissions.network`. The host refuses a request to any other host. The entry `"*"` allows every public host.
+**Allowlist.** The list of host names in `permissions.network`. The host refuses a request to any other host. The entry `"*"` allows every public host. The user can also allow every public host for one plugin. See [When the user allows any website](security.md#when-the-user-allows-any-website).
 
 **Public suffix.** A domain such as `co.uk` that many owners share. A manifest cannot declare a public suffix as a network host.
 

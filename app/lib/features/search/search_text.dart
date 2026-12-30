@@ -131,9 +131,13 @@ abstract final class SearchScreenText {
   static const textsLine = 'Searches free texts';
 
   /// The domains line of a source in the sheet.
-  static String domainsLine(List<String> domains) => domains.isEmpty
+  static String domainsLine(
+    List<String> domains, {
+    bool anyWebsiteByUser = false,
+  }) => domains.isEmpty
       ? 'No domains declared'
       : [
+          if (anyWebsiteByUser) anyWebsiteByUserLine,
           if (domains.contains(anyHostPermission)) anyWebsiteLine,
           ...namedDomains(domains),
         ].join(', ');

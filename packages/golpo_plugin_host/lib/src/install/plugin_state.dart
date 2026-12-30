@@ -370,6 +370,12 @@ final class PluginStateService implements GatewayPluginDirectory {
   PluginManifest? manifestOf(String pluginId) =>
       _entries[pluginId]?.row?.manifest;
 
+  /// The websites [pluginId] may contact now ([InstalledPlugin.allowlist]), or
+  /// null when it is not known or its record does not validate. Never a copy
+  /// that could be old: ask again for each request.
+  DomainAllowlist? allowlistOf(String pluginId) =>
+      (_replacing[pluginId] ?? _entries[pluginId])?.row?.allowlist;
+
   /// Every known plugin, by id.
   List<PluginStatus> all() => [
     for (final id in _entries.keys.toList()..sort()) _status(id, _entries[id]!),
@@ -410,11 +416,7 @@ final class PluginStateService implements GatewayPluginDirectory {
         disabledReason: reason,
       );
     }
-    return GatewayPlugin.fromManifest(
-      row.manifest,
-      enabled: !off,
-      disabledReason: reason,
-    );
+    return row.toGatewayPlugin(enabled: !off, disabledReason: reason);
   }
 
   // -------------------------------------------------------------------------
@@ -524,6 +526,18 @@ final class PluginStateService implements GatewayPluginDirectory {
     await _install(pluginId, _Entry(row: fresh.row, userEnabled: true));
     return wasEnabled ? const AlreadyEnabled() : const Enabled();
   });
+
+  /// Records the user's choice to let [pluginId] contact any website, or takes
+  /// it back, and makes it take effect: once this completes, every request that
+  /// starts follows it. The change is published like an update's, so requests
+  /// of `host.fetch` that are running on the old list are aborted. False when
+  /// nothing was recorded ([InstalledPluginStore.setAnyWebsite]).
+  Future<bool> setAnyWebsite(String pluginId, {required bool allowed}) =>
+      _locked(() async {
+        final done = await store.setAnyWebsite(pluginId, allowed: allowed);
+        if (done) await _apply(pluginId);
+        return done;
+      });
 
   /// Stops the service's stream. The scheduler is the caller's.
   Future<void> dispose() async {
@@ -652,6 +666,7 @@ final class PluginStateService implements GatewayPluginDirectory {
     if (previous == null ||
         previous.state != next.state ||
         previous.userEnabled != next.userEnabled ||
+        previous.row?.anyWebsiteAllowed != next.row?.anyWebsiteAllowed ||
         previous.row?.canonicalManifest != next.row?.canonicalManifest) {
       _publish(id);
     }

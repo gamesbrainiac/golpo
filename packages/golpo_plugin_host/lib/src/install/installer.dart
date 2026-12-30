@@ -670,6 +670,7 @@ final class PluginInstaller {
             updates: const {},
           );
           await trustStore.commit(decision);
+          await endAnyWebsiteChoice(_db, id);
         });
       } on PinConflictException {
         return InstallConflict(id);

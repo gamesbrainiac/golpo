@@ -752,4 +752,46 @@ void main() {
       );
     });
   });
+
+  group('withAnyHost, the choice of the user (allow-any-host D12)', () {
+    test('adds any website and keeps the named ones', () {
+      final list = _list(['example.org', '*.store.test']).withAnyHost();
+      expect(list.patterns, ['example.org', '*.store.test', '*']);
+      expect(list.allowsHost('x7.cdn-of-the-day.net'), isTrue);
+      expect(list.namesHost('x7.cdn-of-the-day.net'), isFalse);
+      expect(list.allowsHost('a.store.test'), isTrue);
+      for (final url in [
+        'http://example.org/',
+        'https://93.184.215.14/',
+        'https://localhost/',
+        'https://router.lan/',
+        'https://other.test/',
+        'https://example.org:8443/',
+      ]) {
+        expect(list.allowsUrl(url), isFalse, reason: url);
+      }
+    });
+
+    test('changes nothing for a list with it, or with nothing', () {
+      final any = DomainAllowlist.parse(['*'], allowAnyHost: true);
+      expect(any.withAnyHost(), same(any));
+      expect(DomainAllowlist.none.withAnyHost().isEmpty, isTrue);
+    });
+
+    test('a full list stays within what the engines accept and loses no '
+        'website', () {
+      final names = [
+        for (var i = 0; i < DomainAllowlist.maxPatterns - 1; i++)
+          'h$i.example.org',
+        'store.test',
+      ];
+      final list = _list(names).withAnyHost();
+      expect(list.patterns, hasLength(DomainAllowlist.maxPatterns));
+      expect(list.allowsAnyHost, isTrue);
+      for (final name in names) {
+        expect(list.allowsHost(name), isTrue, reason: name);
+      }
+      expect(list.namesHost('store.test'), isTrue);
+    });
+  });
 }

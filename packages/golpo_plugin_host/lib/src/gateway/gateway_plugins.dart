@@ -16,14 +16,17 @@ final class GatewayPlugin {
   });
 
   /// The facts of a verified [manifest]. [enabled] is the user's switch.
+  /// [allowlist] is the list in force, `InstalledPlugin.allowlist`; without
+  /// it the plugin may contact only what the manifest declares.
   factory GatewayPlugin.fromManifest(
     PluginManifest manifest, {
+    DomainAllowlist? allowlist,
     bool enabled = true,
     String? disabledReason,
   }) => GatewayPlugin(
     pluginId: manifest.id,
     capabilities: Set.unmodifiable(manifest.capabilities),
-    allowlist: DomainAllowlist.fromManifest(manifest),
+    allowlist: allowlist ?? DomainAllowlist.fromManifest(manifest),
     enabled: enabled,
     disabledReason: disabledReason,
     apiVersion: manifest.apiVersion,
@@ -39,8 +42,8 @@ final class GatewayPlugin {
   /// The declared capabilities.
   final Set<PluginCapability> capabilities;
 
-  /// The manifest's network allowlist: file, sample and cover URLs in
-  /// results must match it.
+  /// The network allowlist in force: file, sample and cover URLs in results
+  /// must match it.
   final DomainAllowlist allowlist;
 
   /// False while the plugin must not be called: the user disabled it, or

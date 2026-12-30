@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/plugins/detail/plugin_any_website_row.dart';
 import 'package:golpo/features/plugins/detail/plugin_detail_text.dart';
 import 'package:golpo/features/plugins/list/plugin_list_text.dart';
 import 'package:golpo/features/plugins/progress_sync_visibility.dart';
@@ -23,7 +24,8 @@ ValueKey<String> accessSignInDomainKey(String domain) =>
 
 /// "What this plugin can access": what each capability does (in the order of
 /// the chips), whether it may contact any website, every network domain in full, where it signs in, and whether
-/// it keeps tokens in secure storage. A plugin with no network access says
+/// it keeps tokens in secure storage. Last comes the switch that lets it
+/// contact any website, for a plugin that lists its websites. A plugin with no network access says
 /// so. Domains are shown exactly as the host validated them (ASCII or
 /// punycode) and never cut; a long list simply makes the page longer.
 class PluginAccessSection extends ConsumerWidget {
@@ -73,7 +75,8 @@ class PluginAccessSection extends ConsumerWidget {
                   style: theme.textTheme.bodyMedium,
                 ),
               ),
-            if (p.networkDomains.contains(anyHostPermission))
+            if (p.anyWebsiteByUser ||
+                p.networkDomains.contains(anyHostPermission))
               _Line(
                 key: accessAnyWebsiteKey,
                 icon: Icons.public,
@@ -82,17 +85,15 @@ class PluginAccessSection extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        anyWebsiteLine,
+                        p.anyWebsiteByUser
+                            ? anyWebsiteByUserLine
+                            : anyWebsiteLine,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                       Text(
-                        anyWebsiteExplanation(
-                          keys:
-                              p.usesSecureStorage ||
-                              p.secretSettings.isNotEmpty,
-                        ),
+                        anyWebsiteExplanation(keys: p.holdsKeys),
                         style: muted,
                       ),
                     ],
@@ -148,6 +149,7 @@ class PluginAccessSection extends ConsumerWidget {
                   style: theme.textTheme.bodyMedium,
                 ),
               ),
+            if (p.offersAnyWebsite) PluginAnyWebsiteRow(plugin: p),
           ],
         ),
       ),

@@ -57,8 +57,10 @@ ConsentRequest _install(Map<String, Object?> json) => ConsentRequest.of(
 
 ConsentRequest _update(
   Map<String, Object?> before,
-  Map<String, Object?> after,
-) {
+  Map<String, Object?> after, {
+  AnyWebsiteAfterUpdate anyWebsite = AnyWebsiteAfterUpdate.notChosen,
+  bool fullConsent = false,
+}) {
   final beforeManifest = _manifest(before);
   final afterManifest = _manifest(after);
   return ConsentRequest.forUpdate(
@@ -76,7 +78,8 @@ ConsentRequest _update(
         signerBefore: null,
         signerAfter: null,
       ),
-      fullConsent: false,
+      fullConsent: fullConsent,
+      anyWebsite: anyWebsite,
     ),
   );
 }
@@ -226,6 +229,45 @@ void main() {
       // A new key is a change, so the "no new access" line does not show.
       expect(find.text(diffNothingNewLine), findsNothing);
     });
+
+    // The choice of any website (allow-any-host D12): the listed websites
+    // are not where a key may go while it stays.
+    for (final (anyWebsite, line, ends) in [
+      (AnyWebsiteAfterUpdate.notChosen, consentKeysStorageLine, false),
+      (AnyWebsiteAfterUpdate.stays, consentKeysAnyWebsiteLine, false),
+      (AnyWebsiteAfterUpdate.ends, consentKeysStorageLine, true),
+    ]) {
+      testWidgets('the choice of any website, ${anyWebsite.name}: what is said '
+          'about keys and the choice', (tester) async {
+        for (final full in [false, true]) {
+          final request = _update(
+            _json(),
+            _withKeys(),
+            anyWebsite: anyWebsite,
+            fullConsent: full,
+          );
+          // The full screen is for an update that ends the choice.
+          if (full && anyWebsite == AnyWebsiteAfterUpdate.stays) continue;
+          await _pumpSheet(
+            tester,
+            full
+                ? ConsentSheet(
+                    key: UniqueKey(),
+                    request: request,
+                    onAccept: () {},
+                  )
+                : PermissionDiffSheet(request: request, onAccept: () {}),
+          );
+          expect(find.text(line), findsOneWidget);
+          expect(
+            find.text(
+              'After this update, you need to allow any website again.',
+            ),
+            ends ? findsOneWidget : findsNothing,
+          );
+        }
+      });
+    }
 
     testWidgets('an update with no secret setting shows no keys section', (
       tester,
