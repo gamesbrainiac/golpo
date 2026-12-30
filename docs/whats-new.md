@@ -9,6 +9,15 @@ build on the [releases page](https://github.com/gamesbrainiac/golpo/releases), f
 - When there is nothing to tell, the text is exactly: Nothing that you would notice in the app. Write it only when it
   is true. Without a new section the page says that no notes were written for the build.
 
+## 2026-12-30
+
+- Golpo now finds your place in the text of a book by itself when you press play or pause. The ear button is gone. The sentence it finds is highlighted for 3 seconds.
+- The first time you open the text of a book, Golpo explains this and asks once whether it may listen. It listens only to the sound of the book, on your device, and records nothing. You can turn it off in Settings. On a device that cannot do this, the estimated place stays as before.
+- If you scroll away in the text, play brings you back to the narrator.
+- The page of a book now shows its narrators, series, description, publisher, release date, language and ISBN, and says where they came from. You can change all of them with "Edit details".
+- Golpo reads these details from your audio files when they are in there, also for books you added earlier.
+- New: "Find missing details" for one book, for selected books or for the whole library. It asks the plugins you have turned on, and tells you first what is sent and to which plugins. What you entered yourself is never replaced.
+
 ## 2026-12-29
 
 - The book you are listening to now stands first in the library, as a tile in amber. It replaces the separate card for going on with a book. Tap it to play on from where you stopped.
