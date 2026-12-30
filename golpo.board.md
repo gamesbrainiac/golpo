@@ -883,6 +883,7 @@ agents:
   net-103: { model: opus, role: builder }
   met-304: { model: sonnet, role: builder }
   sum-203: { model: opus, role: builder }
+  met-402: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -22314,15 +22315,20 @@ Log:
 - 2026-12-29T19:15:27Z lead: Merged 9e6d5cd8. The one failure of its full check (a test that counted the plugin folders) is fixed and passes alone; tools/test.sh now runs the plugin's tests.
 
 ### MET-402 Offer the Hardcover plugin in both editions, with docs
-status: backlog
+status: doing
+agent: met-402
+lease: 2026-12-30T20:54:51Z
 depends: MET-302,MET-401
 group: complete-book-details
 priority: medium
-updated: 2026-12-30T19:37:14Z
+updated: 2026-12-30T20:09:51Z
 
 Log:
 - 2026-12-29T17:26:47Z lead: added by lead
 - 2026-12-30T19:37:14Z lead: Audnexus, open edition only on Android and iOS (owner 2026-12-30), design D8
+- 2026-12-30T19:38:08Z met-402: claimed
+- 2026-12-30T20:03:11Z met-402: heartbeat
+- 2026-12-30T20:09:51Z met-402: heartbeat
 
 ### MET-403 Lead: look up a real library on tablet and simulator
 status: backlog
@@ -22335,16 +22341,18 @@ Log:
 - 2026-12-29T17:26:47Z lead: added by lead
 
 ### SUM-101 Lead: try larger models, set the bar for a good summary
-status: doing
+status: done
 agent: lead
 lease: 2026-12-30T20:07:13Z
 group: add-book-summaries
 priority: medium
-updated: 2026-12-30T19:22:13Z
+updated: 2026-12-30T21:07:54Z
 
 Log:
 - 2026-12-29T19:20:22Z lead: added by lead
 - 2026-12-30T19:22:13Z lead: claimed
+- 2026-12-30T21:07:54Z lead: result in design D19; 26B recommended, 12B below the bar
+- 2026-12-30T21:07:54Z lead: moved to done
 
 ### SUM-102 Feature files for AI summaries
 status: done
@@ -22424,19 +22432,20 @@ Log:
 - 2026-12-30T04:55:15Z lead: Security review by a separate opus agent: approved at 7ae3e369
 
 ### SUM-203 Local network permission on iOS and Android
-status: doing
+status: review
 agent: sum-203
-lease: 2026-12-30T20:16:50Z
 depends: SUM-202
 group: add-book-summaries
 priority: medium
-updated: 2026-12-30T19:31:50Z
+updated: 2026-12-30T20:48:00Z
 
 Log:
 - 2026-12-29T19:20:23Z lead: added by lead
 - 2026-12-30T19:22:43Z sum-203: claimed
 - 2026-12-30T19:29:43Z sum-203: heartbeat
 - 2026-12-30T19:31:50Z sum-203: heartbeat
+- 2026-12-30T20:48:00Z sum-203: ec5ca70e: home network permission explained first, refusal told apart; make check and build-check PASS; needs security review, device checks in SUM-306
+- 2026-12-30T20:48:00Z sum-203: sent to review
 
 ### SUM-301 Text up to the furthest place heard, passages for a name
 status: done

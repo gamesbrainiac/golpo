@@ -2,7 +2,7 @@
 
 ## 1. Groundwork
 
-- [ ] 1.1 Lead: try larger models as a home server would run them (12B to 30B) on two public-domain novels, set the bar for a good summary, settle the instructions, and write which models we recommend into design.md (verify: the result is in design.md; model: opus; depends: none)
+- [x] 1.1 Lead: try larger models as a home server would run them (12B to 30B) on two public-domain novels, set the bar for a good summary, settle the instructions, and write which models we recommend into design.md (verify: the result is in design.md; model: opus; depends: none)
 - [x] 1.2 Write the feature files for every scenario of this change and add the capability to `tools/trace/in-progress.txt` (verify: `make trace`; model: sonnet; depends: none)
 
 ## 2. Your own AI server
@@ -15,7 +15,7 @@
 
 - [x] 3.1 Text up to the furthest place heard, chapter by chapter, and the passages for a name, after D5 and D6 (verify: `cd packages/golpo_core && fvm dart test -x fuzz test/summaries`; model: opus; depends: 1.2)
 - [x] 3.2 Store summaries after D8, with a migration from schema version 10 (verify: `cd packages/golpo_core && fvm dart test -x fuzz test/library`; model: opus; depends: 1.2, complete-book-details/2.2)
-- [ ] 3.3 Make the four summaries: parts and joining, context size, cut-off check, stop, reuse; the consent is checked again before each part of a long text. SUM-303 checks for cancellation again right before a summary is stored (verify: `cd packages/golpo_core && fvm dart test -x fuzz test/summaries`; model: opus; depends: 1.1, 2.1, 3.1, 3.2)
+- [ ] 3.3 Make the four summaries after D6 and D19: instructions, thinking off, people from passages and chapter summaries, parts and joining, context size, cut-off check, stop, reuse; the consent is checked again before each part of a long text. SUM-303 checks for cancellation again right before a summary is stored (verify: `cd packages/golpo_core && fvm dart test -x fuzz test/summaries`; model: opus; depends: 1.1, 2.1, 3.1, 3.2)
 - [x] 3.4 Lead: mockups for the owner to choose from: where the summaries are found and how they look (verify: the choice is in design.md; model: opus; depends: none)
 - [ ] 3.5 The Recap tab after D13, with the label of D9; turning `aiSummariesAvailable` on also needs a look at the route of the AI server page, which is registered today although the row is hidden (verify: `cd app && fvm flutter test test/features/player`, goldens looked at; model: opus; depends: 2.2, 3.3, 3.4)
 - [ ] 3.6 Lead: try it with a real server from the tablet and the iPhone simulator (verify: a dated note in docs/device-tests.md; model: opus; depends: 2.3, 3.5)
