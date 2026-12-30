@@ -23,6 +23,7 @@ import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/player/player_scrubber.dart';
 import 'package:golpo/features/player/queue_sheet.dart';
+import 'package:golpo/features/player/recap/recap_availability.dart';
 import 'package:golpo/features/player/sleep_timer_providers.dart';
 import 'package:golpo/features/player/sleep_timer_sheet.dart';
 import 'package:golpo/features/player/sleep_timer_text.dart';
@@ -141,7 +142,8 @@ const double _panelMaxShare = 0.5;
 /// section keeps a global key, so turning the device moves the same widgets and
 /// their state (an unfinished scrubber drag, for example) with them.
 ///
-/// With Text on there is a third arrangement, the same in both orientations:
+/// With Text or Recap on there is a third arrangement, the same in both
+/// orientations:
 /// the text reaches to the lower edge of the screen and the same controls, in a
 /// compact form, lie over it on a [FrostedPanel]. In a low landscape window
 /// (a phone on its side) they are one slim row there.
@@ -198,60 +200,45 @@ class FullScreenPlayer extends ConsumerWidget {
       ),
     );
     final bookId = state?.bookId;
-    var showText = false;
+    var tab = PlayerTab.cover;
     Widget header = close;
     if (bookId != null) {
       // Keeps the remembered tab honest while this book's player is open.
       ref.watch(companionLinkWatcherProvider(bookId));
-      final tab = ref.watch(effectivePlayerTabProvider(bookId));
-      showText = tab == PlayerTab.text;
-      final hasText = ref.watch(textSwitchVisibleProvider(bookId));
-      header = SizedBox(
-        width: double.infinity,
-        child: Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            close,
-            if (hasText)
-              Padding(
-                padding: const EdgeInsetsDirectional.only(end: GolpoSpacing.md),
-                child: PlayerTabSwitch(
-                  selected: tab,
-                  onSelect: (next) {
-                    if (next == tab) return;
-                    announceToScreenReader(context, tabAnnouncement(next));
-                    unawaited(
-                      ref
-                          .read(playerTabControllerProvider)
-                          .select(bookId, next),
-                    );
-                  },
-                ),
-              ),
-            Padding(
-              padding: const EdgeInsetsDirectional.only(end: GolpoSpacing.md),
-              child: _IconTap(
-                buttonKey: playerQueueKey,
-                icon: Icons.queue_music,
-                label: 'Queue',
-                onPressed:
-                    onOpenQueue ?? () => unawaited(showQueueSheet(context)),
-              ),
-            ),
-          ],
+      final shown = tab = ref.watch(effectivePlayerTabProvider(bookId));
+      header = _Header(
+        close: close,
+        queue: Padding(
+          padding: const EdgeInsetsDirectional.only(end: GolpoSpacing.md),
+          child: _IconTap(
+            buttonKey: playerQueueKey,
+            icon: Icons.queue_music,
+            label: 'Queue',
+            onPressed: onOpenQueue ?? () => unawaited(showQueueSheet(context)),
+          ),
         ),
+        tabs: [
+          PlayerTab.cover,
+          if (ref.watch(textSwitchVisibleProvider(bookId))) PlayerTab.text,
+          if (ref.watch(recapAvailableProvider)) PlayerTab.recap,
+        ],
+        selected: shown,
+        onSelect: (next) {
+          if (next == shown) return;
+          announceToScreenReader(context, tabAnnouncement(next));
+          unawaited(ref.read(playerTabControllerProvider).select(bookId, next));
+        },
       );
-      // With Text showing the text owns every vertical drag: dismissal binds
-      // to the header only.
+      // With Text or Recap showing it owns every vertical drag: dismissal
+      // binds to the header only.
       header = _SwipeDownToClose(
-        enabled: showText,
+        enabled: tab != PlayerTab.cover,
         opaque: true,
         child: header,
       );
     }
     return _SwipeDownToClose(
-      enabled: !showText,
+      enabled: tab == PlayerTab.cover,
       child: (state == null || engine == null || state.bookId == null)
           ? Scaffold(
               backgroundColor: palette.ground,
@@ -272,7 +259,7 @@ class FullScreenPlayer extends ConsumerWidget {
               engine: engine,
               landscape: landscape,
               close: header,
-              showText: showText,
+              tab: tab,
               onOpenChapters: onOpenChapters,
               onOpenSpeed: onOpenSpeed,
               onOpenSleepTimer: onOpenSleepTimer,
@@ -283,13 +270,105 @@ class FullScreenPlayer extends ConsumerWidget {
   }
 }
 
+/// The close control, the switch when there is more than the cover, and the
+/// queue. Three segments that do not fit between the two buttons move closer
+/// together, and then to a row of their own, where a very large label is drawn
+/// smaller to fit the window.
+class _Header extends StatelessWidget {
+  const _Header({
+    required this.close,
+    required this.queue,
+    required this.tabs,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  final Widget close;
+  final Widget queue;
+  final List<PlayerTab> tabs;
+  final PlayerTab selected;
+  final ValueChanged<PlayerTab> onSelect;
+
+  /// The two buttons with the room around them, and beside the switch.
+  static const double _buttons = 48 + 2 * GolpoSpacing.md + 48;
+  static const double _besideSwitch = 2 * GolpoSpacing.md;
+
+  PlayerTabSwitch _switch([
+    double sidePadding = playerTabPadding,
+    bool fillsWidth = false,
+  ]) => PlayerTabSwitch(
+    fillsWidth: fillsWidth,
+    tabs: tabs,
+    sidePadding: sidePadding,
+    selected: selected,
+    onSelect: onSelect,
+  );
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: double.infinity,
+    child: tabs.contains(PlayerTab.recap)
+        ? LayoutBuilder(builder: _measured)
+        : _row(_switch(), showSwitch: tabs.length > 1),
+  );
+
+  Widget _row(Widget tabSwitch, {bool showSwitch = true}) => Wrap(
+    alignment: WrapAlignment.spaceBetween,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      close,
+      if (showSwitch)
+        Padding(
+          padding: const EdgeInsetsDirectional.only(end: GolpoSpacing.md),
+          child: tabSwitch,
+        ),
+      queue,
+    ],
+  );
+
+  Widget _measured(BuildContext context, BoxConstraints box) {
+    final style = Theme.of(context).textTheme.labelLarge;
+    var words = 0.0;
+    for (final tab in tabs) {
+      words += _textWidth(context, playerTabLabel(tab), style).ceilToDouble();
+    }
+    final room = box.maxWidth - _buttons - _besideSwitch;
+    for (final padding in [playerTabPadding, playerTabTightPadding]) {
+      if (words + 2 * padding * tabs.length <= room) {
+        return _row(_switch(padding));
+      }
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [close, queue],
+        ),
+        Padding(
+          padding: const EdgeInsets.only(
+            left: GolpoSpacing.md,
+            right: GolpoSpacing.md,
+            bottom: GolpoSpacing.md,
+          ),
+          child: _switch(
+            playerTabTightPadding,
+            words + 2 * playerTabTightPadding * tabs.length >
+                box.maxWidth - 2 * GolpoSpacing.md,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _PlayerBody extends ConsumerStatefulWidget {
   const _PlayerBody({
     required this.state,
     required this.engine,
     required this.landscape,
     required this.close,
-    required this.showText,
+    required this.tab,
     required this.onOpenChapters,
     required this.onOpenSpeed,
     required this.onOpenSleepTimer,
@@ -301,7 +380,7 @@ class _PlayerBody extends ConsumerStatefulWidget {
   final PlaybackEngine engine;
   final bool landscape;
   final Widget close;
-  final bool showText;
+  final PlayerTab tab;
   final VoidCallback? onOpenChapters;
   final VoidCallback? onOpenSpeed;
   final VoidCallback? onOpenSleepTimer;
@@ -350,8 +429,8 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
         : width >= _tabletCoverWidth
         ? _portraitTabletCoverMax
         : _phoneCoverMax;
-    // Text on: the controls lie over the text on a panel.
-    final overText = widget.showText;
+    // Text or Recap on: the controls lie over it on a panel.
+    final overText = widget.tab != PlayerTab.cover;
     final slim =
         overText &&
         landscape &&
@@ -371,7 +450,8 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
     Widget slot() => PlayerCoverTextSlot(
       key: _slotKey,
       bookId: state.bookId!,
-      showText: widget.showText,
+      showText: widget.tab == PlayerTab.text,
+      showRecap: widget.tab == PlayerTab.recap,
       cover: Center(child: cover),
       hiddenReaderWidth: math.max(
         0,

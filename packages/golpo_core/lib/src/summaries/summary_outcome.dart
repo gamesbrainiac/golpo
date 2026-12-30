@@ -130,9 +130,11 @@ final class RecapReady extends RecapState {
     required List<HeardSection> chapters,
     required Map<int, LeftOutReason> leftOut,
     required List<BookSummary> summaries,
+    List<BookSummary> earlier = const [],
   }) : chapters = List.unmodifiable(chapters),
        leftOut = Map.unmodifiable(leftOut),
-       summaries = List.unmodifiable(summaries);
+       summaries = List.unmodifiable(summaries),
+       earlier = List.unmodifiable(earlier);
 
   /// The chapters heard, in the order of the audiobook.
   final List<HeardSection> chapters;
@@ -143,6 +145,12 @@ final class RecapReady extends RecapState {
   /// The stored summaries that are current, the newest first. An outdated one
   /// is not here: it may tell more than was heard.
   final List<BookSummary> summaries;
+
+  /// The stored summaries that lack only what was heard since they were made,
+  /// the newest first. They tell nothing that was not heard. One made from
+  /// another text or other matches, or from before "Reset progress", is in
+  /// neither list.
+  final List<BookSummary> earlier;
 
   /// The current summary of [subject], or null.
   BookSummary? summaryOf(SummarySubject subject) =>

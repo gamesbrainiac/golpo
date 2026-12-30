@@ -19,6 +19,7 @@ const _words = {
   'Russian': 'Незнакомец появился в начале февраля и потребовал себе комнату с камином',
   'Greek': 'Ο ξένος ήρθε στις αρχές του Φεβρουαρίου και ζήτησε ένα δωμάτιο',
   'Hindi': 'अजनबी फरवरी की शुरुआत में आया और उसने एक कमरा माँगा जिसमें आग थी',
+  'Thai': 'ชายแปลกหน้า มาถึง ในต้น เดือน กุมภาพันธ์ และ ขอห้อง ที่มี เตาผิง',
   'Bengali': 'আগন্তুক ফেব্রুয়ারির শুরুতে এসে আগুনসহ একটি ঘর চেয়েছিল',
 };
 
@@ -270,6 +271,28 @@ void main() {
         });
       }
     }
+
+    test('summaries that are each alone in their group are shortened, in a '
+        'script nobody measured', () async {
+      const lao = 'ຊາຍແປກໜ້າ ມາຮອດ ໃນຕົ້ນ ເດືອນ ກຸມພາ ແລະ ຂໍຫ້ອງ ທີ່ມີ ເຕົາໄຟ';
+      rig.playChapters(8);
+      model().reply = (a) => _write(lao, switch (a.instruction) {
+        SummaryInstructions.storySoFar => 250,
+        SummaryInstructions.storyStep => 80,
+        _ => 150,
+      });
+      await ready(_story);
+      final steps = [
+        for (final a in model().asked)
+          if (a.instruction == SummaryInstructions.storyStep) a.text,
+      ];
+      // Each one first by itself, then in twos and more.
+      for (final (i, text) in steps.take(8).indexed) {
+        expect(text, startsWith('Chapter ${i + 1}: '));
+        expect('Chapter'.allMatches(text), hasLength(1));
+      }
+      expect(steps.length, inInclusiveRange(9, 16));
+    });
 
     test('steps that do not get shorter end with the advice', () async {
       rig.playChapters(8);
@@ -755,6 +778,81 @@ void main() {
       [SummarySubject.chapter(0)],
     );
     expect(state.summaryOf(_story), isNull);
+  });
+
+  group('a summary from before the listener went on', () {
+    final mina = SummarySubject.character('Mina');
+
+    setUp(() async {
+      rig.chapters[0][2] = 'Here Mina first came in.';
+      rig.playChapters(1.5);
+      await ready(_story);
+      await ready(mina);
+    });
+
+    Future<RecapReady> recap() async =>
+        (await rig.service.recap(rig.bookId)) as RecapReady;
+
+    test('is an earlier one', () async {
+      expect((await recap()).earlier, isEmpty);
+      final chapterTwo = SummarySubject.chapter(1);
+      for (final (heard, earlier) in [
+        // Further in the same chapter, to its end, and into another one.
+        (1.8, {_story, mina, chapterTwo}),
+        (2.0, {_story, mina, chapterTwo}),
+        (3.5, {_story, mina, chapterTwo}),
+      ]) {
+        rig.playChapters(heard);
+        final state = await recap();
+        expect({for (final s in state.earlier) s.subject}, earlier);
+        expect(state.summaryOf(SummarySubject.chapter(0)), isNotNull);
+        expect(state.summaryOf(_story), isNull);
+      }
+    });
+
+    test('goes into no new story', () async {
+      rig.playChapters(1.8);
+      final old = (await recap()).earlier
+          .firstWhere((s) => s.subject == SummarySubject.chapter(1))
+          .text;
+      final before = model().asked.length;
+      await ready(_story);
+      final sent = model().asked.skip(before).map((a) => a.text).join('\n');
+      expect(sent, isNot(contains(old)));
+      expect(places(sent), isNotEmpty, reason: 'chapter 2 is made again');
+    });
+
+    test('is not told while the question of D16 is open', () async {
+      rig
+        ..playChapters(1.8)
+        ..question = HeardBeforeQuestion(
+          bookId: rig.bookId,
+          upToMs: 500000,
+          chapter: null,
+        );
+      expect(
+        await rig.service.recap(rig.bookId),
+        isA<SummaryAsksHeardBefore>(),
+      );
+    });
+
+    test('is gone when less counts as heard', () async {
+      rig.playChapters(1.3);
+      expect((await recap()).earlier, isEmpty);
+      rig.playChapters(1);
+      expect((await recap()).earlier, isEmpty);
+    });
+
+    test('is gone when what it was made from has changed', () async {
+      rig
+        ..playChapters(2)
+        ..chapters[0][5] = 'Another paragraph.';
+      // Chapter 2 itself is the same.
+      expect(
+        [for (final s in (await recap()).earlier) s.subject],
+        [SummarySubject.chapter(1)],
+      );
+    });
   });
 
   test('nothing that can be printed holds text, name or answer', () async {

@@ -9,6 +9,7 @@ import 'package:golpo/features/companion_text/add_file/add_text_file.dart';
 import 'package:golpo/features/companion_text/card_providers.dart';
 import 'package:golpo/features/companion_text/card_state.dart';
 import 'package:golpo/features/companion_text/companion_text_confirmations.dart';
+import 'package:golpo/features/player/recap/recap_availability.dart';
 import 'package:golpo/features/player/text/companion_link_watcher.dart';
 import 'package:golpo_core/golpo_core.dart';
 
@@ -101,6 +102,8 @@ final class PlayerTabRig {
         playerTabStoreProvider.overrideWith(
           (ref) async => PlayerTabStore(store),
         ),
+        // No AI server is set up.
+        recapAvailableProvider.overrideWithValue(false),
       ],
     );
     addTearDown(container.dispose);

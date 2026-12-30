@@ -1,27 +1,27 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/player/recap/recap_tab.dart';
+import 'package:golpo/features/player/recap/recap_text.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_consent.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_text.dart';
 
-import '../support/ai_server_harness.dart';
-import 'the_user_asks_for_a_summary_for_the_first_time_with_this_address.dart';
+import '../support/ai_server_harness.dart' show homeOrigin;
+import '../support/recap_harness.dart';
 
 /// Usage: no text is sent until the user has agreed
 Future<void> noTextIsSentUntilTheUserHasAgreed(WidgetTester tester) async {
-  final lab = await aiServerLab(tester);
+  final asked = recapWorld.asked;
   expect(find.text(homeOrigin), findsOneWidget);
   expect(find.text(aiConsentSent), findsOneWidget);
   expect(find.text(aiConsentNotSent), findsOneWidget);
   // A no sends nothing, and the next request asks again.
-  await tapAi(tester, aiConsentNoKey);
-  await askForASummary(tester);
+  await tapRecap(tester, aiConsentNoKey);
+  expect(find.byKey(aiConsentSheetKey), findsNothing);
+  expect(recapWords(tester, recapMessageKey), contains('Nothing was sent'));
+  await tapRecap(tester, recapStepKey(RecapStep.tryAgain));
   expect(find.byKey(aiConsentSheetKey), findsOneWidget);
-  await tester.runAsync(
-    () => Future<void>.delayed(const Duration(milliseconds: 50)),
-  );
-  expect(lab.connected, isEmpty);
+  expect(asked, isEmpty);
   // A yes sends it.
-  await tapAi(tester, aiConsentYesKey);
-  await untilAi(tester, () => lab.seen.isNotEmpty);
-  expect(lab.seen.single.path, '/v1/chat/completions');
-  expect(lab.seen.single.body, contains('Chapter 1.'));
+  await tapRecap(tester, aiConsentYesKey);
+  expect(asked, isNotEmpty);
+  expect(find.textContaining('Jim Hawkins finds'), findsOneWidget);
 }

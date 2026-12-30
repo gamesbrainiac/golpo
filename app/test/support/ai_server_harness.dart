@@ -137,11 +137,17 @@ final class FakeLocalNetwork implements LocalNetworkAccess {
   /// Runs before [verdict] is answered.
   Future<void> Function()? onProbe;
 
+  /// Holds [status] until it is completed.
+  Completer<void>? hold;
+
   int requests = 0;
   final List<String> probed = [];
 
   @override
-  Future<LocalNetworkStatus> status() async => now;
+  Future<LocalNetworkStatus> status() async {
+    await hold?.future;
+    return now;
+  }
 
   @override
   Future<LocalNetworkStatus> request() async {
