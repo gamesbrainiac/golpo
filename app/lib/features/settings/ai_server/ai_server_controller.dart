@@ -5,7 +5,9 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_connection.dart';
+import 'package:golpo/features/settings/ai_server/ai_server_local_network.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_store.dart';
+import 'package:golpo/platform/local_network/local_network_access.dart';
 import 'package:golpo/platform/secure_storage/flutter_secure_key_value_store.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
@@ -93,6 +95,8 @@ class AiServerController extends AsyncNotifier<AiServerSetup> {
   late SecureAiServerStore _store;
   late AiServerSettings _settings;
   late Future<AiServerRecord> _record;
+  late LocalNetworkAccess _access;
+  late HostResolver _resolver;
 
   /// Cancelled when the server changes; everything that runs hangs on it.
   var _current = CancelToken();
@@ -114,6 +118,8 @@ class AiServerController extends AsyncNotifier<AiServerSetup> {
     _current = CancelToken();
     _prepared = null;
     _record = ref.watch(aiServerRecordProvider.future);
+    _access = ref.watch(localNetworkAccessProvider);
+    _resolver = ref.watch(aiServerResolverProvider);
     ref.onDispose(() => _current.cancel());
     return _load();
   }
@@ -165,8 +171,29 @@ class AiServerController extends AsyncNotifier<AiServerSetup> {
     }
     final connect = ref.read(aiServerConnectorProvider);
     final connection = connect(address, await _settings.token());
-    return connection.models(cancel: _either(server, cancel));
+    final either = _either(server, cancel);
+    return _reasoned(
+      address,
+      () => connection.models(cancel: either),
+      either,
+      retry: true,
+    );
   }
+
+  /// [ask], with a refusal of the system told from a server that is not there.
+  Future<T> _reasoned<T>(
+    AiServerAddress address,
+    Future<T> Function() ask,
+    CancelToken cancel, {
+    bool retry = false,
+  }) => withLocalNetworkReason(
+    address,
+    ask,
+    access: _access,
+    resolver: _resolver,
+    cancel: cancel,
+    retry: retry,
+  );
 
   Future<void> chooseModel(String name) async {
     if (name == state.value?.modelName) return;
@@ -272,6 +299,7 @@ class AiServerController extends AsyncNotifier<AiServerSetup> {
                   .read(aiServerConnectorProvider)(address, token)
                   .model(name, consent: consent, contextTokens: contextTokens),
               _current,
+              (ask, cancel) => _reasoned(address, ask, cancel),
             ),
     );
   }
@@ -279,10 +307,15 @@ class AiServerController extends AsyncNotifier<AiServerSetup> {
 
 /// A model that stops for good when [_server] is cancelled.
 final class _RevocableModel implements SummaryModel {
-  const _RevocableModel(this._model, this._server);
+  const _RevocableModel(this._model, this._server, this._reasoned);
 
   final SummaryModel _model;
   final CancelToken _server;
+  final Future<SummaryAnswer> Function(
+    Future<SummaryAnswer> Function() ask,
+    CancelToken cancel,
+  )
+  _reasoned;
 
   @override
   String get name => _model.name;
@@ -295,11 +328,13 @@ final class _RevocableModel implements SummaryModel {
     required String instruction,
     required String text,
     CancelToken? cancel,
-  }) => _model.answer(
-    instruction: instruction,
-    text: text,
-    cancel: _either(_server, cancel),
-  );
+  }) {
+    final either = _either(_server, cancel);
+    return _reasoned(
+      () => _model.answer(instruction: instruction, text: text, cancel: either),
+      either,
+    );
+  }
 }
 
 /// A token that is cancelled with [a] or [b].

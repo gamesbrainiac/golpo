@@ -22317,11 +22317,11 @@ Log:
 ### MET-402 Offer the Hardcover plugin in both editions, with docs
 status: doing
 agent: met-402
-lease: 2026-12-30T20:54:51Z
+lease: 2026-12-30T21:56:01Z
 depends: MET-302,MET-401
 group: complete-book-details
 priority: medium
-updated: 2026-12-30T20:09:51Z
+updated: 2026-12-30T21:11:01Z
 
 Log:
 - 2026-12-29T17:26:47Z lead: added by lead
@@ -22329,6 +22329,7 @@ Log:
 - 2026-12-30T19:38:08Z met-402: claimed
 - 2026-12-30T20:03:11Z met-402: heartbeat
 - 2026-12-30T20:09:51Z met-402: heartbeat
+- 2026-12-30T21:11:01Z met-402: heartbeat
 
 ### MET-403 Lead: look up a real library on tablet and simulator
 status: backlog
@@ -22432,12 +22433,12 @@ Log:
 - 2026-12-30T04:55:15Z lead: Security review by a separate opus agent: approved at 7ae3e369
 
 ### SUM-203 Local network permission on iOS and Android
-status: review
+status: done
 agent: sum-203
 depends: SUM-202
 group: add-book-summaries
 priority: medium
-updated: 2026-12-30T20:48:00Z
+updated: 2026-12-30T22:02:14Z
 
 Log:
 - 2026-12-29T19:20:23Z lead: added by lead
@@ -22446,6 +22447,10 @@ Log:
 - 2026-12-30T19:31:50Z sum-203: heartbeat
 - 2026-12-30T20:48:00Z sum-203: ec5ca70e: home network permission explained first, refusal told apart; make check and build-check PASS; needs security review, device checks in SUM-306
 - 2026-12-30T20:48:00Z sum-203: sent to review
+- 2026-12-30T21:59:52Z sum-203: review points fixed, head b1dd13d3; for a second look by the reviewer
+- 2026-12-30T22:01:43Z lead: approved in the second security review, merged e1c5137f
+- 2026-12-30T22:02:14Z sum-203: done
+- 2026-12-30T22:02:14Z lead: closed by the lead under the builder's id: the builder's session has ended
 
 ### SUM-301 Text up to the furthest place heard, passages for a name
 status: done
@@ -22492,14 +22497,18 @@ Log:
 - 2026-12-30T01:33:22Z sum-302: done
 
 ### SUM-303 Make the four summaries
-status: backlog
+status: review
+agent: sum-303
 depends: SUM-101,SUM-201,SUM-301,SUM-302
 group: add-book-summaries
 priority: medium
-updated: 2026-12-29T19:20:24Z
+updated: 2026-12-30T21:59:59Z
 
 Log:
 - 2026-12-29T19:20:24Z lead: added by lead
+- 2026-12-30T21:59:59Z sum-303: claimed
+- 2026-12-30T21:59:59Z sum-303: Built on 084e7170, final gate green; needs a security review before merging
+- 2026-12-30T21:59:59Z sum-303: sent to review
 
 ### SUM-304 Lead: mockups of the summaries for the owner
 status: done

@@ -32,7 +32,7 @@ import me.nafiulis.golpo.engine_hook.EngineHookPlugin
  * and Cast ([CastChannel], `unavailable` without Play services),
  * the phone's Wi-Fi address ([LocalNetworkChannel]),
  * and the background download engine ([DownloadsChannel], SRD-316).
- * The notification permission and the Nearby devices permission need an
+ * The notification, Nearby devices and local network permissions need an
  * activity to prompt through (PLY-606): on every engine they first answer
  * [registerActivityChannelsUnavailable]'s `unavailable`, [MainActivity]
  * replaces that with the real handlers while it is attached to the engine
@@ -166,7 +166,7 @@ class GolpoApplication : Application(), EngineHookPlugin.Registrar {
          * defined answer and never a `MissingPluginException` (PLY-606).
          */
         fun registerActivityChannelsUnavailable(messenger: BinaryMessenger) {
-            for (name in listOf(MainActivity.CHANNEL, NearbyDevicesChannel.CHANNEL)) {
+            for (name in listOf(MainActivity.CHANNEL, NearbyDevicesChannel.CHANNEL, LocalNetworkPermissionChannel.CHANNEL)) {
                 MethodChannel(messenger, name).setMethodCallHandler { call, result ->
                     when (call.method) {
                         "status", "request" -> result.success("unavailable")

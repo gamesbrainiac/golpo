@@ -5,6 +5,7 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_controller.dart';
+import 'package:golpo/features/settings/ai_server/ai_server_local_network.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_text.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -17,21 +18,28 @@ const aiConsentNoKey = ValueKey('ai-consent-no');
 /// The model to make a summary with, after the user has been asked if there is
 /// no consent for the address yet. Null after a no, and when no server or no
 /// model is set up. Every call asks again until the user agrees; nothing is
-/// sent before. Fails like `AiServerController` does; `aiServerErrorText` has
-/// the words for it.
+/// sent before. When Android wants a permission for the home network that Golpo
+/// does not have, it is explained and asked for next, and a "not now" is null
+/// too. Fails like `AiServerController` does; `aiServerErrorText` has the words
+/// for it.
 Future<SummaryModel?> summaryModelAfterConsent(BuildContext context) async {
   // Taken now: the widget of [context] may be gone when the answer comes.
   final container = ProviderScope.containerOf(context, listen: false);
   final setup = await container.read(aiServerProvider.future);
   final address = setup.address;
-  if (setup.model != null ||
-      address == null ||
-      setup.modelName == null ||
-      setup.hasConsent) {
+  if (address == null || setup.modelName == null) {
     return container.read(summaryModelProvider);
   }
-  if (!context.mounted || !await askForAiConsent(context, address)) return null;
-  await container.read(aiServerProvider.notifier).giveConsent(address);
+  if (setup.model == null && !setup.hasConsent) {
+    if (!context.mounted || !await askForAiConsent(context, address)) {
+      return null;
+    }
+    await container.read(aiServerProvider.notifier).giveConsent(address);
+  }
+  if (context.mounted &&
+      !await askForLocalNetwork(context, address, isNew: false)) {
+    return null;
+  }
   return container.read(summaryModelProvider);
 }
 

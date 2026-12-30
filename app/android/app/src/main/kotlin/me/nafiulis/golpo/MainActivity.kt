@@ -17,6 +17,7 @@ import me.nafiulis.golpo.listening.ListeningChannel
  * Channel `me.nafiulis.golpo/notification_permission`, methods `status` and
  * `request`, answering `granted`, `denied` or `notRequired` (before API 33).
  * It also answers the Nearby devices permission ([NearbyDevicesChannel]) and
+ * the one for the local network ([LocalNetworkPermissionChannel]), and
  * passes the files other apps share or open with Golpo on ([IncomingFilesChannel]).
  * "Find the place by listening" ([ListeningChannel]) is here too: its one
  * permission question needs a window, and it stops when the app is not seen.
@@ -28,6 +29,7 @@ import me.nafiulis.golpo.listening.ListeningChannel
 class MainActivity : AudioServiceActivity() {
     private var pending: MethodChannel.Result? = null
     private var nearbyDevices: NearbyDevicesChannel? = null
+    private var localNetwork: LocalNetworkPermissionChannel? = null
     private var incomingFiles: IncomingFilesChannel? = null
     private var listening: ListeningChannel? = null
 
@@ -36,6 +38,7 @@ class MainActivity : AudioServiceActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler(::onCall)
         nearbyDevices = NearbyDevicesChannel.register(flutterEngine.dartExecutor.binaryMessenger, this)
+        localNetwork = LocalNetworkPermissionChannel.register(flutterEngine.dartExecutor.binaryMessenger, this)
         // Files shared or opened with Golpo (task 2.13): the intent this
         // activity was started with, then every later one.
         incomingFiles = IncomingFilesChannel.register(flutterEngine.dartExecutor.binaryMessenger).also {
@@ -68,6 +71,8 @@ class MainActivity : AudioServiceActivity() {
         GolpoApplication.registerActivityChannelsUnavailable(flutterEngine.dartExecutor.binaryMessenger)
         nearbyDevices?.detach()
         nearbyDevices = null
+        localNetwork?.detach()
+        localNetwork = null
         incomingFiles?.detach()
         incomingFiles = null
         listening?.detach()
@@ -113,6 +118,7 @@ class MainActivity : AudioServiceActivity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (nearbyDevices?.onRequestPermissionsResult(requestCode) == true) return
+        if (localNetwork?.onRequestPermissionsResult(requestCode) == true) return
         if (listening?.onRequestPermissionsResult(requestCode, grantResults) == true) return
         if (requestCode != REQUEST_CODE) return
         pending?.success(status())

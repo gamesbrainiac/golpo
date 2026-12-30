@@ -1,0 +1,6 @@
+<!-- Merged only into a build that targets API 37 or later (build.gradle.kts): Android wants an app with
+     a lower target not to declare it. Asked for in ONE place, LocalNetworkPermissionChannel.kt, after an
+     explanation, to reach the AI server the user entered (add-book-summaries task 2.3). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK"/>
+</manifest>

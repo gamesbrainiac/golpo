@@ -21,6 +21,25 @@ The user SHALL be able to enter the address of an AI server, an optional token a
 - **WHEN** the server refuses the token
 - **THEN** the user is told so, and the message does not contain the token
 
+### Requirement: Permission for the home network
+Where the system of the device asks whether Golpo may reach the home network, Golpo SHALL explain why before the system asks. When the system reports that this was refused, the user SHALL be told so with a way to the system settings, and not that the server was not found. Where the system does not report it, the message SHALL name both reasons.
+
+#### Scenario: Explained before the system asks
+- **WHEN** the user tests the connection to a server in the home network and the system wants a permission for it
+- **THEN** Golpo explains why before the system asks and before anything is connected to
+
+#### Scenario: Not now
+- **WHEN** the user answers the explanation with "Not now"
+- **THEN** the system does not ask, nothing is connected to and nothing is saved
+
+#### Scenario: A refusal is not a missing server
+- **WHEN** the user refuses the permission of the system
+- **THEN** the user is told that Golpo may not reach the home network, with a way to the system settings
+
+#### Scenario: A refusal that the system does not report
+- **WHEN** the server cannot be reached and the system does not say whether it refused
+- **THEN** the user is told both possible reasons, with a way to the system settings
+
 ### Requirement: Consent before text is sent
 Before the first request to an address the user SHALL see which text is sent to which address and agree to it. Text, answers and tokens SHALL never appear in a log or a backup.
 
