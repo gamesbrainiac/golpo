@@ -40,6 +40,7 @@ const recapPersonKey = ValueKey('recap-person');
 const recapPlaceKey = ValueKey('recap-place');
 const recapHeardYesKey = ValueKey('recap-heard-yes');
 const recapHeardNoKey = ValueKey('recap-heard-no');
+const recapUnreadableKey = ValueKey('recap-unreadable');
 const recapMessageKey = ValueKey('recap-message');
 const recapTextKey = ValueKey('recap-text');
 const recapLabelKey = ValueKey('recap-label');
@@ -105,8 +106,15 @@ class _RecapTabState extends ConsumerState<RecapTab> {
 
   void _refresh() => ref.invalidate(recapProvider(_bookId));
 
-  void _ask(SummarySubject subject, {bool again = false}) =>
-      unawaited(_jobs.ask(context, _bookId, subject, again: again));
+  void _ask(SummarySubject subject, {bool again = false}) => unawaited(
+    _jobs.ask(
+      context,
+      _bookId,
+      subject,
+      isShown: () => mounted && widget.shown,
+      again: again,
+    ),
+  );
 
   /// Opens [subject], and asks for it when there is nothing to show yet. One
   /// that is only not up to date is shown: a new one is the user's choice.
@@ -169,16 +177,13 @@ class _RecapTabState extends ConsumerState<RecapTab> {
       child: Material(
         type: MaterialType.transparency,
         child: switch (view) {
-          AsyncValue(:final value?) => _content(value, work),
-          AsyncError() => _Page(
-            child: _Message(
-              message: (
-                text: recapUnreadable,
-                steps: const [RecapStep.tryAgain],
-              ),
-              onStep: (step) => _step(step, _refresh),
-            ),
+          // What was read before stays, under the message.
+          AsyncValue(:final value?, :final hasError) => _content(
+            value,
+            work,
+            isStale: hasError,
           ),
+          AsyncError() => _Page(child: _unreadable()),
           _ => Center(
             child: Semantics(
               label: 'Opening the recap',
@@ -190,7 +195,17 @@ class _RecapTabState extends ConsumerState<RecapTab> {
     );
   }
 
-  Widget _content(RecapView view, Map<RecapKey, RecapWork> work) {
+  Widget _unreadable() => _Message(
+    key: recapUnreadableKey,
+    message: (text: recapUnreadable, steps: const [RecapStep.tryAgain]),
+    onStep: (step) => _step(step, _refresh),
+  );
+
+  Widget _content(
+    RecapView view,
+    Map<RecapKey, RecapWork> work, {
+    required bool isStale,
+  }) {
     switch (view.state) {
       case SummaryAsksHeardBefore(:final question):
         return _HeardQuestion(
@@ -208,8 +223,8 @@ class _RecapTabState extends ConsumerState<RecapTab> {
       case final RecapReady ready:
         final open = _open;
         return open == null
-            ? _list(view, ready, work)
-            : _page(open, view, work[(_bookId, open)]);
+            ? _list(view, ready, work, isStale: isStale)
+            : _page(open, view, work[(_bookId, open)], isStale: isStale);
     }
   }
 
@@ -218,8 +233,9 @@ class _RecapTabState extends ConsumerState<RecapTab> {
   Widget _list(
     RecapView view,
     RecapReady ready,
-    Map<RecapKey, RecapWork> work,
-  ) {
+    Map<RecapKey, RecapWork> work, {
+    required bool isStale,
+  }) {
     final chapters = ready.chapters.reversed.toList();
     final names = _names(ready, work);
     final missing = recapDoubtful(ready.leftOut);
@@ -240,6 +256,10 @@ class _RecapTabState extends ConsumerState<RecapTab> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: GolpoSpacing.xs),
+                    if (isStale) ...[
+                      _unreadable(),
+                      const SizedBox(height: GolpoSpacing.xl),
+                    ],
                     const _Heading(recapStoryTitle),
                     ..._storySection(view, work[(_bookId, _story)]),
                     const SizedBox(height: GolpoSpacing.huge),
@@ -386,6 +406,8 @@ class _RecapTabState extends ConsumerState<RecapTab> {
         textInputAction: TextInputAction.done,
         textCapitalization: TextCapitalization.words,
         autocorrect: false,
+        // The name tells what the user reads.
+        enableIMEPersonalizedLearning: false,
         inputFormatters: [LengthLimitingTextInputFormatter(_nameLimit)],
         decoration: const InputDecoration(labelText: recapNameField),
       ),
@@ -419,7 +441,12 @@ class _RecapTabState extends ConsumerState<RecapTab> {
 
   // ------------------------------------------------------------------ page
 
-  Widget _page(SummarySubject subject, RecapView view, RecapWork? work) {
+  Widget _page(
+    SummarySubject subject,
+    RecapView view,
+    RecapWork? work, {
+    required bool isStale,
+  }) {
     final theme = Theme.of(context);
     final found = view.summaryOf(subject);
     return _Page(
@@ -458,6 +485,10 @@ class _RecapTabState extends ConsumerState<RecapTab> {
             ],
           ),
           const SizedBox(height: GolpoSpacing.md),
+          if (isStale) ...[
+            _unreadable(),
+            const SizedBox(height: GolpoSpacing.xl),
+          ],
           ..._work(subject, view, work),
           if (found != null) ...[
             // Plain text on purpose: a model's Markdown and links mean nothing
@@ -629,7 +660,7 @@ final _textButton = TextButton.styleFrom(
 );
 
 class _Message extends StatelessWidget {
-  const _Message({required this.message, required this.onStep});
+  const _Message({super.key, required this.message, required this.onStep});
 
   final RecapMessage message;
   final ValueChanged<RecapStep> onStep;

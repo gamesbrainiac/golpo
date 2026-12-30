@@ -460,6 +460,80 @@ void main() {
     });
   }
 
+  testWidgets('a look that fails keeps what was read, and says so', (
+    tester,
+  ) async {
+    await openRecapPlayer(tester);
+    await openRecapTab(tester);
+    await tapRecap(tester, recapWriteKey);
+    expect(find.byKey(recapUnreadableKey), findsNothing);
+    recapWorld.unreadable = StateError('the text of the book');
+    await tapRecap(tester, playerTabCoverKey);
+    await openRecapTab(tester);
+    expect(find.byKey(recapReadAllKey), findsOneWidget);
+    expect(find.text(recapUnreadable), findsOneWidget);
+    await tapRecap(tester, recapReadAllKey);
+    expect(find.text(recapUnreadable), findsOneWidget);
+    expect(find.byKey(recapTextKey), findsOneWidget);
+    recapWorld.unreadable = null;
+    await tester.tap(find.text(RecapStep.tryAgain.label));
+    await settleRecap(tester);
+    expect(find.text(recapUnreadable), findsNothing);
+    expect(find.byKey(recapTextKey), findsOneWidget);
+  });
+
+  testWidgets('the keyboard learns nothing from the names', (tester) async {
+    await openRecapPlayer(tester);
+    await openRecapTab(tester);
+    final field = tester.widget<TextField>(
+      find.byKey(recapNameKey, skipOffstage: false),
+    );
+    expect(field.enableIMEPersonalizedLearning, isFalse);
+  });
+
+  group('a question that is needed after the tab was left', () {
+    for (final (name, consent, leave) in [
+      ('consent, on Cover', false, playerTabCoverKey),
+      ('consent, player closed', false, playerCloseKey),
+      ('home network, on Cover', true, playerTabCoverKey),
+    ]) {
+      testWidgets('is not shown, and the user can ask again: $name', (
+        tester,
+      ) async {
+        recapWorld.network
+          ..now = LocalNetworkStatus.notAllowed
+          ..afterRequest = LocalNetworkStatus.allowed;
+        await openRecapPlayer(tester, consent: consent);
+        await openRecapTab(tester);
+        final sheet = consent ? aiLocalNetworkSheetKey : aiConsentSheetKey;
+        // The question comes only when these are known.
+        final hold = Completer<void>();
+        recapWorld.hold = hold;
+        recapWorld.network.hold = hold;
+        await tapRecap(tester, recapWriteKey);
+        expect(find.byKey(recapStopKey), findsOneWidget);
+        await tapRecap(tester, leave);
+        hold.complete();
+        for (var i = 0; i < 40; i++) {
+          await tester.pump(const Duration(milliseconds: 25));
+          expect(find.byKey(sheet), findsNothing);
+        }
+        expect(recapWorld.asked, isEmpty);
+        if (leave == playerCloseKey) await ensurePlayerOpen(tester);
+        await settleRecap(tester);
+        if (find.byKey(recapListKey).evaluate().isEmpty) {
+          await openRecapTab(tester);
+        }
+        expect(
+          recapWords(tester, recapMessageKey),
+          contains('Nothing was sent'),
+        );
+        await tapRecap(tester, recapStepKey(RecapStep.tryAgain));
+        expect(find.byKey(sheet), findsOneWidget);
+      });
+    }
+  });
+
   group('the home network', () {
     testWidgets('is asked for after the consent and before a request', (
       tester,

@@ -95,6 +95,9 @@ final class RecapWorld implements AiServerConnection {
   /// Fails every look at what was heard.
   Object? unreadable;
 
+  /// Holds every look at what was heard until it is completed.
+  Completer<void>? hold;
+
   /// The id of the text now; null when there is none.
   String? textId = recapTextId;
   final textIds = StreamController<String?>.broadcast();
@@ -126,6 +129,7 @@ final class RecapWorld implements AiServerConnection {
 
   Future<HeardText?> _heard(String bookId) async {
     if (unreadable case final error?) throw error;
+    await hold?.future;
     final id = textId;
     if (id == null) return null;
     final text = [

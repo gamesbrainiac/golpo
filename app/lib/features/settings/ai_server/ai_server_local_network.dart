@@ -147,12 +147,14 @@ Future<T> withLocalNetworkReason<T>(
 /// now: the client looks it up again, and may then reach the home network.
 /// Android asks only when `request` is called, so there it can wait.
 ///
-/// Fails with [AiServerFailure.cancelled] once [cancel] is cancelled.
+/// Fails with [AiServerFailure.cancelled] once [cancel] is cancelled. False,
+/// without a question, when one is needed while [canAsk] says no.
 Future<bool> askForLocalNetwork(
   BuildContext context,
   AiServerAddress address, {
   required bool isNew,
   CancelToken? cancel,
+  bool Function()? canAsk,
 }) async {
   void checkStopped() {
     if (cancel?.isCancelled ?? false) {
@@ -174,7 +176,9 @@ Future<bool> askForLocalNetwork(
   checkStopped();
   final onAndroid = status == LocalNetworkStatus.notAllowed;
   if (!maybeHome || onAndroid && host == null) return true;
-  if (!context.mounted || !await _explain(context, isSure: host != null)) {
+  if (!(canAsk?.call() ?? true) ||
+      !context.mounted ||
+      !await _explain(context, isSure: host != null)) {
     return false;
   }
   checkStopped();

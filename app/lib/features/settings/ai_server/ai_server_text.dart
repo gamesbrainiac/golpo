@@ -94,8 +94,8 @@ const aiServerConsentWithdraw = 'Withdraw consent';
 // The question itself.
 const aiConsentTitle = 'Send text to your server?';
 const aiConsentSent =
-    'To write summaries, Golpo sends parts of the text of your books, and '
-    'the instruction what to do with them, to';
+    'To write summaries, Golpo sends parts of the text of your books, the '
+    'name you ask about, and the instruction what to do with them, to';
 const aiConsentNotSent =
     'Only text up to where you have listened. Not the title, the author, '
     'file names, your library or your position.';

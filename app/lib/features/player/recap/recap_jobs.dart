@@ -74,11 +74,14 @@ class RecapJobs extends Notifier<Map<RecapKey, RecapWork>> {
 
   /// Gets the summary of [subject], unless it is being made already. Asks for
   /// the consent, and then for the home network, over [context] when that is
-  /// needed; nothing is sent before.
+  /// needed; nothing is sent before. A question comes only while [isShown] says
+  /// that the user still looks at the tab. Otherwise the request ends as after
+  /// a no, and can be made again.
   Future<void> ask(
     BuildContext context,
     String bookId,
     SummarySubject subject, {
+    required bool Function() isShown,
     bool again = false,
   }) async {
     final key = (bookId, subject);
@@ -96,7 +99,7 @@ class RecapJobs extends Notifier<Map<RecapKey, RecapWork>> {
     }, fireImmediately: true);
     RecapEnded? ended;
     try {
-      final why = await _get(context, run, key, again: again);
+      final why = await _get(context, isShown, run, key, again: again);
       ended = why is SummaryReady ? null : await _explained(why);
     } on Object catch (error) {
       ended = await _explained(error);
@@ -133,6 +136,7 @@ class RecapJobs extends Notifier<Map<RecapKey, RecapWork>> {
 
   Future<SummaryOutcome> _get(
     BuildContext context,
+    bool Function() isShown,
     _Run run,
     RecapKey key, {
     required bool again,
@@ -141,8 +145,8 @@ class RecapJobs extends Notifier<Map<RecapKey, RecapWork>> {
     final setup = await ref.read(aiServerProvider.future);
     // With a consent only the home network can be left to ask for.
     if (setup.model != null && !run.isStopped) {
-      if (!context.mounted) return const SummaryStopped();
-      if (await summaryModelAfterConsent(context) == null) {
+      if (!context.mounted ||
+          await summaryModelAfterConsent(context, canAsk: isShown) == null) {
         return const SummaryNeedsConsent();
       }
     }
@@ -150,7 +154,9 @@ class RecapJobs extends Notifier<Map<RecapKey, RecapWork>> {
     if (first is! SummaryNeedsConsent || run.isStopped || !context.mounted) {
       return first;
     }
-    if (await summaryModelAfterConsent(context) == null) return first;
+    if (await summaryModelAfterConsent(context, canAsk: isShown) == null) {
+      return first;
+    }
     return _run(service, run, key, again);
   }
 
