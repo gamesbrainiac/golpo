@@ -22248,28 +22248,31 @@ Log:
 ### MET-302 Find missing details for one book, several or the whole library
 status: doing
 agent: met-302
-lease: 2026-12-30T00:38:00Z
+lease: 2026-12-30T00:58:35Z
 depends: MET-301
 group: complete-book-details
 priority: medium
-updated: 2026-12-29T23:53:00Z
+updated: 2026-12-30T00:13:35Z
 
 Log:
 - 2026-12-29T17:26:46Z lead: added by lead
 - 2026-12-29T23:53:00Z met-302: claimed
+- 2026-12-30T00:09:07Z met-302: heartbeat
+- 2026-12-30T00:13:35Z met-302: heartbeat
 
 ### MET-303 Details screen shows and edits the new details and their source
 status: doing
 agent: met-303
-lease: 2026-12-30T00:38:00Z
+lease: 2026-12-30T00:54:07Z
 depends: MET-202
 group: complete-book-details
 priority: medium
-updated: 2026-12-29T23:53:00Z
+updated: 2026-12-30T00:09:07Z
 
 Log:
 - 2026-12-29T17:26:46Z lead: added by lead
 - 2026-12-29T23:53:00Z met-303: claimed
+- 2026-12-30T00:09:07Z met-303: heartbeat
 
 ### MET-401 Hardcover plugin: sign-in and lookup
 status: done
@@ -22339,11 +22342,11 @@ Log:
 ### SUM-201 AI server client: address rule, token, limits
 status: review
 agent: sum-201
-lease: 2026-12-30T00:37:49Z
+lease: 2026-12-30T00:54:06Z
 depends: SUM-102
 group: add-book-summaries
 priority: medium
-updated: 2026-12-29T23:52:49Z
+updated: 2026-12-30T00:16:31Z
 
 Log:
 - 2026-12-29T19:20:22Z lead: added by lead
@@ -22363,6 +22366,9 @@ Log:
 - 2026-12-29T23:05:02Z sum-201: heartbeat
 - 2026-12-29T23:48:43Z sum-201: heartbeat
 - 2026-12-29T23:52:49Z sum-201: heartbeat
+- 2026-12-30T00:09:06Z sum-201: heartbeat
+- 2026-12-30T00:13:43Z lead: Gate at ca686ce3: five PASS. The consent code added after the first review is with the reviewer.
+- 2026-12-30T00:16:31Z lead: Second review: one must-fix, the guard missed two ways to make a consent. Being fixed.
 
 ### SUM-202 Settings: address, token, model, test, consent
 status: backlog
@@ -22408,11 +22414,11 @@ Log:
 ### SUM-302 Store summaries (schema after version 10)
 status: doing
 agent: sum-302
-lease: 2026-12-30T00:37:49Z
+lease: 2026-12-30T00:54:05Z
 depends: SUM-102,MET-202
 group: add-book-summaries
 priority: medium
-updated: 2026-12-29T23:52:49Z
+updated: 2026-12-30T00:09:05Z
 
 Log:
 - 2026-12-29T19:20:23Z lead: added by lead
@@ -22422,6 +22428,7 @@ Log:
 - 2026-12-29T23:05:01Z sum-302: heartbeat
 - 2026-12-29T23:48:42Z sum-302: heartbeat
 - 2026-12-29T23:52:49Z sum-302: heartbeat
+- 2026-12-30T00:09:05Z sum-302: heartbeat
 
 ### SUM-303 Make the four summaries
 status: backlog
@@ -22560,11 +22567,11 @@ Log:
 ### LOC-612 Listening is on from the start and asks once
 status: doing
 agent: loc-612
-lease: 2026-12-30T00:37:45Z
+lease: 2026-12-30T00:54:04Z
 depends: LOC-611
 group: locate-by-listening
 priority: high
-updated: 2026-12-29T23:52:45Z
+updated: 2026-12-30T00:09:04Z
 
 Log:
 - 2026-12-29T19:28:04Z lead: added by lead
@@ -22576,6 +22583,7 @@ Log:
 - 2026-12-29T23:04:55Z loc-612: heartbeat
 - 2026-12-29T23:48:38Z loc-612: heartbeat
 - 2026-12-29T23:52:45Z loc-612: heartbeat
+- 2026-12-30T00:09:04Z loc-612: heartbeat
 
 ### MET-304 Removing a plugin keeps its book details and offers to remove them
 status: backlog
