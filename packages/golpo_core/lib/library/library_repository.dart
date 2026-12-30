@@ -281,12 +281,18 @@ abstract interface class LibraryRepository {
   ///
   /// With [source] the origin of a filled author or cover is remembered too;
   /// without it that stays unknown, and [removePluginDetails] keeps it.
+  ///
+  /// [replacingPlugins] is for a candidate the user chose: first the values any
+  /// plugin gave these fields are dropped, also where [details] has nothing to
+  /// put there. Values of the user and the file stay, and author and cover are
+  /// not affected.
   Future<Set<MissingDetail>> fillMissingDetails(
     String bookId, {
     String? author,
     String? coverPath,
     BookDetailValues? details,
     DetailSource? source,
+    Set<MissingDetail> replacingPlugins = const {},
   });
 
   /// Removes every value the plugin [pluginId] filled, in all books and in one

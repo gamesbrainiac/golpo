@@ -1,6 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/library/selection/bulk_actions.dart';
 import 'package:golpo/features/library/selection/selection_state.dart';
+import 'package:golpo/features/plugins/enrichment/details_search.dart';
+import 'package:golpo/features/plugins/enrichment/details_search_sheet.dart';
+import 'package:golpo/features/plugins/enrichment/details_search_text.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,6 +23,7 @@ const selectionSelectAllKey = ValueKey('selection-select-all');
 const selectionMoveKey = ValueKey('selection-move');
 const selectionBindKey = ValueKey('selection-bind');
 const selectionMarkFinishedKey = ValueKey('selection-mark-finished');
+const selectionFindDetailsKey = ValueKey('selection-find-details');
 const selectionDeleteKey = ValueKey('selection-delete');
 
 const _target = Size(48, 48);
@@ -62,6 +69,18 @@ class _SelectionBarState extends ConsumerState<SelectionBar> {
       node.dispose();
     }
     super.dispose();
+  }
+
+  Future<void> _findDetails(List<LibraryItem> chosen) {
+    Future<List<String>> ids() async =>
+        booksAmong(await ref.read(libraryRepositoryProvider.future), chosen);
+    return findMissingDetails(
+      context,
+      ids(),
+      onStart: ref
+          .read(librarySelectionProvider(widget.parentId).notifier)
+          .exit,
+    );
   }
 
   @override
@@ -139,6 +158,12 @@ class _SelectionBarState extends ConsumerState<SelectionBar> {
         Icons.done_all,
         bulkMarkFinishedText,
         hasBook ? () => bulkMarkFinished(context, ref, notifier, chosen) : null,
+      ),
+      action(
+        selectionFindDetailsKey,
+        Icons.manage_search,
+        DetailsSearchText.action,
+        any ? () => unawaited(_findDetails(chosen)) : null,
       ),
       action(
         selectionDeleteKey,

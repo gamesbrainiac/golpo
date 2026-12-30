@@ -6,7 +6,9 @@
 /// so it works at 200% text and in landscape. Nothing about the book changes
 /// until the user chooses one; choosing applies the title, the author and the
 /// cover through `BookEditor.edit` (the edit-metadata path, so the choice is a
-/// user edit that later enrichment never overwrites) and closes the sheet.
+/// user edit that later enrichment never overwrites), adds the candidate's
+/// other details with its plugin as their source
+/// ([DetailsLookupPort.applyDetails]) and closes the sheet.
 /// Closing it any other way changes nothing. Plugin text is plain, truncated
 /// text, and a cover thumbnail is fetched only through the host's cover
 /// fetcher.
@@ -19,6 +21,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/library/edit/book_editor_provider.dart';
 import 'package:golpo/features/library/widgets/book_cover.dart';
 import 'package:golpo/features/plugins/enrichment/details_lookup_port.dart';
+import 'package:golpo/features/search/search_text.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -53,6 +56,11 @@ const lookupEmptyText = 'No matching books were found.';
 /// What the sheet says when a choice could not be saved.
 const applyFailedText = 'Could not save these details. Nothing was changed.';
 
+/// What the sheet says when only a part of a choice could be saved.
+const applyPartlyFailedText =
+    'Title, author and cover were saved, the other details were not. Choose '
+    'again to try once more.';
+
 /// The smallest target of a candidate, in points.
 const candidateMinHeight = 56.0;
 
@@ -75,27 +83,32 @@ String candidateSheetTitle(CandidateSheetMode mode) => switch (mode) {
 String candidateSpoken(DetailCandidate c) {
   final author = c.authorLine;
   final year = c.year;
+  final length = c.lengthSeconds;
   return [
     c.title,
     if (author != null) 'by $author',
+    if (c.narrators.isNotEmpty) SearchScreenText.narratedBy(c.narrators),
+    if (length != null) SearchScreenText.durationSpoken(length),
     if (year != null) '$year',
     'from ${c.pluginName}',
   ].join(', ');
 }
 
-/// Opens the sheet for book [bookId]. Resolves when it closes.
-Future<void> showCandidateSheet(
+/// Opens the sheet for book [bookId]. Resolves when it closes: true when the
+/// user chose a candidate and it was applied.
+Future<bool> showCandidateSheet(
   BuildContext context, {
   required String bookId,
   required CandidateSheetMode mode,
-}) {
-  return showModalBottomSheet<void>(
+}) async {
+  final applied = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
     builder: (_) => CandidateSheet(bookId: bookId, mode: mode),
   );
+  return applied ?? false;
 }
 
 /// The sheet's content.
@@ -203,16 +216,21 @@ class _CandidateSheetState extends ConsumerState<CandidateSheet> {
       _failedToApply();
       return;
     }
+    if (!await port.applyDetails(widget.bookId, c)) {
+      _failedToApply(applyPartlyFailedText);
+      return;
+    }
     await port.markApplied(widget.bookId, c);
+    if (!mounted) return;
     ref.invalidate(detailsActionsProvider(widget.bookId));
-    if (mounted) Navigator.of(context).pop();
+    Navigator.of(context).pop(true);
   }
 
-  void _failedToApply() {
+  void _failedToApply([String message = applyFailedText]) {
     if (!mounted) return;
     setState(() {
       _applying = false;
-      _message = applyFailedText;
+      _message = message;
     });
   }
 
@@ -334,6 +352,11 @@ class _CandidateSheetState extends ConsumerState<CandidateSheet> {
   Widget _row(ThemeData theme, DetailCandidate c) {
     final author = c.authorLine;
     final year = c.year;
+    final length = c.lengthSeconds;
+    final recording = [
+      if (c.narrators.isNotEmpty) SearchScreenText.narratedBy(c.narrators),
+      if (length != null) SearchScreenText.duration(length),
+    ];
     return Semantics(
       button: true,
       enabled: !_applying,
@@ -365,6 +388,13 @@ class _CandidateSheetState extends ConsumerState<CandidateSheet> {
                         Text(
                           author,
                           maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                      if (recording.isNotEmpty)
+                        Text(
+                          recording.join(SearchScreenText.lineSeparator),
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodyMedium,
                         ),

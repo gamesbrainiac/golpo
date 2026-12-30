@@ -35,6 +35,8 @@ void main() {
   testWidgets('shows the header, progress and chapters', (tester) async {
     final book = await seedChapteredBook(percent: 50);
     await openLibraryBook(tester, book);
+    useNarrowPhone(tester, textScale: 1, height: 1400);
+    await tester.pumpAndSettle();
 
     expect(find.text('Dracula'), findsOneWidget);
     expect(find.text('Bram Stoker'), findsOneWidget);
@@ -114,6 +116,8 @@ void main() {
     final book = await seedChapteredBook();
     testPlayer.missingFiles.add('a.mp3');
     await openLibraryBook(tester, book);
+    useNarrowPhone(tester, textScale: 1, height: 1400);
+    await tester.pumpAndSettle();
 
     expect(find.byKey(libraryBookFileStateKey), findsOneWidget);
     await tester.ensureVisible(find.byKey(libraryBookLocateKey));

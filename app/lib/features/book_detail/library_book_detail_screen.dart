@@ -28,6 +28,8 @@ import 'package:golpo/features/library/progress_actions.dart';
 import 'package:golpo/features/library/relocate_flow.dart';
 import 'package:golpo/features/library/widgets/book_cover.dart';
 import 'package:golpo/features/player/player_announcer.dart';
+import 'package:golpo/features/plugins/enrichment/details_search_sheet.dart';
+import 'package:golpo/features/plugins/enrichment/details_search_text.dart';
 import 'package:golpo/features/search/search_text.dart';
 import 'package:golpo/widgets/covered_scroll.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -42,6 +44,7 @@ const libraryBookPlayKey = ValueKey('library-book-play');
 const libraryBookFileStateKey = ValueKey('library-book-file-state');
 const libraryBookSlotKey = ValueKey('library-book-companion-slot');
 const libraryBookEditKey = ValueKey('library-book-edit');
+const libraryBookFindDetailsKey = ValueKey('library-book-find-details');
 const libraryBookFinishKey = ValueKey('library-book-finish');
 const libraryBookResetKey = ValueKey('library-book-reset');
 const libraryBookCopiesNoticeKey = ValueKey('library-book-copies-notice');
@@ -447,6 +450,15 @@ class _LoadedState extends ConsumerState<_Loaded> {
                         filled: false,
                         onPressed: () =>
                             unawaited(showEditItemScreen(context, book)),
+                      ),
+                      _Button(
+                        key: libraryBookFindDetailsKey,
+                        label: DetailsSearchText.action,
+                        spoken: '${DetailsSearchText.action} of ${book.title}',
+                        filled: false,
+                        onPressed: () => unawaited(
+                          findMissingDetails(context, Future.value([book.id])),
+                        ),
                       ),
                       _Button(
                         key: libraryBookFinishKey,
