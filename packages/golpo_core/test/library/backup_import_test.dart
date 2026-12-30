@@ -720,6 +720,92 @@ void main() {
     });
   });
 
+  group('listening history', () {
+    const played = [PlayedSpan(0, 20000), PlayedSpan(30000, 45000)];
+
+    for (final mode in BackupImportMode.values) {
+      test('${mode.name} brings back what was played and the answer', () async {
+        final book = await a.copiedBook('p1', 'Played');
+        await a.copiedBook('p2', 'Asked');
+        await a.copiedBook('p3', 'New');
+        await a.progress.setPosition(book.id, 45000, played: played);
+        await a.progress.answerHeardBefore('p2', heard: false, upToMs: 9);
+
+        _imported(await b.import(await a.export(), mode));
+
+        expect(await b.progress.playedSpans('p1'), played);
+        expect(await b.progress.heardBefore('p1'), isNull);
+        expect(await b.progress.playedSpans('p2'), isEmpty);
+        expect(await b.progress.heardBefore('p2'), isFalse);
+        expect(await b.progress.playedSpans('p3'), isEmpty);
+      });
+    }
+
+    test('merge leaves the history of a book that is there', () async {
+      await a.copiedBook('p1', 'Played');
+      await a.progress.setPosition('p1', 45000, played: played);
+      await b.copiedBook('p1', 'Played');
+      _imported(await b.import(await a.export(), BackupImportMode.merge));
+      expect(await b.progress.playedSpans('p1'), isEmpty);
+    });
+
+    test('summaries are not in a backup', () async {
+      await a.copiedBook('p1', 'Played');
+      await a.db
+          .into(a.db.bookSummaries)
+          .insert(
+            BookSummariesCompanion.insert(
+              bookId: 'p1',
+              kind: SummaryKind.storySoFar.name,
+              subject: '',
+              audioChapter: 0,
+              textChapter: 0,
+              blockEnd: 1,
+              model: 'secret-model',
+              fingerprint: 'f',
+              body: 'secret-body',
+              createdAt: DateTime.utc(2026),
+            ),
+          );
+      final zip = readZip(await a.export());
+      for (final e in zip.values) {
+        expect(e.text, isNot(contains('secret-')), reason: e.name);
+      }
+    });
+
+    test('a backup made before it existed restores without it, and '
+        'unreadable stretches are left out', () async {
+      final backup = _backup(
+        items: [_bookJson('old', 'Old'), _bookJson('odd', 'Odd')],
+        progress: [
+          {'bookId': 'old', 'positionMs': 500, 'finished': false},
+          {
+            'bookId': 'odd',
+            'positionMs': 500,
+            'finished': false,
+            'heardBefore': 'yes',
+            'played': [
+              [5, 1],
+              [-1, 5],
+              ['a', 2],
+              [1],
+              7,
+              [5000, 9000],
+              [1000, 6000],
+            ],
+          },
+        ],
+      );
+      _imported(await b.import(backup, BackupImportMode.merge));
+      expect((await b.progress.getProgress('old'))!.positionMs, 500);
+      expect(await b.progress.playedSpans('old'), isEmpty);
+      expect(await b.progress.playedSpans('odd'), const [
+        PlayedSpan(1000, 9000),
+      ]);
+      expect(await b.progress.heardBefore('odd'), isNull);
+    });
+  });
+
   group('details of a book', () {
     const plugin = DetailSource.plugin('org.example.meta');
 

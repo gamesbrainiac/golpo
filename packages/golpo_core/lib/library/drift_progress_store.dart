@@ -5,7 +5,9 @@ import 'dart:async';
 
 import 'package:drift/drift.dart';
 
+import '../src/summaries/played_audio.dart';
 import 'db/library_database.dart';
+import 'db/played_rows.dart';
 import 'db/tables.dart';
 import 'library_repository.dart';
 import 'models.dart';
@@ -24,6 +26,8 @@ const Duration defaultProgressWriteInterval = Duration(seconds: 2);
 /// timer starts at the first update after a write and is not restarted by
 /// later updates, so a steady stream still writes every [interval] (a classic
 /// trailing debounce would starve). Writes of an unchanged value are skipped.
+///
+/// Played audio waits and is written with the position, in one transaction.
 ///
 /// Durability trade-off: if the process dies before the timer fires or
 /// [flush] runs, the position written last survives and at most [interval]
@@ -50,6 +54,7 @@ class DriftProgressStore implements ProgressStore {
   final TimerFactory _startTimer;
 
   final Map<String, int> _pending = {};
+  final Map<String, List<PlayedSpan>> _pendingPlayed = {};
   Timer? _timer;
   Future<void> _writes = Future.value();
 
@@ -77,13 +82,26 @@ class DriftProgressStore implements ProgressStore {
           .map((rows) => rows.isEmpty ? null : _toProgress(rows.first));
 
   @override
-  Future<void> setPosition(String bookId, int positionMs) async {
+  Future<void> setPosition(
+    String bookId,
+    int positionMs, {
+    List<PlayedSpan> played = const [],
+  }) async {
     _pending[bookId] = positionMs < 0 ? 0 : positionMs;
+    _addPendingPlayed(bookId, played);
     _timer ??= _startTimer(interval, () {
       _timer = null;
       // A failure keeps the value pending; the next update or flush retries.
       unawaited(flush().then((_) {}, onError: (Object _) {}));
     });
+  }
+
+  void _addPendingPlayed(String bookId, List<PlayedSpan> played) {
+    if (played.isEmpty) return;
+    _pendingPlayed[bookId] = joinPlayed([
+      ...?_pendingPlayed[bookId],
+      ...played,
+    ]);
   }
 
   @override
@@ -98,29 +116,40 @@ class DriftProgressStore implements ProgressStore {
 
   Future<void> _writePending() async {
     final batch = Map<String, int>.of(_pending);
+    final played = Map<String, List<PlayedSpan>>.of(_pendingPlayed);
     _pending.clear();
+    _pendingPlayed.clear();
     try {
       for (final entry in batch.entries) {
-        await _writePosition(entry.key, entry.value);
+        await _writePosition(
+          entry.key,
+          entry.value,
+          played[entry.key] ?? const [],
+        );
       }
     } catch (_) {
       // Put back what was not superseded by a newer update.
       for (final entry in batch.entries) {
         _pending.putIfAbsent(entry.key, () => entry.value);
       }
+      played.forEach(_addPendingPlayed);
       rethrow;
     }
   }
 
-  Future<void> _writePosition(String bookId, int requested) =>
-      _db.transaction(() async {
-        if (!await _bookExists(bookId)) return; // Deleted while playing.
-        final position = _clamp(requested, await _duration(bookId));
-        final row = await _row(bookId);
-        if (row != null && row.positionMs == position) return;
-        await _ensureRow(bookId);
-        await _update(bookId, ProgressCompanion(positionMs: Value(position)));
-      });
+  Future<void> _writePosition(
+    String bookId,
+    int requested,
+    List<PlayedSpan> played,
+  ) => _db.transaction(() async {
+    if (!await _bookExists(bookId)) return; // Deleted while playing.
+    await addPlayedRows(_db, bookId, played);
+    final position = _clamp(requested, await _duration(bookId));
+    final row = await _row(bookId);
+    if (row != null && row.positionMs == position) return;
+    await _ensureRow(bookId);
+    await _update(bookId, ProgressCompanion(positionMs: Value(position)));
+  });
 
   @override
   Future<void> markFinished(String bookId) async {
@@ -177,8 +206,32 @@ class DriftProgressStore implements ProgressStore {
           lastPlayedAt: Value(null),
         ),
       );
+      await clearPlayedRows(_db, bookId);
+      await writeHeardBefore(_db, bookId, null);
     });
   }
+
+  @override
+  Future<List<PlayedSpan>> playedSpans(String bookId) async {
+    final pending = _pendingPlayed[bookId];
+    final stored = await readPlayedRows(_db, bookId);
+    return pending == null ? stored : joinPlayed([...stored, ...pending]);
+  }
+
+  @override
+  Future<bool?> heardBefore(String bookId) => readHeardBefore(_db, bookId);
+
+  @override
+  Future<void> answerHeardBefore(
+    String bookId, {
+    required bool heard,
+    required int upToMs,
+  }) => _db.transaction(() async {
+    if (!await _bookExists(bookId)) return;
+    if (await readHeardBefore(_db, bookId) != null) return;
+    await writeHeardBefore(_db, bookId, heard);
+    if (heard) await addPlayedRows(_db, bookId, [PlayedSpan(0, upToMs)]);
+  });
 
   @override
   Future<void> recordPause(String bookId) async {

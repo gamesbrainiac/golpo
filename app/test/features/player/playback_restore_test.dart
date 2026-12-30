@@ -121,8 +121,11 @@ final class _LastPlayedFails implements PlaybackStore {
   Future<void> recordPlayed(String bookId) => inner.recordPlayed(bookId);
 
   @override
-  Future<void> savePosition(String bookId, int positionMs) =>
-      inner.savePosition(bookId, positionMs);
+  Future<void> savePosition(
+    String bookId,
+    int positionMs, {
+    List<PlayedSpan> played = const [],
+  }) => inner.savePosition(bookId, positionMs, played: played);
 
   @override
   Future<void> setSpeed(String bookId, double? speed) =>

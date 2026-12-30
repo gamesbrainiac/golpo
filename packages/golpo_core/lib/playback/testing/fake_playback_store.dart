@@ -1,6 +1,7 @@
 /// An in-memory [PlaybackStore] for tests.
 library;
 
+import '../../src/summaries/played_audio.dart';
 import '../clock.dart';
 import '../playback_store.dart';
 
@@ -28,6 +29,11 @@ final class FakePlaybackStore implements PlaybackStore {
   Future<void> Function()? flushGate;
 
   final Map<String, int> _pending = {};
+  final Map<String, List<PlayedSpan>> _pendingPlayed = {};
+  final Map<String, List<PlayedSpan>> _played = {};
+
+  /// The played audio of [bookId] that would survive a crash.
+  List<PlayedSpan> playedOf(String bookId) => _played[bookId] ?? const [];
 
   /// The durable positions in milliseconds (what survives a crash).
   Map<String, int> get durablePositions => {
@@ -44,6 +50,7 @@ final class FakePlaybackStore implements PlaybackStore {
       deferPositions: deferPositions,
     );
     next._saved.addAll(_saved);
+    next._played.addAll(_played);
     next._beforeFinish.addAll(_beforeFinish);
     next._playedSeq.addAll(_playedSeq);
     next._seq = _seq;
@@ -53,6 +60,10 @@ final class FakePlaybackStore implements PlaybackStore {
   void _settle(String bookId) {
     final ms = _pending.remove(bookId);
     if (ms != null) _put(_with(_get(bookId), positionMs: ms));
+    final played = _pendingPlayed.remove(bookId);
+    if (played != null) {
+      _played[bookId] = joinPlayed([...playedOf(bookId), ...played]);
+    }
   }
 
   /// Source of the pause and played times.
@@ -103,15 +114,17 @@ final class FakePlaybackStore implements PlaybackStore {
   }
 
   @override
-  Future<void> savePosition(String bookId, int positionMs) async {
-    final s = _get(bookId);
+  Future<void> savePosition(
+    String bookId,
+    int positionMs, {
+    List<PlayedSpan> played = const [],
+  }) async {
+    _get(bookId);
     positionWrites.add((bookId, positionMs));
     final ms = positionMs.clamp(0, _durations[bookId]!);
-    if (deferPositions) {
-      _pending[bookId] = ms;
-    } else {
-      _put(_with(s, positionMs: ms));
-    }
+    _pending[bookId] = ms;
+    _pendingPlayed[bookId] = [...?_pendingPlayed[bookId], ...played];
+    if (!deferPositions) _settle(bookId);
   }
 
   @override

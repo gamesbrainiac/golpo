@@ -6,12 +6,16 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' show max, min;
 
 import 'package:drift/drift.dart';
 
+import '../../src/companion/link/preserved_book_data.dart';
 import '../../src/companion/matching/merge_copies.dart';
+import '../../src/summaries/played_audio.dart';
 import '../db/library_database.dart';
 import '../db/library_feature.dart';
+import '../db/played_rows.dart';
 import '../db/tables.dart';
 import '../drift_library_repository.dart' show WriteStepHook;
 import '../import/content_hash.dart';
@@ -298,6 +302,9 @@ final class BookCopyKeeper {
     int map(int positionMs) => copies.mapPosition(positionMs, kept: kept);
 
     await _mapProgress(bookId, map, keep.durationMs);
+    await _mapPlayed(bookId, copies, kept);
+    // Their chapters get other numbers; they can be made again.
+    await _db.dropSummaries(bookId);
     await _features?.runPositionsMapped(_db, bookId, map);
     await _step('positions-moved');
     await mergeCopyMatches(
@@ -379,6 +386,27 @@ final class BookCopyKeeper {
         positionBeforeFinishMs: Value(before == null ? null : map(before)),
       ),
     );
+  }
+
+  /// What was played of any copy was played of the kept one. Chapter by
+  /// chapter, because the copies differ a little in length.
+  Future<void> _mapPlayed(String bookId, BookCopies copies, int kept) async {
+    final played = await readPlayedRows(_db, bookId);
+    if (played.isEmpty) return;
+    int map(int positionMs) => copies.mapPosition(positionMs, kept: kept);
+    final mapped = <PlayedSpan>[];
+    for (final copy in copies.copies) {
+      for (final c in copy.chapters) {
+        for (final s in played) {
+          final start = max(s.startMs, c.startMs);
+          final end = min(s.endMs, c.endMs);
+          if (start >= end) continue;
+          mapped.add(PlayedSpan(map(start), map(end - 1) + 1));
+        }
+      }
+    }
+    await clearPlayedRows(_db, bookId);
+    await addPlayedRows(_db, bookId, mapped);
   }
 
   /// Takes the files that go out of the list of the book's finished download,

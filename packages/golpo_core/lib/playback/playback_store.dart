@@ -1,6 +1,8 @@
 /// What the engine needs from persistence.
 library;
 
+import '../src/summaries/played_audio.dart';
+
 /// The saved playback state of a book.
 final class SavedPlayback {
   /// Creates a saved state.
@@ -92,8 +94,13 @@ abstract interface class PlaybackStore {
   /// book never played reads as position 0, not finished, no speed.
   Future<SavedPlayback?> load(String bookId);
 
-  /// Records [positionMs] for [bookId].
-  Future<void> savePosition(String bookId, int positionMs);
+  /// Records [positionMs] for [bookId] and the audio [played] since earlier
+  /// saves. A stretch may come again, also longer than before.
+  Future<void> savePosition(
+    String bookId,
+    int positionMs, {
+    List<PlayedSpan> played = const [],
+  });
 
   /// Writes every pending position now.
   Future<void> flush();

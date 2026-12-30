@@ -690,20 +690,29 @@ final class BackupExporter {
     };
   }
 
+  /// The progress of each book. What was played (`played`, pairs of start and
+  /// end) and the answer about earlier listening (`heardBefore`) are optional
+  /// keys, same format version.
   Stream<String> _progressJson(List<String> bookIds) async* {
     var buf = StringBuffer('{"progress":[');
     var first = true;
     for (final id in bookIds) {
       final p = await progress.getProgress(id);
       if (p == null) continue;
+      final played = await progress.playedSpans(id);
       if (!first) buf.write(',');
       first = false;
       buf.write(
         canonicalJsonString({
           'bookId': p.bookId,
           'finished': p.finished,
+          'heardBefore': ?await progress.heardBefore(id),
           'lastPauseAt': p.lastPauseAt?.toUtc().toIso8601String(),
           'lastPlayedAt': p.lastPlayedAt?.toUtc().toIso8601String(),
+          if (played.isNotEmpty)
+            'played': [
+              for (final s in played) [s.startMs, s.endMs],
+            ],
           'positionBeforeFinishMs': p.positionBeforeFinishMs,
           'positionMs': p.positionMs,
           'speed': p.speed,

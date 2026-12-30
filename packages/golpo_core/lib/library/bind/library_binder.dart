@@ -29,6 +29,9 @@
 ///   end). All finished means finished. Last played is the latest of the
 ///   sources. Nothing is lost: every source's own progress, details and ids
 ///   are remembered (settings key `book.<id>.bound`) for unbind.
+/// * **Played audio** moves with the timeline, both ways. The bound book was
+///   asked about earlier listening when every source with progress was; the
+///   answer of a bound book goes to all its parts. Summaries are not kept.
 /// * **Bookmarks.** Move with their positions shifted into the bound book
 ///   (through the features' timeline hook), keeping their ids and notes.
 /// * **Unbind.** Parts return in order, in the bound book's place, with the
@@ -44,14 +47,17 @@
 library;
 
 import 'dart:convert';
+import 'dart:math' show max, min;
 
 import 'package:drift/drift.dart';
 
+import '../../src/summaries/played_audio.dart';
 import '../availability/book_availability.dart';
 import '../book_metadata.dart';
 import '../db/book_detail_rows.dart';
 import '../db/library_database.dart';
 import '../db/library_feature.dart';
+import '../db/played_rows.dart';
 import '../db/tables.dart';
 import '../drift_library_repository.dart';
 import '../library_repository.dart';
@@ -271,6 +277,9 @@ class LibraryBinder {
       final progress = [for (final id in ids) await _progress(id)];
       final edited = [for (final id in ids) await _edited(id)];
       final details = [for (final id in ids) await _details(id)];
+      final heardBefore = [
+        for (final id in ids) await readHeardBefore(_db, id),
+      ];
       final offsets = <int>[];
       var total = 0;
       for (final p in parts) {
@@ -327,6 +336,13 @@ class LibraryBinder {
             ),
           );
         }
+        await _movePlayed(
+          from: ids[i],
+          to: newId,
+          startMs: 0,
+          endMs: parts[i].durationMs > 0 ? parts[i].durationMs : null,
+          offsetMs: offsets[i],
+        );
         await _features?.runTimelineMoved(
           _db,
           TimelineMove(
@@ -356,6 +372,14 @@ class LibraryBinder {
             );
       }
 
+      final answers = [
+        for (var i = 0; i < ids.length; i++)
+          if ((progress[i]?.positionMs ?? 0) > 0) heardBefore[i],
+      ];
+      if (answers.isNotEmpty && !answers.contains(null)) {
+        await writeHeardBefore(_db, newId, !answers.contains(false));
+      }
+
       // Remember each source for unbind.
       final memory = {
         'boundPositionMs': bound?.positionMs ?? 0,
@@ -383,6 +407,7 @@ class LibraryBinder {
                   },
               ],
               if (progress[i] != null) 'progress': _progressJson(progress[i]!),
+              'heardBefore': ?heardBefore[i],
             },
         ],
       };
@@ -461,6 +486,7 @@ class LibraryBinder {
     }
 
     final chapters = await _chapters(bookId);
+    final boundHeardBefore = await readHeardBefore(_db, bookId);
     final boundDetails = _ownDetails(await _details(bookId));
     final created = <String>[];
     final books = <LibraryBook>[];
@@ -519,6 +545,18 @@ class LibraryBinder {
           ),
         );
       }
+      await _movePlayed(
+        from: bookId,
+        to: id,
+        startMs: starts[i],
+        endMs: end,
+        offsetMs: -starts[i],
+      );
+      await writeHeardBefore(
+        _db,
+        id,
+        boundHeardBefore ?? m?['heardBefore'] as bool?,
+      );
       await _features?.runTimelineMoved(
         _db,
         TimelineMove(
@@ -612,6 +650,21 @@ class LibraryBinder {
     }
     return UnbindOutcome.done(books);
   });
+
+  /// Gives [to] what was played of [from] between [startMs] and [endMs].
+  Future<void> _movePlayed({
+    required String from,
+    required String to,
+    required int startMs,
+    required int? endMs,
+    required int offsetMs,
+  }) async => addPlayedRows(_db, to, [
+    for (final s in await readPlayedRows(_db, from))
+      PlayedSpan(
+        max(s.startMs, startMs) + offsetMs,
+        (endMs == null ? s.endMs : min(s.endMs, endMs)) + offsetMs,
+      ),
+  ]);
 
   static List<StoredBookDetail> _rememberedDetails(Object? json) {
     final fields = MissingDetail.values.asNameMap();

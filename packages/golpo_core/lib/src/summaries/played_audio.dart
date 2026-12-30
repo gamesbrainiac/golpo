@@ -3,7 +3,8 @@
 /// The library stores where the listener IS (`progress.position_ms`). A jump
 /// writes that too, and "finished" is also set by hand or by playing the last
 /// minute after a jump, so neither says what was heard. [PlayedAudio] is the
-/// one thing the summaries need beyond what is stored.
+/// one thing the summaries need beyond that. The player records it with every
+/// position it saves, and the library's `ProgressStore` keeps it.
 library;
 
 /// A stretch of audio that was played, in milliseconds of the book's own
@@ -64,15 +65,21 @@ abstract final class HeardRules {
   static const longestGapMs = 120000;
 }
 
+/// [spans] in order, with those that touch, overlap or lie no more than
+/// [HeardRules.joinMs] apart joined. Impossible ones are left out.
+List<PlayedSpan> joinPlayed(Iterable<PlayedSpan> spans) => _join(
+  [
+    for (final s in spans)
+      if (s.startMs >= 0 && s.lengthMs > 0) s,
+  ]..sort((a, b) => a.startMs.compareTo(b.startMs)),
+  (_, _, gap) => gap <= HeardRules.joinMs,
+);
+
 /// The stretches of a book that count as heard, in order and apart. Skipping
 /// through a book in small steps gives none, and a jump ahead never closes
 /// what it left out.
 List<PlayedSpan> heardRuns(Iterable<PlayedSpan> played) {
-  final sorted = [
-    for (final s in played)
-      if (s.startMs >= 0 && s.lengthMs > 0) s,
-  ]..sort((a, b) => a.startMs.compareTo(b.startMs));
-  final joined = _join(sorted, (_, _, gap) => gap <= HeardRules.joinMs);
+  final joined = joinPlayed(played);
   return _join(
     [
       for (final s in joined)

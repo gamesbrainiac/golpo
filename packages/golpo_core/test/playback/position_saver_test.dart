@@ -58,11 +58,15 @@ final class RecordingStore implements PlaybackStore {
   Future<SavedPlayback?> load(String bookId) => inner.load(bookId);
 
   @override
-  Future<void> savePosition(String bookId, int positionMs) async {
+  Future<void> savePosition(
+    String bookId,
+    int positionMs, {
+    List<PlayedSpan> played = const [],
+  }) async {
     log.add('save $bookId $positionMs');
     await _gate(holdSaves);
     if (failing) throw StateError('disk full');
-    await inner.savePosition(bookId, positionMs);
+    await inner.savePosition(bookId, positionMs, played: played);
   }
 
   @override
