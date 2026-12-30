@@ -5,6 +5,7 @@
 import 'package:flutter/foundation.dart' show FlutterError;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/flavour/flavour.dart';
 import 'package:golpo/platform/plugin_bundled/asset_bundled_catalog.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:golpo_plugin_host/testing.dart' show bundledPluginIds;
@@ -39,12 +40,15 @@ void main() {
         'org.golpo.gutenberg',
       ]),
     );
-    final packages = await AssetBundledPluginCatalog(productBuild: false)
-        .packages();
+    final packages = await AssetBundledPluginCatalog(
+      productBuild: false,
+      edition: Flavour.open,
+    ).packages();
     expect(packages.map((p) => p.id), index.entries.map((e) => e.id));
     expect(packages.map((p) => p.name), [
       'LibriVox',
       'Open Library',
+      'Audnexus',
       'Project Gutenberg',
     ]);
     expect(
@@ -63,10 +67,12 @@ void main() {
     Future<List<String>> listed(
       TestOnlyAppBundle bundle, {
       required bool productBuild,
+      Flavour edition = Flavour.store,
     }) async => [
       for (final p in await AssetBundledPluginCatalog(
         bundle: bundle,
         productBuild: productBuild,
+        edition: edition,
       ).packages())
         p.id,
     ];
@@ -79,6 +85,10 @@ void main() {
       placeholder: (id) => id == 'org.golpo.openlibrary',
     );
     expect(await listed(one, productBuild: true), ['org.golpo.librivox']);
+    expect(await listed(one, productBuild: true, edition: Flavour.open), [
+      'org.golpo.librivox',
+      'org.golpo.audnexus',
+    ]);
   });
 
   test('a product build reserves the ids of placeholder entries too', () async {
@@ -88,7 +98,12 @@ void main() {
           bundle: bundle,
           productBuild: true,
         ).reservedIds(),
-        {'org.golpo.librivox', 'org.golpo.openlibrary', 'org.golpo.gutenberg'},
+        {
+          'org.golpo.librivox',
+          'org.golpo.openlibrary',
+          'org.golpo.audnexus',
+          'org.golpo.gutenberg',
+        },
       );
     }
   });

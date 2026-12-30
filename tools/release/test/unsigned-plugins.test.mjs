@@ -18,7 +18,7 @@ const TIMEOUT = { timeout: 120_000 };
 const CHANGED = 'org.golpo.openlibrary';
 const OTHERS = PLUGINS.filter((id) => id !== CHANGED);
 const UP_TO_DATE = /app\/assets\/plugins is up to date/;
-const FILES = ['index.json', ...PLUGINS.map((id) => `${id}.golpo`)];
+const FILES = ['index.json', ...PLUGINS.map((id) => `${id}.golpo`)].sort();
 const base = realpathSync(mkdtempSync(join(tmpdir(), 'golpo-unsigned-plugins-test-')));
 after(() => rmSync(base, { recursive: true, force: true }));
 

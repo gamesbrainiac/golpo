@@ -204,7 +204,12 @@ final class SameIdRig {
           ),
         );
       final report = await launch(updateConsent: hook);
-      return Delivery(report.of(entryId)?.outcome, consents);
+      var result = report.of(entryId);
+      if (result?.status == BundledSeedStatus.offered) {
+        // A plugin that only the user installs: they tap Install.
+        result = await _seeder(hook).installOffered(entryId, consent: hook);
+      }
+      return Delivery(result?.outcome, consents);
     }
     final outcome = await installer.install(
       await sourceFor(source, p),
@@ -215,21 +220,22 @@ final class SameIdRig {
   }
 
   /// An app launch: a new bundled seeder over [bundledCatalog].
-  Future<BundledSeedReport> launch({ConsentHook? updateConsent}) {
-    final seeder = updateConsent == null
-        ? BundledPluginSeeder(
-            installer: installer,
-            catalog: _Catalog(bundledCatalog),
-            store: BundledSeedStore(db),
-          )
-        : BundledPluginSeeder(
-            installer: installer,
-            catalog: _Catalog(bundledCatalog),
-            store: BundledSeedStore(db),
-            updateConsent: updateConsent,
-          );
-    return seeder.seedOnFirstLaunch();
-  }
+  Future<BundledSeedReport> launch({ConsentHook? updateConsent}) =>
+      _seeder(updateConsent).seedOnFirstLaunch();
+
+  BundledPluginSeeder _seeder(ConsentHook? updateConsent) =>
+      updateConsent == null
+      ? BundledPluginSeeder(
+          installer: installer,
+          catalog: _Catalog(bundledCatalog),
+          store: BundledSeedStore(db),
+        )
+      : BundledPluginSeeder(
+          installer: installer,
+          catalog: _Catalog(bundledCatalog),
+          store: BundledSeedStore(db),
+          updateConsent: updateConsent,
+        );
 
   var _serial = 0;
 

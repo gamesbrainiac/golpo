@@ -31,6 +31,7 @@ const _store = golpoFlavour == Flavour.store;
 const _librivox = 'org.golpo.librivox';
 const _openLibrary = 'org.golpo.openlibrary';
 const _gutenberg = 'org.golpo.gutenberg';
+const _audnexus = 'org.golpo.audnexus';
 
 const _routeKey = 'downloadRoute';
 const _secretKey = 'torboxApiKey';
@@ -136,6 +137,7 @@ void main() {
       for (final id in bundledPluginIds) {
         expect(ready.seeding!.of(id)!.status, BundledSeedStatus.offered);
       }
+      expect(ready.seeding!.of(_audnexus), isNull);
       expect(ready.host.scheduler.pluginIds, isEmpty);
     });
     expect(await phone.installed(), isEmpty);
@@ -143,14 +145,19 @@ void main() {
     expect(phone.problems, isEmpty);
   }, skip: _store ? false : 'store edition only');
 
-  test('first start of the open edition: all are installed', () async {
-    final phone = _newPhone();
-    final ready = await phone.launch();
-    for (final id in bundledPluginIds) {
-      expect(ready.seeding!.of(id)!.status, BundledSeedStatus.installed);
-    }
-    expect(await phone.installed(), bundledPluginIds.toSet());
-  }, skip: _store ? 'open edition only' : false);
+  test(
+    'first start of the open edition: all but Audnexus are installed',
+    () async {
+      final phone = _newPhone();
+      final ready = await phone.launch();
+      for (final id in bundledPluginIds) {
+        expect(ready.seeding!.of(id)!.status, BundledSeedStatus.installed);
+      }
+      expect(ready.seeding!.of(_audnexus)!.status, BundledSeedStatus.offered);
+      expect(await phone.installed(), bundledPluginIds.toSet());
+    },
+    skip: _store ? 'open edition only' : false,
+  );
 
   test('an offered plugin is installed offline, after consent, and is there '
       'after a restart', () async {

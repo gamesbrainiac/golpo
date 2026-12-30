@@ -295,6 +295,19 @@ describe('a failure fails the check', () => {
     assert.match(f.run({}, { 'build-android-store': { plugins: 'extra' } }).out, /bundled plugins in the build that are not committed: org\.example\.stray\.golpo/);
   });
 
+  it('a plugin that only the open edition has fails in a store build, and is missed in an open one', () => {
+    const f = fixture();
+    f.write('app/android/app/build.gradle.kts', '// changed\n');
+    f.commit();
+    const clean = f.run();
+    assert.equal(clean.code, 0, clean.out);
+    const leak = f.run({}, { 'build-android-store': { plugins: 'openOnly' } });
+    assert.notEqual(leak.code, 0);
+    assert.match(leak.out, /the store build holds plugins that only the open edition has: org\.golpo\.open\.golpo/);
+    const { problems } = verifyAndroid({ apk: join(f.root, 'app/build/app/outputs/flutter-apk/app-store-debug.apk'), flavour: 'open', root: f.root });
+    assert.ok(problems.some((p) => /bundled plugins differ from the committed ones .*: index\.json/.test(p)), problems.join('\n'));
+  });
+
   it('a development certificate or CA name in the build fails', () => {
     const f = fixture();
     f.write('app/android/app/build.gradle.kts', '// changed\n');
@@ -416,6 +429,7 @@ describe('what is checked in the iPhone app', () => {
     assert.match(verifyIos({ app, root: f.root, flavour: 'store' }).problems[0], /bundle id is me\.nafiulis\.golpo\.open; the store flavour's is me\.nafiulis\.golpo/);
     assert.match(build({ devSubject: true }).r.out, /development trust: Runner\.debug\.dylib: development CA subject name/);
     assert.match(build({ plugins: 'different' }).r.out, /bundled plugins differ/);
+    assert.match(build({ plugins: 'openOnly' }).r.out, /the store build holds plugins that only the open edition has: org\.golpo\.open\.golpo/);
   });
 });
 

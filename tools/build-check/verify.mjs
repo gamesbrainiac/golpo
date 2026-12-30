@@ -2,7 +2,7 @@
 // { problems: [text], notes: [text], bytes } and never throws for a bad artefact: a missing or unreadable one is a problem.
 //
 // Both: the application or bundle id and the label are the flavour's, the bundled plugins inside are byte for byte the
-// committed ones (and no others), no development certificate and no debug-only network trust, no test copy (`.e2e`),
+// committed ones of that flavour (and no others: a store build holds none that only the open edition has), no development certificate and no debug-only network trust, no test copy (`.e2e`),
 // and no Flutter default icon. These are DEBUG builds: they carry the development-hosts code path by design (the
 // release guard, `make guard-dev-trust`, is the check for that), so what is looked for here is the development
 // CERTIFICATE and an ATS relaxation, not the code that is compiled out of releases.
@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { FLUTTER_DEFAULT_ICON_HASHES } from '../brand/default-icons.mjs';
 import { MARKERS, caMarkers, scanArtefact } from '../guardrails/no-dev-trust.mjs';
-import { releaseFilesProblems } from '../release/first-party-packages.mjs';
+import { DEVELOPMENT_DIR, neverShippedFile, openEditionOnly, pluginFilesFor, releaseFilesProblems } from '../release/first-party-packages.mjs';
 
 /** Launcher labels by flavour (app/android/app/build.gradle.kts resValue app_name; CFBundleDisplayName on iOS is the store's). */
 export const LABELS = Object.freeze({ store: 'Golpo', open: 'Golpo Open' });
@@ -50,25 +50,21 @@ function devFindings(artefact, root, mode = 'debug') {
   return r.findings.filter((f) => !expected.includes(f.marker.id)).map((f) => `${f.file}: ${f.marker.what}`);
 }
 
-/** The committed plugin bundle: { name: bytes } of app/assets/plugins. */
-function committedPlugins(root) {
-  const dir = join(root, 'app/assets/plugins');
-  const out = {};
-  if (existsSync(dir)) for (const name of readdirSync(dir).sort()) out[name] = readFileSync(join(dir, name));
-  return out;
-}
-
-function comparePlugins(root, inside, read, problems, notes) {
-  const want = committedPlugins(root);
+/** The plugins inside a debug or profile build are those of app/assets/plugins that its edition has. */
+function comparePlugins(root, flavour, inside, read, problems, notes) {
+  const want = Object.fromEntries(pluginFilesFor(root, DEVELOPMENT_DIR, flavour));
   const names = Object.keys(want);
   if (names.length === 0) problems.push('app/assets/plugins holds no committed plugins to compare with');
   const missing = names.filter((n) => !inside.has(n));
   const different = names.filter((n) => inside.has(n) && sha(read(n)) !== sha(want[n]));
-  const extra = [...inside].filter((n) => !(n in want));
+  const only = flavour === 'store' ? openEditionOnly(root) : [];
+  const openOnly = [...inside].filter((n) => neverShippedFile(n, only));
+  const extra = [...inside].filter((n) => !(n in want) && !openOnly.includes(n));
+  if (openOnly.length) problems.push(`the store build holds plugins that only the open edition has: ${openOnly.join(', ')}`);
   if (missing.length) problems.push(`bundled plugins missing from the build: ${missing.join(', ')}`);
   if (different.length) problems.push(`bundled plugins differ from the committed ones (run make bundle-plugins?): ${different.join(', ')}`);
   if (extra.length) problems.push(`bundled plugins in the build that are not committed: ${extra.join(', ')}`);
-  if (!missing.length && !different.length && !extra.length && names.length) notes.push(`${names.length} bundled plugin files equal the committed ones`);
+  if (!missing.length && !different.length && !extra.length && !openOnly.length && names.length) notes.push(`${names.length} bundled plugin files equal the committed ones`);
 }
 
 // ---------------------------------------------------------------------------------------------- Android
@@ -137,10 +133,10 @@ export function verifyAndroid({ apk, flavour, root, env = process.env, release =
   const prefix = 'assets/flutter_assets/assets/plugins/';
   const inside = new Set([...entries].filter((e) => e.startsWith(prefix) && !e.endsWith('/')).map((e) => e.slice(prefix.length)));
   if (release) {
-    const wrong = releaseFilesProblems(root, new Map([...inside].map((n) => [n, read(prefix + n)])));
+    const wrong = releaseFilesProblems(root, new Map([...inside].map((n) => [n, read(prefix + n)])), flavour);
     problems.push(...wrong);
     if (wrong.length === 0) notes.push(`the bundled plugin files are those of a release (${[...inside].sort().join(', ')})`);
-  } else comparePlugins(root, inside, (n) => read(prefix + n), problems, notes);
+  } else comparePlugins(root, flavour, inside, (n) => read(prefix + n), problems, notes);
 
   // development certificate and debug-only trust
   if (entries.has('res/raw/golpo_dev_ca.pem') && read('res/raw/golpo_dev_ca.pem').length > 0) problems.push('res/raw/golpo_dev_ca.pem holds a development certificate');
@@ -213,7 +209,7 @@ export function verifyIos({ app, root, flavour = 'store', defaultIcons = FLUTTER
   // bundled plugins
   const prefix = 'Frameworks/App.framework/flutter_assets/assets/plugins/';
   const inside = new Set(files.filter((f) => f.rel.startsWith(prefix)).map((f) => f.rel.slice(prefix.length)));
-  comparePlugins(root, inside, (n) => readFileSync(join(app, prefix + n)), problems, notes);
+  comparePlugins(root, flavour, inside, (n) => readFileSync(join(app, prefix + n)), problems, notes);
 
   // development certificate and ATS relaxations
   try {

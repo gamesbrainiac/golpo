@@ -19,6 +19,7 @@ import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
 import 'package:golpo/features/plugins/providers/plugin_settings_port.dart';
 import 'package:golpo/features/plugins/update/link_update_port.dart';
 import 'package:golpo/features/plugins/update/link_update_text.dart';
+import 'package:golpo/flavour/flavour.dart';
 import 'package:golpo/platform/plugin_update/unknown_update_network.dart';
 import 'package:golpo/platform/storage_root.dart';
 import 'package:golpo_core/golpo_core.dart' show LibraryDatabase;
@@ -139,7 +140,11 @@ void main() {
     test('lists the built-in packages and the seeded ids', () async {
       expect(
         [for (final b in await port.bundledPackages()) b.id]..sort(),
-        [...bundledPluginIds]..sort(),
+        [
+          ...bundledPluginIds,
+          // The one difference between the editions.
+          if (golpoFlavour == Flavour.open) ...openEditionOnlyPluginIds,
+        ]..sort(),
       );
       expect(await port.seededBundledIds(), containsAll([_librivox]));
     });

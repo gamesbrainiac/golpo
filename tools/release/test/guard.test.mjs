@@ -146,6 +146,27 @@ describe('a leaking store build', () => {
       assert.ok(r.text.includes(`LEAK`) && r.text.includes(name) && r.text.includes('[releases-repository]'), r.text);
     }
   });
+  it('a plugin that only the open edition has fails in a store build on Android and iOS, under any name, and as a list entry', () => {
+    const plugins = { apk: 'assets/flutter_assets/assets/plugins', ipa: 'Frameworks/App.framework/flutter_assets/assets/plugins' };
+    const packed = zip({ 'manifest.json': '{"id":"org.golpo.audnexus"}', 'plugin.js': 'x' });
+    const made = {
+      apk: (flavour, extra) => file(zip(apkFiles(flavour, { extra }))),
+      ipa: (flavour, extra) => file(zip(ipaFiles(flavour, { extra })), 'ipa'),
+    };
+    for (const [ext, make] of Object.entries(made)) {
+      for (const [name, bytes] of [
+        [`${plugins[ext]}/org.golpo.audnexus.golpo`, packed],
+        [`${plugins[ext]}/org.golpo.audnexus.golpo`, 'not a zip'],
+        [`${plugins[ext]}/other.golpo`, packed],
+        [`${plugins[ext]}/index.json`, '{"plugins":[{"id":"org.golpo.audnexus"}]}'],
+      ]) {
+        const r = store(make('store', { [name]: bytes }));
+        assert.equal(r.code, 1, `${name}: ${r.text}`);
+        assert.ok(r.text.includes(name) && r.text.includes('holds the plugin org.golpo.audnexus, which only the open edition has'), r.text);
+        assert.equal(open(make('open', { [name]: bytes })).code, 0, name);
+      }
+    }
+  });
   it('two files whose names differ only in case are both read', () => {
     const r = store(file(zip(apkFiles('store', { extra: { 'res/Ab.xml': RELEASES_REPOSITORY, 'res/aB.xml': 'nothing' } }))));
     assert.equal(r.code, 1);

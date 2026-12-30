@@ -19,6 +19,14 @@
       "placeholder": true
     },
     {
+      "id": "org.golpo.audnexus",
+      "version": "0.1.0",
+      "name": "Audnexus",
+      "description": "Narrators, series, length, descriptions, publishers, dates and covers of audiobooks from the public Audnexus service, to fill in the details of books you have. Metadata only: no search, no downloads, no account.",
+      "file": "org.golpo.audnexus.golpo",
+      "placeholder": true
+    },
+    {
       "id": "org.golpo.gutenberg",
       "version": "0.1.0",
       "name": "Project Gutenberg",

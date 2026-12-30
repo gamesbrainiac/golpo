@@ -9,12 +9,15 @@ import { createPrivateKey } from 'node:crypto';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { APP_KEYS_FILE, NEVER_RELEASED_FILE, RELEASE_DIR, TEST_KEYS_FILE } from '../first-party-packages.mjs';
+import { APP_KEYS_FILE, NEVER_RELEASED_FILE, OPEN_ONLY_FILE, RELEASE_DIR, TEST_KEYS_FILE, writeStoreLists } from '../first-party-packages.mjs';
 import { REAL_ROOT } from './android-open-fixture.mjs';
 import { git, randomPassword } from './sign-apk-fixture.mjs';
 
-/** The plugins of a finished version. */
-export const PLUGINS = ['org.golpo.librivox', 'org.golpo.openlibrary'];
+/** In the open edition only. */
+export const AUDNEXUS = 'org.golpo.audnexus';
+/** The plugins of a finished version of both editions, and of the open one. */
+export const STORE_PLUGINS = ['org.golpo.librivox', 'org.golpo.openlibrary'];
+export const PLUGINS = [...STORE_PLUGINS, AUDNEXUS];
 /** In development bundles only, by the fixed rule. */
 export const GUTENBERG = 'org.golpo.gutenberg';
 export const SIGNED = 'build/first-party';
@@ -32,10 +35,12 @@ export function createFirstPartyFixture(base) {
   copy('packages/golpo_plugin_host/assets');
   copy(TEST_KEYS_FILE);
   copy(NEVER_RELEASED_FILE);
+  copy(OPEN_ONLY_FILE);
   copy('app/assets/plugins');
   // no plugin is signed yet, also when the owner has signed those of the real repository
   mkdirSync(join(f.root, RELEASE_DIR), { recursive: true });
   writeFileSync(join(f.root, RELEASE_DIR, 'index.json'), `${JSON.stringify({ format: 'golpo-bundled-plugins', version: 1, plugins: [] }, null, 2)}\n`);
+  writeStoreLists(f.root);
   for (const id of [...PLUGINS, GUTENBERG]) {
     for (const name of ['manifest.json', 'icon.svg', 'src']) copy(`plugins/${id}/${name}`);
     symlinkSync(join(REAL_ROOT, 'plugins', id, 'node_modules'), join(f.root, 'plugins', id, 'node_modules'));

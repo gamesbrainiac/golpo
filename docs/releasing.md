@@ -58,7 +58,7 @@ to type, what it asks and what you see when it worked. If you see something else
 
 **1. Sign the plugins, if one changed.** `make check` names a changed first-party plugin in a line with `NOTICE`.
 `make release-prepare` refuses until it is done. How: [The plugins inside the app](#the-plugins-inside-the-app-a-third-key).
-You see nothing special. Commit `app/release_plugins` and `app/assets/plugins`. Skip this step when nothing changed.
+You see nothing special. Commit `app/release_plugins`, `app/store_plugins` and `app/assets/plugins`. Skip this step when nothing changed.
 
 **2. Draft the notes.** This reads the commit messages since the last stable tag.
 
@@ -904,7 +904,7 @@ the releases page. Old releases are not signed again with the new key; the files
 
 ## The plugins inside the app: a third key
 
-LibriVox and Open Library are part of the app (Project Gutenberg never is), and a release build offers them only when they are signed with
+LibriVox and Open Library are part of the app, and Audnexus is part of the open edition (Project Gutenberg never is), and a release build offers them only when they are signed with
 the owner's plugin key. That is another key than the two above, `golpo-first-party.key`, kept in the same folder and on the same
 stick with the same password. [The key that signs Golpo's own plugins](first-party-key.md) says how to make it, once. You sign
 only before a release, and only when one of these plugins has changed since you last did; `make check` names them in a line with
@@ -915,7 +915,7 @@ make sign-first-party KEY="$KEYS/golpo-first-party.key"
 make bundle-plugins RELEASE=1
 ```
 
-Then commit `app/release_plugins` and `app/assets/plugins`, before the tag. Every release build takes the plugins from
+Then commit `app/release_plugins`, `app/store_plugins` and `app/assets/plugins`, before the tag. Every release build takes the plugins from
 `app/release_plugins`; the commands below refuse to build when that folder is not signed with the key in the app, and check that
 the finished file holds exactly its files. **The key does not exist yet**, so a release built today has no plugin inside.
 

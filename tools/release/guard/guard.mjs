@@ -13,7 +13,8 @@
 // What is checked:
 //   both:  every inBoth text and no inNoBuild text in EVERY Dart snapshot (one per ABI);
 //   store: no marker or address in any file of the package (nested zips and gzip files are opened), nor
-//          in a file name;
+//          in a file name; no package of a plugin that only the open edition has, by its file name or by the id in its
+//          manifest, and no plugin list that names one (complete-book-details D8);
 //   open:  every marker and address in EVERY Dart snapshot (one per ABI), and the `dex` ones in the Kotlin code.
 // Text is looked for as UTF-8, as Latin-1 and as UTF-16LE: a Dart snapshot keeps a string in one of the last two (`strings`
 // alone misses the last, which is why this reads the bytes). `nm` has nothing to add: a release snapshot exports only its
@@ -29,6 +30,7 @@ import { gunzipSync } from 'node:zlib';
 import { readZipBytes } from '../../audit/zip.mjs';
 import { readVersions } from '../../build-check/verify.mjs';
 import { RELEASES_REPOSITORY } from '../altstore.mjs';
+import { OPEN_ONLY_FILE, neverShippedFile, openEditionOnly } from '../first-party-packages.mjs';
 import { collector, sharedSchemes } from './isolation.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -152,6 +154,20 @@ function unpack(label, bytes, visit, depth = 0) {
   return undefined;
 }
 
+/** Which of the plugins `ids` this piece is or lists: the package file, the manifest in it, or the app's list of plugins. */
+function openOnlyPlugin(label, piece, ids) {
+  const named = neverShippedFile(label.split('!').pop(), ids);
+  if (named) return named;
+  if (!/(^|[!/])(manifest|index)\.json$/.test(label)) return undefined;
+  let json;
+  try {
+    json = JSON.parse(piece.toString('utf8'));
+  } catch {
+    return undefined;
+  }
+  return ids.find((id) => json?.id === id || (Array.isArray(json?.plugins) && json.plugins.some((p) => p?.id === id)));
+}
+
 // The layouts. `native`: a file of an ABI folder. `snapshot`: where the Dart snapshot is. `identity`: the file naming the application id.
 const APK = {
   kind: 'APK', platform: 'android', native: /^lib\/([^/]+)\/([^/]+)$/, dex: /^classes\d*\.dex$/, identity: /^AndroidManifest\.xml$/,
@@ -234,6 +250,7 @@ export function checkArtefact(path, flavour, { list = readList(), root = REPO_RO
   const onThisPlatform = (m) => m.platforms.includes(layout.platform);
   // Everything open-only counts as a leak, also a marker listed for the other platform.
   const openOnly = [...list.markers, ...list.addresses];
+  const openPlugins = flavour === 'store' ? openEditionOnly(root) : [];
   const required = [...list.markers, ...list.addresses].filter(onThisPlatform);
   const requiredInBoth = list.inBoth.filter(onThisPlatform);
 
@@ -271,7 +288,13 @@ export function checkArtefact(path, flavour, { list = readList(), root = REPO_RO
     if (flavour === 'store') {
       const leak = (marker, where, at) => findings.push({ type: 'leak', marker, where, abi: native?.[1], text: at === null ? 'in the file name' : `at byte ${at}` });
       for (const m of openOnly) if (name.includes(m.text)) leak(m, name, null);
+      const plugin = (label, piece) => {
+        const id = openOnlyPlugin(label, piece, openPlugins);
+        if (id) findings.push({ type: 'leak', where: label, text: `holds the plugin ${id}, which only the open edition has (${OPEN_ONLY_FILE})` });
+      };
+      if (isZip(bytes)) plugin(name, bytes); // (what is in it comes below)
       unpack(name, bytes, (label, piece) => {
+        plugin(label, piece);
         const folded = lower(piece);
         for (const m of openOnly) {
           const at = m.anyCase ? offsetOf(folded, m.text.toLowerCase()) : offsetOf(piece, m.text);

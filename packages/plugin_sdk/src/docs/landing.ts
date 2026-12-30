@@ -449,7 +449,7 @@ export function renderLanding(sources: LandingSources): string {
     chapter(
       "find",
       "Plugins go looking.",
-      "One search asks your library and every plugin. LibriVox brings free audiobooks, and Open Library adds covers and details. <strong>Every plugin runs in a sandbox, and you see what it can access first.</strong>",
+      "One search asks your library and every plugin. LibriVox brings free audiobooks, and Open Library adds covers and details. Golpo Open also offers Audnexus, for narrators and series. <strong>Every plugin runs in a sandbox, and you see what it can access first.</strong>",
     ),
     `<div class="wrap"><div class="find-stage">${phone("search", "Search results from the library and from LibriVox", "w310")}${phone("consent", "The prompt before Open Library is installed: what it can access and the websites it connects to", "w310", "drop")}${phone("downloads", "Downloads: running, paused and waiting for Wi-Fi", "w310")}</div>`,
     '<div class="trio"><p><strong>Search once.</strong> Your own books show up while you’re still typing.</p><p><strong>Check first.</strong> Golpo names the maker, the permissions and the websites a plugin connects to.</p><p><strong>Download.</strong> Pause, resume or wait for Wi-Fi. On Android it carries on in the background.</p></div></div>',

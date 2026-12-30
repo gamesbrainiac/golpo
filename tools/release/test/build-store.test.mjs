@@ -13,15 +13,21 @@ after(() => f.cleanup());
 mkdirSync(join(f.root, 'tools/android'), { recursive: true });
 cpSync(join(REAL_ROOT, 'tools/android/env.sh'), join(f.root, 'tools/android/env.sh'));
 // A fake flutter that writes the output of `build appbundle` or `build ipa`, with PLANT inside its compiled code.
-writeFileSync(join(f.base, 'fake-flutter.mjs'), `import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+writeFileSync(join(f.base, 'fake-flutter.mjs'), `import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 const put = (path, data) => { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, data); };
 const code = 'compiled code ' + (process.env.PLANT ?? '');
+const plugins = (dir) => {
+  put(join(dir, 'flutter_assets/assets/plugins/index.json'), readFileSync('store_plugins/release.json'));
+  if (process.env.PLANT_PLUGIN) put(join(dir, 'flutter_assets/assets/plugins', process.env.PLANT_PLUGIN), 'a plugin');
+};
 if (process.argv[3] === 'appbundle') {
   put('stage/base/lib/arm64-v8a/libapp.so', process.env.NO_CODE ? 'x' : code);
   if (process.env.NO_CODE) rmSync('stage/base/lib', { recursive: true });
   put('stage/base/manifest/AndroidManifest.xml', 'manifest');
+  rmSync('stage/base/assets', { recursive: true, force: true });
+  plugins('stage/base/assets');
   put('stage/base/resources.pb', process.env.PLANT_RESOURCE ?? 'resources');
   const out = join(process.cwd(), 'build/app/outputs/bundle/storeRelease/app-store-release.aab');
   mkdirSync(dirname(out), { recursive: true });
@@ -30,6 +36,7 @@ if (process.argv[3] === 'appbundle') {
 const archive = 'build/ios/archive/Runner.xcarchive';
 put(join(archive, 'Info.plist'), '<plist/>');
 put(join(archive, 'Products/Applications/Runner.app/Frameworks/App.framework/App'), code);
+plugins(join(archive, 'Products/Applications/Runner.app/Frameworks/App.framework'));
 `);
 
 const KINDS = { aab: ['android-store', 'golpo-store-1.4.0.aab'], archive: ['ios-store', 'golpo-store-1.4.0.xcarchive'] };
@@ -50,6 +57,13 @@ for (const kind of Object.keys(KINDS)) {
       assert.equal(r.code, 0, r.out);
       assert.match(r.out, new RegExp(`no-dev-trust: ok .*${KINDS[kind][1].replaceAll('.', '\\.')} `));
       assert.deepEqual(r.files, [KINDS[kind][1]]);
+    });
+    it('Audnexus in it: the build fails and leaves nothing', () => {
+      const r = build(kind, { PLANT_PLUGIN: 'org.golpo.audnexus.golpo' });
+      assert.equal(r.code, 1, r.out);
+      assert.match(r.out, /org\.golpo\.audnexus\.golpo is in the store build, and only the open edition has it/);
+      assert.match(r.out, /does not hold the plugins of a store build/);
+      assert.deepEqual(r.files, []);
     });
     for (const marker of [DEV_HOSTS_MARKER, DEV_MOCK_STORE_HOST, DEV_CA_SUBJECT]) {
       it(`"${marker}" in it: the build fails and leaves nothing`, () => {

@@ -17,11 +17,14 @@
 //   node first-party-packages.mjs release-ready --root REPO
 //     exit 0 when a release build may be made with the plugins of RELEASE_DIR as they are: with the owner's key in the app,
 //     every plugin of a finished version is there and signed with it; with the TEST ONLY key the list there is empty.
-//   node first-party-packages.mjs release-artefact --root REPO ARTEFACT...
-//     exit 0 when each finished APK, AAB, IPA or .app holds exactly the plugin files of RELEASE_DIR, byte for byte
+//   node first-party-packages.mjs release-artefact --root REPO --flavour store|open ARTEFACT... [--flavour ...]
+//     exit 0 when each finished APK, AAB, IPA or .app holds exactly the plugin files of RELEASE_DIR that its edition has, byte
+//     for byte: a store build none of the open edition's own (OPEN_ONLY_FILE), and the list of STORE_LISTS_DIR
+//   node first-party-packages.mjs store-lists --root REPO [--check]
+//     writes the lists of STORE_LISTS_DIR from the lists of the two plugin folders; with --check it only compares
 //
 // tools/bundle-plugins.sh starts them; sign-first-party.mjs uses the functions.
-import { existsSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readZipBytes } from '../audit/zip.mjs';
@@ -33,6 +36,8 @@ export const TEST_KEYS_FILE = 'packages/golpo_plugin_host/test/fixtures/packages
 export const TEST_KEY_LABEL = 'golpo TEST ONLY first-party key';
 /** The one list of plugins that no finished version has; the app is built from the same file. */
 export const NEVER_RELEASED_FILE = 'packages/golpo_plugin_host/lib/src/install/never_released.dart';
+/** The one list of plugins that only the open edition has; the app is built from the same file. */
+export const OPEN_ONLY_FILE = 'packages/golpo_plugin_host/lib/src/install/open_edition_only.dart';
 /** The plugins of development builds: all of them. Always what the sources give, so it needs no key to make. */
 export const DEVELOPMENT_DIR = 'app/assets/plugins';
 /**
@@ -41,6 +46,13 @@ export const DEVELOPMENT_DIR = 'app/assets/plugins';
  * release build.
  */
 export const RELEASE_DIR = 'app/release_plugins';
+/**
+ * The index.json of a store build, for each of the two folders: the same list without the plugins of OPEN_ONLY_FILE. The build
+ * puts it in the place of the folder's own list and takes only the packages that it names, so a store build holds no other.
+ */
+export const STORE_LISTS_DIR = 'app/store_plugins';
+export const STORE_LISTS = Object.freeze({ [DEVELOPMENT_DIR]: `${STORE_LISTS_DIR}/development.json`, [RELEASE_DIR]: `${STORE_LISTS_DIR}/release.json` });
+export const EDITIONS = Object.freeze(['store', 'open']);
 /** The development-only store plugin: in no bundle at all, it is installed by link from the mock store. */
 export const MOCK_STORE = 'org.golpo.mockstore';
 const SDK = 'packages/plugin_sdk';
@@ -76,20 +88,64 @@ export function appKeyIds(root) {
   return keys;
 }
 
-/** The ids of the plugins that no finished version has (NEVER_RELEASED_FILE). An unreadable list is an error, never "none". */
-export function neverReleased(root) {
+/** The ids of the constant `name` in the Dart file `file`. An unreadable list is an error, never "none". */
+function idsOfDart(root, file, name, what) {
   let source = '';
   try {
-    source = readFileSync(join(root, NEVER_RELEASED_FILE), 'utf8');
+    source = readFileSync(join(root, file), 'utf8');
   } catch {
     // reported below
   }
-  const list = /^const neverReleasedPluginIds = <String>\{([^}]*)\};$/m.exec(source)?.[1];
+  const list = new RegExp(`^const ${name} = <String>\\{([^}]*)\\};$`, 'm').exec(source)?.[1];
   const items = (list ?? '').split(',').map((s) => s.trim()).filter(Boolean);
   if (items.length === 0 || !items.every((s) => /^'[a-z0-9.-]+'$/.test(s))) {
-    throw new PackagesError(`${NEVER_RELEASED_FILE} is missing or does not hold the list of plugins that are never released`);
+    throw new PackagesError(`${file} is missing or does not hold the list of plugins that ${what}`);
   }
   return items.map((s) => s.slice(1, -1));
+}
+
+/** The ids of the plugins that no finished version has (NEVER_RELEASED_FILE). */
+export const neverReleased = (root) => idsOfDart(root, NEVER_RELEASED_FILE, 'neverReleasedPluginIds', 'are never released');
+/** The ids of the plugins that only the open edition has (OPEN_ONLY_FILE). */
+export const openEditionOnly = (root) => idsOfDart(root, OPEN_ONLY_FILE, 'openEditionOnlyPluginIds', 'only the open edition has');
+
+/** The list of a store build, as text, from the index.json of `dir`. */
+function storeListText(root, dir) {
+  const own = readIndex(join(root, dir));
+  if (!own) throw new PackagesError(`${dir} holds no list of plugins (index.json)`);
+  const only = openEditionOnly(root);
+  const index = JSON.parse(readFileSync(join(root, dir, 'index.json'), 'utf8'));
+  return `${JSON.stringify({ ...index, plugins: own.filter((e) => !only.includes(e.id)) }, null, 2)}\n`;
+}
+
+/** Which of the lists for store builds is not the one that the folder of `dirs` gives, one sentence each. */
+export function storeListProblems(root, dirs = Object.keys(STORE_LISTS)) {
+  return dirs.filter((dir) => {
+    const file = join(root, STORE_LISTS[dir]);
+    return !existsSync(file) || readFileSync(file, 'utf8') !== storeListText(root, dir);
+  }).map((dir) => `${STORE_LISTS[dir]} is stale or missing; run 'make bundle-plugins'`);
+}
+
+/** Writes the lists for store builds. */
+export function writeStoreLists(root) {
+  mkdirSync(join(root, STORE_LISTS_DIR), { recursive: true });
+  for (const [dir, file] of Object.entries(STORE_LISTS)) writeFileSync(join(root, file), storeListText(root, dir));
+}
+
+/**
+ * The plugin files that a build of `edition` made from the folder `dir` has to hold: a map of name to bytes; empty when the
+ * folder has no list. A store build has the list for it and none of the packages that only the open edition has, also when
+ * the committed list is wrong.
+ */
+export function pluginFilesFor(root, dir, edition) {
+  if (!EDITIONS.includes(edition)) throw new Error(`unknown edition ${JSON.stringify(edition)}`);
+  const from = join(root, dir);
+  const names = existsSync(from) ? readdirSync(from).filter((name) => name === 'index.json' || name.endsWith('.golpo')).sort() : [];
+  if (!names.includes('index.json')) return new Map();
+  const files = new Map(names.map((name) => [name, readFileSync(join(from, name))]));
+  if (edition === 'open') return files;
+  for (const id of openEditionOnly(root)) files.delete(`${id}.golpo`);
+  return files.set('index.json', Buffer.from(storeListText(root, dir)));
 }
 
 /** The text of APP_KEYS_FILE for one key. */
@@ -187,11 +243,12 @@ export async function releaseFolderProblems(root) {
   const dir = join(root, RELEASE_DIR);
   if (appHoldsTestKey(root)) {
     const listed = readIndex(dir);
-    if (listed?.length === 0 && !readdirSync(dir).some((name) => name.endsWith('.golpo'))) return [];
+    if (listed?.length === 0 && !readdirSync(dir).some((name) => name.endsWith('.golpo'))) return storeListProblems(root, [RELEASE_DIR]);
     return [`${RELEASE_DIR} has to hold an empty list and no plugin while the app holds the TEST ONLY key`];
   }
   const expected = (readIndex(join(root, DEVELOPMENT_DIR)) ?? []).map((e) => e.id);
-  return signedProblems({ sdk: await loadSdk(root), root, signedDir: dir, expected });
+  const problems = signedProblems({ sdk: await loadSdk(root), root, signedDir: dir, expected });
+  return problems.length ? problems : storeListProblems(root, [RELEASE_DIR]);
 }
 
 /** The plugin files inside a finished APK, AAB, IPA or .app: a map of name to bytes. */
@@ -210,19 +267,20 @@ function pluginFilesOf(artefact) {
   return found;
 }
 
-/** What is wrong with the plugin files `inside` a release build: they have to be exactly those of RELEASE_DIR. */
-export function releaseFilesProblems(root, inside) {
-  const dir = join(root, RELEASE_DIR);
-  const want = existsSync(dir) ? readdirSync(dir).filter((name) => name === 'index.json' || name.endsWith('.golpo')) : [];
-  if (!want.includes('index.json')) return [`${RELEASE_DIR} holds no list of plugins (index.json) to compare with`];
+/** What is wrong with the plugin files `inside` a release build of `edition`: they have to be exactly those of RELEASE_DIR that it has. */
+export function releaseFilesProblems(root, inside, edition) {
+  const files = pluginFilesFor(root, RELEASE_DIR, edition);
+  const want = [...files.keys()];
+  if (want.length === 0) return [`${RELEASE_DIR} holds no list of plugins (index.json) to compare with`];
+  const only = edition === 'store' ? openEditionOnly(root) : [];
   return [
     ...want.filter((name) => !inside.has(name)).map((name) => `${name} of ${RELEASE_DIR} is missing from the release build`),
-    ...want.filter((name) => inside.has(name) && !readFileSync(join(dir, name)).equals(inside.get(name))).map((name) => `${name} in the release build is not the one of ${RELEASE_DIR}`),
-    ...[...inside.keys()].filter((name) => !want.includes(name)).map((name) => `${name} is in the release build but not in ${RELEASE_DIR}`),
+    ...want.filter((name) => inside.has(name) && !files.get(name).equals(inside.get(name))).map((name) => `${name} in the release build is not the one of ${name === 'index.json' && edition === 'store' ? STORE_LISTS[RELEASE_DIR] : RELEASE_DIR}`),
+    ...[...inside.keys()].filter((name) => !want.includes(name)).map((name) => (neverShippedFile(name, only) ? `${name} is in the store build, and only the open edition has it (${OPEN_ONLY_FILE})` : `${name} is in the release build but not in ${RELEASE_DIR}`)),
   ];
 }
 
-/** The id of the plugin that no finished version has when `path` names its package file, else undefined. */
+/** The one of the plugins `ids` whose package file `path` names, else undefined. */
 export function neverShippedFile(path, ids) {
   const name = basename(path).toLowerCase();
   return ids.find((id) => name === `${id}.golpo`);
@@ -258,8 +316,8 @@ async function main(argv) {
   const opts = {};
   const artefacts = [];
   for (let i = 0; i < rest.length; i++) {
-    if (!rest[i].startsWith('--')) artefacts.push(rest[i]);
-    else opts[rest[i].slice(2)] = ['--part', '--development'].includes(rest[i]) ? true : rest[++i];
+    if (!rest[i].startsWith('--')) artefacts.push({ path: rest[i], edition: opts.flavour });
+    else opts[rest[i].slice(2)] = ['--part', '--development', '--check'].includes(rest[i]) ? true : rest[++i];
   }
   const report = (problems) => {
     for (const p of problems) process.stderr.write(`first-party-packages: ${p}\n`);
@@ -291,12 +349,17 @@ async function main(argv) {
       else process.stdout.write(appHoldsTestKey(opts.root) ? 'release plugins: none, because the app holds the TEST ONLY key\n' : `release plugins: ${readIndex(join(opts.root, RELEASE_DIR)).map((e) => `${e.id} ${e.version}`).join(', ')}\n`);
       return code;
     }
-    if (command === 'release-artefact' && opts.root && artefacts.length) {
+    if (command === 'store-lists' && opts.root) {
+      if (opts.check) return report(storeListProblems(opts.root));
+      writeStoreLists(opts.root);
+      return 0;
+    }
+    if (command === 'release-artefact' && opts.root && artefacts.length && artefacts.every((a) => EDITIONS.includes(a.edition))) {
       let code = 0;
-      for (const artefact of artefacts) {
+      for (const { path: artefact, edition } of artefacts) {
         const inside = pluginFilesOf(artefact);
-        const wrong = report(releaseFilesProblems(opts.root, inside).map((p) => `${artefact}: ${p}`));
-        if (!wrong) process.stdout.write(`release plugins: ok ${artefact} (${[...inside.keys()].sort().join(', ')})\n`);
+        const wrong = report(releaseFilesProblems(opts.root, inside, edition).map((p) => `${artefact}: ${p}`));
+        if (!wrong) process.stdout.write(`release plugins: ok ${artefact} (${edition}: ${[...inside.keys()].sort().join(', ')})\n`);
         code ||= wrong;
       }
       return code;
@@ -306,7 +369,7 @@ async function main(argv) {
     process.stderr.write(`first-party-packages: ${e.message}\n`);
     return 1;
   }
-  process.stderr.write('usage: first-party-packages.mjs app-key | never-released | compare --fresh DIR --signed DIR [--part] [--development] | develop --fresh DIR --signed DIR | release-ready | release-artefact ARTEFACT..., each with --root REPO\n');
+  process.stderr.write('usage: first-party-packages.mjs app-key | never-released | compare --fresh DIR --signed DIR [--part] [--development] | develop --fresh DIR --signed DIR | release-ready | release-artefact --flavour store|open ARTEFACT... | store-lists [--check], each with --root REPO\n');
   return 2;
 }
 

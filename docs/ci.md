@@ -254,7 +254,7 @@ What is checked in what was built:
 | --- | --- | --- |
 | application or bundle id and label | the flavour's (`me.nafiulis.golpo` "Golpo", `me.nafiulis.golpo.open` "Golpo Open") | the flavour's, the same two |
 | no test copy | not `.e2e`, not "Golpo test" | not `.e2e` |
-| bundled plugins | every file of `app/assets/plugins` is inside, byte for byte, and nothing else | the same |
+| bundled plugins | every file of `app/assets/plugins` is inside, byte for byte, and nothing else; the store flavour has the list of `app/store_plugins` and no plugin of the open edition only | the same |
 | development trust | no development certificate (`res/raw/golpo_dev_ca.pem` is empty, the development CA's bytes and name are absent) | no development CA, no App Transport Security relaxation |
 | icon | a launcher icon, none of the Flutter template's | `AppIcon*.png` and `Assets.car`, none of the template's |
 | minimum version | | `MinimumOSVersion` is the pin `IOS_MIN_VERSION` |

@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { NEVER_RELEASED_FILE } from '../../release/first-party-packages.mjs';
+import { NEVER_RELEASED_FILE, OPEN_ONLY_FILE } from '../../release/first-party-packages.mjs';
 import { LIBRARIES_FILE, inputsOf, parseDependencyTree, staleness } from '../android-libraries.mjs';
 import { EDITIONS, assetPath, bundleModules, checkAssets, licenceClass, missingEntries, noticeBlocks, writeAssets } from '../notices.mjs';
 
@@ -23,6 +23,7 @@ function copyOfRepo() {
     'packages/golpo_plugin_host/native/quickjs',
     'packages/plugin_sdk/LICENSE',
     NEVER_RELEASED_FILE,
+    OPEN_ONLY_FILE,
     'app/assets/plugins',
     'app/assets/licences',
     'tools/audit/notices',
@@ -54,6 +55,11 @@ describe('the committed notice assets', () => {
 
   it('do not name a plugin that no finished version has', () => {
     for (const edition of EDITIONS) assert.doesNotMatch(readFileSync(join(repo, assetPath(edition)), 'utf8'), /gutenberg/i);
+  });
+
+  it('name Audnexus in the open edition only', () => {
+    assert.match(readFileSync(join(repo, assetPath('open')), 'utf8'), /org\.golpo\.audnexus/);
+    assert.doesNotMatch(readFileSync(join(repo, assetPath('store')), 'utf8'), /audnexus/i);
   });
 
   it('name each Android library of the Gradle list and the Cast framework with its licence link', () => {

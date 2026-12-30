@@ -36,20 +36,26 @@ Future<Uint8List> testOnlyRevocationBytes() async =>
 /// The bundled plugins of the app, each signed again with the TEST ONLY key:
 /// the same manifest (but for the key id), code and icon.
 final class TestOnlyBundledCatalog implements BundledPluginCatalog {
+  TestOnlyBundledCatalog({this.openEdition = false});
+
+  /// Whether to list what only the open edition has too.
+  final bool openEdition;
+
   static Future<List<BundledPluginPackage>>? _signed;
 
   @override
-  Future<List<BundledPluginPackage>> packages() => _signed ??= _signAll();
+  Future<List<BundledPluginPackage>> packages() async => [
+    for (final p in await (_signed ??= _signAll()))
+      if (openEdition || !openEditionOnlyPluginIds.contains(p.id)) p,
+  ];
 
   @override
   Future<Set<String>> reservedIds() => FolderBundledCatalog.app().reservedIds();
 
   static Future<List<BundledPluginPackage>> _signAll() async {
     final key = await _testKey();
-    return [
-      for (final p in await FolderBundledCatalog.app().packages())
-        await _signAgain(p, key),
-    ];
+    final all = FolderBundledCatalog.app(openEdition: true);
+    return [for (final p in await all.packages()) await _signAgain(p, key)];
   }
 
   static Future<BundledPluginPackage> _signAgain(

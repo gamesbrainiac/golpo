@@ -15,11 +15,13 @@ import 'package:drift/native.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 
-/// The plugins in the bundle of development builds, the ones that no finished
-/// version has ([neverReleasedPluginIds]) too. Read from the repository, so not
-/// for a test on a device.
+/// The plugins in the bundle of development builds of both editions, the ones
+/// that no finished version has ([neverReleasedPluginIds]) too, without those
+/// of the open edition only ([openEditionOnlyPluginIds]). Read from the
+/// repository, so not for a test on a device.
 final List<String> bundledPluginIds = [
-  for (final e in FolderBundledCatalog.app().index.entries) e.id,
+  for (final e in FolderBundledCatalog.app().index.entries)
+    if (!openEditionOnlyPluginIds.contains(e.id)) e.id,
 ];
 
 final class _Ctx implements MigrationContext {
@@ -39,23 +41,29 @@ final class _Ctx implements MigrationContext {
 
 /// The catalog the app builds over its assets, over the asset folder.
 final class FolderBundledCatalog implements BundledPluginCatalog {
-  FolderBundledCatalog(this.dir, this.index, {this.productBuild = false});
+  FolderBundledCatalog(
+    this.dir,
+    this.index, {
+    this.productBuild = false,
+    this.openEdition = false,
+  });
 
-  /// The app's bundled plugins.
-  factory FolderBundledCatalog.app() {
+  /// The app's bundled plugins, by default those that both editions have.
+  factory FolderBundledCatalog.app({bool openEdition = false}) {
     final dir = _appAssets();
     return FolderBundledCatalog(
       dir,
       BundledPluginIndex.parse(
         File('${dir.path}/index.json').readAsBytesSync(),
       ),
+      openEdition: openEdition,
     );
   }
 
   /// The app's bundled plugins as a finished build finds them if all of them,
   /// the never released ones too, were in it and properly signed: no entry is
   /// a placeholder.
-  factory FolderBundledCatalog.finishedApp() {
+  factory FolderBundledCatalog.finishedApp({bool openEdition = false}) {
     final dir = _appAssets();
     final json = jsonDecode(
       File('${dir.path}/index.json').readAsStringSync(),
@@ -75,6 +83,7 @@ final class FolderBundledCatalog implements BundledPluginCatalog {
         ),
       ),
       productBuild: true,
+      openEdition: openEdition,
     );
   }
 
@@ -84,12 +93,18 @@ final class FolderBundledCatalog implements BundledPluginCatalog {
   /// Whether to list only what a product build lists.
   final bool productBuild;
 
+  /// Whether to list what only the open edition has too.
+  final bool openEdition;
+
   @override
   Future<Set<String>> reservedIds() async => index.ids;
 
   @override
   Future<List<BundledPluginPackage>> packages() async => [
-    for (final e in index.offeredEntries(productBuild: productBuild))
+    for (final e in index.offeredEntries(
+      productBuild: productBuild,
+      openEdition: openEdition,
+    ))
       BundledPluginPackage(
         id: e.id,
         version: e.version,

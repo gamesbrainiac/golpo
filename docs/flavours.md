@@ -9,7 +9,7 @@ built** so you can tell the two apart.
 
 | | `store` | `open` |
 |---|---|---|
-| Meant for | the App Store and the Play Store; starts without plugins and offers LibriVox and Open Library | installing outside a store, with its plugins ready at the first start, and its own update check |
+| Meant for | the App Store and the Play Store; starts without plugins and offers LibriVox and Open Library | installing outside a store, with its plugins ready at the first start, Audnexus on offer, and its own update check |
 | Android application id | `me.nafiulis.golpo` | `me.nafiulis.golpo.open` |
 | Android launcher label | `Golpo` | `Golpo Open` |
 | About says | `Store edition` | `Open edition` |
@@ -26,14 +26,24 @@ The iOS ids and names are set by Xcode configurations (see [iOS](#ios) below), n
 
 ## Plugins at the first start
 
-The plugins of a finished version are LibriVox and Open Library. A development build also has Project Gutenberg, as an
+The plugins that a finished version of both editions has are LibriVox and Open Library. A development build also has Project Gutenberg, as an
 example; no finished version ever has it (`neverReleasedPluginIds` in
 `packages/golpo_plugin_host/lib/src/install/never_released.dart`; a release build has
 [another folder of plugins](first-party-key.md#two-folders-one-for-releases-one-for-development)), so a listener links a text from a file there.
 The `open` edition installs its plugins at its first start. The `store` edition starts without plugins and
 offers them under Settings, Plugins and Settings, Plugins, Add plugin; each is installed only after the listener accepts
 its consent screen. An update of either edition keeps the installed plugins, their settings and their keys.
-`editionBundledPlugins` in `app/lib/features/plugins/host/plugin_host_providers.dart` is the one place that decides it.
+
+**Audnexus** is in the `open` edition only, on Android and iPhone (owner's decision of 2026-12-30). `open` offers it under Settings, Plugins,
+Add plugin, "More plugins from Golpo", and never installs it by itself: not at the first start, not after an update and not with "Restore
+built-in plugins". Its data comes from the public Audnexus service, which takes it from Audible's catalogue, and covers load from an Amazon server
+(`m.media-amazon.com`). A copy that was installed from a file before stays the only one, with its settings. The list is
+`openEditionOnlyPluginIds` in `packages/golpo_plugin_host/lib/src/install/open_edition_only.dart`. A `store` build does not contain the package:
+the build takes the list in `app/store_plugins` and only the packages that it names. `make build-check` and `make guard-flavours` look at
+the finished files and fail when the package is in a store build. In the `store` edition a package that Golpo signed still installs from a file or a link.
+
+`editionBundledPlugins` in `app/lib/features/plugins/host/plugin_host_providers.dart` is the one place that decides whether an edition
+installs its plugins or offers them.
 Device checks on a store build therefore start with installing the plugin they need. The steps for an Android tablet and an iPhone are in
 [store-edition-device-checklist.md](store-edition-device-checklist.md).
 

@@ -245,21 +245,29 @@ flutter {
     source = "../.."
 }
 
-// What a release build has for plugins (add-reference-plugins task 2.14; docs/first-party-key.md). Flutter packs the
-// development bundle app/assets/plugins into every build; in a release build of any flavour, APK or app bundle, whoever
-// starts it, the committed release bundle app/release_plugins takes its place. app/ios/release_plugins.sh does the same for
-// the iPhone. Nothing in the source tree is changed. tools/guardrails/no-dev-trust.mjs looks at the finished file.
-val golpoReleasePlugins = rootProject.file("../release_plugins")
+// The plugins a build holds (add-reference-plugins task 2.14; docs/first-party-key.md). Flutter packs the development bundle
+// app/assets/plugins into every build. In a release build of any flavour, APK or app bundle, whoever starts it, the committed
+// release bundle app/release_plugins takes its place. A build that is not of the open edition, in any mode, gets the list for
+// store builds (app/store_plugins) and only the packages that it names, so no plugin that only the open edition has
+// (complete-book-details D8). app/ios/release_plugins.sh does the same for the iPhone. Nothing in the source tree is changed.
+// tools/build-check, tools/guardrails/no-dev-trust.mjs and tools/release/guard look at the finished file.
+val golpoAppDir = rootProject.file("..")
 tasks.withType<com.flutter.gradle.tasks.CopyFlutterAssetsTask>().configureEach {
-    if (!name.endsWith("Release")) return@configureEach
-    val source = golpoReleasePlugins
+    val release = name.endsWith("Release")
+    val open = name.startsWith("copyFlutterAssetsOpen")
+    if (open && !release) return@configureEach
+    val source = golpoAppDir.resolve(if (release) "release_plugins" else "assets/plugins")
+    val list = if (open) source.resolve("index.json") else golpoAppDir.resolve("store_plugins/${if (release) "release" else "development"}.json")
     inputs.dir(source)
+    inputs.file(list)
     doLast {
         val target = (this as com.flutter.gradle.tasks.CopyFlutterAssetsTask).destinationDir.get().asFile.resolve("flutter_assets/assets/plugins")
-        check(target.isDirectory) { "$target is not there: Flutter moved its assets, and the release plugins have no place" }
-        check(source.resolve("index.json").isFile) { "$source/index.json is missing: a release build needs the list of its plugins" }
+        check(target.isDirectory) { "$target is not there: Flutter moved its assets, and the plugins have no place" }
+        check(list.isFile) { "$list is missing: a build needs the list of its plugins" }
+        val names = list.readText()
         target.deleteRecursively()
         target.mkdirs()
-        source.listFiles { f -> f.name == "index.json" || f.extension == "golpo" }!!.forEach { it.copyTo(target.resolve(it.name)) }
+        list.copyTo(target.resolve("index.json"))
+        source.listFiles { f -> f.extension == "golpo" && "\"${f.name}\"" in names }!!.forEach { it.copyTo(target.resolve(it.name)) }
     }
 }

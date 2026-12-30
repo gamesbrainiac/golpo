@@ -4,6 +4,9 @@
 #   app/release_plugins/    the RELEASE bundle: the plugins of a finished version, signed by the owner. Every release build has
 #                           it in the place of the other (app/android/app/build.gradle.kts, app/ios/release_plugins.sh).
 #                           An empty list while the app holds the TEST ONLY key.
+# Both hold the plugins of BOTH editions. app/store_plugins/ has, for each, the list of a store build: without the plugins that
+# only the open edition has (openEditionOnlyPluginIds in packages/golpo_plugin_host/lib/src/install/open_edition_only.dart).
+# The build takes that list, and only the packages it names, into a store build (complete-book-details D8).
 #
 # Usage: tools/bundle-plugins.sh [--check] [--release] [--for-signing] [plugin-id ...]   (default: every plugin of the bundle)
 #   (nothing)            writes the development bundle. A plugin that the owner signed as it is now keeps that signature, any
@@ -66,7 +69,7 @@ release_dir="$repo/app/release_plugins"
 out_dir=${scratch:-$dev_dir}
 keys_json="$repo/packages/golpo_plugin_host/test/fixtures/packages/keys/keys.json"
 key_label="golpo TEST ONLY first-party key"
-all_plugins="org.golpo.librivox org.golpo.openlibrary org.golpo.gutenberg"
+all_plugins="org.golpo.librivox org.golpo.openlibrary org.golpo.audnexus org.golpo.gutenberg"
 
 dev_only_plugins="org.golpo.mockstore"
 release=0
@@ -269,6 +272,7 @@ if [ "$check" -eq 1 ]; then
       [ ! -e "$out_dir/$id.golpo" ] || { echo "bundle-plugins: $out_dir/$id.golpo does not belong in a release bundle" >&2; status=1; }
     done
   fi
+  [ -n "$scratch" ] || node "$here/release/first-party-packages.mjs" store-lists --root "$repo" --check || status=1
   [ "$status" -eq 0 ] && echo "bundle-plugins: app/assets/plugins is up to date"
   exit "$status"
 fi
@@ -282,4 +286,5 @@ done
 if [ "$release" -eq 1 ] && [ -n "$scratch" ]; then
   for id in $never; do rm -f "$out_dir/$id.golpo"; done
 fi
+[ -n "$scratch" ] || node "$here/release/first-party-packages.mjs" store-lists --root "$repo"
 echo "bundle-plugins: wrote $out_dir (ids: $ids)"

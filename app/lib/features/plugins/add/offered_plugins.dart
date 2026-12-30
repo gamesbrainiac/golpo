@@ -29,6 +29,10 @@ ValueKey<String> offeredProblemKey(String pluginId) =>
     ValueKey('offered-problem-$pluginId');
 
 const offeredPluginsHeading = 'Plugins from Golpo';
+
+/// The heading below the built-in plugins, over those that Golpo has but does
+/// not install by itself.
+const moreOfferedPluginsHeading = 'More plugins from Golpo';
 const offeredPluginsEmpty = 'There are no plugins from Golpo in this version.';
 const offeredInstallLabel = 'Install';
 const offeredInstalledLabel = 'Installed';
@@ -62,15 +66,21 @@ const double _sideBySideWidth = 480;
 /// "Plugins from Golpo" (open-store-plugins design D4): what each plugin the
 /// app ships does, and an Install button while it is not installed. Shown
 /// where the app offers its plugins instead of installing them
-/// ([bundledPluginsOfferedProvider]).
+/// ([bundledPluginsOfferedProvider]), and, under [moreOfferedPluginsHeading],
+/// for a plugin that the app never installs by itself.
 ///
 /// Installing goes through the host and the normal consent sheet. One install
 /// runs at a time, because only one sheet can be open; one that is cancelled
 /// or fails leaves the other entries as they were.
 class OfferedPlugins extends ConsumerStatefulWidget {
-  const OfferedPlugins({required this.entries, super.key});
+  const OfferedPlugins({
+    required this.entries,
+    this.heading = offeredPluginsHeading,
+    super.key,
+  });
 
   final List<BuiltInPluginEntry> entries;
+  final String heading;
 
   @override
   ConsumerState<OfferedPlugins> createState() => _OfferedPluginsState();
@@ -124,10 +134,7 @@ class _OfferedPluginsState extends ConsumerState<OfferedPlugins> {
           padding: const EdgeInsets.only(bottom: GolpoSpacing.xl),
           child: Semantics(
             header: true,
-            child: Text(
-              offeredPluginsHeading,
-              style: theme.textTheme.titleMedium,
-            ),
+            child: Text(widget.heading, style: theme.textTheme.titleMedium),
           ),
         ),
         if (widget.entries.isEmpty)

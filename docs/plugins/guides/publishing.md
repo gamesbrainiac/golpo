@@ -215,7 +215,7 @@ A plugin that a user opened from a file has no update source. Updates must be in
 
 Either one. Both editions install your plugin from a repository address, a link or a file. The consent screen, the warning for an unverified plugin and the update checks are the same.
 
-The editions differ in the plugins they start with. The store edition starts without plugins and offers LibriVox and Open Library in Settings. Golpo Open has these two installed from the start. Golpo lists no plugins by other authors, so listeners need your address in both.
+The editions differ in the plugins they start with. The store edition starts without plugins and offers LibriVox and Open Library in Settings. Golpo Open has these two installed from the start. It also offers Audnexus, which the store edition does not have. Golpo lists no plugins by other authors, so listeners need your address in both.
 
 A plugin with the `account` [capability](glossary.md#capability) has one thing more to do. Each edition has its own callback address, and the store must know both. See [the callback address](account.md#the-callback-address).
 
