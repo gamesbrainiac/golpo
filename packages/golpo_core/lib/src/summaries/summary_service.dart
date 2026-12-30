@@ -627,8 +627,11 @@ final class _Work {
       }
       final next = <_Piece>[
         for (final group in groups)
-          // One that is left alone is short enough, unless it was cut.
-          if (group.length == 1 && now.contains(group.single))
+          // One that is left alone is short enough, unless it was cut or
+          // leaves no room for a neighbour in the next round either.
+          if (group.length == 1 &&
+              now.contains(group.single) &&
+              cost(group) * 2 < room)
             group.single
           else
             (

@@ -19,6 +19,7 @@ const _words = {
   'Russian': 'Незнакомец появился в начале февраля и потребовал себе комнату с камином',
   'Greek': 'Ο ξένος ήρθε στις αρχές του Φεβρουαρίου και ζήτησε ένα δωμάτιο',
   'Hindi': 'अजनबी फरवरी की शुरुआत में आया और उसने एक कमरा माँगा जिसमें आग थी',
+  'Thai': 'ชายแปลกหน้า มาถึง ในต้น เดือน กุมภาพันธ์ และ ขอห้อง ที่มี เตาผิง',
   'Bengali': 'আগন্তুক ফেব্রুয়ারির শুরুতে এসে আগুনসহ একটি ঘর চেয়েছিল',
 };
 
@@ -270,6 +271,28 @@ void main() {
         });
       }
     }
+
+    test('summaries that are each alone in their group are shortened, in a '
+        'script nobody measured', () async {
+      const lao = 'ຊາຍແປກໜ້າ ມາຮອດ ໃນຕົ້ນ ເດືອນ ກຸມພາ ແລະ ຂໍຫ້ອງ ທີ່ມີ ເຕົາໄຟ';
+      rig.playChapters(8);
+      model().reply = (a) => _write(lao, switch (a.instruction) {
+        SummaryInstructions.storySoFar => 250,
+        SummaryInstructions.storyStep => 80,
+        _ => 150,
+      });
+      await ready(_story);
+      final steps = [
+        for (final a in model().asked)
+          if (a.instruction == SummaryInstructions.storyStep) a.text,
+      ];
+      // Each one first by itself, then in twos and more.
+      for (final (i, text) in steps.take(8).indexed) {
+        expect(text, startsWith('Chapter ${i + 1}: '));
+        expect('Chapter'.allMatches(text), hasLength(1));
+      }
+      expect(steps.length, inInclusiveRange(9, 16));
+    });
 
     test('steps that do not get shorter end with the advice', () async {
       rig.playChapters(8);

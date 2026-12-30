@@ -45,6 +45,25 @@ void main() {
     });
   }
 
+  test('a complete answer is never taken for one that was cut off', () {
+    // Tokens for each character, as Gemma 4 26B counted them.
+    for (final (letter, measured) in [
+      ('த', 0.21),
+      ('မ', 0.35),
+      ('ก', 0.37),
+      ('ა', 0.43),
+      ('ក', 0.46),
+      ('ש', 0.47),
+      ('한', 0.53),
+      ('አ', 0.56),
+    ]) {
+      final (:most, :expected) = estimateTokens(letter * 1000);
+      expect(most, greaterThan(measured * 1000 * 1.5), reason: letter);
+      expect(expected / 2, lessThan(measured * 1000 * 0.8), reason: letter);
+      expect(most, lessThanOrEqualTo(1500), reason: letter);
+    }
+  });
+
   test('a cut falls between two sentences where there are any', () {
     for (final p in cutToFit(_texts['English']! * 100, 300)) {
       expect(p.trim(), endsWith('.'));
