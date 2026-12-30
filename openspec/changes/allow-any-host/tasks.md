@@ -11,4 +11,4 @@
 
 ## 2. The user's choice
 
-- [ ] 2.1 The switch "Allow any website" on a plugin's page with its warning, the stored choice and the one effective list, with scenarios, goldens and the user and author guides (design D12; tag security) (verify: `cd app && fvm flutter test test/features/plugins test/bdd`, `fvm dart test packages/golpo_plugin_host/test`; model: opus; depends: 1.6)
+- [x] 2.1 The switch "Allow any website" on a plugin's page with its warning, the stored choice and the one effective list, with scenarios, goldens and the user and author guides (design D12; tag security) (verify: `cd app && fvm flutter test test/features/plugins test/bdd`, `fvm dart test packages/golpo_plugin_host/test`; model: opus; depends: 1.6)

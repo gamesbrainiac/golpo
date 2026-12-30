@@ -9,6 +9,11 @@ build on the [releases page](https://github.com/gamesbrainiac/golpo/releases), f
 - When there is nothing to tell, the text is exactly: Nothing that you would notice in the app. Write it only when it
   is true. Without a new section the page says that no notes were written for the build.
 
+## 2026-12-30 (2)
+
+- New on the page of each plugin: "Allow any website". Use it when a plugin cannot download because its files come from a site it did not name. It is off at first, and Golpo warns you before you turn it on: the plugin can then send what it knows to any website, including keys you entered. Turn it on only for a plugin you trust.
+- When you remove a plugin, Golpo can now also remove the book details it added. It tells you how many books that would change. If you leave the switch off, the details stay. What you entered yourself always stays.
+
 ## 2026-12-30
 
 - Golpo now finds your place in the text of a book by itself when you press play or pause. The ear button is gone. The sentence it finds is highlighted for 3 seconds.

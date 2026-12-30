@@ -22665,13 +22665,12 @@ Log:
 - 2026-12-30T03:37:22Z loc-613: done
 
 ### NET-103 A switch on a plugin page: allow any website, with a warning first
-status: doing
+status: done
 agent: net-103
-lease: 2026-12-30T07:09:54Z
 depends: NET-102
 group: allow-any-host
 priority: high
-updated: 2026-12-30T06:24:54Z
+updated: 2026-12-30T06:36:43Z
 
 Log:
 - 2026-12-30T02:24:30Z lead: added by lead
@@ -22693,4 +22692,6 @@ Log:
 - 2026-12-30T05:44:58Z net-103: heartbeat
 - 2026-12-30T06:04:59Z net-103: heartbeat
 - 2026-12-30T06:24:54Z net-103: heartbeat
+- 2026-12-30T06:36:43Z net-103: done
+- 2026-12-30T06:36:43Z lead: Security review by a separate opus agent: approved at 95768ebe
 
