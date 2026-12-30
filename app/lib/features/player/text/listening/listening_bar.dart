@@ -9,6 +9,8 @@ import 'package:golpo/features/companion_text/companion_text_composition.dart'
 import 'package:golpo/features/companion_text/review/match_undo_bar.dart';
 import 'package:golpo/features/companion_text/review/review_port.dart';
 import 'package:golpo/features/companion_text/review/review_strings.dart';
+import 'package:golpo/features/library/import/import_lifecycle.dart'
+    show appLifecycleProvider;
 import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo/features/player/text/chrome/passing_message.dart';
 import 'package:golpo/features/player/text/listening/listening_providers.dart';
@@ -16,24 +18,38 @@ import 'package:golpo/features/player/text/listening/listening_text.dart';
 import 'package:golpo/features/settings/listening_controller.dart';
 import 'package:golpo/features/settings/listening_text.dart'
     show
-        listeningAllow,
         listeningDownloadNo,
         listeningDownloadQuestion,
         listeningDownloadQuestionAndroid,
         listeningDownloadYes,
-        listeningLoading;
+        listeningExplanation,
+        listeningExplanationYes,
+        listeningLoading,
+        listeningOffer,
+        listeningOfferYes,
+        listeningStaysOff;
+import 'package:golpo/platform/listening/speech_window_recogniser_provider.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 // Finding the place by listening in the Text tab (locate-by-listening tasks
-// 6.2, 6.3 and 6.11). It feeds the listening service with the text and the tab,
-// says when the place is sure, and hands out what needs an answer, for the
+// 6.2, 6.3, 6.11 and 6.12). It feeds the listening service with the text and the
+// tab, says when the place is sure, and hands out what needs an answer, for the
 // place under the text. Why no place was found is only in Settings, "Last
 // attempts". It opens no dialog, never scrolls and never takes the focus.
+//
+// Golpo's own question (design D9g) comes when the text of a book is first
+// shown on a device that can listen to it, and again only when a yes of before
+// has no permission here (a phone restored from another one, or Android's "only
+// this time"). As soon as it is shown the switch counts as off until the answer
+// is yes; it stays under the text while the player is open and does not come
+// back when it was left without an answer.
 
 /// Keys of the parts, for tests.
 const listeningBarKey = ValueKey('listening-bar');
 const listeningQuestionKey = ValueKey('listening-question');
+const listeningOfferYesKey = ValueKey('listening-offer-yes');
+const listeningOfferNoKey = ValueKey('listening-offer-no');
 const languageDataYesKey = ValueKey('listening-language-yes');
 const languageDataNoKey = ValueKey('listening-language-no');
 const chapterSuggestionKey = ValueKey('listening-suggestion');
@@ -41,6 +57,33 @@ const matchThisChapterKey = ValueKey('listening-match-chapter');
 const suggestionNotNowKey = ValueKey('listening-not-now');
 
 const double _minTarget = 48;
+
+/// The languages whose missing data was asked about since the app was started:
+/// a question that was left without an answer does not come back.
+final _askedAboutDataProvider = Provider<Set<String>>((ref) => {});
+
+/// A question under the text with its two answers; the second is "Not now".
+typedef _Question = ({
+  String text,
+  String yes,
+  Key yesKey,
+  VoidCallback onYes,
+  Key noKey,
+  VoidCallback onNo,
+});
+
+/// Where Golpo's own question stands.
+enum _Offer {
+  /// Not asked here.
+  none,
+
+  /// The question is under the text.
+  asking,
+
+  /// The answer was yes: the explanation, the permission and the language data
+  /// follow, as [listeningSwitchProvider] says.
+  accepted,
+}
 
 /// See the library comment.
 class ListeningScope extends ConsumerStatefulWidget {
@@ -116,8 +159,21 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
   /// The system asks for its permission or loads the language data.
   bool _preparing = false;
 
-  /// "Not now" was the answer to [_question]: it is not put again.
-  bool _declined = false;
+  /// The question about language data was put here ...
+  bool _dataAsked = false;
+
+  /// ... or is not put, because it was left without an answer before.
+  bool _dataLeft = false;
+
+  _Offer _offer = _Offer.none;
+
+  /// Read here, because `ref` is gone when the text is closed.
+  late final ListeningSwitchController _switch = ref.read(
+    listeningSwitchProvider.notifier,
+  );
+
+  /// The text the device is being asked about, or was and cannot listen to.
+  (String textId, String language)? _supportAsked;
 
   // "Match this chapter" and its Undo.
   bool _busy = false;
@@ -141,7 +197,7 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
       if (!widget.textShown) _edit = null;
     }
     final (a, b) = (old.text, widget.text);
-    if (a?.textId != b?.textId) _declined = false;
+    if (a?.textId != b?.textId) _dataAsked = _dataLeft = false;
     if (a?.textId != b?.textId ||
         a?.language != b?.language ||
         a?.matches != b?.matches ||
@@ -152,6 +208,10 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
 
   @override
   void dispose() {
+    if (_offer == _Offer.accepted) {
+      // Not while the tree is taken down.
+      unawaited(Future.microtask(_switch.leaveQuestion));
+    }
     unawaited(_states?.cancel());
     _playback?.close();
     _services.close();
@@ -169,7 +229,7 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
     _service = next;
     _state = next?.state ?? const ListeningState();
     _edit = null;
-    _declined = false;
+    _dataAsked = _dataLeft = false;
     if (next == null) return;
     _states = next.states.listen(_changed);
     _playback = ref.listenManual(
@@ -200,6 +260,7 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
     setState(() {
       _state = next;
       if (found || offered != null) _edit = null;
+      _noteDataQuestion();
     });
     if (next.blocked == ListeningProblem.microphoneRisk &&
         before.blocked != ListeningProblem.microphoneRisk) {
@@ -217,7 +278,7 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
     }
     final question = _question;
     if (question != null && question != asked) {
-      announceToScreenReader(context, _questionFor(question));
+      announceToScreenReader(context, _dataQuestion);
     }
     if (status is ListeningPlaceSure && status.pressed) {
       widget.onPlaceSure(changed: status.changed);
@@ -244,9 +305,148 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
     announceToScreenReader(context, text);
   }
 
+  // ------------------------------------------------- Golpo's question (D9g)
+
+  /// Whether the question may be put now: the text is there and showing, the
+  /// app is in front, and no dialog lies over it.
+  bool _mayOffer(BuildContext context) =>
+      widget.textShown &&
+      widget.text != null &&
+      widget.textSearchable &&
+      _offer == _Offer.none &&
+      ref.read(listeningSwitchShownProvider) &&
+      ref.read(appLifecycleProvider) == AppLifecycleState.resumed &&
+      (ModalRoute.isCurrentOf(context) ?? true);
+
+  /// Puts Golpo's question when its time has come. Called after each build:
+  /// everything it depends on is watched there.
+  Future<void> _maybeOffer() async {
+    if (!mounted || !_mayOffer(context)) return;
+    final now = ref.read(listeningSwitchProvider).value;
+    if (now == null || now.step != ListeningStep.idle) return;
+    if (now.unasked) {
+      final text = widget.text!;
+      final about = (text.textId, text.language);
+      if (_supportAsked == about) return;
+      _supportAsked = about;
+      final support = await ref
+          .read(speechWindowRecogniserProvider)
+          .support(text.language);
+      if (!mounted || _supportAsked != about) return;
+      switch (support) {
+        case SpeechSupport.ready ||
+            SpeechSupport.needsPermission ||
+            SpeechSupport.needsDownload:
+          break;
+        case SpeechSupport.permissionRefused ||
+            SpeechSupport.languageUnsupported ||
+            SpeechSupport.deviceUnsupported ||
+            SpeechSupport.microphoneRisk:
+          return;
+      }
+      _supportAsked = null;
+      if (!_mayOffer(context) ||
+          !(ref.read(listeningSwitchProvider).value?.unasked ?? false)) {
+        // Something came between: once more when it has gone.
+        return setState(() {});
+      }
+    } else if (!now.on || _state.blocked != ListeningProblem.needsPermission) {
+      return;
+    }
+    setState(() => _offer = _Offer.asking);
+    announceToScreenReader(context, listeningOffer);
+    await _switching(_switch.questionShown);
+  }
+
+  Future<void> _acceptOffer() => _answering(
+    () => _switch.turnOnFor(
+      widget.text?.language ?? ref.read(listeningLanguageProvider),
+    ),
+  );
+
+  void _refuseOffer() {
+    _keepFocus();
+    setState(() => _offer = _Offer.none);
+    _say(listeningStaysOff);
+  }
+
+  /// Carries out one answer, and says the question that follows, or how it
+  /// ended.
+  Future<void> _answering(Future<void> Function() answer) async {
+    _keepFocus();
+    setState(() => _offer = _Offer.accepted);
+    await _switching(answer);
+    if (!mounted) return;
+    widget.message.hide(listeningLoading);
+    final now = ref.read(listeningSwitchProvider).value;
+    final question = now == null ? null : _offered(now)?.text;
+    if (question != null) {
+      if (widget.textShown) announceToScreenReader(context, question);
+      return;
+    }
+    setState(() => _offer = _Offer.none);
+    if (now?.on ?? false) return;
+    _say(
+      now?.problem == ListeningSwitchProblem.permissionRefused
+          ? listeningProblemText(ListeningProblem.permissionRefused)
+          : listeningStaysOff,
+    );
+  }
+
+  Future<void> _switching(Future<void> Function() change) async {
+    try {
+      await change();
+    } on Object catch (e) {
+      logCompanionTextProblem('The listening switch was not changed', e);
+    }
+  }
+
+  /// What of Golpo's question waits for an answer now.
+  _Question? _offered(ListeningSwitchState? now) => switch (_offer) {
+    _Offer.none => null,
+    // Turned on in Settings meanwhile.
+    _Offer.asking when now?.on ?? false => null,
+    _Offer.asking => (
+      text: listeningOffer,
+      yes: listeningOfferYes,
+      yesKey: listeningOfferYesKey,
+      onYes: () => unawaited(_acceptOffer()),
+      noKey: listeningOfferNoKey,
+      onNo: _refuseOffer,
+    ),
+    _Offer.accepted => switch (now?.step) {
+      ListeningStep.explaining => (
+        text: listeningExplanation,
+        yes: listeningExplanationYes,
+        yesKey: listeningOfferYesKey,
+        onYes: () {
+          _say(listeningLoading);
+          unawaited(_answering(() => _switch.answerExplanation(yes: true)));
+        },
+        noKey: listeningOfferNoKey,
+        onNo: () =>
+            unawaited(_answering(() => _switch.answerExplanation(yes: false))),
+      ),
+      ListeningStep.asking => (
+        text: _dataQuestion,
+        yes: listeningDownloadYes,
+        yesKey: languageDataYesKey,
+        onYes: () {
+          _say(listeningLoading);
+          unawaited(_answering(() => _switch.answerDownload(yes: true)));
+        },
+        noKey: languageDataNoKey,
+        onNo: () =>
+            unawaited(_answering(() => _switch.answerDownload(yes: false))),
+      ),
+      _ => null,
+    },
+  };
+
+  // ------------------------------------------------ the data of a language
+
   /// The listener agreed that the system loads the data of the text's
-  /// language, or asks for its permission; then the service looks for the
-  /// place.
+  /// language; then the service looks for the place.
   Future<void> _prepare() async {
     final service = _service;
     if (service == null || _preparing) return;
@@ -263,27 +463,36 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
     setState(() => _preparing = false);
     widget.message.hide(listeningLoading);
     if (problem == null || !identical(service, _service)) return;
-    // The question is back, or it cannot be asked again. The service's own
-    // state may arrive a moment later.
-    if (_asks(problem)) {
-      if (widget.textShown) {
-        announceToScreenReader(context, _questionFor(problem));
-      }
+    if (problem == ListeningProblem.needsDownload) {
+      // The question is back, so that it can be tried again. The service's own
+      // state may arrive a moment later.
+      if (widget.textShown) announceToScreenReader(context, _dataQuestion);
     } else {
       _say(listeningProblemText(problem));
     }
   }
 
-  /// "Not now": the question is not put again while this reader is open.
-  void _decline(ListeningProblem question) {
+  /// "Not now" to the language data: listening is off, and Settings says how to
+  /// turn it on (design D9g: after a no Golpo never asks again by itself).
+  Future<void> _decline() async {
     _keepFocus();
-    setState(() => _declined = true);
-    announceToScreenReader(
-      context,
-      question == ListeningProblem.needsDownload
-          ? languageDataNotLoaded
-          : notAllowedNow,
-    );
+    ref.read(_askedAboutDataProvider).remove(widget.text?.language);
+    await _switching(_switch.turnOff);
+    if (mounted) _say(listeningStaysOff);
+  }
+
+  /// Notes that the question about the data is put, or that it was left
+  /// without an answer since the app was started.
+  void _noteDataQuestion() {
+    final language = widget.text?.language;
+    if (_state.blocked != ListeningProblem.needsDownload ||
+        language == null ||
+        _dataAsked ||
+        _dataLeft) {
+      return;
+    }
+    _dataAsked = ref.read(_askedAboutDataProvider).add(language);
+    _dataLeft = !_dataAsked;
   }
 
   /// Keyboard focus does not get lost with the button that was just used.
@@ -349,26 +558,20 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
     }
   }
 
-  /// What the listener has to answer first, or null.
-  ListeningProblem? get _question => switch (_state.blocked) {
-    final problem? when !_declined && !_preparing && _asks(problem) => problem,
-    _ => null,
-  };
+  /// The language data the listener has to answer about, or null.
+  ListeningProblem? get _question =>
+      _state.blocked == ListeningProblem.needsDownload &&
+          !_dataLeft &&
+          !_preparing
+      ? ListeningProblem.needsDownload
+      : null;
 
-  /// Whether [problem] is a question: language data or permission. On Android
-  /// only the switch in Settings asks for the permission (design D6).
-  bool _asks(ListeningProblem problem) =>
-      problem == ListeningProblem.needsDownload ||
-      problem == ListeningProblem.needsPermission && !_onAndroid;
-
-  String _questionFor(ListeningProblem problem) =>
-      problem == ListeningProblem.needsDownload
-      ? (_onAndroid
-            ? listeningDownloadQuestionAndroid
-            : listeningDownloadQuestion)(
-          SearchStrings.languageName(widget.text?.language ?? ''),
-        )
-      : listeningProblemText(problem);
+  String get _dataQuestion =>
+      (_onAndroid
+      ? listeningDownloadQuestionAndroid
+      : listeningDownloadQuestion)(
+        SearchStrings.languageName(widget.text?.language ?? ''),
+      );
 
   /// Whether it can listen here; also true while that is not known yet.
   bool get _possible {
@@ -379,18 +582,44 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(
-    context,
-    widget.enabled && _service != null ? _under() : null,
-    works: widget.enabled && _possible,
-  );
+  Widget build(BuildContext context) {
+    final now = ref.watch(listeningSwitchShownProvider)
+        ? ref.watch(listeningSwitchProvider).value
+        : null;
+    if (now != null &&
+        _offer == _Offer.none &&
+        (now.unasked || _state.blocked == ListeningProblem.needsPermission)) {
+      ref.watch(appLifecycleProvider);
+      ModalRoute.isCurrentOf(context);
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => unawaited(_maybeOffer()),
+      );
+    }
+    final offered = _offered(now);
+    return widget.builder(
+      context,
+      offered != null
+          ? _frame([_questionPart(offered)])
+          : widget.enabled && _service != null
+          ? _under()
+          : null,
+      works: widget.enabled && _possible,
+    );
+  }
 
   Widget? _under() {
     final suggestion = _state.suggestion;
     final edit = _edit;
-    final question = _question;
     final parts = [
-      if (question != null) _questionPart(question),
+      if (_question != null)
+        _questionPart((
+          text: _dataQuestion,
+          yes: listeningDownloadYes,
+          yesKey: languageDataYesKey,
+          onYes: () => unawaited(_prepare()),
+          noKey: languageDataNoKey,
+          onNo: () => unawaited(_decline()),
+        )),
       if (suggestion != null) _suggestion(suggestion),
       if (edit != null)
         MatchUndoBar(
@@ -400,52 +629,34 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
           padding: const EdgeInsets.all(GolpoSpacing.sm),
         ),
     ];
-    if (parts.isEmpty) return null;
-    return Focus(
-      key: listeningBarKey,
-      focusNode: _bar,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: GolpoSpacing.sm),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [const Divider(height: 1), ...parts],
-        ),
-      ),
-    );
+    return parts.isEmpty ? null : _frame(parts);
   }
 
-  Widget _questionPart(ListeningProblem question) => Column(
-    key: listeningQuestionKey,
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Semantics(
-        container: true,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            GolpoSpacing.sm,
-            GolpoSpacing.sm,
-            GolpoSpacing.sm,
-            0,
-          ),
-          child: Text(_questionFor(question)),
-        ),
+  Widget _frame(List<Widget> parts) => Focus(
+    key: listeningBarKey,
+    focusNode: _bar,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: GolpoSpacing.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [const Divider(height: 1), ...parts],
       ),
-      Wrap(
-        spacing: GolpoSpacing.sm,
-        children: [
-          _button(
-            key: languageDataYesKey,
-            label: question == ListeningProblem.needsDownload
-                ? listeningDownloadYes
-                : listeningAllow,
-            onPressed: () => unawaited(_prepare()),
-          ),
-          _button(
-            key: languageDataNoKey,
-            label: listeningDownloadNo,
-            onPressed: () => _decline(question),
-          ),
-        ],
+    ),
+  );
+
+  Widget _questionPart(_Question question) => _QuestionPart(
+    key: listeningQuestionKey,
+    text: question.text,
+    answers: [
+      _button(
+        key: question.yesKey,
+        label: question.yes,
+        onPressed: question.onYes,
+      ),
+      _button(
+        key: question.noKey,
+        label: listeningDownloadNo,
+        onPressed: question.onNo,
       ),
     ],
   );
@@ -505,4 +716,130 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
       child: Text(label),
     ),
   );
+}
+
+/// How much height there is under the text for a question.
+class QuestionRoom extends InheritedWidget {
+  const QuestionRoom({required this.height, required super.child, super.key});
+
+  final double height;
+
+  /// Without the line above the question; infinite when nobody said.
+  static double _of(BuildContext context) {
+    final room = context.dependOnInheritedWidgetOfExactType<QuestionRoom>();
+    return (room?.height ?? double.infinity) - 1;
+  }
+
+  @override
+  bool updateShouldNotify(QuestionRoom old) => old.height != height;
+}
+
+/// A question whose answers stay in view: a text that is too long scrolls
+/// above them. Where there is no room for that, all of it scrolls with what is
+/// around it.
+class _QuestionPart extends StatefulWidget {
+  const _QuestionPart({required this.text, required this.answers, super.key});
+
+  final String text;
+  final List<Widget> answers;
+
+  @override
+  State<_QuestionPart> createState() => _QuestionPartState();
+}
+
+class _QuestionPartState extends State<_QuestionPart> {
+  final ScrollController _scroll = ScrollController();
+
+  /// The text does not fit, so the keyboard needs a way to scroll it.
+  bool _long = false;
+
+  @override
+  void didUpdateWidget(_QuestionPart old) {
+    super.didUpdateWidget(old);
+    if (old.text != widget.text && _scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  bool _measured(ScrollMetricsNotification now) {
+    final long = now.metrics.maxScrollExtent > 0;
+    if (long != _long) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _long = long);
+      });
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    // Two lines of text, and the answers, which large text puts in two rows.
+    final least =
+        scaler.scale(48) + (scaler.scale(1) > 1.3 ? 2 : 1) * _minTarget;
+    final room = QuestionRoom._of(context);
+    final pinned = room.isFinite && room >= least;
+    final text = Semantics(
+      container: true,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          GolpoSpacing.sm,
+          GolpoSpacing.sm,
+          GolpoSpacing.sm,
+          0,
+        ),
+        child: Text(widget.text),
+      ),
+    );
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: pinned ? room : double.infinity),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (pinned)
+            Flexible(
+              child: NotificationListener<ScrollMetricsNotification>(
+                onNotification: _measured,
+                child: Scrollbar(
+                  controller: _scroll,
+                  thumbVisibility: true,
+                  child: SingleChildScrollView(
+                    controller: _scroll,
+                    primary: false,
+                    child: Focus(
+                      canRequestFocus: _long,
+                      skipTraversal: !_long,
+                      child: Builder(
+                        builder: (context) => DecoratedBox(
+                          position: DecorationPosition.foreground,
+                          decoration: BoxDecoration(
+                            border: Focus.of(context).hasPrimaryFocus
+                                ? Border.all(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primary,
+                                    width: 2,
+                                  )
+                                : null,
+                          ),
+                          child: text,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            )
+          else
+            text,
+          Wrap(spacing: GolpoSpacing.sm, children: widget.answers),
+        ],
+      ),
+    );
+  }
 }

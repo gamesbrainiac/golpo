@@ -22,7 +22,10 @@ void registerLocateByListeningSteps(StepRegistry registry) {
     ..define('a backup made while the switch was on', (ctx, args) async {
       final world = _SwitchBackup.of(ctx);
       await ListeningSetting(world.source.settingsStore).setOn(on: true);
-      expect(await ListeningSetting(world.source.settingsStore).isOn(), isTrue);
+      expect(
+        await ListeningSetting(world.source.settingsStore).choice(),
+        ListeningChoice.on,
+      );
     })
     ..define('it is restored on another device', (ctx, args) async {
       final world = _SwitchBackup.of(ctx);
@@ -31,18 +34,40 @@ void registerLocateByListeningSteps(StepRegistry registry) {
         BackupImportMode.merge,
       );
     })
-    ..define('the switch is off there', (ctx, args) async {
+    ..define('the listener counts as not asked there', (ctx, args) async {
       final world = _SwitchBackup.of(ctx);
       expect(
-        await ListeningSetting(world.target.settingsStore).isOn(),
-        isFalse,
+        await ListeningSetting(world.target.settingsStore).choice(),
+        ListeningChoice.unasked,
       );
       // The row is not even in the restored settings.
       expect(
         await world.target.settingsStore.getString(listeningSettingKey),
         isNull,
       );
-    });
+    })
+    ..define(
+      'an installation from before Golpo asked, where the switch is on',
+      (ctx, args) =>
+          _SwitchBackup.of(ctx).source.settingsStore
+              .setString('companion.listening', 'true'),
+    )
+    ..define('Golpo reads the switch after the update', (ctx, args) async {
+      final world = _SwitchBackup.of(ctx);
+      ctx.state['kept'] = await ListeningSetting(world.source.settingsStore)
+          .choice();
+      // Nothing was stored where nobody had touched the switch.
+      ctx.state['untouched'] = await ListeningSetting(
+        world.target.settingsStore,
+      ).choice();
+    })
+    ..define(
+      'it is on, and a listener who never touched it counts as not asked',
+      (ctx, args) {
+        expect(ctx.state['kept'], ListeningChoice.on);
+        expect(ctx.state['untouched'], ListeningChoice.unasked);
+      },
+    );
 }
 
 /// Two devices: the first makes the backup, the second restores it.

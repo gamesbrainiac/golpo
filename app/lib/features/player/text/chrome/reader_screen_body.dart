@@ -68,7 +68,7 @@ const double _chromeShare = 0.55;
 /// The same while there is something to answer under the text, and the most
 /// that part may take before it scrolls: the text always keeps the rest.
 const double _chromeShareWithQuestion = 0.4;
-const double _questionShare = 0.35;
+const double _questionShare = 0.45;
 
 /// The reader of the text linked to [bookId].
 class ReaderScreenBody extends ConsumerWidget {
@@ -1189,11 +1189,10 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
         if (mounted) _syncNote(note);
       });
     }
-    final listeningOn = ref.watch(listeningEnabledProvider);
     return ListeningScope(
       bookId: widget.bookId,
-      enabled: listeningOn,
-      text: listeningOn ? _listeningText() : null,
+      enabled: ref.watch(listeningEnabledProvider),
+      text: _listeningText(),
       textSearchable: _searchable,
       textShown: widget.textShown,
       chapterLabel: _chapterLabel,
@@ -1325,7 +1324,10 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
                     child: SingleChildScrollView(
                       child: ReaderColumnFrame(
                         appearance: appearance,
-                        child: under,
+                        child: QuestionRoom(
+                          height: open * _questionShare,
+                          child: under,
+                        ),
                       ),
                     ),
                   ),

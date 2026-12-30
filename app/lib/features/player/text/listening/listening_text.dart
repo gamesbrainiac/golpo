@@ -15,12 +15,6 @@ const String followingAgain = 'The text follows the audio again';
 /// The place was found; said once.
 const String placeFoundLabel = 'Place found';
 
-/// Said after "Not now" to the language data.
-const String languageDataNotLoaded = 'No language data is loaded';
-
-/// Said after "Not now" to the permission.
-const String notAllowedNow = 'Speech recognition is not used';
-
 /// Accepts the suggested chapter.
 const String matchThisChapterLabel = 'Match this chapter';
 

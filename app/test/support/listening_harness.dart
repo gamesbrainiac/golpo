@@ -127,9 +127,21 @@ final class _CountingSettingsOpener implements SystemSettingsOpener {
   }
 }
 
-/// Opens the Settings tab and scrolls the listening switch into view.
-Future<void> openListeningSettings(WidgetTester tester) async {
+/// Opens the Settings tab and scrolls the listening switch into view. Unless
+/// [asInstalled], a listener who has not chosen yet has turned the switch off
+/// before, so that a test can turn it on.
+Future<void> openListeningSettings(
+  WidgetTester tester, {
+  bool asInstalled = false,
+}) async {
   showListeningSwitch();
+  if (!asInstalled && !golpoAppPumped) {
+    await testLibrary.ready;
+    final setting = ListeningSetting(DriftSettingsStore(testLibrary.db));
+    if (await setting.choice() == ListeningChoice.unasked) {
+      await setting.setOn(on: false);
+    }
+  }
   await ensureGolpoApp(tester);
   if (find.byKey(listeningSwitchKey).evaluate().isEmpty) {
     await tester.tap(navDestination('Settings'));

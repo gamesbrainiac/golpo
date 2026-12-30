@@ -7,6 +7,6 @@ Future<void> everyWordCanBeReadAndEveryActionCanBeReached(
   WidgetTester tester,
 ) async {
   final check = largeTextCheck;
-  expect(check.shown, hasLength(35));
+  expect(check.shown, hasLength(40));
   expect(check.problems, isEmpty);
 }

@@ -25,8 +25,8 @@ const listeningExplanationNoKey = ValueKey('listening-explanation-no');
 const double _minTarget = 48;
 
 /// The Settings section with the switch "Find the place by listening"
-/// (locate-by-listening design D9). It is off after installation, says what
-/// it does in one sentence, and when the device cannot do it, says why and
+/// (locate-by-listening design D9). It is on unless the listener has turned
+/// it off, says what it does in one sentence, and when the device cannot do it, says why and
 /// what helps. Shown on iPhone and on Android 13 and later, where the words
 /// name the microphone question (design D6).
 class ListeningSection extends ConsumerStatefulWidget {
@@ -74,7 +74,7 @@ class _ListeningSectionState extends ConsumerState<ListeningSection>
     final theme = Theme.of(context);
     final value = ref.watch(listeningSwitchProvider).value;
     final controller = ref.read(listeningSwitchProvider.notifier);
-    final on = value?.on ?? false;
+    final on = value?.shownOn ?? false;
     final language = SearchStrings.languageName(
       value?.language ?? ref.watch(listeningLanguageProvider),
     );
@@ -101,7 +101,9 @@ class _ListeningSectionState extends ConsumerState<ListeningSection>
           toggled: on,
           enabled: canChange,
           label: listeningLabel,
-          hint: message ?? sentence,
+          hint: message == null || message == listeningAsksOnce
+              ? sentence
+              : message,
           excludeSemantics: true,
           onTap: canChange ? toggle : null,
           child: InkWell(
@@ -132,7 +134,7 @@ class _ListeningSectionState extends ConsumerState<ListeningSection>
           ),
         ),
         if (value != null) _status(context, value, message),
-        if (on) const ListeningAttemptsRow(),
+        if (value?.on ?? false) const ListeningAttemptsRow(),
       ],
     );
   }
@@ -151,7 +153,7 @@ class _ListeningSectionState extends ConsumerState<ListeningSection>
           ? listeningDownloadQuestionAndroid(language)
           : listeningDownloadQuestion(language),
     ListeningStep.idle => switch (state.problem) {
-      null => null,
+      null => state.unasked ? listeningAsksOnce : null,
       ListeningSwitchProblem.deviceUnsupported =>
         android
             ? listeningDeviceUnsupportedAndroid

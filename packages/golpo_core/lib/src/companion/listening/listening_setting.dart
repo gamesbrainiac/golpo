@@ -1,15 +1,30 @@
 /// The switch "Find the place by listening" (change locate-by-listening,
-/// design D9): one setting of this device, off until the listener turns it on.
+/// design D9 and D9g): one setting of this device, on unless the listener has
+/// turned it off, and asked about once before anything listens.
 library;
 
 import '../../../library/db/library_database.dart';
 import '../../../library/settings_store.dart';
 
-/// The settings key of the switch. A row exists only while the switch is on.
+/// The settings key of the switch: `true`, `false`, or no row while the
+/// listener has not chosen. Until LOC-612 "off" removed the row, so an old
+/// installation without one was never asked, or was turned on and off again:
+/// the two look the same, and both are asked once.
 /// `isBackupSettingExcluded` leaves it out of backups: permission and language
-/// data belong to the device, so a restored backup always starts with the
-/// switch off.
+/// data belong to the device, so the question comes once on a new one.
 const String listeningSettingKey = 'companion.listening';
+
+/// What the listener has said about listening on this device.
+enum ListeningChoice {
+  /// Nothing yet: Golpo asks when the text of a book is first shown.
+  unasked,
+
+  /// Yes.
+  on,
+
+  /// No, or the question was left without an answer.
+  off,
+}
 
 /// Reads and writes the switch in the settings store.
 final class ListeningSetting {
@@ -18,20 +33,17 @@ final class ListeningSetting {
 
   final SettingsStore _settings;
 
-  /// Whether the listener turned listening on; false when never set.
-  Future<bool> isOn() async =>
-      await _settings.getBool(listeningSettingKey) ?? false;
+  /// What the listener has chosen; unasked also for a value nobody can read.
+  Future<ListeningChoice> choice() async =>
+      switch (await _settings.getBool(listeningSettingKey)) {
+        null => ListeningChoice.unasked,
+        true => ListeningChoice.on,
+        false => ListeningChoice.off,
+      };
 
-  /// Stores the switch. Off removes the row, so the default stands.
-  Future<void> setOn({required bool on}) => on
-      ? _settings.setBool(listeningSettingKey, true)
-      : _settings.remove(listeningSettingKey);
-
-  /// The switch now and after each change.
-  Stream<bool> watch() => _settings
-      .watchString(listeningSettingKey)
-      .map((value) => value == 'true')
-      .distinct();
+  /// Stores a choice.
+  Future<void> setOn({required bool on}) =>
+      _settings.setBool(listeningSettingKey, on);
 }
 
 /// The languages (BCP 47) of the texts that are linked to an audiobook, each

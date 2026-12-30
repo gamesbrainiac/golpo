@@ -2,6 +2,7 @@
 // tasks 6.2 and 6.3): the real service, search, stores and estimate over a
 // scripted player. The fake recogniser hears what the narrator says at the
 // asked seconds of the file, so a wrong clock gives a wrong place.
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/widgets.dart';
@@ -19,6 +20,7 @@ import 'package:golpo/features/player/text/reader/reader_source.dart';
 import 'package:golpo/features/settings/listening_controller.dart';
 import 'package:golpo/platform/listening/speech_window_recogniser_provider.dart';
 import 'package:golpo_core/golpo_core.dart';
+import 'package:material_ui/material_ui.dart' show showDialog;
 
 import 'auto_scroll_harness.dart';
 import 'fake_chapter_review_port.dart';
@@ -45,17 +47,6 @@ class _Playback extends Notifier<PlaybackState?> {
 
   // ignore: use_setters_to_change_properties
   void set(PlaybackState? value) => state = value;
-}
-
-class _Enabled extends Notifier<bool> {
-  _Enabled(this._initial);
-  final bool _initial;
-
-  @override
-  bool build() => _initial;
-
-  // ignore: use_setters_to_change_properties
-  void set(bool value) => state = value;
 }
 
 /// How many words a sentence has in a tab opened with `sentences`.
@@ -127,7 +118,6 @@ final class _MatchPort implements ChapterMatchReviewPort {
 final class ListeningTabRig {
   ListeningTabRig._(
     LibraryDatabase db, {
-    required bool on,
     required bool shown,
     required int audio,
     required int positionMs,
@@ -136,6 +126,7 @@ final class ListeningTabRig {
     required double textScale,
     required bool sentences,
     required bool android,
+    required bool offered,
     required this.language,
   }) {
     final texts = _texts(_chapters, sentences: sentences);
@@ -163,10 +154,7 @@ final class ListeningTabRig {
       textScale: textScale,
       onPlayback: _push,
       listening: [
-        _enabledProvider.overrideWith(() => _Enabled(on)),
-        listeningEnabledProvider.overrideWith(
-          (ref) => ref.watch(_enabledProvider),
-        ),
+        listeningSwitchShownProvider.overrideWithValue(offered),
         listeningLanguageProvider.overrideWithValue(language),
         listeningOnAndroidProvider.overrideWithValue(android),
         libraryDatabaseProvider.overrideWith((ref) => db),
@@ -192,9 +180,6 @@ final class ListeningTabRig {
 
   static final _playbackProvider = NotifierProvider<_Playback, PlaybackState?>(
     _Playback.new,
-  );
-  static final _enabledProvider = NotifierProvider<_Enabled, bool>(
-    () => _Enabled(true),
   );
 
   final String language;
@@ -332,8 +317,29 @@ final class ListeningTabRig {
   }
 
   /// Turns the switch.
-  void setOn(bool value) =>
-      follow.container.read(_enabledProvider.notifier).set(value);
+  void setOn(bool value) {
+    final control = follow.container.read(listeningSwitchProvider.notifier);
+    unawaited(value ? control.turnOn() : control.turnOff());
+  }
+
+  /// What the listener has chosen, as it is stored.
+  Future<ListeningChoice> choice(WidgetTester tester) => driven(
+    tester,
+    () => ListeningSetting(DriftSettingsStore(follow.db!)).choice(),
+  );
+
+  /// The same without a frame, for an app that is away.
+  Future<ListeningChoice> choiceNow(WidgetTester tester) async =>
+      (await tester.runAsync(
+        () => ListeningSetting(DriftSettingsStore(follow.db!)).choice(),
+      ))!;
+
+  /// Closes the reader, as with the player, and opens it again in the same
+  /// app.
+  Future<void> reopen(WidgetTester tester) async {
+    await follow.rig.reopen(tester);
+    await settle(tester);
+  }
 
   /// Lets the database, the search and the frames that follow finish.
   Future<void> settle(WidgetTester tester) async {
@@ -415,6 +421,21 @@ final class ListeningTabRig {
     }
     return time;
   }
+
+  NavigatorState _navigator(WidgetTester tester) =>
+      tester.state<NavigatorState>(find.byType(Navigator).first);
+
+  /// Puts a dialog over the reader.
+  void openDialog(WidgetTester tester) => unawaited(
+    showDialog<void>(
+      context: _navigator(tester).context,
+      useRootNavigator: false,
+      builder: (_) => const SizedBox(),
+    ),
+  );
+
+  /// Closes it again.
+  void closeDialog(WidgetTester tester) => _navigator(tester).pop();
 
   FocusNode _contents(WidgetTester tester) => Focus.of(
     tester.element(
@@ -508,10 +529,13 @@ ListeningTabRig? get listeningTabOrNull => _scenario;
 /// Opens the reader of a playing book. Without [at] the audio is first at the
 /// start of the chapter, where opening the tab does not listen, and then goes
 /// to [listeningPositionMs]. [leftAt] is where the listener had scrolled to
-/// when the text was closed. Without [hears] the opening finds no place.
+/// when the text was closed. Without [hears] the opening finds no place. [on]
+/// is what the listener has chosen before, null for nothing yet; [offered] is
+/// false where Settings has no switch.
 Future<ListeningTabRig> openListeningTab(
   WidgetTester tester, {
-  bool on = true,
+  bool? on = true,
+  bool offered = true,
   bool shown = true,
   int audio = 1,
   int? at,
@@ -527,9 +551,15 @@ Future<ListeningTabRig> openListeningTab(
   bool android = false,
 }) async {
   final db = await linkedLibrary(tester);
+  if (on != null) {
+    await driven(
+      tester,
+      () => ListeningSetting(DriftSettingsStore(db)).setOn(on: on),
+    );
+  }
   final rig = ListeningTabRig._(
     db,
-    on: on,
+    offered: offered,
     shown: shown,
     audio: audio,
     positionMs: at ?? 1000,
@@ -565,6 +595,29 @@ Future<ListeningTabRig> openListeningTab(
   }
   rig.mark(tester);
   return rig;
+}
+
+/// The switch is off, and Golpo asks nothing more: not at play and pause, not
+/// after a look at the cover, and not when the text is opened again.
+Future<void> expectOffAndNeverAskedAgain(WidgetTester tester) async {
+  final tab = listeningTab;
+  expect(await tab.choice(tester), ListeningChoice.off);
+  await tab.letMessageGo(tester);
+  Future<void> nothing() async {
+    await tab.pause(tester);
+    await tab.play(tester);
+    expect(find.byKey(listeningQuestionKey), findsNothing);
+  }
+
+  await nothing();
+  tab.follow.shownNotifier.value = false;
+  await tab.settle(tester);
+  tab.follow.shownNotifier.value = true;
+  await nothing();
+  await tab.reopen(tester);
+  await nothing();
+  expect(tab.recogniser.requests, isEmpty);
+  expect(await tab.choice(tester), ListeningChoice.off);
 }
 
 /// One recognition ran, for the seconds before the place the audio is at.
