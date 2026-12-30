@@ -1,0 +1,235 @@
+/// Every word of the Recap tab (add-book-summaries design D9, D13, D14 and
+/// D16).
+library;
+
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:golpo/features/player/recap/recap_jobs.dart';
+import 'package:golpo/features/settings/ai_server/ai_server_text.dart';
+import 'package:golpo_core/golpo_core.dart';
+
+const recapStoryTitle = 'Story so far';
+const recapStoryNone =
+    'A summary of everything you have heard in this book, and of nothing that '
+    'comes after.';
+const recapWrite = 'Write the summary';
+const recapReadAll = 'Read all';
+const recapUpdate = 'Bring up to date';
+const recapAgain = 'Make it again';
+const recapBack = 'Back to the recap';
+
+const recapNamesTitle = 'People and places';
+const recapNameField = 'Name of a person or place';
+const recapAskPerson = 'About a person';
+const recapAskPlace = 'About a place';
+
+const recapChaptersTitle = 'Chapters';
+const recapChapterPart = 'As far as you have heard';
+const recapChapterWritten = 'Summary written';
+const recapChapterNone = 'No summary yet';
+const recapChapterRunning = 'Being summarised';
+const recapChapterEnded = 'No summary: see why';
+
+/// The label that every summary carries (D9). [place] is the title of the
+/// chapter it reaches.
+String recapLabel(
+  BookSummary summary,
+  String place, {
+  required bool isEarlier,
+}) =>
+    'Written by an AI (${summary.model}) and can be wrong. '
+    'Covers what you had heard up to "$place".'
+    '${isEarlier ? ' You have heard more since then.' : ''}';
+
+/// What a screen reader says for a name asked before.
+String recapNameLabel(SummarySubject subject) =>
+    '${subject.name}, ${subject.kind == SummaryKind.place ? 'place' : 'person'}';
+
+// ----------------------------------------------------------------- progress
+
+const recapRunningHint =
+    'This can take a few minutes. It goes on when you leave this page or the '
+    'player.';
+const recapStop = 'Stop';
+
+/// How far a request is, in words.
+String recapProgressText(SummarySubject subject, SummaryProgress? progress) {
+  if (progress == null) return 'Getting ready';
+  final SummaryProgress(:done, :total, :textChapter) = progress;
+  return switch (subject.kind) {
+    SummaryKind.storySoFar when textChapter != null =>
+      'Summarising the chapters first: ${done + 1} of ${total - 1}',
+    SummaryKind.storySoFar => 'Putting the story together',
+    SummaryKind.chapter when total > 1 && done < total - 1 =>
+      'Reading the chapter: part ${done + 1} of ${total - 1}',
+    SummaryKind.chapter when total > 1 => 'Putting the parts together',
+    SummaryKind.chapter => 'Reading the chapter',
+    _ => 'Looking through what you have heard',
+  };
+}
+
+// ------------------------------------------------------------ heard before
+
+/// The question of D16; [chapter] is null for a book that is one long file.
+String recapHeardQuestion(String? chapter) => chapter == null
+    ? 'Have you heard everything up to your place in the book?'
+    : 'Have you heard everything up to "$chapter"?';
+const recapHeardWhy =
+    'You are further in this book than Golpo has seen you listen. A summary '
+    'tells only what you have heard, so that it gives nothing away.';
+const recapHeardAnswers =
+    'With "No", only what you play in Golpo counts. Golpo asks this once for '
+    'each book.';
+const recapHeardYes = 'Yes, I have';
+const recapHeardNo = 'No';
+const recapHeardFailed = 'Your answer could not be saved. Try again.';
+
+// ---------------------------------------------------------------- messages
+
+const recapUnreadable =
+    'Golpo could not read what you have heard of this book.';
+
+/// What the user can do about a message.
+enum RecapStep {
+  tryAgain('Try again'),
+  bookDetails('Open the book'),
+  chapterMatches('Check the chapters'),
+  aiSettings('Open $aiServerTitle'),
+  systemSettings('Open system settings');
+
+  const RecapStep(this.label);
+
+  final String label;
+}
+
+/// A message with the next steps, the most useful one first.
+typedef RecapMessage = ({String text, List<RecapStep> steps});
+
+/// Why the tab has nothing to show, or why there is no summary.
+RecapMessage recapUnavailable(
+  SummaryUnavailable why, {
+  required bool hasText,
+}) => switch (why) {
+  SummaryNeedsText() when !hasText => (
+    text:
+        'Summaries are made from the text of the book, and this book has none '
+        'yet. Open the book and add a companion text.',
+    steps: const [RecapStep.bookDetails],
+  ),
+  SummaryNeedsText() || SummaryTextUnreadable() => (
+    text:
+        'Golpo cannot read the text of this book right now. Try again, or open '
+        'the book and look at its companion text.',
+    steps: const [RecapStep.tryAgain, RecapStep.bookDetails],
+  ),
+  SummaryAsksHeardBefore() => (
+    text: 'Golpo needs to know first how much of this book you have heard.',
+    steps: const [RecapStep.tryAgain],
+  ),
+  SummaryNothingHeard(:final leftOut) when leftOut.isEmpty => (
+    text:
+        'There is nothing to sum up yet. Listen for a few minutes, then come '
+        'back.',
+    steps: const [RecapStep.tryAgain],
+  ),
+  SummaryNothingHeard(:final leftOut) when recapDoubtful(leftOut) > 0 => (
+    text:
+        'Golpo is not sure which chapters of the text belong to what you have '
+        'heard. Check them, then come back.',
+    steps: const [RecapStep.chapterMatches],
+  ),
+  SummaryNothingHeard() => (
+    text:
+        'Golpo cannot tell yet which part of the text you have heard. Listen '
+        'to the end of a chapter, then come back.',
+    steps: const [RecapStep.tryAgain],
+  ),
+};
+
+/// How many of the chapters in [leftOut] the user can put right.
+int recapDoubtful(Map<int, LeftOutReason> leftOut) => leftOut.values
+    .where(
+      (why) => switch (why) {
+        LeftOutReason.uncertainMatch ||
+        LeftOutReason.shiftSuspected ||
+        LeftOutReason.doesNotFit => true,
+        LeftOutReason.noText ||
+        LeftOutReason.sharedText ||
+        LeftOutReason.noEstimate => false,
+      },
+    )
+    .length;
+
+/// Under the chapters, when [count] of them are missing for that reason.
+String recapLeftOut(int count) =>
+    '${count == 1 ? 'One chapter you played is' : '$count chapters you played are'} '
+    'missing here, because Golpo is not sure which part of the text belongs to '
+    '${count == 1 ? 'it' : 'them'}.';
+
+/// Why [subject] has no summary, and what to do.
+RecapMessage recapEndedMessage(
+  SummarySubject subject,
+  RecapEnded ended, {
+  required bool hasText,
+}) => switch (ended.why) {
+  final SummaryUnavailable why => recapUnavailable(why, hasText: hasText),
+  SummaryNameNotHeard() => (
+    text:
+        '"${subject.name}" does not occur in what you have heard so far. '
+        'Nothing was sent. Check the spelling, or ask again later.',
+    steps: const [],
+  ),
+  SummaryNeedsConsent() => (
+    text:
+        'Nothing was sent, because you have not agreed to it. Golpo asks again '
+        'when you try again.',
+    steps: const [RecapStep.tryAgain],
+  ),
+  SummaryTextCutOff() => (
+    text:
+        'The server did not read the whole text, so this summary would miss '
+        'something. Raise the context size on the server. If it cannot take '
+        'more, choose a smaller size under "$aiServerContextLabel" in the '
+        'settings.',
+    steps: const [RecapStep.aiSettings, RecapStep.tryAgain],
+  ),
+  SummaryStorageFailed() => (
+    text:
+        'The summary could not be saved. Check that this device has free '
+        'space, then try again.',
+    steps: const [RecapStep.tryAgain],
+  ),
+  SummaryStopped() => (
+    text: 'Stopped. Chapters that were finished are kept.',
+    steps: const [RecapStep.tryAgain],
+  ),
+  // The address was fine when it was tested: it is the model that is gone.
+  SummaryServerFailed(failure: AiServerFailure.refused, statusCode: 404) => (
+    text:
+        'The server does not know the model you chose. Choose one again in the '
+        'settings.',
+    steps: const [RecapStep.aiSettings, RecapStep.tryAgain],
+  ),
+  SummaryServerFailed(:final failure, :final statusCode) => _server(
+    AiServerException(failure, statusCode: statusCode),
+    ended,
+  ),
+  final Object error => _server(error, ended),
+};
+
+RecapMessage _server(Object error, RecapEnded ended) {
+  final text = aiServerErrorText(error);
+  final isRefused =
+      error is AiServerException &&
+      error.failure == AiServerFailure.localNetworkRefused;
+  return (
+    text: ended.mayHideRefusal
+        ? '$text ${aiLocalNetworkMaybe(defaultTargetPlatform)}'
+        : text,
+    steps: [
+      if (isRefused) RecapStep.systemSettings,
+      RecapStep.tryAgain,
+      if (ended.mayHideRefusal && !isRefused) RecapStep.systemSettings,
+      if (error is AiServerException && !isRefused) RecapStep.aiSettings,
+    ],
+  );
+}

@@ -17,7 +17,7 @@
 library;
 
 import 'dart:async';
-import 'dart:math' show max;
+import 'dart:math' show max, min;
 
 import '../../library/library_repository.dart' show LibraryException;
 import '../companion/matching/matter.dart' show MatterPlacement;
@@ -74,16 +74,24 @@ final class SummaryService {
   Future<RecapState> recap(String bookId) async {
     try {
       final heard = await _heardOf(bookId);
-      final stored = await _store.all(bookId);
+      final summaries = <BookSummary>[];
+      final earlier = <BookSummary>[];
+      final cuts = <SummaryPlace, _Heard?>{};
+      for (final s in await _store.all(bookId)) {
+        if (heard.has(s)) {
+          summaries.add(s);
+          continue;
+        }
+        if (!cuts.containsKey(s.reaches)) {
+          cuts[s.reaches] = await _heardUpTo(heard, s.reaches);
+        }
+        if (cuts[s.reaches]?.has(s) ?? false) earlier.add(s);
+      }
       return RecapReady(
-        chapters: heard.text.plan.sections,
+        chapters: heard.sections,
         leftOut: heard.text.plan.leftOut,
-        summaries: [
-          for (final s in stored)
-            if (heard.basisOf(s.subject) case final basis?
-                when s.isCurrent(basis))
-              s,
-        ],
+        summaries: summaries,
+        earlier: earlier,
       );
     } on _Unavailable catch (e) {
       return e.why;
@@ -159,14 +167,48 @@ final class SummaryService {
     if (text.plan.isEmpty) {
       throw _Unavailable(SummaryNothingHeard(text.plan.leftOut));
     }
-    return _Heard(text, [
-      for (final section in text.plan.sections)
-        SummaryBasis.fingerprintOf([
-          ...SummaryInstructions.usedFor(SummaryKind.chapter),
-          ...await _paragraphs(text, section),
-        ]),
+    final sections = text.plan.sections;
+    return _Heard(text, sections, [
+      for (final section in sections) await _fingerprint(text, section),
     ]);
   }
+
+  /// [heard] as it was when [place] was the furthest place, or null when that
+  /// place is not in what counts as heard now.
+  Future<_Heard?> _heardUpTo(_Heard heard, SummaryPlace place) async {
+    final at = heard.sections.indexWhere(
+      (s) =>
+          s.audioChapter == place.audioChapter &&
+          s.textChapter == place.textChapter,
+    );
+    if (at < 0) return null;
+    final last = heard.sections[at];
+    final blocks = [
+      for (final (first, end) in last.blocks)
+        if (first < place.blockEnd) (first, min(end, place.blockEnd)),
+    ];
+    if (blocks.isEmpty || blocks.last.$2 != place.blockEnd) return null;
+    final cut = HeardSection(
+      audioChapter: last.audioChapter,
+      textChapter: last.textChapter,
+      matter: last.matter,
+      complete: last.complete && blocks.last == last.blocks.last,
+      blocks: blocks,
+    );
+    return _Heard(
+      heard.text,
+      [...heard.sections.take(at), cut],
+      [...heard._fingerprints.take(at), await _fingerprint(heard.text, cut)],
+    );
+  }
+
+  static Future<String> _fingerprint(
+    HeardText text,
+    HeardSection section,
+  ) async => SummaryBasis.fingerprintOf([
+    ...SummaryInstructions.usedFor(SummaryKind.chapter),
+    ...await _paragraphs(text, section),
+  ]);
 
   /// Runs [work] when no other summary is being made.
   Future<T> _inTurn<T>(SummaryJob job, Future<T> Function() work) async {
@@ -238,14 +280,14 @@ Future<List<String>> _paragraphs(HeardText text, HeardSection section) async =>
 
 /// What was heard, and what a summary of it is made from.
 final class _Heard {
-  _Heard(this.text, this._fingerprints);
+  _Heard(this.text, this.sections, this._fingerprints);
 
   final HeardText text;
 
+  final List<HeardSection> sections;
+
   /// One for each section, with the words of the instructions.
   final List<String> _fingerprints;
-
-  List<HeardSection> get sections => text.plan.sections;
 
   /// The sections that tell the story: without a preface or a licence that
   /// was read out, unless there is nothing else.
@@ -257,6 +299,12 @@ final class _Heard {
     ];
     return body.isEmpty ? all : body;
   }();
+
+  /// Whether [summary] says what one made from this would.
+  bool has(BookSummary summary) {
+    final basis = basisOf(summary.subject);
+    return basis != null && summary.isCurrent(basis);
+  }
 
   SummaryBasis chapterBasis(int i) => _basis(i, _fingerprints[i]);
 

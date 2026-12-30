@@ -70,6 +70,10 @@ For a book with an attached text the user SHALL be able to get a summary of a ch
 - **WHEN** the user asks for the same summary again and has not listened further
 - **THEN** the stored one is shown without a request
 
+#### Scenario: Listened further
+- **WHEN** a summary was made and the user has listened further since
+- **THEN** it is still shown, says how far it reaches and that there is more since then, and a new one is made only when the user asks for it
+
 #### Scenario: A book without a text
 - **WHEN** a book has no attached text
 - **THEN** no summary is offered and the user is told that a text is needed

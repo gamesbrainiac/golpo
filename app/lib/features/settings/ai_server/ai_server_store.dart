@@ -102,6 +102,13 @@ final class AiServerRecord {
   /// install's. The same rule as for a plugin without an install record.
   Future<bool> isFreshInstall() async => await _read() == null;
 
+  /// Whether this install ever had to do with a server; now and after each
+  /// change. While it is false nobody needs to look into the secure storage.
+  Stream<bool> watchIsKnown() => _settings
+      .watchString(aiServerRecordSettingKey)
+      .map((value) => value != null)
+      .distinct();
+
   /// Whether a consent that is still stored counts for nothing.
   Future<bool> isWithdrawn() async => await _read() == _withdrawn;
 

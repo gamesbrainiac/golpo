@@ -1,0 +1,316 @@
+/// TEST ONLY: the Recap tab in the real player: a book of six chapters of ten
+/// minutes with a text in memory, the real summary service, store and listening
+/// history over the test library, and an AI server that is only an object.
+library;
+
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' show Key;
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/player/recap/recap_providers.dart';
+import 'package:golpo/features/player/recap/recap_tab.dart';
+import 'package:golpo/features/player/text/cover_text_switch.dart';
+import 'package:golpo/features/settings/ai_server/ai_server_connection.dart';
+import 'package:golpo/features/settings/ai_server/ai_server_controller.dart';
+import 'package:golpo/features/settings/ai_server/ai_server_local_network.dart';
+import 'package:golpo/features/settings/ai_server/ai_server_store.dart';
+import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_plugin_host/golpo_plugin_host.dart';
+import 'package:material_ui/material_ui.dart' show Text;
+
+import 'ai_server_harness.dart';
+import 'library_harness.dart';
+import 'player_text_harness.dart';
+import 'player_ui_harness.dart';
+import 'shell_harness.dart';
+
+typedef AskedOf = ({String instruction, String text});
+
+const recapChapterMs = 600000;
+const recapTextId = 'recap-text';
+const recapChapterTitles = [
+  'The Old Sea-dog',
+  'Black Dog Appears and Disappears',
+  'The Black Spot',
+  'The Sea-chest',
+  'The Last of the Blind Man',
+  'The Captain’s Papers',
+];
+
+const recapStoryText =
+    'Jim Hawkins finds a treasure map in the sea chest of Billy Bones, a guest '
+    'who died at the inn of his parents. Squire Trelawney buys a ship, the '
+    'Hispaniola, and Dr Livesey comes along. The cook of the ship, Long John '
+    'Silver, helps to choose the crew.\n\n'
+    'Hidden in an apple barrel, Jim hears Silver plan a mutiny. On the island '
+    'he slips away and meets Ben Gunn, who was left there three years ago.\n\n'
+    'Meanwhile the doctor, the squire and Captain Smollett leave the ship with '
+    'a few loyal men and make for a stockade.';
+
+/// The scenario of the running test.
+RecapWorld get recapWorld {
+  if (_world == null) {
+    final world = _world = RecapWorld._();
+    addTearDown(() {
+      _world = null;
+      unawaited(world.textIds.close());
+    });
+  }
+  return _world!;
+}
+
+RecapWorld? _world;
+
+final class RecapWorld implements AiServerConnection {
+  RecapWorld._();
+
+  final secure = InMemorySecureKeyValueStore();
+  final network = FakeLocalNetwork();
+
+  /// What was sent to the server.
+  final List<AskedOf> asked = [];
+
+  /// The answer to a request; it may throw or take its time.
+  FutureOr<String> Function(AskedOf request) reply = (request) =>
+      request.instruction == SummaryInstructions.storySoFar
+      ? recapStoryText
+      : 'What happens in ${request.text.split(' ').first}.';
+
+  /// What the server says it read.
+  int? readTokens;
+
+  /// The text of the book: `c2p5` begins paragraph 5 of chapter 2.
+  List<List<String>> chapters = [
+    for (var c = 1; c <= 6; c++)
+      [
+        for (var p = 1; p <= 20; p++)
+          'c${c}p$p ${List.filled(48, 'word').join(' ')} end.',
+      ],
+  ];
+
+  /// How the audio chapters are matched to the text.
+  bool isMatchUncertain = false;
+
+  /// The id of the text now; null when there is none.
+  String? textId = recapTextId;
+  final textIds = StreamController<String?>.broadcast();
+
+  late String bookId;
+
+  List<Override> get overrides => [
+    aiServerSecureStoreProvider.overrideWithValue(secure),
+    localNetworkAccessProvider.overrideWithValue(network),
+    aiServerResolverProvider.overrideWithValue(FakeNames({})),
+    aiServerConnectorProvider.overrideWithValue((_, _) => this),
+    heardTextProvider.overrideWith((ref) async => _heard),
+    recapTextIdProvider.overrideWith((ref, _) async* {
+      yield textId;
+      yield* textIds.stream;
+    }),
+    ...playerTextOverrides().cast<Override>(),
+  ];
+
+  @override
+  Future<List<String>> models({CancelToken? cancel}) async => ['gemma4:12b'];
+
+  @override
+  SummaryModel model(
+    String name, {
+    required AiServerConsent consent,
+    required int contextTokens,
+  }) => _Model(this, name, contextTokens);
+
+  Future<HeardText?> _heard(String bookId) async {
+    final id = textId;
+    if (id == null) return null;
+    final text = [
+      for (final (i, paragraphs) in chapters.indexed)
+        TextChapter(
+          id: 'c$i',
+          title: 'Text ${i + 1}',
+          blocks: [
+            for (final p in paragraphs) ParagraphBlock([TextRun(p)]),
+          ],
+        ),
+    ];
+    final index = buildWordIndex(
+      TextDocument(converterVersion: 1, chapters: text),
+    );
+    const origin = AudioChapterOrigin.metadata;
+    return HeardText(
+      textId: id,
+      index: index,
+      loadChapter: (i) async => text[i],
+      plan: await planHeardText(
+        played: await testLibrary.progress.playedSpans(bookId),
+        audio: AudioChapterList.ready(
+          origin: origin,
+          titlesSynthetic: false,
+          chapters: [
+            for (var i = 0; i < text.length; i++)
+              AudioChapter(
+                index: i,
+                title: '$i',
+                start: Duration(milliseconds: i * recapChapterMs),
+                end: Duration(milliseconds: (i + 1) * recapChapterMs),
+              ),
+          ],
+        ),
+        matches: [
+          for (var i = 0; i < text.length; i++)
+            MatchRow(
+              audio: i,
+              text: i,
+              confidence: 1,
+              uncertain: isMatchUncertain,
+              manual: false,
+            ),
+        ],
+        index: index,
+        estimate: (_, durationMs, textChapter) async => buildChapterEstimate(
+          index: index,
+          origin: origin,
+          durationMs: durationMs,
+          textChapter: textChapter,
+          wholeBook: false,
+          points: const [],
+        ),
+      ),
+    );
+  }
+
+  /// Everything up to [chapters] chapters was played, and the book is there.
+  Future<void> play(double chapters) async {
+    final ms = (chapters * recapChapterMs).round();
+    await testLibrary.progress.setPosition(
+      bookId,
+      ms,
+      played: [PlayedSpan(0, ms)],
+    );
+    await testLibrary.progress.flush();
+  }
+
+  /// The user takes the text away.
+  Future<void> removeText() async {
+    textId = null;
+    await testLibrary.db.customStatement('DELETE FROM companion_texts');
+    textIds.add(null);
+  }
+
+  SummaryStore get store => SummaryStore(testLibrary.db);
+}
+
+final class _Model implements SummaryModel {
+  const _Model(this._world, this.name, this.contextTokens);
+
+  final RecapWorld _world;
+
+  @override
+  final String name;
+
+  @override
+  final int contextTokens;
+
+  @override
+  Future<SummaryAnswer> answer({
+    required String instruction,
+    required String text,
+    CancelToken? cancel,
+  }) async {
+    final request = (instruction: instruction, text: text);
+    _world.asked.add(request);
+    final stopped = Completer<String>();
+    cancel?.onCancel(() {
+      if (!stopped.isCompleted) {
+        stopped.completeError(
+          const AiServerException(AiServerFailure.cancelled),
+        );
+      }
+    });
+    unawaited(stopped.future.then<void>((_) {}, onError: (_) {}));
+    final answer = await Future.any([
+      Future(() => _world.reply(request)),
+      stopped.future,
+    ]);
+    return SummaryAnswer(answer, readTokens: _world.readTokens);
+  }
+}
+
+/// Starts the app with a server set up ([server], [consent]) and opens the
+/// player on Cover, with the first [heard] chapters played.
+Future<RecapWorld> openRecapPlayer(
+  WidgetTester tester, {
+  double heard = 2.5,
+  bool server = true,
+  bool consent = true,
+  bool text = true,
+}) async {
+  final world = recapWorld;
+  if (!text) {
+    world.textId = null;
+    playerTextScenario.linked = false;
+  }
+  playerScenario
+    ..title = 'Treasure Island'
+    ..author = 'Robert Louis Stevenson'
+    ..chapterCount = 6
+    ..chapterTitles = recapChapterTitles;
+  await testLibrary.ready;
+  if (server) {
+    await seedAiServer(world.secure, consent: consent);
+    await AiServerRecord(DriftSettingsStore(testLibrary.db)).markKept();
+  }
+  await pumpGolpoApp(tester, overrides: world.overrides);
+  await ensureBookLoaded(tester);
+  world.bookId = appEngine(tester).state.bookId!;
+  await appEngine(tester).pause();
+  if (text) {
+    await testLibrary.db.customStatement(
+      'INSERT INTO companion_texts '
+      '(id, book_id, format, title, source_kind, size, sha256, '
+      'converted_version, imported_at) '
+      "VALUES (?, ?, 'txt', 'Treasure Island', 'device', 1, 'x', 1, 0)",
+      [recapTextId, world.bookId],
+    );
+  }
+  if (heard > 0) await world.play(heard);
+  await openPlayerWithText(tester);
+  return world;
+}
+
+/// Lets what is under way come to rest; `pumpAndSettle` would wait for a
+/// progress bar for ever.
+Future<void> settleRecap(WidgetTester tester) async {
+  for (var i = 0; i < 40; i++) {
+    await tester.pump(const Duration(milliseconds: 25));
+  }
+}
+
+Future<void> openRecapTab(WidgetTester tester) =>
+    tapRecap(tester, playerTabRecapKey);
+
+Future<void> tapRecap(WidgetTester tester, Key key) async {
+  await tester.ensureVisible(find.byKey(key, skipOffstage: false));
+  await tester.pump();
+  await tester.tap(find.byKey(key));
+  await settleRecap(tester);
+}
+
+/// The words of the widget with [key] on screen; null when it is not there.
+String? recapWords(WidgetTester tester, Key key) {
+  final found = find.byKey(key);
+  return found.evaluate().isEmpty ? null : tester.widget<Text>(found).data;
+}
+
+/// Types [name] and asks about it with the button [key].
+Future<void> askRecapName(
+  WidgetTester tester,
+  String name, [
+  Key key = recapPersonKey,
+]) async {
+  await tester.ensureVisible(find.byKey(recapNameKey, skipOffstage: false));
+  await tester.enterText(find.byKey(recapNameKey), name);
+  await tester.pump();
+  await tapRecap(tester, key);
+}

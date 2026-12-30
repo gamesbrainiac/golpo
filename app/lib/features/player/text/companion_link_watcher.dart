@@ -19,19 +19,24 @@
 ///   the service).
 ///
 /// The remembered tab lives in the `settings` table under
-/// `player.tab.<book id>` (the value `text`; Cover is the absence of the
-/// key). No table changed.
+/// `player.tab.<book id>` (the value `text` or `recap`; Cover is the absence of
+/// the key). No table changed.
+///
+/// [PlayerTab.recap] (add-book-summaries design D13) shows while it is
+/// remembered and [recapAvailableProvider] is true; it needs no link, because
+/// it says itself that a text is missing.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/companion_text/card_providers.dart';
 import 'package:golpo/features/companion_text/card_state.dart';
 import 'package:golpo/features/library/library_providers.dart';
+import 'package:golpo/features/player/recap/recap_availability.dart';
 import 'package:golpo_core/golpo_core.dart'
     show DriftSettingsStore, SettingsStore;
 
 /// What the cover area of the player shows.
-enum PlayerTab { cover, text }
+enum PlayerTab { cover, text, recap }
 
 /// The remembered tab of every book, on the settings store.
 final class PlayerTabStore {
@@ -43,15 +48,26 @@ final class PlayerTabStore {
   static String keyOf(String bookId) => 'player.tab.$bookId';
 
   /// The remembered tab now and after each change.
-  Stream<PlayerTab> watch(String bookId) => _settings
-      .watchString(keyOf(bookId))
-      .map((v) => v == 'text' ? PlayerTab.text : PlayerTab.cover)
-      .distinct();
+  Stream<PlayerTab> watch(String bookId) =>
+      _settings.watchString(keyOf(bookId)).map(_tabOf).distinct();
+
+  static PlayerTab _tabOf(String? stored) => switch (stored) {
+    'text' => PlayerTab.text,
+    'recap' => PlayerTab.recap,
+    _ => PlayerTab.cover,
+  };
 
   /// Remembers [tab] for [bookId].
-  Future<void> set(String bookId, PlayerTab tab) => tab == PlayerTab.text
-      ? _settings.setString(keyOf(bookId), 'text')
-      : _settings.remove(keyOf(bookId));
+  Future<void> set(String bookId, PlayerTab tab) => tab == PlayerTab.cover
+      ? _settings.remove(keyOf(bookId))
+      : _settings.setString(keyOf(bookId), tab.name);
+
+  /// Goes back to Cover when Text is remembered.
+  Future<void> leaveText(String bookId) async {
+    if (_tabOf(await _settings.getString(keyOf(bookId))) == PlayerTab.text) {
+      await set(bookId, PlayerTab.cover);
+    }
+  }
 }
 
 /// Tells whether a book has a link from the card states of its port.
@@ -113,14 +129,17 @@ final textSwitchVisibleProvider = Provider.autoDispose.family<bool, String>(
 );
 
 /// What the cover area shows for a book: Text only while it is remembered
-/// and the book has a link.
+/// and the book has a link, Recap only while a server is set up.
 final effectivePlayerTabProvider = Provider.autoDispose
     .family<PlayerTab, String>((ref, bookId) {
       final remembered = ref.watch(rememberedPlayerTabProvider(bookId)).value;
       final linked = ref.watch(textSwitchVisibleProvider(bookId));
-      return remembered == PlayerTab.text && linked
-          ? PlayerTab.text
-          : PlayerTab.cover;
+      final canRecap = ref.watch(recapAvailableProvider);
+      return switch (remembered) {
+        PlayerTab.text when linked => PlayerTab.text,
+        PlayerTab.recap when canRecap => PlayerTab.recap,
+        _ => PlayerTab.cover,
+      };
     });
 
 /// Changes the remembered tab.
@@ -132,13 +151,17 @@ final class PlayerTabController {
   /// Remembers [tab] for [bookId].
   Future<void> select(String bookId, PlayerTab tab) async =>
       (await _store()).set(bookId, tab);
+
+  /// Goes back to Cover when Text is remembered for [bookId].
+  Future<void> leaveText(String bookId) async =>
+      (await _store()).leaveText(bookId);
 }
 
 final playerTabControllerProvider = Provider<PlayerTabController>(
   (ref) => PlayerTabController(() => ref.read(playerTabStoreProvider.future)),
 );
 
-/// While watched: when the book's link is gone, the remembered tab goes back
+/// While watched: when the book's link is gone, a remembered Text goes back
 /// to Cover (also when the player opens on a stale Text tab of a book that
 /// was unlinked while the player was closed).
 final companionLinkWatcherProvider = Provider.autoDispose.family<void, String>((
@@ -147,6 +170,6 @@ final companionLinkWatcherProvider = Provider.autoDispose.family<void, String>((
 ) {
   ref.listen(bookHasLinkProvider(bookId), (previous, next) {
     if (next.value != false) return;
-    ref.read(playerTabControllerProvider).select(bookId, PlayerTab.cover);
+    ref.read(playerTabControllerProvider).leaveText(bookId);
   }, fireImmediately: true);
 });

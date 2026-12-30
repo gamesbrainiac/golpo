@@ -39,14 +39,10 @@ void main() {
   AiServerSetup setup(WidgetTester tester) =>
       appContainer(tester).read(aiServerProvider).value!;
 
-  testWidgets('Settings has no row while no summary can be made', (
-    tester,
-  ) async {
+  testWidgets('Settings has the row in every edition', (tester) async {
     useDevice(tester, phone, size: const Size(390, 4000));
     await pumpGolpoApp(tester, location: AppRoutes.settings);
-    expect(find.byType(AiServerSettingsRow), findsOneWidget);
-    expect(find.byKey(aiServerRowKey), findsNothing);
-    expect(find.text(aiServerTitle), findsNothing);
+    expect(find.byKey(aiServerRowKey), findsOneWidget);
   });
 
   testWidgets('the row in Settings opens it, and nothing is connected', (
@@ -327,6 +323,27 @@ void main() {
     expect(message(tester), aiServerRemoved);
     expect(typed(tester), isEmpty);
     expect(find.byKey(aiServerModelKey), findsNothing);
+  });
+
+  testWidgets('removing the server while it is tested says so in the end', (
+    tester,
+  ) async {
+    await seedAiServer(lab.store);
+    final hold = lab.hold = Completer<void>();
+    await openAiServerScreen(tester, lab);
+    await tapAi(tester, aiServerTestKey, settle: false);
+    await tester.pump();
+    await untilAi(tester, () => lab.seen.isNotEmpty);
+    await tester.ensureVisible(find.byKey(aiServerRemoveKey));
+    await tester.pump();
+    await tester.tap(find.byKey(aiServerRemoveKey));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byKey(aiServerRemoveYesKey));
+    await untilAi(tester, () => find.byKey(aiServerStopKey).evaluate().isEmpty);
+    hold.complete();
+    await tester.pumpAndSettle();
+    expect(message(tester), aiServerRemoved);
+    expect(lab.store.items, isEmpty);
   });
 
   testWidgets('a storage that is locked says so and can be tried again', (

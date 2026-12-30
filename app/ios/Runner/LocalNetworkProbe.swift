@@ -23,8 +23,10 @@ import dnssd
 /// The first connection to the local network fails while iOS still shows its
 /// question. The app is inactive then, so the answer waits until it is active
 /// again, for `cap` at most. In the background iOS refuses without asking, so
-/// what happens there is not the user's answer and counts as `unknown`. Written without a device: iOS simulators have no local network
-/// privacy, so SUM-306 has to try this on an iPhone.
+/// what happens there is not the user's answer and counts as `unknown`.
+///
+/// Written without a device: iOS simulators have no local network privacy, so
+/// SUM-306 has to try this on an iPhone.
 final class LocalNetworkProbe {
   static func register(messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(
@@ -95,7 +97,9 @@ final class LocalNetworkProbe {
     DispatchQueue.main.asyncAfter(deadline: .now() + Self.limit) {
       if !self.isRefused { self.finish("unknown") }
     }
-    DispatchQueue.main.asyncAfter(deadline: .now() + Self.cap) { self.finish("unknown") }
+    DispatchQueue.main.asyncAfter(deadline: .now() + Self.cap) { [weak self] in
+      self?.finish("unknown")
+    }
   }
 
   private func isDenied(_ error: NWError) -> Bool {

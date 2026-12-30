@@ -576,6 +576,81 @@ void main() {
     expect(state.summaryOf(_story), isNull);
   });
 
+  group('a summary from before the listener went on', () {
+    final mina = SummarySubject.character('Mina');
+
+    setUp(() async {
+      rig.chapters[0][2] = 'Here Mina first came in.';
+      rig.playChapters(1.5);
+      await ready(_story);
+      await ready(mina);
+    });
+
+    Future<RecapReady> recap() async =>
+        (await rig.service.recap(rig.bookId)) as RecapReady;
+
+    test('is an earlier one', () async {
+      expect((await recap()).earlier, isEmpty);
+      final chapterTwo = SummarySubject.chapter(1);
+      for (final (heard, earlier) in [
+        // Further in the same chapter, to its end, and into another one.
+        (1.8, {_story, mina, chapterTwo}),
+        (2.0, {_story, mina, chapterTwo}),
+        (3.5, {_story, mina, chapterTwo}),
+      ]) {
+        rig.playChapters(heard);
+        final state = await recap();
+        expect({for (final s in state.earlier) s.subject}, earlier);
+        expect(state.summaryOf(SummarySubject.chapter(0)), isNotNull);
+        expect(state.summaryOf(_story), isNull);
+      }
+    });
+
+    test('goes into no new story', () async {
+      rig.playChapters(1.8);
+      final old = (await recap()).earlier
+          .firstWhere((s) => s.subject == SummarySubject.chapter(1))
+          .text;
+      final before = model().asked.length;
+      await ready(_story);
+      final sent = model().asked.skip(before).map((a) => a.text).join('\n');
+      expect(sent, isNot(contains(old)));
+      expect(places(sent), isNotEmpty, reason: 'chapter 2 is made again');
+    });
+
+    test('is not told while the question of D16 is open', () async {
+      rig
+        ..playChapters(1.8)
+        ..question = HeardBeforeQuestion(
+          bookId: rig.bookId,
+          upToMs: 500000,
+          chapter: null,
+        );
+      expect(
+        await rig.service.recap(rig.bookId),
+        isA<SummaryAsksHeardBefore>(),
+      );
+    });
+
+    test('is gone when less counts as heard', () async {
+      rig.playChapters(1.3);
+      expect((await recap()).earlier, isEmpty);
+      rig.playChapters(1);
+      expect((await recap()).earlier, isEmpty);
+    });
+
+    test('is gone when what it was made from has changed', () async {
+      rig
+        ..playChapters(2)
+        ..chapters[0][5] = 'Another paragraph.';
+      // Chapter 2 itself is the same.
+      expect(
+        [for (final s in (await recap()).earlier) s.subject],
+        [SummarySubject.chapter(1)],
+      );
+    });
+  });
+
   test('nothing that can be printed holds text, name or answer', () async {
     rig.chapters[0][2] = 'Here Mina first came in.';
     rig.playChapters(1);
