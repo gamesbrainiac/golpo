@@ -22250,11 +22250,11 @@ Log:
 ### MET-302 Find missing details for one book, several or the whole library
 status: doing
 agent: met-302
-lease: 2026-12-30T02:09:54Z
+lease: 2026-12-30T02:49:54Z
 depends: MET-301
 group: complete-book-details
 priority: medium
-updated: 2026-12-30T01:24:54Z
+updated: 2026-12-30T02:04:54Z
 
 Log:
 - 2026-12-29T17:26:46Z lead: added by lead
@@ -22265,6 +22265,8 @@ Log:
 - 2026-12-30T00:45:04Z met-302: heartbeat
 - 2026-12-30T01:04:55Z met-302: heartbeat
 - 2026-12-30T01:24:54Z met-302: heartbeat
+- 2026-12-30T01:45:05Z met-302: heartbeat
+- 2026-12-30T02:04:54Z met-302: heartbeat
 
 ### MET-303 Details screen shows and edits the new details and their source
 status: done
@@ -22384,11 +22386,11 @@ Log:
 ### SUM-202 Settings: address, token, model, test, consent
 status: doing
 agent: sum-202
-lease: 2026-12-30T02:10:00Z
+lease: 2026-12-30T02:49:57Z
 depends: SUM-201
 group: add-book-summaries
 priority: medium
-updated: 2026-12-30T01:25:00Z
+updated: 2026-12-30T02:04:57Z
 
 Log:
 - 2026-12-29T19:20:22Z lead: added by lead
@@ -22397,6 +22399,8 @@ Log:
 - 2026-12-30T00:45:11Z sum-202: heartbeat
 - 2026-12-30T01:04:57Z sum-202: heartbeat
 - 2026-12-30T01:25:00Z sum-202: heartbeat
+- 2026-12-30T01:45:06Z sum-202: heartbeat
+- 2026-12-30T02:04:57Z sum-202: heartbeat
 
 ### SUM-203 Local network permission on iOS and Android
 status: backlog
@@ -22622,15 +22626,18 @@ Log:
 ### LOC-613 A no to one language's data keeps listening on for the others; journey test on slow devices
 status: doing
 agent: loc-613
-lease: 2026-12-30T02:10:02Z
+lease: 2026-12-30T02:49:59Z
 depends: LOC-612
 group: locate-by-listening
 priority: high
-updated: 2026-12-30T01:25:02Z
+updated: 2026-12-30T02:04:59Z
 
 Log:
 - 2026-12-30T00:53:04Z lead: added by lead
 - 2026-12-30T00:53:05Z loc-613: claimed
 - 2026-12-30T01:04:58Z loc-613: heartbeat
 - 2026-12-30T01:25:02Z loc-613: heartbeat
+- 2026-12-30T01:44:55Z lead: Real recognition on the tablet passed 2026-12-30: 50 words in 6.5 s, one word off, no recording started
+- 2026-12-30T01:45:08Z loc-613: heartbeat
+- 2026-12-30T02:04:59Z loc-613: heartbeat
 
