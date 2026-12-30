@@ -25,6 +25,12 @@ enum AiServerFailure {
   /// The connection was not made, or it broke.
   cannotConnect('Golpo could not connect to the server.'),
 
+  /// The system of the device keeps Golpo from the home network. The client
+  /// cannot know this: the app finds it out after a failed connection.
+  localNetworkRefused(
+    'Golpo is not allowed to connect to devices in the home network.',
+  ),
+
   /// The secure connection failed, for example over a bad certificate.
   certificate('The secure connection to the server failed.'),
 

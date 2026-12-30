@@ -3,11 +3,15 @@
 // context size, the consent to send text, and the way to remove it all.
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:golpo/features/downloads/notifications_off_hint.dart'
+    show systemSettingsOpenerProvider;
 import 'package:golpo/features/library/widgets/scrolling_dialog.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_consent.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_controller.dart';
+import 'package:golpo/features/settings/ai_server/ai_server_local_network.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_pickers.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_text.dart';
 import 'package:golpo/features/settings/ai_server/ai_summaries_visibility.dart';
@@ -36,6 +40,7 @@ const aiServerTokenRemoveKey = ValueKey('ai-server-token-remove');
 const aiServerTestKey = ValueKey('ai-server-test');
 const aiServerStopKey = ValueKey('ai-server-stop');
 const aiServerMessageKey = ValueKey('ai-server-message');
+const aiServerSystemSettingsKey = ValueKey('ai-server-system-settings');
 const aiServerModelKey = ValueKey('ai-server-model');
 const aiServerContextKey = ValueKey('ai-server-context');
 const aiServerConsentShowKey = ValueKey('ai-server-consent-show');
@@ -176,6 +181,9 @@ class _FormState extends ConsumerState<_Form> {
   String? _message;
   var _isError = false;
 
+  /// Whether the message sends the user to the system settings.
+  var _offersSettings = false;
+
   AiServerSetup get _setup => widget.setup;
   AiServerController get _controller => ref.read(aiServerProvider.notifier);
   bool get _busy => _saving || _test != null;
@@ -190,9 +198,14 @@ class _FormState extends ConsumerState<_Form> {
     super.dispose();
   }
 
-  void _say(String? message, {bool isError = false}) => setState(() {
+  void _say(
+    String? message, {
+    bool isError = false,
+    bool offersSettings = false,
+  }) => setState(() {
     _message = message;
     _isError = isError;
+    _offersSettings = offersSettings;
   });
 
   /// Runs one change and says [done], or what went wrong.
@@ -210,8 +223,9 @@ class _FormState extends ConsumerState<_Form> {
     }
   }
 
-  /// Saves what is typed, then asks the server for its models. A failed test
-  /// keeps the address: the server may only be switched off.
+  /// Explains and asks for the home network where the system wants that, saves
+  /// what is typed, then asks the server for its models. A failed test keeps
+  /// the address: the server may only be switched off.
   Future<void> _testConnection() async {
     if (_busy) return;
     FocusScope.of(context).unfocus();
@@ -219,15 +233,35 @@ class _FormState extends ConsumerState<_Form> {
     final controller = _controller;
     setState(() => _test = test);
     _say(null);
+    void checkStopped() {
+      if (test.isCancelled) {
+        throw const AiServerException(AiServerFailure.cancelled);
+      }
+    }
+
+    final typed = _typed;
     try {
+      // Something that is no address is refused by saving it.
+      if (typed != null) {
+        final goesOn = await askForLocalNetwork(
+          context,
+          typed,
+          isNew: typed.origin != _setup.address?.origin,
+          cancel: test,
+        );
+        if (!mounted) return;
+        if (!goesOn) {
+          _say(aiLocalNetworkSkipped);
+          return;
+        }
+        checkStopped();
+      }
       await controller.saveServer(_address.text, token: _token.text);
       if (!mounted) return;
       _token.clear();
       _replacingToken = false;
       _models = null;
-      if (test.isCancelled) {
-        throw const AiServerException(AiServerFailure.cancelled);
-      }
+      checkStopped();
       final models = await controller.listModels(cancel: test);
       if (!mounted) return;
       _models = models;
@@ -238,10 +272,22 @@ class _FormState extends ConsumerState<_Form> {
       if (models.isNotEmpty && _setup.modelName == null) await _chooseModel();
     } on Object catch (error) {
       if (!mounted) return;
-      final stopped =
-          error is AiServerException &&
-          error.failure == AiServerFailure.cancelled;
-      _say(aiServerErrorText(error), isError: !stopped);
+      final failure = error is AiServerException ? error.failure : null;
+      final maybe =
+          typed != null &&
+          failure != null &&
+          await mayHideRefusal(
+            ProviderScope.containerOf(context, listen: false),
+            typed,
+            failure,
+          );
+      if (!mounted) return;
+      final text = aiServerErrorText(error);
+      _say(
+        maybe ? '$text ${aiLocalNetworkMaybe(defaultTargetPlatform)}' : text,
+        isError: failure != AiServerFailure.cancelled,
+        offersSettings: maybe || failure == AiServerFailure.localNetworkRefused,
+      );
     } finally {
       if (mounted) setState(() => _test = null);
     }
@@ -293,6 +339,8 @@ class _FormState extends ConsumerState<_Form> {
       ),
     );
     if (sure != true || !mounted) return;
+    // It may still be before the request, which removing the server stops.
+    _test?.cancel();
     await _change(() async {
       await _controller.remove();
       if (!mounted) return;
@@ -362,6 +410,14 @@ class _FormState extends ConsumerState<_Form> {
                   color: _isError ? palette.danger : palette.positive,
                 ),
               ),
+            ),
+          ),
+        if (_message != null && _offersSettings)
+          _textButton(
+            aiServerSystemSettingsKey,
+            aiLocalNetworkOpenSettings,
+            () => unawaited(
+              ref.read(systemSettingsOpenerProvider).openAppSettings(),
             ),
           ),
         if (address != null) ...[
