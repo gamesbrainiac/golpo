@@ -40,6 +40,8 @@ As built (SUM-302): the question also comes when a listener jumped more than two
 
 As built (SUM-202): the row in Settings is hidden behind `aiSummariesAvailable` until SUM-305 turns it on, because no screen may ask for a server while no summary can be made. The iOS text for the local network (`NSLocalNetworkUsageDescription`) ships from now on but is unused until then: nothing connects to an address in the home network, so iOS never shows it. iOS keeps keychain items when the app is deleted; what an earlier install left of the server is therefore deleted before anything is read or saved, when the library has no record of it. A withdrawal is recorded there too, so a consent that could not be deleted counts for nothing after a restart either.
 
+- **D18 No "Sign in with ChatGPT"** (owner, 2026-12-30). OpenAI describes the use of a person's own ChatGPT plan for "open-source and locally hosted apps", with a callback on `127.0.0.1` only, for Plus and Pro, as a preview ([overview](https://developers.openai.com/siwc/token-sharing-open-source), [sign-in](https://developers.openai.com/siwc/token-sharing-open-source/sign-in)). Its page for [phone apps](https://developers.openai.com/siwc/native-mobile) covers signing in and says nothing about using the plan. An own API key (5.1) is the way to use OpenAI.
+
 ## Risks
 
 - A summary that is wrong and sounds sure. D9 helps; the bar of 1.1 decides which models we recommend.
