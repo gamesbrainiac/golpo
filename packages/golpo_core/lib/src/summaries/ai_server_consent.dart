@@ -16,7 +16,9 @@ final class AiServerConsent {
   AiServerConsent.givenFor(AiServerAddress address) : this._(address.origin);
 
   /// Reads what [toStored] wrote. Any other text covers no address.
-  const AiServerConsent.fromStored(String stored) : this._(stored);
+  ///
+  /// The unusual name lets the guard find every use, also `.consentFromStored`.
+  const AiServerConsent.consentFromStored(String stored) : this._(stored);
 
   final String _origin;
 

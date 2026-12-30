@@ -22,8 +22,9 @@ final _rules = <RegExp, Set<String>>{
     '$_summaries/ai_server_address.dart',
     '$_summaries/ai_server_client.dart',
   },
-  // The consent to send text is made where the user's answer is stored.
-  RegExp(r'\bAiServerConsent\s*\.\s*givenFor\b'): {
+  // The consent to send text is made where the user's answer is stored. The
+  // bare names, so that `.givenFor(a)`, a tear-off and a typedef are found.
+  RegExp(r'\b(?:givenFor|consentFromStored)\b'): {
     '$_summaries/ai_server_consent.dart',
     '$_summaries/ai_server_settings.dart',
   },
@@ -182,6 +183,12 @@ void main() {
       'final test = isHomeNetworkAddress;',
       'final make = AiServerClient.new;',
       'final consent = AiServerConsent.givenFor(address);',
+      'client.model(name, consent: .givenFor(address));',
+      'client.model(name, consent: .consentFromStored(address.origin));',
+      'final c = AiServerConsent.consentFromStored(address.origin);',
+      'final make = AiServerConsent.givenFor;',
+      'final make = AiServerConsent.consentFromStored;',
+      'typedef C = AiServerConsent;\nfinal c = C\n    .givenFor(address);',
     ]) {
       expect(
         _violations({'packages/golpo_core/lib/src/net/other.dart': source}),

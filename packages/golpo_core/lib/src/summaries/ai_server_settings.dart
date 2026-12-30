@@ -67,7 +67,7 @@ final class AiServerSettings {
     final address = await this.address();
     final stored = await _store.readConsent();
     if (address == null || stored == null) return null;
-    final consent = AiServerConsent.fromStored(stored);
+    final consent = AiServerConsent.consentFromStored(stored);
     return consent.covers(address) ? consent : null;
   }
 
