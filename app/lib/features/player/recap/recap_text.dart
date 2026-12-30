@@ -178,6 +178,12 @@ RecapMessage recapEndedMessage(
         'Nothing was sent. Check the spelling, or ask again later.',
     steps: const [],
   ),
+  SummaryTooLittleHeard() => (
+    text:
+        'You have not heard enough yet for a story so far. Nothing was sent. '
+        'Listen for a few more minutes, then try again.',
+    steps: const [RecapStep.tryAgain],
+  ),
   SummaryNeedsConsent() => (
     text:
         'Nothing was sent, because you have not agreed to it. Golpo asks again '
@@ -187,15 +193,18 @@ RecapMessage recapEndedMessage(
   SummaryTextCutOff() => (
     text:
         'The server did not read the whole text, so this summary would miss '
-        'something. Raise the context size on the server. If it cannot take '
-        'more, choose a smaller size under "$aiServerContextLabel" in the '
-        'settings.',
+        'something. Raise the context size on the server, and choose the size '
+        'it really has under "$aiServerContextLabel" in the settings.',
     steps: const [RecapStep.aiSettings, RecapStep.tryAgain],
   ),
   SummaryStorageFailed() => (
     text:
         'The summary could not be saved. Check that this device has free '
         'space, then try again.',
+    steps: const [RecapStep.tryAgain],
+  ),
+  SummaryFailed() => (
+    text: 'Something went wrong while the summary was being made.',
     steps: const [RecapStep.tryAgain],
   ),
   SummaryStopped() => (

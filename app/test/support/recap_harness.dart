@@ -92,6 +92,9 @@ final class RecapWorld implements AiServerConnection {
   /// How the audio chapters are matched to the text.
   bool isMatchUncertain = false;
 
+  /// Fails every look at what was heard.
+  Object? unreadable;
+
   /// The id of the text now; null when there is none.
   String? textId = recapTextId;
   final textIds = StreamController<String?>.broadcast();
@@ -122,6 +125,7 @@ final class RecapWorld implements AiServerConnection {
   }) => _Model(this, name, contextTokens);
 
   Future<HeardText?> _heard(String bookId) async {
+    if (unreadable case final error?) throw error;
     final id = textId;
     if (id == null) return null;
     final text = [

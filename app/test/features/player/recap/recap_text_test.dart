@@ -56,6 +56,8 @@ void main() {
       (const SummaryTextCutOff(), 'context size', RecapStep.aiSettings),
       (const SummaryNeedsConsent(), 'Nothing was sent', RecapStep.tryAgain),
       (const SummaryStorageFailed(), 'could not be saved', RecapStep.tryAgain),
+      (const SummaryTooLittleHeard(), 'not heard enough', RecapStep.tryAgain),
+      (const SummaryFailed(), 'went wrong', RecapStep.tryAgain),
       (const SummaryStopped(), 'Stopped', RecapStep.tryAgain),
       (const SummaryTextUnreadable(), 'cannot read', RecapStep.tryAgain),
       (const SummaryNeedsText(), 'cannot read', RecapStep.bookDetails),

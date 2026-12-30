@@ -6,6 +6,7 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
 import 'package:golpo/features/player/mini_player.dart';
@@ -392,6 +393,72 @@ void main() {
       expect(await stored(), isEmpty);
     });
   });
+
+  group('the model comes from the settings of this moment:', () {
+    for (final (name, change) in [
+      ('consent withdrawn', (AiServerController c) => c.withdrawConsent()),
+      ('server removed', (AiServerController c) => c.remove()),
+      ('another model', (AiServerController c) => c.chooseModel('qwen3.5')),
+    ]) {
+      testWidgets('$name ends the running request and sends no other', (
+        tester,
+      ) async {
+        // Never answered: only the model of the settings can end it.
+        holdAnswers();
+        await openRecapPlayer(tester);
+        await openRecapTab(tester);
+        await tapRecap(tester, recapWriteKey);
+        expect(find.byKey(recapStopKey), findsOneWidget);
+        final settings = ProviderScope.containerOf(
+          tester.element(find.byType(FullScreenPlayer)),
+        );
+        unawaited(change(settings.read(aiServerProvider.notifier)));
+        await settleRecap(tester);
+        expect(find.byKey(recapStopKey), findsNothing);
+        expect(recapWorld.asked, hasLength(1));
+        expect(await stored(), isEmpty);
+      });
+    }
+
+    testWidgets('the next summary is made by the model chosen since', (
+      tester,
+    ) async {
+      await openRecapPlayer(tester);
+      await openRecapTab(tester);
+      await tapRecap(tester, recapChapterKey(1));
+      expect(recapWords(tester, recapLabelKey), contains('gemma4'));
+      await tapRecap(tester, recapBackKey);
+      unawaited(
+        ProviderScope.containerOf(tester.element(find.byType(FullScreenPlayer)))
+            .read(aiServerProvider.notifier)
+            .chooseModel('qwen3.5'),
+      );
+      await settleRecap(tester);
+      await tapRecap(tester, recapChapterKey(0));
+      expect(recapWords(tester, recapLabelKey), contains('qwen3.5'));
+    });
+  });
+
+  for (final error in <Object>[
+    const LibraryException(LibraryErrorKind.notFound, 'the text of the book'),
+    StateError('the text of the book'),
+  ]) {
+    testWidgets('${error.runtimeType} while the tab opens is told, and can be '
+        'tried again', (tester) async {
+      recapWorld.unreadable = error;
+      await openRecapPlayer(tester);
+      await openRecapTab(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.byType(ErrorWidget), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(recapWords(tester, recapMessageKey), recapUnreadable);
+      expect(find.textContaining('the text of the book'), findsNothing);
+      recapWorld.unreadable = null;
+      await tester.tap(find.text(RecapStep.tryAgain.label));
+      await settleRecap(tester);
+      expect(find.byKey(recapListKey), findsOneWidget);
+    });
+  }
 
   group('the home network', () {
     testWidgets('is asked for after the consent and before a request', (
