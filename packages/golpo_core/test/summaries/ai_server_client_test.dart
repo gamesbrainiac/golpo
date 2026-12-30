@@ -36,17 +36,27 @@ void main() {
   AiServerConsent consentFor(String address) =>
       AiServerConsent.givenFor(AiServerAddress.parse(address));
 
-  Future<SummaryAnswer> ask({String text = 'the text', AiServerToken? token}) =>
-      rig.connections.run(
-        () =>
-            AiServerClient(
-                  AiServerAddress.parse(_nas),
-                  token: token,
-                  resolver: rig.resolver,
-                )
-                .model('gemma', consent: consentFor(_nas))
-                .answer(instruction: 'Summarise.', text: text),
-      );
+  late ReasoningRefusals refusals;
+  setUp(() => refusals = ReasoningRefusals());
+
+  Future<SummaryAnswer> ask({
+    String text = 'the text',
+    AiServerToken? token,
+    String address = _nas,
+    AiServerLimits limits = const AiServerLimits(),
+    CancelToken? cancel,
+  }) => rig.connections.run(
+    () =>
+        AiServerClient(
+              AiServerAddress.parse(address),
+              token: token,
+              limits: limits,
+              resolver: rig.resolver,
+              refusals: refusals,
+            )
+            .model('gemma', consent: consentFor(address))
+            .answer(instruction: 'Summarise.', text: text, cancel: cancel),
+  );
 
   Future<void> refused(String address, AiServerFailure failure) async {
     await expectLater(rig.models(address), throwsA(failsWith(failure)));
@@ -91,6 +101,7 @@ void main() {
           {'role': 'user', 'content': 'Größe\n“quoted”'},
         ],
         'stream': false,
+        'reasoning_effort': 'none',
       });
     });
 
@@ -175,6 +186,178 @@ void main() {
         AiServerAddress.parse('http://127.0.0.1:${rig.server.port}/v1'),
       );
       expect(await client.models(), ['gemma', 'qwen']);
+    });
+  });
+
+  group('thinking', () {
+    Object? effortOf(SeenRequest seen) =>
+        (jsonDecode(seen.body) as Map)['reasoning_effort'];
+
+    /// Refuses the field with [status] and answers without it.
+    void refuseTheField({int status = 400}) =>
+        rig.server.answer = (response) => effortOf(rig.server.seen.last) == null
+        ? json(_answerOf('Short.'))(response)
+        : raw('{"error":"unknown field"}', status: status)(response);
+
+    test('a server that refuses the field is asked once more without it, and '
+        'never again with it', () async {
+      refuseTheField();
+      expect((await ask(token: tokenFor(_nas))).text, 'Short.');
+      final [first, second] = rig.server.seen;
+      expect(jsonDecode(first.body), {
+        ...jsonDecode(second.body) as Map,
+        'reasoning_effort': 'none',
+      });
+      expect(effortOf(second), isNull);
+      // The same address, checked again, and the same token.
+      expect(rig.connections.made, List.filled(2, '192.168.1.20:11434'));
+      expect(rig.resolver.lookups, hasLength(2));
+      expect(second.headers['authorization'], '[Bearer $_secret]');
+
+      await ask();
+      expect(rig.server.seen, hasLength(3));
+      expect(effortOf(rig.server.seen.last), isNull);
+    });
+
+    test('another address is asked with it', () async {
+      refuseTheField();
+      await ask();
+      rig.resolver.answer('other.local', [
+        [_private],
+      ]);
+      await ask(address: 'http://other.local:11434/v1');
+      expect(rig.server.seen.map(effortOf), ['none', null, 'none', null]);
+    });
+
+    test(
+      'a name that leads elsewhere by the second request gets none',
+      () async {
+        rig.resolver.answer('nas.local', [
+          [_private],
+          [firstPublic],
+        ]);
+        refuseTheField();
+        await expectLater(
+          ask(),
+          throwsA(failsWith(AiServerFailure.needsHttps)),
+        );
+        expect(rig.server.seen, hasLength(1));
+        expect(rig.connections.made, hasLength(1));
+      },
+    );
+
+    test(
+      'a 400 for another reason ends after two, and is not remembered',
+      () async {
+        rig.server.answer = raw('{}', status: 400);
+        await expectLater(
+          ask(),
+          throwsA(failsWith(AiServerFailure.refused, status: 400)),
+        );
+        expect(rig.server.seen.map(effortOf), ['none', null]);
+        rig.server.answer = json(_answerOf('Short.'));
+        await ask();
+        expect(effortOf(rig.server.seen.last), 'none');
+      },
+    );
+
+    for (final status in [301, 401, 403, 404, 422, 429, 500, 503]) {
+      test('status $status is not asked again', () async {
+        refuseTheField(status: status);
+        await expectLater(ask(), throwsA(isA<AiServerException>()));
+        expect(rig.server.seen, hasLength(1));
+      });
+    }
+
+    test('an answer that is no use, and a broken connection, are not asked '
+        'again', () async {
+      for (final answer in <FutureOr<void> Function(HttpResponse)>[
+        raw('no json'),
+        json(_answerOf('')),
+        (response) async => (await response.detachSocket()).destroy(),
+      ]) {
+        rig.server
+          ..seen.clear()
+          ..answer = answer;
+        await expectLater(ask(), throwsA(isA<AiServerException>()));
+        expect(rig.server.seen, hasLength(1));
+      }
+    });
+
+    test('stopped between the two, the second is not sent', () async {
+      final cancel = CancelToken();
+      rig.server.answer = (response) async {
+        cancel.cancel();
+        await raw('{}', status: 400)(response).catchError((Object _) {});
+      };
+      await expectLater(
+        ask(cancel: cancel),
+        throwsA(failsWith(AiServerFailure.cancelled)),
+      );
+      expect(rig.server.seen, hasLength(1));
+    });
+
+    test('both together have the time of one', () async {
+      rig.server.answer = (response) async {
+        if (effortOf(rig.server.seen.last) == null) return;
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        await raw('{}', status: 400)(response);
+      };
+      final spent = Stopwatch()..start();
+      await expectLater(
+        ask(limits: const AiServerLimits(answer: Duration(seconds: 1))),
+        throwsA(failsWith(AiServerFailure.timeout)),
+      );
+      expect(rig.server.seen, hasLength(2));
+      expect(spent.elapsedMilliseconds, lessThan(1250));
+    });
+
+    for (final (content, text) in [
+      ('<think>Who is he?</think>\n\nHe left.', 'He left.'),
+      ('<THINKING>\na\nb</THINKING> He left.', 'He left.'),
+      ('Who is he?</think>He left.', 'He left.'),
+      ('<think></think><think>x</think>He left. ', 'He left.'),
+      ('He thinks. 1 < 2 > 0', 'He thinks. 1 < 2 > 0'),
+      ('<think>Who is he?</think>\n', null),
+      ('<think>Who is he? He left', null),
+      ('<think>a</think>He <think>left', null),
+    ]) {
+      test('"${content.replaceAll('\n', ' ')}"', () async {
+        rig.server.answer = json(_answerOf(content));
+        if (text == null) {
+          await expectLater(
+            ask(),
+            throwsA(failsWith(AiServerFailure.invalidAnswer)),
+          );
+        } else {
+          expect((await ask()).text, text);
+        }
+      });
+    }
+
+    test('an answer that was not finished', () async {
+      for (final (reason, failure) in [
+        ('length', AiServerFailure.answerCutOff),
+        ('content_filter', AiServerFailure.refused),
+      ]) {
+        for (final content in ['He left and', '']) {
+          rig.server.answer = json(_answerOf(content, finish: reason));
+          await expectLater(ask(), throwsA(failsWith(failure)));
+        }
+      }
+      rig.server.answer = json(_answerOf('He left.', finish: 'stop'));
+      expect((await ask()).text, 'He left.');
+    });
+
+    test('the app shares one memory between its clients', () async {
+      refuseTheField();
+      final address = 'http://127.0.0.1:${rig.server.port}/v1';
+      for (var i = 0; i < 2; i++) {
+        await AiServerClient(AiServerAddress.parse(address))
+            .model('gemma', consent: consentFor(address))
+            .answer(instruction: 'Summarise.', text: 'the text');
+      }
+      expect(rig.server.seen.map(effortOf), ['none', null, null]);
     });
   });
 
@@ -513,6 +696,9 @@ void main() {
             raw('{"$answerText": '),
             raw('{"error": "$answerText"}', status: 401),
             raw('{"error": "$answerText"}', status: 500),
+            raw('{"error": "$answerText"}', status: 400),
+            json(_answerOf(answerText, finish: 'length')),
+            json(_answerOf('<think>$answerText')),
             json({'choices': answerText}),
             (response) async => (await response.detachSocket()).destroy(),
           ];
@@ -542,13 +728,22 @@ void main() {
         ),
       );
       expect(printed, isEmpty);
-      expect(texts, hasLength(6));
+      expect(texts, hasLength(9));
       for (final secret in [_secret, bookText, answerText, 'nas.local']) {
         expect(texts.join('\n'), isNot(contains(secret)));
       }
     },
   );
 }
+
+Map<String, Object?> _answerOf(String content, {String? finish}) => {
+  'choices': [
+    {
+      'message': {'role': 'assistant', 'content': content},
+      'finish_reason': ?finish,
+    },
+  ],
+};
 
 /// The environment names a proxy for everything.
 final class _ProxyFromEnvironment extends HttpOverrides {

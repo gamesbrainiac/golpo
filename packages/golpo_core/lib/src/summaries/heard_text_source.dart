@@ -65,6 +65,11 @@ final class HeardTextSource {
         textChapter: textChapter,
       ),
     );
-    return HeardText(plan: plan, index: index, loadChapter: text.loadChapter);
+    return HeardText(
+      textId: link.id,
+      plan: plan,
+      index: index,
+      loadChapter: text.loadChapter,
+    );
   }
 }

@@ -70,6 +70,8 @@ SUM-306 checks on a device: on an iPhone (the simulator has no local network pri
 
   *Long chapters* cut into three parts and joined lost some detail and gained no errors, so a context of 4,096 tokens works.
 
+  *As built (SUM-303).* `SummaryService` makes all four and stores them. Golpo counts tokens twice: high to decide what fits, and on the low side for scripts that newer models count tightly to judge what the server read (D14). A context raised in Golpo but only slightly above the server's own can therefore go unnoticed. An address that refused the field is remembered until the app ends. The words of the instructions are part of the fingerprint. A chapter with fewer than 100 words heard goes into the story as it is, and a preface or a licence that was read out stays out of it. For a person only the chapter summaries already stored are used; none is made for the question.
+
 ## Risks
 
 - A summary that is wrong and sounds sure. D9 helps; the bar of 1.1 decides which models we recommend.
