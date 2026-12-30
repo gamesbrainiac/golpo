@@ -47,19 +47,22 @@ void main() {
     expect(hits, isEmpty);
   });
 
-  test('Info.plist has the local network text of the AI server, no Bonjour', () {
-    final plist = File('${_repo().path}/app/ios/Runner/Info.plist')
-        .readAsStringSync();
-    expect(plist, contains('UIBackgroundModes'), reason: 'the right file');
-    // Both editions are built from this one file.
-    final text = RegExp(
-      r'<key>NSLocalNetworkUsageDescription</key>\s*<string>(.*?)</string>',
-    ).allMatches(plist).single.group(1);
-    expect(text, contains('the AI server on your home network'));
-    expect(text!.toLowerCase(), isNot(matches('cast|speaker|play')));
-    expect(plist, isNot(contains('NSBonjourServices')));
-    expect(plist.toLowerCase(), isNot(contains('googlecast')));
-  });
+  test(
+    'Info.plist has the local network text of the AI server, no Bonjour',
+    () {
+      final plist = File('${_repo().path}/app/ios/Runner/Info.plist')
+          .readAsStringSync();
+      expect(plist, contains('UIBackgroundModes'), reason: 'the right file');
+      // Both editions are built from this one file.
+      final text = RegExp(
+        r'<key>NSLocalNetworkUsageDescription</key>\s*<string>(.*?)</string>',
+      ).allMatches(plist).single.group(1);
+      expect(text, contains('the AI server on your home network'));
+      expect(text!.toLowerCase(), isNot(matches('cast|speaker|play')));
+      expect(plist, isNot(contains('NSBonjourServices')));
+      expect(plist.toLowerCase(), isNot(contains('googlecast')));
+    },
+  );
 
   test('no pubspec depends on a Cast plugin for iOS', () {
     final root = _repo().path;

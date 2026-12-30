@@ -17,18 +17,21 @@ void main() {
       .readAsStringSync();
 
   group('iOS Info.plist', () {
-    test('asks for no local network for audio, and has no Bonjour services', () {
-      expect(plist, contains('UIBackgroundModes'), reason: 'the right file');
-      expect(
-        RegExp(
-          r'<key>NSLocalNetworkUsageDescription</key>\s*<string>.*(speaker|audio|cast)',
-          caseSensitive: false,
-        ).hasMatch(plist),
-        isFalse,
-      );
-      expect(plist, isNot(contains('NSBonjourServices')));
-      expect(plist.toLowerCase(), isNot(contains('googlecast')));
-    });
+    test(
+      'asks for no local network for audio, and has no Bonjour services',
+      () {
+        expect(plist, contains('UIBackgroundModes'), reason: 'the right file');
+        expect(
+          RegExp(
+            r'<key>NSLocalNetworkUsageDescription</key>\s*<string>.*(speaker|audio|cast)',
+            caseSensitive: false,
+          ).hasMatch(plist),
+          isFalse,
+        );
+        expect(plist, isNot(contains('NSBonjourServices')));
+        expect(plist.toLowerCase(), isNot(contains('googlecast')));
+      },
+    );
 
     test('keeps audio playing in the background, for AirPlay too', () {
       final modes = RegExp(

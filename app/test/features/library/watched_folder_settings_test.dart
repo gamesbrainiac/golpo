@@ -139,7 +139,7 @@ void main() {
     await pumpSettings(tester);
     linkedPicker.nextTree = _tree;
 
-    await tester.tap(find.byKey(watchedFolderChooseKey));
+    await _tapInSettings(tester, find.byKey(watchedFolderChooseKey));
     await tester.pumpAndSettle();
 
     expect(find.text('Audiobooks'), findsOneWidget);
@@ -160,7 +160,7 @@ void main() {
   testWidgets('cancelling the picker changes nothing', (tester) async {
     await pumpSettings(tester);
 
-    await tester.tap(find.byKey(watchedFolderChooseKey));
+    await _tapInSettings(tester, find.byKey(watchedFolderChooseKey));
     await tester.pumpAndSettle();
 
     expect(find.text(watchedFolderNoneChosen), findsOneWidget);
