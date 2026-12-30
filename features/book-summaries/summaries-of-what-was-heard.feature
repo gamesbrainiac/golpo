@@ -29,8 +29,3 @@ Feature: Summaries of what was heard
     Given a stored summary of a chapter
     When the user asks for the same summary again and has not listened further
     Then the stored one is shown without a request
-
-  @wip @SUM-305 @widget
-  Scenario: A book without a text
-    When a book has no attached text
-    Then no summary is offered and the user is told that a text is needed

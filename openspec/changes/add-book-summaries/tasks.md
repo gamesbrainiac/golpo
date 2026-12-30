@@ -13,7 +13,7 @@
 
 ## 3. Summaries
 
-- [ ] 3.1 Text up to the furthest place heard, chapter by chapter, and the passages for a name, after D5 and D6 (verify: `cd packages/golpo_core && fvm dart test -x fuzz test/summaries`; model: opus; depends: 1.2)
+- [x] 3.1 Text up to the furthest place heard, chapter by chapter, and the passages for a name, after D5 and D6 (verify: `cd packages/golpo_core && fvm dart test -x fuzz test/summaries`; model: opus; depends: 1.2)
 - [ ] 3.2 Store summaries after D8, with a migration from schema version 10 (verify: `cd packages/golpo_core && fvm dart test -x fuzz test/library`; model: opus; depends: 1.2, complete-book-details/2.2)
 - [ ] 3.3 Make the four summaries: parts and joining, context size, cut-off check, stop, reuse (verify: `cd packages/golpo_core && fvm dart test -x fuzz test/summaries`; model: opus; depends: 1.1, 2.1, 3.1, 3.2)
 - [x] 3.4 Lead: mockups for the owner to choose from: where the summaries are found and how they look (verify: the choice is in design.md; model: opus; depends: none)

@@ -156,7 +156,7 @@ final class EnrichmentCoverFetcher {
       if (await _hasCover(library, bookId)) return false;
       final cover = await download(pluginId, url);
       if (cover == null) return false;
-      return await _store(library, bookId, cover.bytes);
+      return await _store(library, bookId, pluginId, cover.bytes);
     } on Object {
       return false;
     }
@@ -170,6 +170,7 @@ final class EnrichmentCoverFetcher {
   Future<bool> _store(
     LibraryRepository library,
     String bookId,
+    String pluginId,
     Uint8List jpeg,
   ) async {
     final rel = ImportLayout.coverPath(bookId);
@@ -205,6 +206,7 @@ final class EnrichmentCoverFetcher {
       final filled = await library.fillMissingDetails(
         bookId,
         coverPath: rel.value,
+        source: DetailSource.plugin(pluginId),
       );
       if (filled.contains(MissingDetail.cover)) return true;
       // The compare-and-set found a cover. Remove our file unless the book

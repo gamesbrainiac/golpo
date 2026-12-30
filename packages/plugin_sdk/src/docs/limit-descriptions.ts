@@ -303,6 +303,7 @@ export const GROUPS: Readonly<Record<string, GroupDescription>> = {
       maxGatewayLoggedWaits: ['count', 'How many downloads the app remembers having logged a preparing wait for (a `rate-limited` answer of `getDownload` or `getTextDownload` is logged once per download).'],
       accountMinRefreshIntervalMs: 'Shortest interval at which the app asks a plugin again for the account summary.',
       metadataAutoApplyConfidencePercent: ['count', 'Confidence, in percent (80 means 0.8), at which the app applies the best `lookupMetadata` candidate to a freshly imported book on its own, filling only empty details.'],
+      metadataLengthTolerancePercent: ['count', 'How far, in percent of the length of the audio, a candidate\'s `durationSeconds` may be from it for the app to fill narrators, publisher and release date on its own. Of several confident candidates the closest one counts. Without `durationSeconds` the app fills only a missing author and cover and leaves the rest for the user to choose.'],
       enrichmentCoverMaxBytes: 'Largest cover image the app downloads from a confident `lookupMetadata` candidate\'s `coverUrl`; a larger one is not used.',
       enrichmentCoverTimeoutMs: 'Longest time the app spends downloading that cover; a slower download is abandoned and the book keeps no cover.',
     },

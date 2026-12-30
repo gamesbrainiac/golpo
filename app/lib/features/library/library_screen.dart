@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:golpo/features/library/copies/copies_providers.dart';
 import 'package:golpo/features/library/delete_book.dart';
+import 'package:golpo/features/library/file_details_providers.dart';
 import 'package:golpo/features/library/highlighted_book.dart';
 import 'package:golpo/features/library/import/import_widgets.dart';
 import 'package:golpo/features/library/import/library_importer.dart';
@@ -55,6 +56,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       ref.listenManual(copyLeftoverSweepProvider, (_, _) {});
       // The missing-file scan runs in the background; the list never waits.
       ref.listenManual(libraryAvailabilityScanProvider, (_, _) {});
+      // Details of the books that were there before: read once, in the
+      // background, never while a book is being imported.
+      ref.listenManual(fileDetailsBackfillProvider, (_, _) {});
     });
   }
 
