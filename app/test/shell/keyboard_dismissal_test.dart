@@ -21,6 +21,7 @@ import 'package:golpo/features/library/widgets/row_actions.dart';
 import 'package:golpo/features/player/bookmark_note_dialog.dart';
 import 'package:golpo/features/player/bookmark_sheet.dart';
 import 'package:golpo/features/player/playback_settings_screen.dart';
+import 'package:golpo/features/player/recap/recap_tab.dart';
 import 'package:golpo/features/player/sleep_timer_sheet.dart';
 import 'package:golpo/features/plugins/add/install_source_controls.dart';
 import 'package:golpo/features/plugins/detail/plugin_detail_screen.dart';
@@ -46,6 +47,7 @@ import '../support/library_harness.dart';
 import '../support/link_text_harness.dart';
 import '../support/player_ui_harness.dart';
 import '../support/plugin_ui_harness.dart';
+import '../support/recap_harness.dart';
 import '../support/search_harness.dart';
 import '../support/secret_settings_harness.dart';
 import '../support/selection_checks.dart';
@@ -149,6 +151,15 @@ final _surfaces = [
       await pumpGolpoApp(tester);
       await ensureBookLoaded(tester);
       await openSleepSheet(tester);
+    },
+  ),
+  _Surface(
+    'a name in the Recap tab',
+    'features/player/recap/recap_tab.dart',
+    recapNameKey,
+    (tester) async {
+      await openRecapPlayer(tester);
+      await openRecapTab(tester);
     },
   ),
   _Surface(
