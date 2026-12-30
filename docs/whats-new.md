@@ -9,6 +9,13 @@ build on the [releases page](https://github.com/gamesbrainiac/golpo/releases), f
 - When there is nothing to tell, the text is exactly: Nothing that you would notice in the app. Write it only when it
   is true. Without a new section the page says that no notes were written for the build.
 
+## 2026-12-31
+
+- New: summaries of what you have heard, written by an AI server of your own, such as Ollama or LM Studio on your computer. Set it up in Settings, "AI summaries". Until you do, nothing is sent and the player looks as before.
+- The player then has a third tab, "Recap". It has the story so far, the chapters you have heard, and a field to ask about a person or a place. The book needs a companion text.
+- A summary uses only the text up to where you have listened, so it does not give away what comes next. Golpo tells you what is sent, and asks before it sends text to your server for the first time.
+- Each summary says which AI wrote it, how far it reaches, and that it can be wrong. You can leave the player while a long one is being written, and you can stop it.
+
 ## 2026-12-30 (2)
 
 - New on the page of each plugin: "Allow any website". Use it when a plugin cannot download because its files come from a site it did not name. It is off at first, and Golpo warns you before you turn it on: the plugin can then send what it knows to any website, including keys you entered. Turn it on only for a plugin you trust.

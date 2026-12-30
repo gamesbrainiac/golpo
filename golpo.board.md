@@ -22530,19 +22530,20 @@ Log:
 - 2026-12-29T19:28:06Z lead: Owner chose idea B, the Recap tab (design D13).
 
 ### SUM-305 Summary screens after the chosen mockup
-status: doing
+status: done
 agent: sum-305
-lease: 2026-12-31T00:29:10Z
 depends: SUM-202,SUM-303,SUM-304
 group: add-book-summaries
 priority: medium
-updated: 2026-12-30T23:44:13Z
+updated: 2026-12-30T23:44:42Z
 
 Log:
 - 2026-12-29T19:20:24Z lead: added by lead
 - 2026-12-30T22:57:24Z sum-305: claimed
 - 2026-12-30T23:44:10Z sum-305: claimed
 - 2026-12-30T23:44:13Z sum-305: Built on 5be9fbca. Gate on e94b0934: test FAILED on two settings pictures (new row), renewed in 6f81ecf3; affected tests pass, full gate not repeated. Left open for the lead's check on the merged main.
+- 2026-12-30T23:44:41Z sum-305: done
+- 2026-12-30T23:44:42Z lead: approved in review, merged; closed by the lead under the builder's id
 
 ### SUM-306 Lead: try summaries with a real server on devices
 status: backlog
