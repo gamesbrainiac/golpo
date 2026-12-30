@@ -22315,13 +22315,12 @@ Log:
 - 2026-12-29T19:15:27Z lead: Merged 9e6d5cd8. The one failure of its full check (a test that counted the plugin folders) is fixed and passes alone; tools/test.sh now runs the plugin's tests.
 
 ### MET-402 Offer the Hardcover plugin in both editions, with docs
-status: doing
+status: review
 agent: met-402
-lease: 2026-12-30T21:56:01Z
 depends: MET-302,MET-401
 group: complete-book-details
 priority: medium
-updated: 2026-12-30T21:11:01Z
+updated: 2026-12-30T22:47:37Z
 
 Log:
 - 2026-12-29T17:26:47Z lead: added by lead
@@ -22330,6 +22329,9 @@ Log:
 - 2026-12-30T20:03:11Z met-402: heartbeat
 - 2026-12-30T20:09:51Z met-402: heartbeat
 - 2026-12-30T21:11:01Z met-402: heartbeat
+- 2026-12-30T22:37:22Z met-402: heartbeat
+- 2026-12-30T22:47:36Z met-402: Golpo Open offers Audnexus; store builds do not contain it, checked on real packages; gate and build-check green; guard files changed, so review
+- 2026-12-30T22:47:37Z met-402: sent to review
 
 ### MET-403 Lead: look up a real library on tablet and simulator
 status: backlog
@@ -22499,16 +22501,19 @@ Log:
 ### SUM-303 Make the four summaries
 status: review
 agent: sum-303
+lease: 2026-12-30T22:54:17Z
 depends: SUM-101,SUM-201,SUM-301,SUM-302
 group: add-book-summaries
 priority: medium
-updated: 2026-12-30T21:59:59Z
+updated: 2026-12-30T22:57:06Z
 
 Log:
 - 2026-12-29T19:20:24Z lead: added by lead
 - 2026-12-30T21:59:59Z sum-303: claimed
 - 2026-12-30T21:59:59Z sum-303: Built on 084e7170, final gate green; needs a security review before merging
 - 2026-12-30T21:59:59Z sum-303: sent to review
+- 2026-12-30T22:09:17Z sum-303: heartbeat
+- 2026-12-30T22:57:06Z sum-303: Review findings fixed, second gate green at ed9c7c35; wants a second look
 
 ### SUM-304 Lead: mockups of the summaries for the owner
 status: done
