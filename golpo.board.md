@@ -22499,13 +22499,12 @@ Log:
 - 2026-12-30T01:33:22Z sum-302: done
 
 ### SUM-303 Make the four summaries
-status: review
+status: done
 agent: sum-303
-lease: 2026-12-30T22:54:17Z
 depends: SUM-101,SUM-201,SUM-301,SUM-302
 group: add-book-summaries
 priority: medium
-updated: 2026-12-30T22:57:06Z
+updated: 2026-12-30T22:57:23Z
 
 Log:
 - 2026-12-29T19:20:24Z lead: added by lead
@@ -22514,6 +22513,8 @@ Log:
 - 2026-12-30T21:59:59Z sum-303: sent to review
 - 2026-12-30T22:09:17Z sum-303: heartbeat
 - 2026-12-30T22:57:06Z sum-303: Review findings fixed, second gate green at ed9c7c35; wants a second look
+- 2026-12-30T22:57:23Z sum-303: done
+- 2026-12-30T22:57:23Z lead: approved in the second review, merged; closed by the lead under the builder's id
 
 ### SUM-304 Lead: mockups of the summaries for the owner
 status: done
@@ -22529,14 +22530,17 @@ Log:
 - 2026-12-29T19:28:06Z lead: Owner chose idea B, the Recap tab (design D13).
 
 ### SUM-305 Summary screens after the chosen mockup
-status: backlog
+status: doing
+agent: sum-305
+lease: 2026-12-30T23:42:24Z
 depends: SUM-202,SUM-303,SUM-304
 group: add-book-summaries
 priority: medium
-updated: 2026-12-29T19:20:24Z
+updated: 2026-12-30T22:57:24Z
 
 Log:
 - 2026-12-29T19:20:24Z lead: added by lead
+- 2026-12-30T22:57:24Z sum-305: claimed
 
 ### SUM-306 Lead: try summaries with a real server on devices
 status: backlog
