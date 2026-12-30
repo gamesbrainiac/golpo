@@ -96,6 +96,7 @@ final class _Book {
   }
 
   Future<HeardText> heard(List<PlayedSpan> played) async => HeardText(
+    textId: 't',
     plan: await planHeardText(
       played: played,
       audio: audio,
@@ -557,6 +558,7 @@ void main() {
       final plan = (await b.heard([_to(2 * _chapterMs)])).plan;
       for (final wrong in [null, _chapter(1, paragraphs: 3), _chapter(9)]) {
         final heard = HeardText(
+          textId: 't',
           plan: plan,
           index: b.index,
           loadChapter: (i) async => i == 1 ? wrong : b.text[i],

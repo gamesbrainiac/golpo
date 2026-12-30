@@ -179,6 +179,9 @@ String aiServerFailureText(
     'The server answered with something Golpo does not understand. Check that '
         'the address ends in /v1, or type the name under Model if your server '
         'has no list of models.',
+  AiServerFailure.answerCutOff =>
+    'The server stopped in the middle of its answer. Raise the context size '
+        'of the server.',
   AiServerFailure.noConsent =>
     'You have not agreed to send text to this server. Golpo asks again '
         'before the next summary.',

@@ -173,5 +173,8 @@ export 'src/summaries/heard_text.dart';
 export 'src/summaries/heard_text_source.dart';
 export 'src/summaries/name_query.dart';
 export 'src/summaries/played_audio.dart';
+export 'src/summaries/summary_instructions.dart';
 export 'src/summaries/summary_model.dart';
+export 'src/summaries/summary_outcome.dart';
+export 'src/summaries/summary_service.dart';
 export 'src/summaries/summary_store.dart';
