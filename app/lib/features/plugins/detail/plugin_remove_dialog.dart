@@ -9,6 +9,7 @@ const removeDialogKey = ValueKey('plugin-remove-dialog');
 const removeCancelKey = ValueKey('plugin-remove-cancel');
 const removeConfirmKey = ValueKey('plugin-remove-confirm');
 const removeDownloadsKey = ValueKey('plugin-remove-downloads');
+const removeDetailsSwitchKey = ValueKey('plugin-remove-details-switch');
 
 /// How long Remove stays disabled after the dialog appears, so a tap meant
 /// for whatever was under the finger (a double tap on the Remove button
@@ -17,26 +18,45 @@ const Duration removeConfirmArmDelay = Duration(milliseconds: 600);
 
 const double _minTarget = 48;
 
-/// Asks "Remove NAME?". Resolves true only when Remove is tapped (after
-/// [removeConfirmArmDelay]); Cancel, the barrier and back resolve false.
-/// Focus starts on Cancel. Remove can be confirmed once.
-Future<bool> confirmPluginRemoval(
+/// What the user answered to the remove question.
+final class PluginRemovalAnswer {
+  const PluginRemovalAnswer({
+    required this.confirmed,
+    this.removeDetails = false,
+  });
+
+  /// Remove was tapped.
+  final bool confirmed;
+
+  /// The switch for the details the plugin added was on (never without
+  /// [confirmed]).
+  final bool removeDetails;
+}
+
+/// Asks "Remove NAME?". Confirmed only when Remove is tapped (after
+/// [removeConfirmArmDelay]); Cancel, the barrier and back are not. Focus
+/// starts on Cancel. Remove can be confirmed once. With [detailBooks] above
+/// zero the question has a switch, off by default, to remove the details the
+/// plugin added to that many books too.
+Future<PluginRemovalAnswer> confirmPluginRemoval(
   BuildContext context, {
   required String name,
   required bool hasAccount,
   int inProgressDownloads = 0,
+  int detailBooks = 0,
   Duration armDelay = removeConfirmArmDelay,
 }) async {
-  final result = await showDialog<bool>(
+  final result = await showDialog<PluginRemovalAnswer>(
     context: context,
     builder: (_) => _RemoveDialog(
       name: name,
       hasAccount: hasAccount,
       inProgress: inProgressDownloads,
+      detailBooks: detailBooks,
       armDelay: armDelay,
     ),
   );
-  return result ?? false;
+  return result ?? const PluginRemovalAnswer(confirmed: false);
 }
 
 class _RemoveDialog extends StatefulWidget {
@@ -44,12 +64,14 @@ class _RemoveDialog extends StatefulWidget {
     required this.name,
     required this.hasAccount,
     required this.inProgress,
+    required this.detailBooks,
     required this.armDelay,
   });
 
   final String name;
   final bool hasAccount;
   final int inProgress;
+  final int detailBooks;
   final Duration armDelay;
 
   @override
@@ -60,6 +82,7 @@ class _RemoveDialogState extends State<_RemoveDialog> {
   Timer? _arm;
   bool _armed = false;
   bool _closing = false;
+  bool _removeDetails = false;
 
   @override
   void initState() {
@@ -83,7 +106,12 @@ class _RemoveDialogState extends State<_RemoveDialog> {
     if (_closing) return;
     _closing = true;
     _arm?.cancel();
-    Navigator.of(context).pop(confirmed);
+    Navigator.of(context).pop(
+      PluginRemovalAnswer(
+        confirmed: confirmed,
+        removeDetails: confirmed && _removeDetails,
+      ),
+    );
   }
 
   @override
@@ -104,6 +132,19 @@ class _RemoveDialogState extends State<_RemoveDialog> {
           if (removeDownloadsSentence(widget.inProgress) case final s?) ...[
             const SizedBox(height: 12),
             Text(s, key: removeDownloadsKey),
+          ],
+          if (widget.detailBooks > 0) ...[
+            const SizedBox(height: 12),
+            SwitchListTile(
+              key: removeDetailsSwitchKey,
+              contentPadding: EdgeInsets.zero,
+              title: Text(removeDetailsSwitchLabel(widget.detailBooks)),
+              subtitle: const Text(removeDetailsStaySentence),
+              value: _removeDetails,
+              onChanged: _closing
+                  ? null
+                  : (v) => setState(() => _removeDetails = v),
+            ),
           ],
         ],
       ),

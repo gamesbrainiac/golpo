@@ -138,20 +138,25 @@ class _PluginDetailScreenState extends ConsumerState<PluginDetailScreen> {
         .read(pluginActionsProvider.notifier)
         .inProgressDownloads(p.pluginId);
     if (!mounted) return;
-    final confirmed = await confirmPluginRemoval(
+    final detailBooks = await ref
+        .read(pluginActionsProvider.notifier)
+        .detailBooks(p.pluginId);
+    if (!mounted) return;
+    final answer = await confirmPluginRemoval(
       context,
       name: p.name,
       hasAccount: p.hasAccount,
       inProgressDownloads: count,
+      detailBooks: detailBooks,
     );
-    if (!confirmed || !mounted || _removing) return;
+    if (!answer.confirmed || !mounted || _removing) return;
     setState(() {
       _removing = true;
       _removeFailed = false;
     });
     final outcome = await ref
         .read(pluginActionsProvider.notifier)
-        .remove(p.pluginId);
+        .remove(p.pluginId, removeDetails: answer.removeDetails);
     final text = removeOutcomeMessage(p.name, outcome);
     if (text == null) {
       // Still installed: stay and say why nothing happened.

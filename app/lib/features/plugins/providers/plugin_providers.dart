@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/downloads/downloads_models.dart';
 import 'package:golpo/features/downloads/network_settings_providers.dart';
+import 'package:golpo/features/library/edit/book_editor_provider.dart';
 import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
 import 'package:golpo/features/plugins/providers/plugin_models.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -342,47 +343,82 @@ class PluginActions extends Notifier<Set<String>> {
     }
   }
 
+  /// How many books hold details the plugin added (what the remove question's
+  /// switch says); zero when it added none or the library cannot be read.
+  Future<int> detailBooks(String pluginId) async {
+    try {
+      final cleanup = await ref.read(pluginDetailsCleanupProvider.future);
+      return await cleanup.books(pluginId);
+    } on Object {
+      return 0;
+    }
+  }
+
+  /// With [removeDetails], the details the plugin added go too, after the
+  /// plugin was removed and never when the removal failed; if that fails the
+  /// plugin stays removed and the outcome says so (design D9).
+  ///
   /// Cancels the plugin's in-progress downloads (audiobooks and texts), THEN
   /// removes the plugin and its data (finished books stay). The order keeps
   /// a download from calling a plugin that is already gone. A cancel that
   /// fails stops here: the plugin stays installed.
-  Future<PluginRemoveOutcome> remove(String pluginId) =>
-      _busy(pluginId, () async {
-        var cancelled = 0;
-        try {
-          cancelled = await ref
-              .read(downloadsControllerProvider)
-              .cancelAllForPlugin(pluginId);
-        } on Object {
-          return const PluginRemoveFailed();
-        }
-        try {
-          final result = await _host.remove(pluginId);
-          if (result is Removed || result is RemovedWithLeftovers) {
-            await _forgetNetworkOverride(pluginId);
-          }
-          return switch (result) {
-            Removed(:final report) => PluginRemoved(
-              remoteSession: mapRemoteSignOut(report.signOut),
-              cancelledDownloads: cancelled,
-            ),
-            RemovedWithLeftovers(:final report) => PluginRemovedWithLeftovers(
-              report.failedSteps,
-              remoteSession: mapRemoteSignOut(report.signOut),
-              cancelledDownloads: cancelled,
-            ),
-            RemoveNotInstalled() => PluginRemoveNotInstalled(
-              cancelledDownloads: cancelled,
-            ),
-            RemoveFailed() => PluginRemoveFailed(cancelledDownloads: cancelled),
-            RemoveSuperseded() => PluginRemoveSuperseded(
-              cancelledDownloads: cancelled,
-            ),
-          };
-        } on Object {
-          return PluginRemoveFailed(cancelledDownloads: cancelled);
-        }
-      });
+  Future<PluginRemoveOutcome> remove(
+    String pluginId, {
+    bool removeDetails = false,
+  }) => _busy(pluginId, () async {
+    var cancelled = 0;
+    try {
+      cancelled = await ref
+          .read(downloadsControllerProvider)
+          .cancelAllForPlugin(pluginId);
+    } on Object {
+      return const PluginRemoveFailed();
+    }
+    try {
+      final result = await _host.remove(pluginId);
+      if (result is Removed || result is RemovedWithLeftovers) {
+        await _forgetNetworkOverride(pluginId);
+      }
+      final detailsFailed =
+          removeDetails &&
+          (result is Removed || result is RemovedWithLeftovers) &&
+          !await _removeDetails(pluginId);
+      return switch (result) {
+        Removed(:final report) => PluginRemoved(
+          remoteSession: mapRemoteSignOut(report.signOut),
+          cancelledDownloads: cancelled,
+          detailsNotRemoved: detailsFailed,
+        ),
+        RemovedWithLeftovers(:final report) => PluginRemovedWithLeftovers(
+          report.failedSteps,
+          remoteSession: mapRemoteSignOut(report.signOut),
+          cancelledDownloads: cancelled,
+          detailsNotRemoved: detailsFailed,
+        ),
+        RemoveNotInstalled() => PluginRemoveNotInstalled(
+          cancelledDownloads: cancelled,
+        ),
+        RemoveFailed() => PluginRemoveFailed(cancelledDownloads: cancelled),
+        RemoveSuperseded() => PluginRemoveSuperseded(
+          cancelledDownloads: cancelled,
+        ),
+      };
+    } on Object {
+      return PluginRemoveFailed(cancelledDownloads: cancelled);
+    }
+  });
+
+  /// Removes the details and unused covers of the removed plugin; false when
+  /// that failed.
+  Future<bool> _removeDetails(String pluginId) async {
+    try {
+      final cleanup = await ref.read(pluginDetailsCleanupProvider.future);
+      await cleanup.remove(pluginId);
+      return true;
+    } on Object {
+      return false;
+    }
+  }
 
   /// Drops the removed plugin's download network override, so a plugin
   /// installed again later starts from the global setting. A failure here

@@ -43,6 +43,7 @@ export 'library/details/file_details_backfill.dart';
 export 'library/drift_library_repository.dart';
 export 'library/drift_progress_store.dart';
 export 'library/edit/book_editor.dart';
+export 'library/edit/plugin_details_cleanup.dart';
 export 'library/file_details.dart';
 export 'library/import/chunked_copy.dart';
 export 'library/import/completed_download.dart';

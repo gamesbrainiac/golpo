@@ -525,7 +525,14 @@ final class PluginToggleFailed extends PluginToggleOutcome {
 
 /// The result of removing a plugin.
 sealed class PluginRemoveOutcome {
-  const PluginRemoveOutcome({this.cancelledDownloads = 0});
+  const PluginRemoveOutcome({
+    this.cancelledDownloads = 0,
+    this.detailsNotRemoved = false,
+  });
+
+  /// The user asked to remove the details the plugin added, the plugin was
+  /// removed, and removing the details failed: they stay (design D9).
+  final bool detailsNotRemoved;
 
   /// How many of the plugin's in-progress downloads were cancelled before
   /// the removal (owner decision of 2026-12-23).
@@ -536,6 +543,7 @@ final class PluginRemoved extends PluginRemoveOutcome {
   const PluginRemoved({
     this.remoteSession = RemoteSessionStatus.notNeeded,
     super.cancelledDownloads,
+    super.detailsNotRemoved,
   });
 
   /// How signing out of the store went.
@@ -574,6 +582,7 @@ final class PluginRemovedWithLeftovers extends PluginRemoveOutcome {
     this.failedSteps, {
     this.remoteSession = RemoteSessionStatus.notNeeded,
     super.cancelledDownloads,
+    super.detailsNotRemoved,
   });
   final List<String> failedSteps;
   final RemoteSessionStatus remoteSession;

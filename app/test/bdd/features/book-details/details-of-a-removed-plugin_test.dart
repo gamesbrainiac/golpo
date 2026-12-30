@@ -15,7 +15,7 @@ void main() {
     testWidgets('''The details stay''', (tester) async {
       await theUserRemovesAPluginThatFilledDetailsAndLeavesTheSwitchOff(tester);
       await theBooksKeepThoseDetails(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''The details go with the plugin''', (tester) async {
       await theUserRemovesAPluginThatFilledDetailsOfBooksAndTurnsTheSwitchOn(
         tester,
@@ -25,6 +25,6 @@ void main() {
         tester,
         3,
       );
-    }, tags: ['wip']);
+    });
   });
 }
