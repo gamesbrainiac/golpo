@@ -24,6 +24,7 @@ import 'package:golpo/features/settings/listening_text.dart'
         listeningDownloadYes,
         listeningExplanation,
         listeningExplanationYes,
+        listeningLanguageDeclined,
         listeningLoading,
         listeningOffer,
         listeningOfferYes,
@@ -472,11 +473,27 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
     }
   }
 
-  /// "Not now" to the language data: listening is off, and Settings says how to
-  /// turn it on (design D9g: after a no Golpo never asks again by itself).
+  /// "Not now" to the language data. While Golpo's first question is being
+  /// answered listening is off, and Settings says how to turn it on. When
+  /// listening is on already, the no counts for this language only: the
+  /// estimate serves there and listening goes on for the others (design D9g,
+  /// LOC-613). Either way Golpo never asks again by itself.
   Future<void> _decline() async {
     _keepFocus();
-    ref.read(_askedAboutDataProvider).remove(widget.text?.language);
+    final language = widget.text?.language;
+    final now = ref.read(listeningSwitchProvider).value;
+    if (language != null && _offer == _Offer.none && (now?.on ?? false)) {
+      await _switching(() => _switch.declineLanguage(language));
+      if (!mounted) return;
+      setState(() {});
+      _say(
+        listeningLanguageDeclined(
+          SearchStrings.languageName(language) ?? language,
+        ),
+      );
+      return;
+    }
+    ref.read(_askedAboutDataProvider).remove(language);
     await _switching(_switch.turnOff);
     if (mounted) _say(listeningStaysOff);
   }
@@ -562,9 +579,20 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
   ListeningProblem? get _question =>
       _state.blocked == ListeningProblem.needsDownload &&
           !_dataLeft &&
-          !_preparing
+          !_preparing &&
+          !_declined
       ? ListeningProblem.needsDownload
       : null;
+
+  /// The listener said no to the data of this text's language while listening
+  /// was on.
+  bool get _declined =>
+      ref
+          .read(listeningSwitchProvider)
+          .value
+          ?.declined
+          .contains(widget.text?.language) ??
+      false;
 
   String get _dataQuestion =>
       (_onAndroid

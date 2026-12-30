@@ -111,7 +111,9 @@ bool isBackupSettingExcluded(
   if (lower.startsWith('companion.matches.')) return true;
   // The listening switch, with its permission and language data, is this
   // device's: after a restore Golpo asks once.
-  if (lower == listeningSettingKey) return true;
+  if (lower == listeningSettingKey || lower == listeningDeclinedKey) {
+    return true;
+  }
   // The detailed request log of a plugin is on for a day on this device.
   if (key.startsWith(requestLogDetailSettingPrefix)) return true;
   if (backupSecretSettingMarkers.any(lower.contains)) return true;
