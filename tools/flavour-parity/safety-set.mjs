@@ -95,7 +95,8 @@ export const APP_PATHS = [
 ];
 
 /**
- * What the first start does with the plugins the app ships: the store edition installs none, the open edition all. Each
+ * What the first start does with the plugins the app ships: the store edition installs none, the open edition all but
+ * Audnexus, which it offers and the store edition does not have (complete-book-details D8). Each
  * edition's run has its own job, which fails unless a test whose name matches `mustPass` ran and passed.
  */
 export const FIRST_START = {

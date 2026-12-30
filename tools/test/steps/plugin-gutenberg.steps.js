@@ -196,8 +196,8 @@ When(/^the bundling step packs the plugins of a finished version with a producti
 Then(/^the bundle holds no Project Gutenberg package and its index does not list it$/, function () {
   const s = gb(this);
   assert.equal(s.bundled.status, 0, `the bundling step:\n${text(s.bundled)}`);
-  const others = ['org.golpo.librivox', 'org.golpo.openlibrary'];
-  assert.deepEqual(readdirSync(s.out).sort(), ['index.json', ...others.map((id) => `${id}.golpo`)]);
+  const others = ['org.golpo.librivox', 'org.golpo.openlibrary', 'org.golpo.audnexus'];
+  assert.deepEqual(readdirSync(s.out).sort(), ['index.json', ...others.map((id) => `${id}.golpo`)].sort());
   assert.deepEqual(JSON.parse(readFileSync(join(s.out, 'index.json'), 'utf8')).plugins.map((p) => [p.id, p.placeholder]), others.map((id) => [id, false]));
 });
 

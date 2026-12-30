@@ -55,7 +55,10 @@ void main() {
           (await catalog.packages()).map((p) => p.id),
           product ? _ids.take(2) : _ids,
         );
-        expect(await catalog.reservedIds(), _ids.toSet());
+        expect(await catalog.reservedIds(), {
+          ..._ids,
+          ...openEditionOnlyPluginIds,
+        });
       }
     },
   );

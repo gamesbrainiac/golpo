@@ -193,7 +193,8 @@ moves a plugin's pin; it never changes a plugin's trust level. Only keys in
 a package, a link to a `manifest.json` or a GitHub repository address. The
 store edition starts without plugins and offers LibriVox and Open Library in
 Settings; the listener installs them there. Golpo Open has these two installed
-at its first start. No finished version has Project Gutenberg. The owner chose
+at its first start and also offers Audnexus, which a store build does not
+contain. No finished version has Project Gutenberg. The owner chose
 this on 2026-12-26 and knows the risk below (`openspec/config.yaml`;
 open-store-plugins designs D1 to D9).
 
@@ -314,6 +315,10 @@ From `openspec/config.yaml`:
   with plugins installed". Section 8 says what that means for review.
 - **No finished version has Project Gutenberg** (2026-12-27). The plugin is an
   example in the repository and in development builds.
+- **Only Golpo Open has Audnexus** (2026-12-30), on Android and iPhone. Its data
+  comes from Audible's catalogue through a public service, and covers load from
+  an Amazon server. `make guard-flavours` and `make build-check` fail when its
+  package is in a store build.
 - **A plugin may ask for any public website** (2026-12-27) with `"*"`. HTTPS on
   port 443, the refusal of local and private addresses and the named sign-in
   sites stay.
@@ -351,7 +356,10 @@ Tick each item for the exact build being submitted.
       nothing of Golpo Open's own update check. Not done yet in the repository:
       no command makes a store build that is signed for a store.
 - [ ] A fresh install starts without plugins and offers exactly LibriVox and Open
-      Library (`offered-plugins-in-binary`). Project Gutenberg is nowhere in it.
+      Library (`offered-plugins-in-binary`). The packages of Project Gutenberg
+      and Audnexus are not in the build and the app does not list them. Their ids
+      stay in the app's code, which holds the rules about them, and their file
+      names in Flutter's asset manifest (`AssetManifest.bin`).
 - [ ] An unsigned plugin installs from a file and from a link, and only after the
       warning and the tick (`any-source-installs`).
 - [ ] The app lists and links to no plugin by anyone else (`no-plugin-directory`).

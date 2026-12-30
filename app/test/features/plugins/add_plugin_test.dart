@@ -263,6 +263,31 @@ void main() {
     });
   });
 
+  testWidgets('Golpo Open offers Audnexus below its built-in plugins', (
+    tester,
+  ) async {
+    final host = await _open(
+      tester,
+      setUp: (h) {
+        _catalog(h);
+        h.packages.add(
+          _package('org.golpo.audnexus', '1.0.0', name: 'Audnexus'),
+        );
+      },
+    );
+    const id = 'org.golpo.audnexus';
+    expect(find.byKey(builtInRowKey('golpo.librivox')), findsOneWidget);
+    expect(find.byKey(builtInRowKey(id)), findsNothing);
+    await tester.scrollUntilVisible(
+      find.byKey(offeredInstallKey(id)),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text(moreOfferedPluginsHeading), findsOneWidget);
+    expect(find.byKey(offeredEntryKey('golpo.librivox')), findsNothing);
+    expect(host.installs, isEmpty);
+  });
+
   group('offered plugins', () {
     Future<AddHost> open(
       WidgetTester tester, {

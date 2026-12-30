@@ -43,8 +43,9 @@ void main() {
   test('a product build lists neither it nor a placeholder; a development '
       'build lists both', () {
     final index = _index([..._released, _gutenberg]);
-    Iterable<String> listed(BundledPluginIndex i, {required bool product}) =>
-        i.offeredEntries(productBuild: product).map((e) => e.id);
+    Iterable<String> listed(BundledPluginIndex i, {required bool product}) => i
+        .offeredEntries(productBuild: product, openEdition: true)
+        .map((e) => e.id);
 
     expect(listed(index, product: true), _released);
     expect(listed(index, product: false), [..._released, _gutenberg]);
@@ -54,7 +55,11 @@ void main() {
   });
 
   test('its id stays reserved in a finished version that does not hold it', () {
-    expect(_index(_released).ids, {..._released, _gutenberg});
+    expect(_index(_released).ids, {
+      ..._released,
+      _gutenberg,
+      ...openEditionOnlyPluginIds,
+    });
   });
 
   for (final mode in BundledPluginMode.values) {

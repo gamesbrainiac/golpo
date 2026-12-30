@@ -5,8 +5,9 @@ release date, language and cover. The source is [Audnexus](https://github.com/la
 service run by volunteers at `api.audnex.us`, with data from Audible's catalogue. The plugin has only the `metadata`
 capability (`lookupMetadata`): no account, no search, no downloads, no purchases.
 
-**It is not offered in the app.** It is in neither edition and not in `tools/bundle-plugins.sh`; it is installed from a
-file or link (decision D8 of `openspec/changes/complete-book-details/design.md`).
+**Only Golpo Open offers it**, on Android and iPhone, under Settings, Plugins, Add plugin. It is never installed by itself. A
+build of the store edition does not contain it (`packages/golpo_plugin_host/lib/src/install/open_edition_only.dart`; decision
+D8 of `openspec/changes/complete-book-details/design.md`). Covers load from an Amazon server, `m.media-amazon.com`.
 
 ## What it does
 
@@ -49,11 +50,5 @@ npm run build                               # writes plugin.js and its hash in m
 npm test                                    # the tests, then the conformance suite
 ```
 
-To try it on a device, make a TEST ONLY key once and sign with it. The key and the package are ignored by git. Such a
-package is shown as unverified in the app.
-
-```sh
-mkdir -p .dev-keys && npx golpo-plugin keygen --out .dev-keys/test-only.key
-npm run build
-npx golpo-plugin pack --sign --key .dev-keys/test-only.key
-```
+To try a change on a device, run `make bundle-plugins` in the root folder and build Golpo Open (`make build-android-open`). The
+id is reserved for Golpo's own key, so the app refuses a package that is signed with any other key.

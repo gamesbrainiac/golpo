@@ -125,6 +125,7 @@ final class MockStoreJourney {
     await tapWhenStill(tester, 'Plugins', find.byKey(pluginsRowKey));
     await scrollTo(pluginAddKey, find.byKey(pluginListKey));
     await tapWhenStill(tester, 'Add plugin', find.byKey(pluginAddKey));
+    await scrollTo(installUrlFieldKey, find.byType(AddPluginScreen));
     await tapWhenStill(tester, 'the link', find.byKey(installUrlFieldKey));
     await tester.enterText(find.byKey(installUrlFieldKey), mockStorePluginLink);
     FocusManager.instance.primaryFocus?.unfocus();

@@ -112,9 +112,11 @@ void main() {
     'org.golpo.openlibrary',
     'org.golpo.gutenberg',
   ];
+  // In the bundle too, but only the user installs it.
+  const audnexus = 'org.golpo.audnexus';
 
   test('the index lists exactly the first-party plugins of this bundle', () {
-    expect(index.entries.map((e) => e.id), ids);
+    expect(index.entries.map((e) => e.id), unorderedEquals([...ids, audnexus]));
   });
 
   test('a product build is offered exactly the plugins that a finished app may '
@@ -139,6 +141,11 @@ void main() {
     'the index names and describes each plugin as its manifest does',
     () async {
       await seeder().seedOnFirstLaunch();
+      final asked = await seeder().installOffered(
+        audnexus,
+        consent: (_) async => ConsentDecision.accept,
+      );
+      expect(asked.status, BundledSeedStatus.installed);
       final store = InstalledPluginStore(db);
       for (final package in await _FolderCatalog(assets, index).packages()) {
         final manifest = (await store.byId(package.id))!.manifest;
@@ -148,13 +155,17 @@ void main() {
     },
   );
 
-  test('first launch installs all of them as enabled first-party plugins, '
+  test('first launch installs all but Audnexus as enabled first-party plugins, '
       'from the bundle, with intact files', () async {
     final report = await seeder().seedOnFirstLaunch();
     expect(report.problems, isEmpty);
-    expect(report.results.map((r) => (r.pluginId, r.status)), [
-      for (final id in ids) (id, BundledSeedStatus.installed),
-    ]);
+    expect(
+      report.results.map((r) => (r.pluginId, r.status)),
+      unorderedEquals([
+        for (final id in ids) (id, BundledSeedStatus.installed),
+        (audnexus, BundledSeedStatus.offered),
+      ]),
+    );
 
     final store = InstalledPluginStore(db);
     for (final id in ids) {
@@ -183,15 +194,23 @@ void main() {
         [id],
       );
     }
-    expect((await s.seedOnFirstLaunch()).results.map((r) => r.status), [
-      for (final _ in ids) BundledSeedStatus.removedByUser,
-    ]);
+    expect(
+      (await s.seedOnFirstLaunch()).results.map((r) => r.status),
+      unorderedEquals([
+        for (final _ in ids) BundledSeedStatus.removedByUser,
+        BundledSeedStatus.offered,
+      ]),
+    );
 
     final restored = await s.restoreBuiltIns();
     expect(restored.problems, isEmpty);
-    expect(restored.results.map((r) => r.status), [
-      for (final _ in ids) BundledSeedStatus.installed,
-    ]);
+    expect(
+      restored.results.map((r) => r.status),
+      unorderedEquals([
+        for (final _ in ids) BundledSeedStatus.installed,
+        BundledSeedStatus.offered,
+      ]),
+    );
     for (final id in ids) {
       final row = (await InstalledPluginStore(db).byId(id))!;
       expect(row.enabled, isTrue, reason: id);

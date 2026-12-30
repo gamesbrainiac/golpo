@@ -15,7 +15,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { neverReleased } from '../release/first-party-packages.mjs';
+import { neverReleased, openEditionOnly } from '../release/first-party-packages.mjs';
 import { LIBRARIES_FILE } from './android-libraries.mjs';
 import { loadPolicy } from './licences.mjs';
 import { readZipBytes } from './zip.mjs';
@@ -110,12 +110,13 @@ export function bundleModules(js) {
  * What is inside the bundled plugin packages (app/assets/plugins/*.golpo): their own code, the plugin SDK's
  * runtime module (MIT, packages/plugin_sdk/LICENSE). The page is the one of a finished version, so a plugin that no
  * finished version has (neverReleased) is not named: Project Gutenberg, whose catalogue is public domain and needs no notice.
+ * Nor does the page of the store edition name a plugin that it does not have (openEditionOnly).
  * Any module that is none of those makes this throw: third-party code in a plugin needs an entry first.
  */
-export function pluginNotices(root) {
+export function pluginNotices(root, edition) {
   const dir = join(root, 'app/assets/plugins');
   const index = JSON.parse(readFileSync(join(dir, 'index.json'), 'utf8'));
-  const never = neverReleased(root);
+  const never = [...neverReleased(root), ...(edition === 'open' ? [] : openEditionOnly(root))];
   const names = (index.plugins ?? index).filter((p) => !never.includes(p.id)).map((p) => p.file ?? p.path ?? p.id ?? p.name).filter(Boolean);
   const bundles = names.length ? names : [];
   const seen = [];
@@ -234,7 +235,7 @@ export function androidNotices(root, edition) {
 /** All entries of one edition: { label, text, covers }, in page order. */
 export function buildEntries(root, edition) {
   if (!EDITIONS.includes(edition)) throw new Error(`unknown edition ${edition}`);
-  return [quickjsNotice(root), sqliteNotice(), ...pluginNotices(root), ...androidNotices(root, edition)];
+  return [quickjsNotice(root), sqliteNotice(), ...pluginNotices(root, edition), ...androidNotices(root, edition)];
 }
 
 /** The text of the asset of one edition: compact JSON, entries as [label, text]. Nothing about other editions. */

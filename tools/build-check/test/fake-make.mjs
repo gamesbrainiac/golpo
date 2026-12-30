@@ -1,6 +1,6 @@
 // A stand-in for `make <target>` in the build-check tests: writes a pretend artefact for the target into the working
 // directory (the fixture repository) and exits with the status the test asked for. No Flutter, Gradle or Xcode.
-// FAKE is JSON: { "<target>": { status, noArtefact, id, label, plugins: "same"|"different"|"missing"|"extra",
+// FAKE is JSON: { "<target>": { status, noArtefact, id, label, plugins: "same"|"different"|"missing"|"extra"|"openOnly",
 // devCa, devSubject, minOs, label, extMinOs, bundleId, extension: false|"ok"|"wrongId" } }. FAKE_STATE/calls gets one line per call.
 import { appendFileSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -24,11 +24,15 @@ const versions = Object.fromEntries(
 const plugins = join(cwd, 'app/assets/plugins');
 const copyPlugins = (dest) => {
   mkdirSync(dest, { recursive: true });
-  const names = readdirSync(plugins).sort();
+  // as the real builds do: a store build has its own list, and no package that only the open edition has
+  const store = !target.endsWith('-open');
+  const list = join(cwd, 'app/store_plugins/development.json');
+  const listed = JSON.parse(readFileSync(list, 'utf8')).plugins.map((p) => `${p.id}.golpo`);
+  const names = readdirSync(plugins).filter((n) => !store || spec.plugins === 'openOnly' || n === 'index.json' || listed.includes(n)).sort();
   names.forEach((n, i) => {
     if (spec.plugins === 'missing' && i === 0) return;
     if (spec.plugins === 'different' && i === 0) writeFileSync(join(dest, n), 'tampered');
-    else copyFileSync(join(plugins, n), join(dest, n));
+    else copyFileSync(store && n === 'index.json' ? list : join(plugins, n), join(dest, n));
   });
   if (spec.plugins === 'extra') writeFileSync(join(dest, 'org.example.stray.golpo'), 'stray');
 };

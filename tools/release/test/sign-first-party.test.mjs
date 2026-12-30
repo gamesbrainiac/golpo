@@ -197,7 +197,7 @@ describe('with the public half of the key in the app', TIMEOUT, () => {
     assert.equal(r.code, 0, r.out);
     assert.match(r.out, new RegExp(`PASS: signed with ${key.keyId}, the key in the app`));
     assert.doesNotMatch(r.out, /mockstore|gutenberg/);
-    assert.deepEqual(readdirSync(at(SIGNED)).sort(), ['index.json', ...PLUGINS.map((id) => `${id}.golpo`)]);
+    assert.deepEqual(readdirSync(at(SIGNED)).sort(), ['index.json', ...PLUGINS.map((id) => `${id}.golpo`)].sort());
     assert.deepEqual(readdirSync(at('build')), ['first-party'], 'nothing half-made stays beside it');
     for (const id of PLUGINS) {
       const v = sdkVerify(signed(id));
@@ -235,7 +235,7 @@ describe('with the public half of the key in the app', TIMEOUT, () => {
     const r = keep(runMake(f, 'bundle-plugins', 'RELEASE=1'));
     assert.equal(r.code, 0, r.out);
     const bundle = at(RELEASE_DIR);
-    assert.deepEqual(readdirSync(bundle).sort(), ['index.json', ...PLUGINS.map((id) => `${id}.golpo`)]);
+    assert.deepEqual(readdirSync(bundle).sort(), ['index.json', ...PLUGINS.map((id) => `${id}.golpo`)].sort());
     assert.doesNotMatch(readFileSync(join(bundle, 'index.json'), 'utf8'), /gutenberg/i);
     // development builds keep it
     assert.ok(existsSync(at(`app/assets/plugins/${GUTENBERG}.golpo`)));

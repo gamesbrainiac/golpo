@@ -268,6 +268,7 @@ BuiltInPluginEntry _builtIn(
       status: seeded.contains(id)
           ? BuiltInStatus.removedByUser
           : BuiltInStatus.available,
+      onlyOnRequest: package.onlyOnRequest,
     );
   }
   final bundled = SemanticVersion.tryParse(bundledVersion);
@@ -280,6 +281,7 @@ BuiltInPluginEntry _builtIn(
     installedVersion: installed.version,
     status: BuiltInStatus.installed,
     updateAvailable: bundled != null && have != null && bundled > have,
+    onlyOnRequest: package.onlyOnRequest,
   );
 }
 

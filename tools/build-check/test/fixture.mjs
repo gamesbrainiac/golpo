@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { OPEN_ONLY_FILE, writeStoreLists } from '../../release/first-party-packages.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const RUN = join(here, '../run.mjs');
@@ -44,7 +45,11 @@ export function createFixture() {
     writeFileSync(join(root, rel), text);
   };
   write('tools/versions.env', VERSIONS);
-  write('app/assets/plugins/index.json', '{"plugins":[]}\n');
+  // org.golpo.open is the one plugin that only the open edition has
+  write('app/assets/plugins/index.json', `${JSON.stringify({ plugins: ['one', 'open', 'two'].map((n) => ({ id: `org.golpo.${n}` })) }, null, 2)}\n`);
+  write('app/assets/plugins/org.golpo.open.golpo', 'plugin open');
+  write('app/release_plugins/index.json', '{"plugins":[]}\n');
+  write(OPEN_ONLY_FILE, "const openEditionOnlyPluginIds = <String>{'org.golpo.open'};\n");
   write('app/assets/plugins/org.golpo.one.golpo', 'plugin one');
   write('app/assets/plugins/org.golpo.two.golpo', 'plugin two');
   write('app/lib/main.dart', 'void main() {}\n');
@@ -54,6 +59,7 @@ export function createFixture() {
   write('tools/android/build.sh', '#!/bin/sh\n');
   write('tools/ios/build.sh', '#!/bin/sh\n');
   write('plugins/org.golpo.one/src/index.ts', '// one\n');
+  writeStoreLists(root);
   git(root, 'init', '-q', '-b', 'main');
   git(root, 'add', '-A');
   git(root, 'commit', '-q', '-m', 'base');

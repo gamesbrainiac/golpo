@@ -26,7 +26,8 @@
 /// [BundledPluginSeeder.restoreBuiltIns] installs nothing either. In both
 /// modes [BundledPluginSeeder.installOffered] installs one bundled plugin
 /// after asking the caller's consent hook, which only ever sees a package
-/// that is first-party and has the listed id and version.
+/// that is first-party and has the listed id and version. A plugin that is
+/// [BundledPluginPackage.onlyOnRequest] is offered in both modes.
 ///
 /// **First launch.** [BundledPluginSeeder.seedOnFirstLaunch] installs every
 /// bundled plugin that was never seeded. "Seeded" is remembered per plugin
@@ -72,6 +73,7 @@ import 'install_outcome.dart';
 import 'install_source.dart';
 import 'installer.dart';
 import 'never_released.dart';
+import 'open_edition_only.dart';
 import 'publisher_keys.dart';
 
 /// The `plugin_bundled_seeded` table (library feature `plugin`, version 7):
@@ -124,6 +126,10 @@ final class BundledPluginPackage {
 
   /// The package archive's bytes.
   final Stream<List<int>> Function() open;
+
+  /// Whether only the user installs this plugin, also where the app installs
+  /// its other plugins by itself ([openEditionOnlyPluginIds]).
+  bool get onlyOnRequest => openEditionOnlyPluginIds.contains(id);
 }
 
 /// The bundled packages of this app build (the app implements it over its
@@ -134,7 +140,8 @@ abstract interface class BundledPluginCatalog {
   Future<List<BundledPluginPackage>> packages();
 
   /// The id of every plugin in the index, including entries [packages] leaves
-  /// out (a placeholder in a product build), and [neverReleasedPluginIds]:
+  /// out (a placeholder in a product build), [neverReleasedPluginIds] and
+  /// [openEditionOnlyPluginIds]:
   /// only the first-party key may publish under them (open-store-plugins
   /// design D6). May throw; the
   /// installer then refuses packages that are not first-party.
@@ -247,19 +254,27 @@ final class BundledPluginIndex {
 
   /// The entries this app build lists. A product build leaves out every
   /// placeholder and, by the fixed rule, every [neverReleasedPluginIds],
-  /// also when its package is in the bundle and signed.
-  List<BundledIndexEntry> offeredEntries({required bool productBuild}) => [
+  /// also when its package is in the bundle and signed. The same goes for
+  /// every [openEditionOnlyPluginIds] in any build that is not of the
+  /// [openEdition].
+  List<BundledIndexEntry> offeredEntries({
+    required bool productBuild,
+    required bool openEdition,
+  }) => [
     for (final e in entries)
-      if (!productBuild ||
-          !e.placeholder && !neverReleasedPluginIds.contains(e.id))
+      if ((!productBuild ||
+              !e.placeholder && !neverReleasedPluginIds.contains(e.id)) &&
+          (openEdition || !openEditionOnlyPluginIds.contains(e.id)))
         e,
   ];
 
   /// The ids reserved for Golpo's own key: every entry, placeholders
-  /// included, and the plugins that a finished version does not even list.
+  /// included, and the plugins that a finished version or the store edition
+  /// does not even list.
   Set<String> get ids => {
     for (final e in entries) e.id,
     ...neverReleasedPluginIds,
+    ...openEditionOnlyPluginIds,
   };
 
   /// Not blank and at most [max] characters, counted as the manifest rules
@@ -348,7 +363,8 @@ enum BundledSeedStatus {
   removedByUser,
 
   /// Not installed, and left so because the mode is
-  /// [BundledPluginMode.offer].
+  /// [BundledPluginMode.offer] or the plugin is
+  /// [BundledPluginPackage.onlyOnRequest].
   offered,
 
   /// The user did not accept the consent screen of
@@ -479,8 +495,8 @@ final class BundledPluginSeeder {
 
   /// Installs every bundled plugin that is not installed now ("Restore
   /// built-in plugins"). Never resets or downgrades an installed plugin.
-  /// Installs nothing in [BundledPluginMode.offer], where no plugin is
-  /// installed without the user's consent.
+  /// Installs nothing in [BundledPluginMode.offer], and never a plugin that is
+  /// [BundledPluginPackage.onlyOnRequest]: those need the user's consent.
   Future<BundledSeedReport> restoreBuiltIns() =>
       _serialized(() => _run(restore: true));
 
@@ -643,7 +659,7 @@ final class BundledPluginSeeder {
       return _update(package, updateConsent);
     }
 
-    if (mode == BundledPluginMode.offer) {
+    if (mode == BundledPluginMode.offer || package.onlyOnRequest) {
       return result(BundledSeedStatus.offered);
     }
     if (!restore && await store.isSeeded(package.id)) {

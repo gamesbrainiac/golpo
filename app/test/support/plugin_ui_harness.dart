@@ -172,6 +172,12 @@ class PluginScenario {
     offered = offeredByGolpo;
   }
 
+  /// Makes this Golpo Open, where only Audnexus waits for the user.
+  void offerOpenEditionPlugins() {
+    bundledPlugins = BundledPluginMode.seed;
+    offered = {...offeredByGolpo, ...offeredByGolpoOpen};
+  }
+
   /// The plugin called [name], created with the mock store's defaults.
   ScenarioPlugin plugin(String name) {
     for (final p in plugins) {
@@ -268,6 +274,17 @@ const offeredByGolpo = {
   ),
 };
 
+/// What Golpo Open offers beside its built-in plugins.
+const offeredByGolpoOpen = {
+  'org.golpo.audnexus': (
+    name: 'Audnexus',
+    sentence: 'Narrators, series, length and covers of audiobooks.',
+  ),
+};
+
+/// The websites the Audnexus plugin asks for.
+const audnexusWebsites = ['api.audnex.us', 'm.media-amazon.com'];
+
 /// What the consent sheet is asked to show for an offered plugin.
 ConsentRequest offeredConsentRequest(String id, String name) {
   final parsed = PluginManifest.fromJson({
@@ -279,7 +296,9 @@ ConsentRequest offeredConsentRequest(String id, String name) {
     'apiVersion': '1.3',
     'capabilities': ['search', 'source'],
     'permissions': {
-      'network': ['librivox.org', anyHostPermission],
+      'network': offeredByGolpoOpen.containsKey(id)
+          ? audnexusWebsites
+          : ['librivox.org', anyHostPermission],
       'secureStorage': false,
     },
     'bundle': {'file': 'plugin.js', 'sha256': 'a' * 64},

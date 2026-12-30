@@ -44,7 +44,7 @@ describe('the checks on a finished test APK', () => {
     const r = fixture().check();
     assert.equal(r.code, 0, r.out);
     assert.match(r.out, /id me\.nafiulis\.golpo\.open, label "Golpo Open"/);
-    assert.match(r.out, /3 bundled plugin files equal the committed ones/);
+    assert.match(r.out, /4 bundled plugin files equal the committed ones/);
     assert.match(r.out, /test apk: PASS/);
   });
 

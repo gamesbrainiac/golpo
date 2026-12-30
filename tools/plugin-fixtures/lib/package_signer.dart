@@ -123,17 +123,20 @@ Future<List<ZipEntry>> signedPackageEntries(
 }
 
 /// The package [archive] signed again by [signer]: the same manifest (but for
-/// the key id), bundle and icon, whoever signed it before.
+/// the key id, and [version] when given), bundle and icon, whoever signed it
+/// before.
 Future<Uint8List> signPackageAgain(
   Stream<List<int>> archive,
-  TestSigningKey signer,
-) async {
+  TestSigningKey signer, {
+  String? version,
+}) async {
   final base = Directory.systemTemp.createTempSync('golpo-sign-again-');
   try {
     final staged = await ArchiveReader(stagingBase: base).readStream(archive);
     final manifest =
         jsonDecode(utf8.decode(staged.manifestBytes)) as Map<String, Object?>
           ..['keyId'] = signer.keyId;
+    if (version != null) manifest['version'] = version;
     return buildZip([
       ZipEntry(manifestEntryName, utf8.encode(jsonEncode(manifest))),
       for (final f in [staged.bundle, ?staged.icon])

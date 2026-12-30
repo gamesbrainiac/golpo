@@ -152,6 +152,9 @@ Future<_Store> _device(ScenarioContext ctx) async {
 
 _Store _store(ScenarioContext ctx) => ctx['store.edition']! as _Store;
 
+/// The device of the scenario's store edition, for other step files.
+HostWorld storeEditionWorld(ScenarioContext ctx) => _store(ctx).world;
+
 /// Registers the store edition steps.
 void registerStoreEditionSteps(StepRegistry registry) {
   registry

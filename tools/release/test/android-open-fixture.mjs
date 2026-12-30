@@ -6,7 +6,7 @@ import { delimiter, dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { BY_NAME_CLASSES, REQUIRED_NATIVE, SHIPPED_ABIS, UNIVERSAL } from '../android-open-check.mjs';
-import { APP_KEYS_FILE, NEVER_RELEASED_FILE, RELEASE_DIR, TEST_KEYS_FILE, appKeysText } from '../first-party-packages.mjs';
+import { APP_KEYS_FILE, NEVER_RELEASED_FILE, OPEN_ONLY_FILE, RELEASE_DIR, STORE_LISTS, TEST_KEYS_FILE, appKeysText } from '../first-party-packages.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const REAL_ROOT = join(here, '../../..');
@@ -30,8 +30,9 @@ const program = (path, text) => {
 export function writePluginState(root) {
   const { keyId } = JSON.parse(readFileSync(join(REAL_ROOT, TEST_KEYS_FILE), 'utf8')).keys[0];
   put(join(root, APP_KEYS_FILE), appKeysText(keyId));
-  for (const f of [TEST_KEYS_FILE, NEVER_RELEASED_FILE]) put(join(root, f), readFileSync(join(REAL_ROOT, f)));
+  for (const f of [TEST_KEYS_FILE, NEVER_RELEASED_FILE, OPEN_ONLY_FILE]) put(join(root, f), readFileSync(join(REAL_ROOT, f)));
   put(join(root, RELEASE_DIR, 'index.json'), NO_PLUGINS);
+  put(join(root, STORE_LISTS[RELEASE_DIR]), `${JSON.stringify(JSON.parse(NO_PLUGINS), null, 2)}\n`);
 }
 
 /** A repository root as the checks read it: versions.env, the committed plugins, the Kotlin channel names. */

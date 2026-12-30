@@ -5,7 +5,7 @@
   "author": {
     "name": "Golpo"
   },
-  "description": "Narrators, series, length, descriptions, publishers, dates and covers of audiobooks from the public Audnexus service, to fill in the details of books you have. Metadata only: no search, no downloads, no account.",
+  "description": "Narrators, series, length, descriptions and covers for the audiobooks you have. The data is from Audible's catalogue, through the public Audnexus service. Covers load from an Amazon server. Details only: no search, no downloads, no account.",
   "apiVersion": "1.0",
   "capabilities": [
     "metadata"

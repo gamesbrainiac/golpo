@@ -28,8 +28,9 @@ void main() {
           File('${d.path}/manifest.json'),
     ];
 
-    // The plugins of the repository, not those of the app: Audnexus is not
-    // bundled (complete-book-details D8), and neither is the mock store.
+    // The plugins of the repository, not those of the app: only the open
+    // edition has Audnexus (complete-book-details D8), and no bundle has the
+    // mock store.
     test('plugins/ holds exactly the five first-party plugins', () {
       expect(
         [

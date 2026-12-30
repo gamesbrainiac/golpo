@@ -44,7 +44,7 @@ final class _ReleaseCatalog implements BundledPluginCatalog {
 
   @override
   Future<List<BundledPluginPackage>> packages() async => [
-    for (final e in index.offeredEntries(productBuild: true))
+    for (final e in index.offeredEntries(productBuild: true, openEdition: true))
       BundledPluginPackage(
         id: e.id,
         version: e.version,
@@ -59,6 +59,8 @@ final class _ReleaseCatalog implements BundledPluginCatalog {
 
 void main() {
   const ids = ['org.golpo.librivox', 'org.golpo.openlibrary'];
+  // Offered, and installed when the user asks.
+  const audnexus = 'org.golpo.audnexus';
   final repo = Directory('tools/release').existsSync() ? '.' : '../..';
   late Directory tmp;
   late String copy;
@@ -82,7 +84,8 @@ void main() {
     productBuild: true,
   );
 
-  /// First launch with [keys] over the bundle of the copy.
+  /// First launch with [keys] over the bundle of the copy, and Install tapped
+  /// on Audnexus.
   Future<(BundledSeedReport, InstalledPluginStore)> firstLaunch(
     FirstPartyKeys keys,
   ) async {
@@ -111,7 +114,12 @@ void main() {
       catalog: catalog,
       store: BundledSeedStore(db, clock: () => now),
     );
-    return (await seeder.seedOnFirstLaunch(), InstalledPluginStore(db));
+    final report = await seeder.seedOnFirstLaunch();
+    await seeder.installOffered(
+      audnexus,
+      consent: (_) async => ConsentDecision.accept,
+    );
+    return (report, InstalledPluginStore(db));
   }
 
   test('a release build with the key installs the signed plugins as '
@@ -122,8 +130,9 @@ void main() {
     expect(report.problems, isEmpty);
     expect(report.results.map((r) => (r.pluginId, r.status)), [
       for (final id in ids) (id, BundledSeedStatus.installed),
+      (audnexus, BundledSeedStatus.offered),
     ]);
-    for (final id in ids) {
+    for (final id in [...ids, audnexus]) {
       final plugin = (await store.byId(id))!;
       expect(plugin.trust, TrustLevel.firstParty, reason: id);
       expect(plugin.enabled, isTrue, reason: id);

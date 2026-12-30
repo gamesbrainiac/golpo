@@ -60,7 +60,7 @@ fi
 
 # over that development bundle: its package goes
 if GOLPO_BUNDLE_OUT_DIR="$tmp/gb" GOLPO_BUNDLE_KEY_IS_PRODUCTION=1 "$script" --release >"$tmp/gb.out" 2>&1 \
-  && [ "$(listed "$tmp/gb")" = "$ids" ] && [ "$(ls "$tmp/gb" | tr '\n' ' ')" = "index.json org.golpo.librivox.golpo org.golpo.openlibrary.golpo " ]; then
+  && [ "$(listed "$tmp/gb")" = "$ids org.golpo.audnexus" ] && [ "$(ls "$tmp/gb" | tr '\n' ' ')" = "index.json org.golpo.audnexus.golpo org.golpo.librivox.golpo org.golpo.openlibrary.golpo " ]; then
   echo "PASS a release bundle neither holds nor lists $gb, with a real contact, a production key and a development bundle before it"
 else
   echo "FAIL the release bundle"; ls "$tmp/gb"; cat "$tmp/gb.out"; failures=$((failures + 1))

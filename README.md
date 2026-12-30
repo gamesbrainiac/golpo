@@ -19,6 +19,7 @@ Golpo is an audiobook player for Android 8+ and iOS 16.1+, built with Flutter. I
 | `org.golpo.librivox` | Public-domain audiobooks from LibriVox. Optionally downloads through TorBox or Premiumize with your own account key. |
 | `org.golpo.gutenberg` | An example of a plugin that offers companion texts, with a frozen copy of Project Gutenberg's catalogue. Development builds have it; finished versions of Golpo never do. |
 | `org.golpo.openlibrary` | Book details and covers from Open Library. |
+| `org.golpo.audnexus` | Narrators, series, length and other details of audiobooks from the public Audnexus service, whose data comes from Audible's catalogue. Covers load from an Amazon server. No account. Only Golpo Open offers it; the store edition does not contain it. |
 | `org.golpo.mockstore` | A reference plugin for a paid store (sign-in, credits, protected downloads). It talks only to the mock store in `tools/mock-store` and exists to prove the plugin API. |
 
 Golpo has no integration with any commercial audiobook store and does not remove DRM.
@@ -36,7 +37,7 @@ The app builds in two editions from the same code. They install side by side and
 | Edition | Application id | Plugins |
 |---|---|---|
 | Store | `me.nafiulis.golpo` | Starts without plugins and offers LibriVox and Open Library; any other plugin installs from a file, a link or a GitHub address |
-| Open | `me.nafiulis.golpo.open` | LibriVox and Open Library are installed at the first start; any other plugin installs the same way |
+| Open | `me.nafiulis.golpo.open` | LibriVox and Open Library are installed at the first start, and Audnexus is offered; any other plugin installs the same way |
 
 ## Building
 
@@ -120,7 +121,7 @@ No cable? Copy `app-open-debug.apk` to the phone any way you like, open it there
 
 For building, you only need to know this:
 
-- **Open** (`make build-android-open`) has LibriVox and Open Library installed at the first start.
+- **Open** (`make build-android-open`) has LibriVox and Open Library installed at the first start, and offers Audnexus under Settings, Plugins, Add plugin.
 - **Store** (`make build-android-store`) starts without plugins and offers those two under Settings, Plugins; you install each after its consent screen.
 
 Both editions add any other plugin the same way: Settings, Plugins, Add plugin, then pick a package file, paste a link or give a GitHub address. An unsigned plugin shows "Unverified plugin" and needs the "I understand the risk" tick first.

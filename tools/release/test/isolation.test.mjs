@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
 import { readVersions } from '../../build-check/verify.mjs';
 import { findBuildTool } from '../android-open-check.mjs';
+import { OPEN_ONLY_FILE } from '../first-party-packages.mjs';
 import { REPO_ROOT, main } from '../guard/guard.mjs';
 import { STANDARD_SCHEMES, checkEntitlements, checkInfoPlist, checkManifest, checkSourceEntitlements, namedEditions, parseXmlTree, sharedSchemes } from '../guard/isolation.mjs';
 import { aabFiles, apkFiles, appFiles, writeFolder, zip } from './guard-fixture.mjs';
@@ -347,7 +348,10 @@ describe('the guard command on iOS packages', () => {
     const root = fresh('root');
     mkdirSync(join(root, 'tools'), { recursive: true });
     writeFileSync(join(root, 'tools/versions.env'), readFileSync(join(REPO_ROOT, 'tools/versions.env')));
-    writeFolder(root, { 'app/ios/Runner/Runner.entitlements': plistXml({ 'com.apple.security.application-groups': ['group.me.nafiulis.golpo'] }) });
+    writeFolder(root, {
+      'app/ios/Runner/Runner.entitlements': plistXml({ 'com.apple.security.application-groups': ['group.me.nafiulis.golpo'] }),
+      [OPEN_ONLY_FILE]: readFileSync(join(REPO_ROOT, OPEN_ONLY_FILE)),
+    });
     const lines = [];
     const code = main(['--flavour', 'store', folder(iosApp('store'))], { out: (l) => lines.push(l), err: (l) => lines.push(l), root });
     assert.equal(code, 1, lines.join('\n'));

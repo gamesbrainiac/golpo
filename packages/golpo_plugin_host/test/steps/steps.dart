@@ -20,6 +20,7 @@ import 'link_update_steps.dart';
 import 'management_lifecycle_steps.dart';
 import 'management_update_steps.dart';
 import 'manifest_link_steps.dart';
+import 'open_edition_only_steps.dart';
 import 'open_library_steps.dart';
 import 'plugin_host_api_entry_points_steps.dart';
 import 'plugin_host_api_steps.dart';
@@ -56,6 +57,7 @@ StepRegistry buildHostDomainRegistry() {
   registerManagementLifecycleSteps(registry);
   registerManagementUpdateSteps(registry);
   registerManifestLinkSteps(registry);
+  registerOpenEditionOnlySteps(registry);
   registerOpenLibrarySteps(registry);
   registerPluginHostApiEntryPointSteps(registry);
   registerPluginHostApiSteps(registry);

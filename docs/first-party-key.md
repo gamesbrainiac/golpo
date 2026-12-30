@@ -7,7 +7,7 @@ key in `packages/golpo_plugin_host/assets/trust/first_party_keys.json`. Today th
 (`ed25519:7x9BFvdpmnyzXl-z2mS35NvLYY2j8mvVdLGpidwtB7w`), whose private half is public in
 `packages/golpo_plugin_host/test/fixtures/packages/keys/keys.json`: anyone can sign with it. So a release build refuses it
 (`PlaceholderFirstPartyKeyError`, `testOnlyKeyIds` in `packages/golpo_plugin_host/lib/src/trust/first_party_keys.dart`), and
-with it LibriVox and Open Library. Debug and test builds accept it, so development goes on.
+with it LibriVox, Open Library and Audnexus. Debug and test builds accept it, so development goes on.
 
 The real key is made and used **by the owner alone, on the owner's Mac**. No hosted service holds it or signs with it, and no
 agent makes, reads or uses it (`openspec/config.yaml`).
@@ -136,7 +136,7 @@ plugin of the finished app is signed with your key and is what the sources give.
    bundle-plugins: took the signed plugins of …/build/first-party into …/app/release_plugins …
    ```
 
-3. Commit what changed. (`git status` shows it: the files in `app/release_plugins` and `app/assets/plugins`, and the first time also the two files in
+3. Commit what changed. (`git status` shows it: the files in `app/release_plugins`, `app/store_plugins` and `app/assets/plugins`, and the first time also the two files in
    `packages/golpo_plugin_host/assets/trust`.) `build/first-party` is not part of the project and is never committed.
 
 **Project Gutenberg** is never signed: no finished version of Golpo has it (your decision of 2026-12-27). It is not in
@@ -148,8 +148,12 @@ The mock store plugin is for development only and is never signed.
 
 | Folder | Holds | Goes into |
 |---|---|---|
-| `app/release_plugins` | LibriVox and Open Library, signed by you. An empty list until your key exists. | every **release** build |
-| `app/assets/plugins` | all three plugins, always what the sources give now | every other build (debug, profile, tests) |
+| `app/release_plugins` | LibriVox, Open Library and Audnexus, signed by you. An empty list until your key exists. | every **release** build |
+| `app/assets/plugins` | all four plugins, always what the sources give now | every other build (debug, profile, tests) |
+
+Audnexus is in the open edition only. So `app/store_plugins` holds one more list for each folder (`release.json`, `development.json`):
+the same list without Audnexus. A build of the store edition takes that list, and only the packages it names. `make bundle-plugins`
+writes both.
 
 The build itself swaps the folders: `app/android/app/build.gradle.kts` for Android and `app/ios/release_plugins.sh` for the
 iPhone. So it does not matter which command starts a release build, there is no step to forget, and no file of the project
@@ -160,14 +164,14 @@ What each kind of build holds:
 
 | Build | Plugins |
 |---|---|
-| debug or profile, also a TestFlight build made as a profile build | all three |
+| debug or profile, also a TestFlight build made as a profile build | all four; the store edition without Audnexus |
 | release, while the app holds the TEST ONLY key | none, only an empty list |
-| release, with your key in the app | the two that you signed |
-| release by a stranger from this source | the same as yours: none today, and your two signed plugins once they are committed. No key is needed to build. With a key of their own in the app, the app refuses the two, because another key signed them |
+| release, with your key in the app | the three that you signed; the store edition without Audnexus |
+| release by a stranger from this source | the same as yours: none today, and your signed plugins once they are committed. No key is needed to build. With a key of their own in the app, the app refuses them, because another key signed them |
 
 The project's own release commands (`make release-android-open`, `make release-ios-open`, `make guard-flavours`,
 `make guard-dev-trust`) stop before they build when `app/release_plugins` does not fit the key in the app, and look into the
-finished file afterwards: it must hold exactly the files of `app/release_plugins`, and no file named
+finished file afterwards: it must hold exactly the files of `app/release_plugins` that its edition has, and no file named
 `org.golpo.gutenberg.golpo` or `org.golpo.mockstore.golpo`.
 
 ### Between two releases: development builds
@@ -227,7 +231,7 @@ When this key is lost or may have leaked, it can be replaced, unlike the Android
 
 ## For the lead: what changes with the key
 
-Nothing in the tests: `make check` is the same with the TEST ONLY key and with the owner's. `app/assets/plugins` holds all three
+Nothing in the tests: `make check` is the same with the TEST ONLY key and with the owner's. `app/assets/plugins` holds all four
 plugins with either key.
 
 - a test about "the bundled plugins" takes the list from the index (`bundledPluginIds`), never from a list of its own;

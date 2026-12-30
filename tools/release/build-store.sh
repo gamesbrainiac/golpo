@@ -75,6 +75,13 @@ check_trust() {
     return 1
   }
 }
+# Exactly the signed plugins of a store build: none that only the open edition has (complete-book-details D8).
+check_plugins() {
+  node "$SCRIPT_DIR/first-party-packages.mjs" release-artefact --root "$REPO_ROOT" --flavour store "$1" || {
+    echo "release-store: the finished file does not hold the plugins of a store build" >&2
+    return 1
+  }
+}
 
 flavour_defines store
 started=$SECONDS
@@ -97,6 +104,7 @@ if [[ "$KIND" == "aab" ]]; then
   fi
   cp "$BUILT" "$OUT/golpo-store-$VERSION_NAME.aab"
   check_trust "$OUT/golpo-store-$VERSION_NAME.aab" || exit 1
+  check_plugins "$OUT/golpo-store-$VERSION_NAME.aab" || exit 1
   echo "release-store: built in $((SECONDS - started)) s: $OUT/golpo-store-$VERSION_NAME.aab"
 else
   if [[ "$(uname -s)" != "Darwin" ]]; then
@@ -118,6 +126,7 @@ else
   # (cp -R keeps symbolic links as links)
   cp -R "$BUILT" "$OUT/golpo-store-$VERSION_NAME.xcarchive"
   check_trust "$OUT/golpo-store-$VERSION_NAME.xcarchive" || exit 1
+  check_plugins "$OUT/golpo-store-$VERSION_NAME.xcarchive" || exit 1
   echo "release-store: built in $((SECONDS - started)) s: $OUT/golpo-store-$VERSION_NAME.xcarchive"
 fi
 ok=1

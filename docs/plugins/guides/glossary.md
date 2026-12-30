@@ -53,7 +53,7 @@ The key and the initialisation values that decrypt a downloaded file. A content 
 
 ## Other terms
 
-**Edition.** One of the two builds of the app. Both install any plugin from a link, a repository address or a file, with the same consent screen and warnings. The store edition starts without plugins and offers LibriVox and Open Library in Settings. The open edition, Golpo Open, has these two installed. Each edition has its own [callback address](account.md#the-callback-address).
+**Edition.** One of the two builds of the app. Both install any plugin from a link, a repository address or a file, with the same consent screen and warnings. The store edition starts without plugins and offers LibriVox and Open Library in Settings. The open edition, Golpo Open, has these two installed and also offers Audnexus. Each edition has its own [callback address](account.md#the-callback-address).
 
 **Bundle.** The JavaScript file that holds the plugin code. The manifest names it in `bundle.file`, and `bundle.sha256` holds its hash. `golpo-plugin build` writes it.
 

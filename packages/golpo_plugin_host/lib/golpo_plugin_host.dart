@@ -43,6 +43,7 @@ export 'src/install/link_updates.dart';
 export 'src/install/manifest_file.dart';
 export 'src/install/manifest_link.dart';
 export 'src/install/never_released.dart';
+export 'src/install/open_edition_only.dart';
 export 'src/install/package_fetch.dart';
 export 'src/install/package_integrity.dart';
 export 'src/install/package_verifier.dart';

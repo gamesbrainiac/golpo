@@ -53,6 +53,8 @@ String builtInDetail(BuiltInPluginEntry e) => e.installedVersion != null
 /// Lists the built-in plugins with their install state and offers "Restore
 /// built-in plugins"; where the app only offers its plugins
 /// ([bundledPluginsOfferedProvider]) it shows [OfferedPlugins] instead.
+/// A plugin that only the user installs ([BuiltInPluginEntry.onlyOnRequest])
+/// is offered the same way below the built-in ones.
 /// Below either, in both editions, comes the link entry area
 /// ([AddPluginLinkArea]); there is no registry in v1, so nothing else is
 /// offered.
@@ -150,7 +152,10 @@ class _LoadedState extends ConsumerState<_Loaded> {
         if (ref.watch(bundledPluginsOfferedProvider))
           OfferedPlugins(entries: widget.builtIns)
         else
-          ..._builtInParts(theme, palette),
+          ..._builtInParts(theme, palette, [
+            for (final e in widget.builtIns)
+              if (!e.onlyOnRequest) e,
+          ]),
         const SizedBox(height: GolpoSpacing.xxl),
         const AddPluginLinkArea(children: [InstallSourceControls()]),
         const SizedBox(height: GolpoSpacing.xxl),
@@ -158,7 +163,11 @@ class _LoadedState extends ConsumerState<_Loaded> {
     );
   }
 
-  List<Widget> _builtInParts(ThemeData theme, GolpoPalette palette) => [
+  List<Widget> _builtInParts(
+    ThemeData theme,
+    GolpoPalette palette,
+    List<BuiltInPluginEntry> builtIns,
+  ) => [
     Padding(
       padding: const EdgeInsets.only(bottom: GolpoSpacing.xl),
       child: Semantics(
@@ -166,7 +175,7 @@ class _LoadedState extends ConsumerState<_Loaded> {
         child: Text('Built-in plugins', style: theme.textTheme.titleMedium),
       ),
     ),
-    if (widget.builtIns.isEmpty)
+    if (builtIns.isEmpty)
       Text(
         'This version of Golpo has no built-in plugins.',
         style: theme.textTheme.bodyMedium?.copyWith(color: palette.muted),
@@ -181,7 +190,7 @@ class _LoadedState extends ConsumerState<_Loaded> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final (i, e) in widget.builtIns.indexed) ...[
+            for (final (i, e) in builtIns.indexed) ...[
               if (i > 0) Divider(height: 1, color: palette.divider),
               _BuiltInRow(entry: e),
             ],
@@ -197,6 +206,16 @@ class _LoadedState extends ConsumerState<_Loaded> {
       onPressed: _restoring ? null : () => unawaited(_restore()),
       child: const Text('Restore built-in plugins'),
     ),
+    if (builtIns.length < widget.builtIns.length) ...[
+      const SizedBox(height: GolpoSpacing.xxl),
+      OfferedPlugins(
+        heading: moreOfferedPluginsHeading,
+        entries: [
+          for (final e in widget.builtIns)
+            if (e.onlyOnRequest) e,
+        ],
+      ),
+    ],
   ];
 }
 

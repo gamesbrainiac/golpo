@@ -351,7 +351,7 @@ void main() {
     Future<void> chooseFile(File package) async {
       picker.next = package;
       await tapKey(pluginAddKey);
-      await shown('the Add plugin screen', find.byKey(installFileButtonKey));
+      await scrollTo(installFileButtonKey, find.byType(AddPluginScreen));
       await tapKey(installFileButtonKey);
     }
 

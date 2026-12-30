@@ -74,9 +74,11 @@ build_release() {
 }
 
 apks=()
+editions=()
 for flavour in "${GOLPO_FLAVOURS[@]}"; do
   build_release "$flavour" "$OUT/app-$flavour-release.apk"
   apks+=("$OUT/app-$flavour-release.apk")
+  editions+=(--flavour "$flavour" "$OUT/app-$flavour-release.apk")
 done
 "${SCAN[@]}" "${apks[@]}"
-"${PLUGINS[@]}" release-artefact --root "$REPO_ROOT" "${apks[@]}"
+"${PLUGINS[@]}" release-artefact --root "$REPO_ROOT" "${editions[@]}"

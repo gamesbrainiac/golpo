@@ -473,6 +473,7 @@ final class BuiltInPluginEntry {
     this.description = '',
     this.installedVersion,
     this.updateAvailable = false,
+    this.onlyOnRequest = false,
   });
 
   final String pluginId;
@@ -490,6 +491,10 @@ final class BuiltInPluginEntry {
   /// The app ships a newer version than the installed one.
   final bool updateAvailable;
 
+  /// Only the user installs it, also where the app installs its other plugins
+  /// by itself (`BundledPluginPackage.onlyOnRequest`).
+  final bool onlyOnRequest;
+
   @override
   bool operator ==(Object other) =>
       other is BuiltInPluginEntry &&
@@ -499,7 +504,8 @@ final class BuiltInPluginEntry {
       other.bundledVersion == bundledVersion &&
       other.installedVersion == installedVersion &&
       other.status == status &&
-      other.updateAvailable == updateAvailable;
+      other.updateAvailable == updateAvailable &&
+      other.onlyOnRequest == onlyOnRequest;
 
   @override
   int get hashCode => Object.hash(pluginId, bundledVersion, status);

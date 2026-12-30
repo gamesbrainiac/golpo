@@ -23,6 +23,19 @@ The host shows the candidates for the user to choose from. It may also pick one 
 
 The cover is part of a candidate. There is no separate entry point for covers: you return the address of the cover image in the field `coverUrl`.
 
+### The metadata plugins from Golpo
+
+Golpo has two metadata plugins of its own. Look at them before you write one, because yours may not be needed.
+
+| Plugin | Where its data comes from | Which edition has it |
+| --- | --- | --- |
+| Open Library | The open catalogue of Open Library, covers included. | Both. |
+| Audnexus | The public Audnexus service, which takes its data from Audible's catalogue. Covers load from an Amazon server, `m.media-amazon.com`. | Golpo Open, on Android and iPhone. |
+
+Audnexus knows audiobooks: it also gives narrators, series and the length. It needs no account. Golpo Open offers it under Settings, Plugins, Add plugin, and never installs it by itself. The consent screen names both websites before the user installs it.
+
+A lookup sends the title and the first author of the book to the service. When the app then loads a cover, Amazon's server sees the address of the device, as any website does.
+
 ## Entry-point contract
 
 `lookupMetadata` is an exported async function. The host calls one entry point at a time for your plugin. A call has 30 seconds of wall-clock time and 2 seconds of CPU time. See [limits.md](../reference/limits.md) for the rest.
