@@ -129,8 +129,8 @@ final class ChromeRig {
   /// replace the default ones (no matches known, nothing playing).
   final List<dynamic> overrides;
 
-  /// Whether [overrides] turn "Find the place by listening" on; it is off
-  /// otherwise, as after installation.
+  /// Whether [overrides] decide about "Find the place by listening"; it is off
+  /// otherwise.
   final bool listening;
 
   /// Whether the Text tab shows; the reader is told through it.
@@ -147,6 +147,9 @@ final class ChromeRig {
 
   /// The system text scale now; a test changes it while the reader is open.
   late final ValueNotifier<double> textScaleNotifier = ValueNotifier(textScale);
+
+  /// True while the player is closed, in an app that goes on.
+  final closed = ValueNotifier(false);
 
   final positions = FakeReaderPositions();
   final card = FakeCardPort();
@@ -260,7 +263,19 @@ final class ChromeRig {
     }
   }
 
-  Widget _framed(Widget reader) => frame?.call(reader) ?? reader;
+  Widget _framed(Widget reader) => ValueListenableBuilder<bool>(
+    valueListenable: closed,
+    child: frame?.call(reader) ?? reader,
+    builder: (_, closed, reader) => closed ? const SizedBox() : reader!,
+  );
+
+  /// Closes the reader, as with the player, and opens it again.
+  Future<void> reopen(WidgetTester tester) async {
+    closed.value = true;
+    await settle(tester);
+    closed.value = false;
+    await settle(tester);
+  }
 
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 8; i++) {

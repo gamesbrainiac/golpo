@@ -230,6 +230,16 @@ The owner: "I think its good enough that it no longer needs a dedicated button. 
 
 As built (LOC-611): play and pause count after one second, so quick presses listen once, after the last. The first press on play after a longer pause goes back a few seconds; that seek cancels a running recognition and play may start a new one. A near point also counts as sure in low power mode and on a hot device, because nothing is recognised for it. An audio chapter without a matching text is not listened to: only "Find my place" did that. The question about language data (and the permission on iPhone) comes by itself, once, when Golpo would listen and cannot; until it is answered with yes the position button is there. The last attempts also list what kept Golpo from recognising, except what it leaves out to save work. Opening the Text tab moves the text but highlights nothing.
 
+As built (LOC-612):
+
+- *Three states.* The stored switch is `true`, `false` or absent. Before, "off" removed the row, so an installation where nobody ever touched the switch has no row, and neither has one where it was turned on and off again. The two cannot be told apart; both count as not asked and get the question once. "On" is kept.
+- *Not asked yet.* Settings shows the switch on, with "Golpo asks you once before it listens". Nothing listens before the answer.
+- *Where.* The question stands under the text, like the other questions of the Text tab, not in a dialog. It waits for the text, the app in front, and no dialog or sheet over it. On Android the explanation of D6 is a second step after the yes, so that each step stays short; the system's question and the one about language data follow in the same place.
+- *Left without an answer.* The switch is stored as off the moment the question is shown, and as on after a yes. So closing the player or the app is "Not now", and the question never comes back by itself. It stays while the player is open, also after a look at Cover.
+- *Yes, but the data did not come.* The switch is on, because the listener wants it; the question about the data comes back in the same place, to try again. In Settings nothing changed: there the switch stays off until the data is there.
+- *A further language.* "Not now" to the data of another text's language switches listening off for all texts, as after every no; one line says so. Left without an answer, it is not asked again until the app is started anew.
+- *On, but no permission.* A database that the system carried to a new phone says "on" there. The question then comes with the same rules. After Android's "only this time" it comes at the next start of the app; a no ends that too.
+
 ### D10. Privacy declarations
 - Nothing that was recognised is stored, logged, shown or exported. The attempts of D9b hold counts and technical names only, stay in memory, and leave the app only when the listener copies them.
 - iPhone privacy manifest: no change. Speech recognition is not named among the categories on Apple's page about required reason APIs that we could read; `NSPrivacyCollectedDataTypes` stays empty.

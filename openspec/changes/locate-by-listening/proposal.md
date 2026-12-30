@@ -8,7 +8,7 @@ The owner decided on 2026-12-27 (`openspec/config.yaml`): "Build the feature to 
 
 ## What Changes
 
-- **A switch in Settings, "Find the place by listening", off by default.** It says in plain words what happens and that the audio stays on the device. Where the device cannot do it, it says why and what helps.
+- **A switch in Settings, "Find the place by listening", on unless the listener turns it off (owner, 2026-12-29).** Golpo asks once, when the text of a book is first shown, and listens only after a yes. The switch says in plain words what happens and that the audio stays on the device. Where the device cannot do it, it says why and what helps.
 - **When the listener plays or pauses with the Text tab showing, and when the Text tab is opened**, Golpo takes the 15 seconds of the book before the current position from the book's own file, has the system turn them into words on the device, and searches the companion text for them.
 - **A sure hit becomes an automatic correction point.** It bends the existing estimate as the listener's own points do. The listener's own points always win. An unsure result changes nothing.
 - **No button while it works.** Play brings the text back to the audio, so the position button is not shown while listening works. Nothing is drawn beside the text, and after play and pause the sentence the audio is at is highlighted for 3 seconds when the place is sure. A found place has no Undo; only "Match this chapter" has one.

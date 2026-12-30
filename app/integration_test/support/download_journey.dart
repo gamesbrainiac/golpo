@@ -33,6 +33,8 @@ import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/features/settings/app_info.dart' show appInfoProvider;
+import 'package:golpo/features/settings/listening_controller.dart'
+    show listeningSwitchShownProvider;
 import 'package:golpo/features/settings/theme_mode_controller.dart';
 import 'package:golpo/features/updates/update_providers.dart'
     show updateReleasesRepoProvider;
@@ -200,6 +202,8 @@ final class DownloadJourney {
         overrides: [
           themeModeStoreProvider.overrideWithValue(themeStore()),
           appInfoProvider.overrideWithValue(testAppInfo),
+          // Golpo's question about listening belongs to the journey "listening".
+          listeningSwitchShownProvider.overrideWithValue(false),
           if (!asInstalled)
             platformConnectivityProvider.overrideWith((ref) {
               final platform = PlatformConnectivity(

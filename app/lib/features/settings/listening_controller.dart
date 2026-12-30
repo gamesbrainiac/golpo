@@ -50,20 +50,30 @@ enum ListeningSwitchProblem {
   downloadMissing,
 }
 
-/// What the switch shows (locate-by-listening design D9).
+/// What the switch shows (locate-by-listening design D9 and D9g).
 final class ListeningSwitchState {
   /// Creates the state.
   const ListeningSwitchState({
     required this.on,
+    this.unasked = false,
     this.support,
     this.language,
     this.step = ListeningStep.idle,
     this.attemptFailed = false,
   });
 
-  /// The stored switch. A lost permission or language data does not change
-  /// it: the section says so, the switch does not turn itself off.
+  /// The listener has said yes, so Golpo listens. A lost permission or language
+  /// data does not change it: the section says so, the switch does not turn
+  /// itself off.
   final bool on;
+
+  /// The listener has not chosen yet. Nothing listens before the question in
+  /// the Text tab is answered.
+  final bool unasked;
+
+  /// What the switch in Settings shows: on unless the listener has turned it
+  /// off or this device cannot do it.
+  bool get shownOn => on || unasked && !_impossible;
 
   /// What the device answered last; null before the first check.
   final SpeechSupport? support;
@@ -94,19 +104,18 @@ final class ListeningSwitchState {
 
   /// Whether the listener may touch the switch: not while something runs, and
   /// not to turn on what this device cannot do (turning off always works).
-  bool get canChange =>
-      step == ListeningStep.idle &&
-      (on ||
-          switch (problem) {
-            // A language the device does not know is a note, not a stop: the
-            // switch still works for books in other languages.
-            ListeningSwitchProblem.deviceUnsupported ||
-            ListeningSwitchProblem.microphoneRisk ||
-            ListeningSwitchProblem.permissionRefused => false,
-            _ => true,
-          });
+  bool get canChange => step == ListeningStep.idle && (on || !_impossible);
 
-  /// A copy with the given parts changed.
+  bool get _impossible => switch (problem) {
+    // A language the device does not know is a note, not a stop: the switch
+    // still works for books in other languages.
+    ListeningSwitchProblem.deviceUnsupported ||
+    ListeningSwitchProblem.microphoneRisk ||
+    ListeningSwitchProblem.permissionRefused => true,
+    _ => false,
+  };
+
+  /// A copy with the given parts changed. A new [on] is a choice.
   ListeningSwitchState copyWith({
     bool? on,
     SpeechSupport? support,
@@ -115,6 +124,7 @@ final class ListeningSwitchState {
     bool? attemptFailed,
   }) => ListeningSwitchState(
     on: on ?? this.on,
+    unasked: on == null && unasked,
     support: support ?? this.support,
     language: language ?? this.language,
     step: step ?? this.step,
@@ -160,8 +170,8 @@ final listeningSwitchProvider =
       ListeningSwitchController.new,
     );
 
-/// Whether the listener turned listening on. False while the switch is being
-/// read, so nothing runs before it is known. The device's answer is separate:
+/// Whether the listener wants listening. False while the switch is being read
+/// and before the question is answered, so nothing runs before it is known. The device's answer is separate:
 /// a lost permission leaves this true and makes the recognition itself say
 /// "not available".
 final listeningEnabledProvider = Provider<bool>(
@@ -193,9 +203,14 @@ class _Attempts extends Notifier<List<ListeningAttempt>> {
 /// Reads and changes [listeningSwitchProvider].
 class ListeningSwitchController extends AsyncNotifier<ListeningSwitchState> {
   @override
-  Future<ListeningSwitchState> build() async => ListeningSwitchState(
-    on: await (await ref.watch(listeningSettingProvider.future)).isOn(),
-  );
+  Future<ListeningSwitchState> build() async {
+    final setting = await ref.watch(listeningSettingProvider.future);
+    final choice = await setting.choice();
+    return ListeningSwitchState(
+      on: choice == ListeningChoice.on,
+      unasked: choice == ListeningChoice.unasked,
+    );
+  }
 
   /// What the device says for the languages of the linked texts, or for the
   /// app's language when no text is linked (design D3). One ready language is
@@ -236,6 +251,10 @@ class ListeningSwitchController extends AsyncNotifier<ListeningSwitchState> {
 
   Set<String> _inUse = const {};
 
+  /// The listener said yes in the Text tab: language data that did not come,
+  /// or not yet, does not take that back.
+  bool _askedInText = false;
+
   SpeechWindowRecogniser get _recogniser =>
       ref.read(speechWindowRecogniserProvider);
 
@@ -243,6 +262,9 @@ class ListeningSwitchController extends AsyncNotifier<ListeningSwitchState> {
       state.value ?? const ListeningSwitchState(on: false);
 
   void _set(ListeningSwitchState next) => state = AsyncData(next);
+
+  Future<void> _store({required bool on}) async =>
+      (await ref.read(listeningSettingProvider.future)).setOn(on: on);
 
   /// Asks the device what it can do and shows it. Cheap: no question, no
   /// permission, no download. Called when the section shows and when the app
@@ -263,8 +285,8 @@ class ListeningSwitchController extends AsyncNotifier<ListeningSwitchState> {
   /// device. The switch goes off and cannot go on again; Settings says why.
   Future<void> stopForGood() async {
     final current = await future;
-    if (current.on) {
-      await (await ref.read(listeningSettingProvider.future)).setOn(on: false);
+    if (current.on || current.unasked) {
+      await _store(on: false);
       ref.read(listeningAttemptLogProvider).clear();
     }
     _set(
@@ -282,6 +304,7 @@ class ListeningSwitchController extends AsyncNotifier<ListeningSwitchState> {
   Future<void> turnOn() async {
     final current = await future;
     if (!current.canChange || current.on) return;
+    _askedInText = false;
     _set(current.copyWith(step: ListeningStep.checking, attemptFailed: false));
     final asked = await _ask();
     _inUse = asked.all;
@@ -289,12 +312,52 @@ class ListeningSwitchController extends AsyncNotifier<ListeningSwitchState> {
     await _continueWith(asked.support);
   }
 
+  /// The Text tab shows Golpo's question. From now on it counts as answered
+  /// with no until the listener says yes, so a question that is left without an
+  /// answer, also by closing the app, never comes back by itself.
+  Future<void> questionShown() async {
+    final current = await future;
+    if (!current.on && !current.unasked) return;
+    _set(_now.copyWith(on: false));
+    await _store(on: false);
+  }
+
+  /// Yes to Golpo's question in the Text tab, for a text in [language]. Goes on
+  /// like [turnOn]: the explanation, the system's permission and the question
+  /// about language data, as far as they are needed.
+  Future<void> turnOnFor(String language) async {
+    final current = await future;
+    if (current.step != ListeningStep.idle || current.on) return;
+    _askedInText = true;
+    _set(
+      current.copyWith(
+        on: false,
+        language: language,
+        step: ListeningStep.checking,
+        attemptFailed: false,
+      ),
+    );
+    final db = await ref.read(libraryDatabaseProvider.future);
+    _inUse = {language, ...await linkedTextLanguages(db)};
+    await _continueWith(await _recogniser.support(language));
+  }
+
+  /// The text was closed while a question of [turnOnFor] was open: no answer.
+  void leaveQuestion() {
+    if (!ref.mounted) return;
+    final current = _now;
+    if (current.step == ListeningStep.explaining ||
+        current.step == ListeningStep.asking) {
+      _set(current.copyWith(step: ListeningStep.idle));
+    }
+  }
+
   /// The listener turns the switch off: a running recognition is cancelled,
   /// places already found stay, the last attempts go.
   Future<void> turnOff() async {
     final current = await future;
-    if (current.step != ListeningStep.idle || !current.on) return;
-    await (await ref.read(listeningSettingProvider.future)).setOn(on: false);
+    if (current.step != ListeningStep.idle || !current.shownOn) return;
+    await _store(on: false);
     _set(current.copyWith(on: false, attemptFailed: false));
     ref.read(listeningAttemptLogProvider).clear();
     await _recogniser.cancel();
@@ -302,7 +365,7 @@ class ListeningSwitchController extends AsyncNotifier<ListeningSwitchState> {
 
   /// The answer to Golpo's explanation, before Android puts its own question.
   /// This is the only way to that question. A no leaves the switch as it was,
-  /// and nothing is said about it.
+  /// which is off, or on without the permission it had.
   Future<void> answerExplanation({required bool yes}) async {
     final current = await future;
     if (current.step != ListeningStep.explaining) return;
@@ -385,6 +448,9 @@ class ListeningSwitchController extends AsyncNotifier<ListeningSwitchState> {
         await _switchOn(current.copyWith(support: support));
       case SpeechSupport.needsDownload when mayAskForMicrophone:
         _set(current.copyWith(support: support, step: ListeningStep.asking));
+      case SpeechSupport.needsDownload when _askedInText:
+        // The Text tab asks again when Golpo would listen.
+        await _switchOn(current.copyWith(support: support));
       case SpeechSupport.needsDownload:
         // Permission came, the data did not (offline, refused by the system).
         _set(
@@ -400,7 +466,7 @@ class ListeningSwitchController extends AsyncNotifier<ListeningSwitchState> {
   }
 
   Future<void> _switchOn(ListeningSwitchState next) async {
-    await (await ref.read(listeningSettingProvider.future)).setOn(on: true);
+    await _store(on: true);
     _set(
       next.copyWith(on: true, step: ListeningStep.idle, attemptFailed: false),
     );

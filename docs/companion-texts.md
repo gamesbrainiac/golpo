@@ -331,8 +331,8 @@ rules are in [chapter-matching.md](chapter-matching.md).
 
 ### Finding the place by listening
 
-On an iPhone, and on Android 13 and later, the estimate can be corrected by listening. This is off by default; the listener turns it on
-with "Find the place by listening" in Settings. When the listener plays or pauses with the Text tab showing, and when
+On an iPhone, and on Android 13 and later, the estimate can be corrected by listening. Golpo asks once, when the text of a book
+is first shown, and does nothing before a yes; the switch is "Find the place by listening" in Settings. When the listener plays or pauses with the Text tab showing, and when
 the Text tab is opened, Golpo takes the 15 seconds of the book before the position
 from the book's own file, has the phone's own speech recognition turn them into words, and searches the
 text for them. Play also brings the text back to the estimated position at once, so the position button

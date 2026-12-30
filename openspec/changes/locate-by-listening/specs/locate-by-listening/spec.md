@@ -6,12 +6,17 @@ Defines how Golpo finds the place in a companion text by letting the device reco
 
 ## ADDED Requirements
 
-### Requirement: Listening is a choice, off by default
-Settings SHALL have a switch "Find the place by listening", off after installation, after an update and after a restored backup. One plain sentence SHALL say what it does and that the audio stays on the device. While it is off, no recognition SHALL run, no permission SHALL be asked for and play and pause SHALL NOT move or mark the text. Switching off SHALL stop a running recognition; places already found SHALL stay.
+### Requirement: Listening is on unless turned off
+Settings SHALL have a switch "Find the place by listening". It SHALL be on unless the listener has turned it off, has answered Golpo's question with no, or the device cannot do it. A choice made before an update SHALL be kept, both ways; an installation that has stored none SHALL count as not asked. One plain sentence SHALL say what it does and that the audio stays on the device. Until the listener has answered Golpo's question or used the switch, nothing SHALL listen, and Settings SHALL say that Golpo will ask. While it is off, no recognition SHALL run, no permission SHALL be asked for and play and pause SHALL NOT move or mark the text. Switching off SHALL stop a running recognition; places already found SHALL stay.
 
-#### Scenario: Off after installation
+#### Scenario: On after installation
 - **WHEN** the listener opens Settings for the first time
-- **THEN** "Find the place by listening" is off and the sentence beside it says what it does and that the audio stays on this device
+- **THEN** "Find the place by listening" is on, the sentence beside it says what it does and that the audio stays on this device, and Settings says that Golpo asks before it listens
+
+#### Scenario: An earlier choice is kept
+- **GIVEN** an installation from before Golpo asked, where the switch is on
+- **WHEN** Golpo reads the switch after the update
+- **THEN** it is on, and a listener who never touched it counts as not asked
 
 #### Scenario: Nothing runs while the switch is off
 - **GIVEN** the switch is off and the Text tab is showing
@@ -23,10 +28,66 @@ Settings SHALL have a switch "Find the place by listening", off after installati
 - **WHEN** the listener switches the feature off
 - **THEN** the recognition is cancelled and no place is stored
 
-#### Scenario: Restored backup leaves the switch off
+#### Scenario: Restored backup asks again
 - **GIVEN** a backup made while the switch was on
 - **WHEN** it is restored on another device
-- **THEN** the switch is off there
+- **THEN** the listener counts as not asked there
+
+### Requirement: Golpo asks once before it listens
+When the text of a book is first shown on a device that can listen to it, Golpo SHALL ask below the text, in one sentence that says what it does and that the audio stays on the device, with "Turn on" and "Not now". It SHALL ask also where the system asks for no permission. A permission of the system SHALL be requested only after a yes, on Android only after the explanation has been answered with yes too; missing language data SHALL be asked about in the same step. After a no to any of these, or to the system, the switch SHALL be off, one line SHALL say so, and Golpo SHALL NOT ask again by itself. After a yes to the language data the switch SHALL be on also when the data has not come yet. The question SHALL stay while the player is open. From the moment it is shown until a yes, the switch SHALL count as off, so that a question left without an answer does not come back.
+
+#### Scenario: The text of a book is first shown
+- **GIVEN** the listener was never asked, on a device that is ready to listen
+- **WHEN** the text of a book is shown
+- **THEN** Golpo asks in one sentence that says what it does and that the audio stays on this device, and nothing listens before the answer
+
+#### Scenario: Yes to the question
+- **GIVEN** Golpo's question is under the text
+- **WHEN** the listener answers it with yes
+- **THEN** the switch is on, the question is gone and the place is found, without a further question
+
+#### Scenario: No to the question
+- **GIVEN** Golpo's question is under the text
+- **WHEN** the listener answers it with no
+- **THEN** the switch is off, nobody was asked for a permission, and the question does not come back
+
+#### Scenario: The question is left without an answer
+- **GIVEN** Golpo's question is under the text
+- **WHEN** the listener closes the player without an answer
+- **THEN** the switch is off, nobody was asked for a permission, and the question does not come back
+
+#### Scenario: Permission and language data in the same step
+- **GIVEN** the listener was never asked, on an Android device without the permission and the language data
+- **WHEN** the listener answers Golpo's question with yes
+- **THEN** the explanation comes before Android's question, then the question about language data, and after a yes to each the switch is on
+
+#### Scenario: The system's question is answered with no
+- **GIVEN** Golpo's question is under the text, and the system will ask for a permission
+- **WHEN** the listener says yes to Golpo and no to the system
+- **THEN** the switch is off, the listener reads why, and the question does not come back
+
+#### Scenario: Switched on before
+- **GIVEN** the listener had turned the switch on before, and the permission is there
+- **WHEN** the text of a book is shown
+- **THEN** no question comes, and Golpo listens
+
+### Requirement: When Golpo does not ask
+Golpo SHALL NOT ask on a device, or for a text in a language, that cannot be listened to, or where the system has refused the permission before. It SHALL wait with its question while Cover shows, while the app is not in front, and while a dialog or a sheet lies over the text. A switch that is on SHALL NOT be asked about while the permission is there. When the permission is missing although the switch is on, as on a phone that was set up from another one, or after Android's "only this time", the question SHALL come once more, with the same rules.
+
+#### Scenario: A device that cannot listen
+- **GIVEN** the listener was never asked, on a device that cannot listen to this text
+- **WHEN** the text of a book is shown
+- **THEN** no question comes and nothing about listening is shown or said
+
+#### Scenario: The question waits
+- **GIVEN** the listener was never asked, on a device that is ready to listen
+- **WHEN** the book is open with Cover showing, and then a dialog lies over the text
+- **THEN** the question comes only when the text shows and the dialog is closed
+
+#### Scenario: A switch that is on without a permission
+- **GIVEN** the switch is on, and the system has no permission for Golpo
+- **WHEN** the text of a book is shown
+- **THEN** Golpo asks once, and the system is asked only after a yes
 
 ### Requirement: The switch says what the device can do
 Before the switch goes on, the system SHALL check the device, its system version and the languages of the linked texts, or the app's language when no linked text names one; one ready language SHALL be enough. Where recognition is impossible or its permission refused, the switch SHALL stay off and SHALL say why and what helps. An unrecognised language SHALL NOT keep it off: a note SHALL say that it works for books in other languages. A condition lost later SHALL be shown in the same place.
@@ -52,7 +113,7 @@ Before the switch goes on, the system SHALL check the device, its system version
 - **THEN** no recognition runs, and nothing about listening is shown or said
 
 ### Requirement: Permission and language data are asked for
-A permission SHALL be asked for only after the listener has turned the switch on, never at start-up. Language data SHALL be loaded only after the listener has agreed to a question that says that the device's system downloads it.
+A permission SHALL be asked for only after the listener has turned the switch on or said yes to Golpo's question in the Text tab, never at start-up. Language data SHALL be loaded only after the listener has agreed to a question that says that the device's system downloads it.
 
 #### Scenario: Language data needs a download
 - **GIVEN** the language is supported but its data is not on the device
@@ -70,7 +131,7 @@ A permission SHALL be asked for only after the listener has turned the switch on
 - **THEN** the switch is off, says which permission is missing and offers the system settings
 
 ### Requirement: Android asks for the microphone after an explanation
-Android 13 and later demand the microphone permission for speech recognition also when it hears a file. There the system SHALL ask for it only from the switch, and only after an explanation of Golpo that the listener has answered with yes; the text of the switch SHALL say that on some devices the microphone could open for up to 3 seconds and that Golpo records and stores nothing. No other part of the app SHALL ask for that permission. Before Android 13 there SHALL be no switch.
+Android 13 and later demand the microphone permission for speech recognition also when it hears a file. There the system SHALL ask for it only from the switch or after a yes to Golpo's question in the Text tab, and only after an explanation of Golpo that the listener has answered with yes; the text of the switch SHALL say that on some devices the microphone could open for up to 3 seconds and that Golpo records and stores nothing. No other part of the app SHALL ask for that permission. Before Android 13 there SHALL be no switch.
 
 #### Scenario: Golpo explains before Android asks
 - **GIVEN** an Android device that needs the microphone permission for its speech recognition
@@ -423,7 +484,7 @@ The position button SHALL be shown as `chapter-matching` describes it while the 
 - **THEN** the red position button is there, and goes in the next chapter with a text
 
 ### Requirement: Messages of the Text tab do not stay
-Only what needs an answer SHALL stay in the Text tab until it is answered: the language data, the permission and another chapter. The first two SHALL be asked once when Golpo would listen and cannot, and after "Not now" not again while the player stays open. Every other text SHALL go by itself after a few seconds.
+Only what needs an answer SHALL stay in the Text tab until it is answered: Golpo's question with what follows from it, the language data of a text, and another chapter. The language data of a further language SHALL be asked about once when Golpo would listen and cannot; left without an answer, not again while the app runs. After "Not now" listening SHALL be off, and one line SHALL say that Settings can turn it on. Every other text SHALL go by itself after a few seconds.
 
 #### Scenario: A question stays
 - **WHEN** the language data for the text is missing

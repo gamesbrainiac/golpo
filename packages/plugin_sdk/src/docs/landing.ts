@@ -302,7 +302,7 @@ export function renderLanding(sources: LandingSources): string {
     ],
     [
       "Does Golpo send my audio anywhere to find my place?",
-      "No. Your phone’s own speech recognition does it on the phone, from the sound of the book. The feature is off until you switch it on. On Android it needs version 13 or later and the microphone permission, because Android demands that for speech recognition. Golpo records nothing. On some Android devices the microphone could open for up to 3 seconds, and Golpo then stops.",
+      "No. Your phone’s own speech recognition does it on the phone, from the sound of the book. Golpo asks you once before it starts, and you can turn it off in Settings. On Android it needs version 13 or later and the microphone permission, because Android demands that for speech recognition. Golpo records nothing. On some Android devices the microphone could open for up to 3 seconds, and Golpo then stops.",
     ],
     ["Is it free?", "Yes. Golpo is open source under the MIT licence."],
   ];
@@ -374,7 +374,7 @@ export function renderLanding(sources: LandingSources): string {
     chapter(
       "read",
       "Lose your place. Golpo finds it.",
-      "Press play or pause and Golpo listens to a few seconds of the book, finds those words in the text and highlights them. <strong>The audio never leaves your phone.</strong> It’s off until you switch it on in Settings, and works on iPhone and on Android 13 or later.",
+      "Press play or pause and Golpo listens to a few seconds of the book, finds those words in the text and highlights them. <strong>The audio never leaves your phone.</strong> Golpo asks you once before it starts. It works on iPhone and on Android 13 or later.",
     ),
     gallery("rd", "Reading along", [
       card(

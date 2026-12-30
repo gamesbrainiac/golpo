@@ -15,6 +15,7 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/device_fixtures.dart';
+import '../../support/library_harness.dart';
 import '../../support/listening_harness.dart';
 import '../../support/player_ui_harness.dart';
 import '../../support/real_font_harness.dart';
@@ -23,15 +24,64 @@ import '../../support/shell_harness.dart';
 void main() {
   setUpAll(useRealFonts);
 
-  testWidgets('is off after installation and stored as off', (tester) async {
-    await openListeningSettings(tester);
-    expect(listeningSwitchIsOn(tester), isFalse);
+  testWidgets('is on after installation, and nothing listens before the '
+      'question', (tester) async {
+    await openListeningSettings(tester, asInstalled: true);
+    expect(listeningSwitchIsOn(tester), isTrue);
+    expect(listeningStatusText(tester), listeningAsksOnce);
     expect(appContainer(tester).read(listeningEnabledProvider), isFalse);
     // Asking the device what it can do reads nothing and asks nothing.
     expect(testRecogniser.prepared, isEmpty);
     expect(testRecogniser.requests, isEmpty);
-    expect(find.byKey(listeningStatusKey), findsNothing);
   });
+
+  testWidgets('turned off before Golpo has asked: off, kept, and on again', (
+    tester,
+  ) async {
+    await openListeningSettings(tester, asInstalled: true);
+    await tapListeningSwitch(tester);
+    expect(listeningSwitchIsOn(tester), isFalse);
+    expect(find.byKey(listeningStatusKey), findsNothing);
+    final setting = ListeningSetting(DriftSettingsStore(testLibrary.db));
+    expect(await setting.choice(), ListeningChoice.off);
+    await restartGolpoApp(tester);
+    await openListeningSettings(tester, asInstalled: true);
+    expect(listeningSwitchIsOn(tester), isFalse);
+    await tapListeningSwitch(tester);
+    expect(listeningSwitchIsOn(tester), isTrue);
+    expect(await setting.choice(), ListeningChoice.on);
+  });
+
+  for (final (support, words) in [
+    (SpeechSupport.deviceUnsupported, listeningDeviceUnsupported),
+    (SpeechSupport.permissionRefused, listeningPermissionRefused),
+  ]) {
+    testWidgets('after installation, ${support.name}: off, and says why', (
+      tester,
+    ) async {
+      testRecogniser.supportNow = support;
+      await openListeningSettings(tester, asInstalled: true);
+      expect(listeningSwitchIsOn(tester), isFalse);
+      expect(listeningStatusText(tester), words);
+      await tapListeningSwitch(tester);
+      expect(listeningSwitchIsOn(tester), isFalse);
+      expect(testRecogniser.prepared, isEmpty);
+    });
+  }
+
+  for (final support in [
+    SpeechSupport.needsPermission,
+    SpeechSupport.needsDownload,
+  ]) {
+    testWidgets('after installation, ${support.name}: nothing is wrong yet', (
+      tester,
+    ) async {
+      testRecogniser.supportNow = support;
+      await openListeningSettings(tester, asInstalled: true);
+      expect(listeningSwitchIsOn(tester), isTrue);
+      expect(listeningStatusText(tester), listeningAsksOnce);
+    });
+  }
 
   testWidgets('has no switch where the device is not offered one', (
     tester,
@@ -634,7 +684,7 @@ void main() {
   });
 
   for (final brightness in [Brightness.light, Brightness.dark]) {
-    for (final state in ['off', 'question', 'refused']) {
+    for (final state in ['installed', 'off', 'question', 'refused']) {
       testWidgets(
         'Listening section ${brightness.name}, $state, 320 points at 200%',
         tags: ['golden'],
@@ -650,8 +700,13 @@ void main() {
                 ..supportNow = SpeechSupport.needsPermission
                 ..supportAfterPrepare = SpeechSupport.permissionRefused;
           }
-          await openListeningSettings(tester);
-          if (state != 'off') await tapListeningSwitch(tester);
+          await openListeningSettings(
+            tester,
+            asInstalled: state == 'installed',
+          );
+          if (state == 'question' || state == 'refused') {
+            await tapListeningSwitch(tester);
+          }
           await Scrollable.ensureVisible(
             tester.element(find.byType(ListeningSection)),
             alignment: 0,

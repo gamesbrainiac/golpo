@@ -25,6 +25,24 @@ const listeningSentenceAndroid =
     'once when Android reports a recording, and switches this off when the '
     'speech recognition does not keep to the audiobook.';
 
+/// Below the switch while the listener has not been asked yet.
+const listeningAsksOnce =
+    'Golpo asks you once before it listens, when you first open the text of a '
+    'book.';
+
+/// Golpo's question, once, when the text of a book is first shown.
+const listeningOffer =
+    'When you play or pause, Golpo can find your place in the text by letting '
+    'this device recognise a few seconds of the audiobook; the audio stays on '
+    'this device.';
+
+/// Yes to [listeningOffer]. "Not now" is [listeningDownloadNo].
+const listeningOfferYes = 'Turn on';
+
+/// Said after a no to any of the questions in the Text tab.
+const listeningStaysOff =
+    'Golpo does not listen. You can turn it on in Settings.';
+
 /// Golpo's explanation, before Android asks whether Golpo may record audio.
 const listeningExplanation =
     'Android will now ask whether Golpo may record audio. Its speech '

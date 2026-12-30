@@ -211,7 +211,8 @@ describe("the landing page", () => {
     );
     expect(text).toContain("There’s no download yet.");
     expect(text).toContain("Android 13 or later");
-    expect(text).toContain("off until you switch it on");
+    expect(text).toContain("Golpo asks you once before it starts");
+    expect(text).not.toContain("off until you switch it on");
     for (const word of [
       /Mock Store/i,
       /Example Author/i,
