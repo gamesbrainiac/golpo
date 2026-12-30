@@ -26,7 +26,7 @@ Nothing of this is on until the user sets it up.
 ## Out of scope
 
 - An AI service run or paid for by Golpo.
-- Signing in with a Claude subscription: Anthropic does not allow it in other apps. Signing in with a ChatGPT plan is looked at in 5.3.
+- Signing in with a Claude subscription: Anthropic does not allow it in other apps. Signing in with a ChatGPT plan was looked at and dropped by the owner (design D18).
 - Books without an attached text, and making a text from the audio.
 - A free conversation about the book.
 - AI access for plugins.

@@ -44,6 +44,8 @@ As built (SUM-203): Golpo explains the question of the system before it comes, a
 
 SUM-306 checks on a device: on an iPhone (the simulator has no local network privacy) the first connection with "Allow" and with "Don't Allow", with an address and with a `.local` name, a refusal taken back in the settings, and a server that is switched off; on Android 17 that the server is reached with today's target, also after "Nearby devices" was refused under "Play on".
 
+- **D18 No "Sign in with ChatGPT"** (owner, 2026-12-30). OpenAI describes the use of a person's own ChatGPT plan for "open-source and locally hosted apps", with a callback on `127.0.0.1` only, for Plus and Pro, as a preview ([overview](https://developers.openai.com/siwc/token-sharing-open-source), [sign-in](https://developers.openai.com/siwc/token-sharing-open-source/sign-in)). Its page for [phone apps](https://developers.openai.com/siwc/native-mobile) covers signing in and says nothing about using the plan. An own API key (5.1) is the way to use OpenAI.
+
 ## Risks
 
 - A summary that is wrong and sounds sure. D9 helps; the bar of 1.1 decides which models we recommend.

@@ -882,6 +882,7 @@ agents:
   loc-613: { model: sonnet, role: builder }
   net-103: { model: opus, role: builder }
   met-304: { model: sonnet, role: builder }
+  sum-203: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -12898,17 +12899,22 @@ Log:
 - 2026-12-26T05:27:41Z lead: done
 
 ### REF-607 Run the journeys on the iOS simulator on the macOS runner with the mock store as plain Node (`make mock-store-node`), `/etc/hosts` entries and the development CA in the simulator keychain, as `make e2e-ios`
-status: backlog
+status: done
 depends: REF-605, REF-606, REF-420, REF-422
 group: add-reference-plugins
 priority: low
 tags: model:sonnet, end-to-end journeys in ci
+updated: 2026-12-30T19:37:13Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 6.7. Model tier: sonnet.
 
 Acceptance:
 - [ ] the e2e iOS CI job runs `make e2e-ios` and every @e2e scenario passes on the simulator
 - [ ] `make check` passes
+
+Log:
+- 2026-12-30T19:37:13Z lead: dropped by the owner 2026-12-30: no further work on the mock store
+- 2026-12-30T19:37:13Z lead: moved to done
 
 ### REF-608 Add the scheduled workflow that re-records first-party fixtures, diffs them and opens an issue without failing releases
 status: done
@@ -22312,10 +22318,11 @@ status: backlog
 depends: MET-302,MET-401
 group: complete-book-details
 priority: medium
-updated: 2026-12-29T17:26:47Z
+updated: 2026-12-30T19:37:14Z
 
 Log:
 - 2026-12-29T17:26:47Z lead: added by lead
+- 2026-12-30T19:37:14Z lead: Audnexus, open edition only on Android and iOS (owner 2026-12-30), design D8
 
 ### MET-403 Lead: look up a real library on tablet and simulator
 status: backlog
@@ -22328,13 +22335,16 @@ Log:
 - 2026-12-29T17:26:47Z lead: added by lead
 
 ### SUM-101 Lead: try larger models, set the bar for a good summary
-status: ready
+status: doing
+agent: lead
+lease: 2026-12-30T20:07:13Z
 group: add-book-summaries
 priority: medium
-updated: 2026-12-29T19:20:22Z
+updated: 2026-12-30T19:22:13Z
 
 Log:
 - 2026-12-29T19:20:22Z lead: added by lead
+- 2026-12-30T19:22:13Z lead: claimed
 
 ### SUM-102 Feature files for AI summaries
 status: done
@@ -22414,14 +22424,19 @@ Log:
 - 2026-12-30T04:55:15Z lead: Security review by a separate opus agent: approved at 7ae3e369
 
 ### SUM-203 Local network permission on iOS and Android
-status: backlog
+status: doing
+agent: sum-203
+lease: 2026-12-30T20:16:50Z
 depends: SUM-202
 group: add-book-summaries
 priority: medium
-updated: 2026-12-29T19:20:23Z
+updated: 2026-12-30T19:31:50Z
 
 Log:
 - 2026-12-29T19:20:23Z lead: added by lead
+- 2026-12-30T19:22:43Z sum-203: claimed
+- 2026-12-30T19:29:43Z sum-203: heartbeat
+- 2026-12-30T19:31:50Z sum-203: heartbeat
 
 ### SUM-301 Text up to the furthest place heard, passages for a name
 status: done
@@ -22561,13 +22576,18 @@ Log:
 - 2026-12-29T19:20:26Z lead: added by lead
 
 ### SUM-503 Lead: can a phone app use Sign in with ChatGPT?
-status: ready
+status: done
+agent: lead
+lease: 2026-12-30T20:07:13Z
 group: add-book-summaries
 priority: low
-updated: 2026-12-29T19:20:26Z
+updated: 2026-12-30T19:37:13Z
 
 Log:
 - 2026-12-29T19:20:26Z lead: added by lead
+- 2026-12-30T19:22:13Z lead: claimed
+- 2026-12-30T19:37:13Z lead: dropped by the owner 2026-12-30, see design D18
+- 2026-12-30T19:37:13Z lead: moved to done
 
 ### SUM-601 Lead: measure a model on tablet and iPhone
 status: backlog
