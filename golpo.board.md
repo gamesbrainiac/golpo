@@ -22532,15 +22532,17 @@ Log:
 ### SUM-305 Summary screens after the chosen mockup
 status: doing
 agent: sum-305
-lease: 2026-12-30T23:42:24Z
+lease: 2026-12-31T00:29:10Z
 depends: SUM-202,SUM-303,SUM-304
 group: add-book-summaries
 priority: medium
-updated: 2026-12-30T22:57:24Z
+updated: 2026-12-30T23:44:13Z
 
 Log:
 - 2026-12-29T19:20:24Z lead: added by lead
 - 2026-12-30T22:57:24Z sum-305: claimed
+- 2026-12-30T23:44:10Z sum-305: claimed
+- 2026-12-30T23:44:13Z sum-305: Built on 5be9fbca. Gate on e94b0934: test FAILED on two settings pictures (new row), renewed in 6f81ecf3; affected tests pass, full gate not repeated. Left open for the lead's check on the merged main.
 
 ### SUM-306 Lead: try summaries with a real server on devices
 status: backlog
