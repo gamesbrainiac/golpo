@@ -2676,8 +2676,11 @@ final class _FailingStore implements PlaybackStore {
   Future<String?> lastPlayedBookId() => _inner.lastPlayedBookId();
 
   @override
-  Future<void> savePosition(String bookId, int positionMs) =>
-      _write(() => _inner.savePosition(bookId, positionMs));
+  Future<void> savePosition(
+    String bookId,
+    int positionMs, {
+    List<PlayedSpan> played = const [],
+  }) => _write(() => _inner.savePosition(bookId, positionMs, played: played));
 
   @override
   Future<void> flush() => _write(_inner.flush);

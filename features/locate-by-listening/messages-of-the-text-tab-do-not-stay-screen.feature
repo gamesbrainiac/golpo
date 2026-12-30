@@ -5,3 +5,8 @@ Feature: Messages of the Text tab do not stay
   Scenario: A question stays
     When the language data for the text is missing
     Then the question about it stays until the listener answers it
+
+  Scenario: A no to the data of a further language counts for that language only
+    Given listening is on and the language data of a book's language is missing
+    When the listener answers the question about the data with "Not now"
+    Then listening stays on for the other languages, the estimate serves for this one and the question does not come back, and one line says so

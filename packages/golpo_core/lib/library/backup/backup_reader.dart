@@ -21,6 +21,7 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
+import '../../src/summaries/played_audio.dart';
 import '../book_metadata.dart';
 import '../db/book_detail_rows.dart';
 import '../import/import_file_system.dart';
@@ -275,6 +276,8 @@ final class BackupArchive {
     required this.manifest,
     required this.items,
     required this.progress,
+    required this.played,
+    required this.heardBefore,
     required this.settings,
   });
 
@@ -292,6 +295,13 @@ final class BackupArchive {
 
   /// Progress by book id.
   final Map<String, BookProgress> progress;
+
+  /// What was played, by book id; empty in a backup made before schema
+  /// version 11.
+  final Map<String, List<PlayedSpan>> played;
+
+  /// The answers about earlier listening, by book id.
+  final Map<String, bool> heardBefore;
 
   /// Settings by key.
   final Map<String, String> settings;
@@ -497,7 +507,9 @@ Future<BackupArchive> _open(
 
   final items = _parseLibrary(await readCore('library'));
   final bookIds = {for (final b in items.whereType<BackupBookRecord>()) b.id};
-  final progress = _parseProgress(await readCore('progress'), bookIds);
+  final progressJson = await readCore('progress');
+  final progress = _parseProgress(progressJson, bookIds);
+  final (:played, :heardBefore) = _parseListening(progressJson, bookIds);
   final settings = _parseSettings(await readCore('settings'));
   return BackupArchive._(
     reader,
@@ -508,6 +520,8 @@ Future<BackupArchive> _open(
     manifest: manifest,
     items: items,
     progress: progress,
+    played: played,
+    heardBefore: heardBefore,
     settings: settings,
   );
 }
@@ -999,6 +1013,29 @@ Map<String, BookProgress> _parseProgress(Object? json, Set<String> bookIds) {
     if (bookIds.contains(bookId)) out[bookId] = progress;
   }
   return out;
+}
+
+/// What was played and the answers about earlier listening, from the progress
+/// section that [_parseProgress] has checked. A stretch that cannot be read is
+/// left out: too little counts as heard then, which spoils nothing.
+({Map<String, List<PlayedSpan>> played, Map<String, bool> heardBefore})
+_parseListening(Object? json, Set<String> bookIds) {
+  final played = <String, List<PlayedSpan>>{};
+  final heardBefore = <String, bool>{};
+  final m = _map(json, 'The progress section');
+  for (final raw in _list(m['progress'], 'The progress list')) {
+    final p = _map(raw, 'A progress entry');
+    final bookId = _string(p, 'bookId', 'A progress entry');
+    if (!bookIds.contains(bookId)) continue;
+    if (p['heardBefore'] case final bool heard) heardBefore[bookId] = heard;
+    if (p['played'] case final List<Object?> spans) {
+      played[bookId] = joinPlayed([
+        for (final s in spans)
+          if (s case [final int start, final int end]) PlayedSpan(start, end),
+      ]);
+    }
+  }
+  return (played: played, heardBefore: heardBefore);
 }
 
 Map<String, String> _parseSettings(Object? json) {

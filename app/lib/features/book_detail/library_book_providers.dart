@@ -37,3 +37,11 @@ final libraryBookProgressProvider = StreamProvider.autoDispose
 final libraryBookCompanionSlotProvider = Provider.family<Widget?, String>(
   (ref, bookId) => CompanionTextCard(bookId: bookId),
 );
+
+/// The details of [bookId] besides the title, with where each came from.
+/// Live: a search for missing details that fills one shows at once.
+final libraryBookMetadataProvider = StreamProvider.autoDispose
+    .family<BookMetadata?, String>((ref, bookId) async* {
+      final repo = await ref.watch(libraryRepositoryProvider.future);
+      yield* repo.watchMetadata(bookId);
+    });

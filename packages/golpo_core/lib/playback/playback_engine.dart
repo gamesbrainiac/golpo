@@ -1441,6 +1441,7 @@ final class PlaybackEngine {
   void _showSeekTarget(_ActiveBook a, Duration requested) {
     final target = a.timeline.clampPosition(requested);
     _seekTarget = target;
+    _saver.moved(a.bookId, a.generation);
     _setState(
       _state.copyWith(
         position: target,
@@ -1942,7 +1943,9 @@ final class PlaybackEngine {
   /// The backend's position was changed by somebody else (see
   /// [ExternallyMovedBackend]): follow it, also backwards, and save it.
   void _onExternalMove() {
-    if (_activeFor(_generation) == null) return;
+    final moved = _activeFor(_generation);
+    if (moved == null) return;
+    _saver.moved(moved.bookId, moved.generation);
     _timelineChanged = true;
     if (!_acceptingEvents) return;
     _reconcile();

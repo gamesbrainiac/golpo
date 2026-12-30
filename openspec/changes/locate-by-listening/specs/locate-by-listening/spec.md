@@ -34,7 +34,7 @@ Settings SHALL have a switch "Find the place by listening". It SHALL be on unles
 - **THEN** the listener counts as not asked there
 
 ### Requirement: Golpo asks once before it listens
-When the text of a book is first shown on a device that can listen to it, Golpo SHALL ask below the text, in one sentence that says what it does and that the audio stays on the device, with "Turn on" and "Not now". It SHALL ask also where the system asks for no permission. A permission of the system SHALL be requested only after a yes, on Android only after the explanation has been answered with yes too; missing language data SHALL be asked about in the same step. After a no to any of these, or to the system, the switch SHALL be off, one line SHALL say so, and Golpo SHALL NOT ask again by itself. After a yes to the language data the switch SHALL be on also when the data has not come yet. The question SHALL stay while the player is open. From the moment it is shown until a yes, the switch SHALL count as off, so that a question left without an answer does not come back.
+When the text of a book is first shown on a device that can listen to it, Golpo SHALL ask below the text, in one sentence that says what it does and that the audio stays on the device, with "Turn on" and "Not now". It SHALL ask also where the system asks for no permission. A permission of the system SHALL be requested only after a yes, on Android only after the explanation has been answered with yes too; missing language data SHALL be asked about in the same step. After a no to any of these, or to the system, the switch SHALL be off, one line SHALL say so, and Golpo SHALL NOT ask again by itself. After a no to the language data of a book in a further language, while the switch is on already, the no SHALL count for that language only: it SHALL be remembered beside the switch and kept out of backups, Golpo SHALL NOT ask for that language again by itself, the estimate SHALL serve there, and listening SHALL go on for the other languages. Turning the switch off and on in Settings SHALL forget these answers. After a yes to the language data the switch SHALL be on also when the data has not come yet. The question SHALL stay while the player is open. From the moment it is shown until a yes, the switch SHALL count as off, so that a question left without an answer does not come back.
 
 #### Scenario: The text of a book is first shown
 - **GIVEN** the listener was never asked, on a device that is ready to listen
@@ -484,11 +484,16 @@ The position button SHALL be shown as `chapter-matching` describes it while the 
 - **THEN** the red position button is there, and goes in the next chapter with a text
 
 ### Requirement: Messages of the Text tab do not stay
-Only what needs an answer SHALL stay in the Text tab until it is answered: Golpo's question with what follows from it, the language data of a text, and another chapter. The language data of a further language SHALL be asked about once when Golpo would listen and cannot; left without an answer, not again while the app runs. After "Not now" listening SHALL be off, and one line SHALL say that Settings can turn it on. Every other text SHALL go by itself after a few seconds.
+Only what needs an answer SHALL stay in the Text tab until it is answered: Golpo's question with what follows from it, the language data of a text, and another chapter. The language data of a further language SHALL be asked about once when Golpo would listen and cannot; left without an answer, not again while the app runs. After "Not now" to Golpo's first question listening SHALL be off, and one line SHALL say that Settings can turn it on; after "Not now" to the data of a further language, while listening is on, one line SHALL say that Golpo does not listen to books in that language and still does for the others. Every other text SHALL go by itself after a few seconds.
 
 #### Scenario: A question stays
 - **WHEN** the language data for the text is missing
 - **THEN** the question about it stays until the listener answers it
+
+#### Scenario: A no to the data of a further language counts for that language only
+- **GIVEN** listening is on and the language data of a book's language is missing
+- **WHEN** the listener answers the question about the data with "Not now"
+- **THEN** listening stays on for the other languages, the estimate serves for this one and the question does not come back, and one line says so
 
 ### Requirement: A failure of listening can be explained
 The settings page SHALL show the last attempts with time, result and technical cause, and SHALL offer to copy them. Audio that cannot be read, a recognition that fails and a search that fails SHALL each have their own text there, and so SHALL whatever kept Golpo from recognising. A recognition that fails for a passing reason SHALL be tried once more. They SHALL NOT hold recognised words, titles, file names or paths, and SHALL stay on the device.

@@ -25,6 +25,10 @@
 /// here. With [BookEnrichmentService.covers] a missing cover is downloaded
 /// (task 8.8, [EnrichmentCoverFetcher]); a failed cover leaves the other
 /// details filled.
+///
+/// The user starts a lookup with [BookEnrichmentService.lookUp]. It follows
+/// the same rules, takes its turn before waiting imports, also covers books
+/// that came through a plugin, and says how it ended.
 library;
 
 import 'dart:async';
@@ -54,6 +58,51 @@ abstract interface class EnrichmentPlugins {
   Future<List<String>> metadataPluginIds();
 }
 
+/// How a lookup the user started ended for one book.
+enum BookLookupOutcome {
+  /// At least one missing detail was filled.
+  filled,
+
+  /// Nothing was sure enough; matches are kept for the user to choose.
+  needsChoice,
+
+  /// The plugins answered, but not with anything the book lacks.
+  nothingFound,
+
+  /// The book lacks nothing a plugin could give, so no plugin was asked.
+  nothingMissing,
+
+  /// No plugin gave an answer.
+  failed,
+
+  /// The book is no longer in the library.
+  gone,
+}
+
+/// The answer of [BookEnrichmentService.lookUp].
+final class BookLookup {
+  const BookLookup(
+    BookLookupOutcome this.outcome, {
+    this.signInNeeded = const {},
+  }) : wait = null;
+
+  /// A plugin asked to wait; the book is not done yet.
+  const BookLookup.wait(
+    ({String pluginId, Duration time}) this.wait, {
+    this.signInNeeded = const {},
+  }) : outcome = null;
+
+  /// Null only when [wait] is set.
+  final BookLookupOutcome? outcome;
+
+  /// Which plugin asked to wait and for how long; look the book up again
+  /// afterwards.
+  final ({String pluginId, Duration time})? wait;
+
+  /// The plugins that could not answer because the user is not signed in.
+  final Set<String> signInNeeded;
+}
+
 /// Looks up freshly imported books and fills what they lack.
 final class BookEnrichmentService {
   BookEnrichmentService({
@@ -80,7 +129,7 @@ final class BookEnrichmentService {
   /// The clock a candidate's release date is checked against.
   final DateTime Function() now;
 
-  final Queue<String> _queue = Queue();
+  final Queue<Future<void> Function()> _queue = Queue();
   final Set<String> _queued = {};
   final Set<String> _rateLimited = {};
   Future<void>? _running;
@@ -100,9 +149,83 @@ final class BookEnrichmentService {
   /// Never throws.
   void afterImport(List<String> bookIds) {
     for (final id in bookIds) {
-      if (_queued.add(id)) _queue.add(id);
+      if (!_queued.add(id)) continue;
+      _queue.add(() async {
+        try {
+          await _enrich(id);
+        } on Object catch (error, stack) {
+          onError?.call(error, stack);
+        }
+        _queued.remove(id);
+        _finished.add(id);
+      });
     }
     _running ??= _drain();
+  }
+
+  /// Looks up [bookId] because the user asked for it, before any import that
+  /// waits, and completes when its findings are stored. Never throws.
+  ///
+  /// With [only] no other plugin is asked. With [onlyMissing] nothing is sent
+  /// for a book that lacks nothing. With [mayWait] a plugin that asks to wait
+  /// ends the lookup with [BookLookup.wait], and other books can be looked up
+  /// meanwhile; without it that plugin counts as one that did not answer.
+  Future<BookLookup> lookUp(
+    String bookId, {
+    Set<String>? only,
+    bool onlyMissing = false,
+    bool mayWait = false,
+  }) {
+    final done = Completer<BookLookup>();
+    _queue.addFirst(() async {
+      BookLookup result;
+      try {
+        result = await _enrich(
+          bookId,
+          byUser: true,
+          only: only,
+          onlyMissing: onlyMissing,
+          mayWait: mayWait,
+        );
+      } on Object catch (error, stack) {
+        onError?.call(error, stack);
+        result = const BookLookup(BookLookupOutcome.failed);
+      }
+      _finished.add(bookId);
+      done.complete(result);
+    });
+    _running ??= _drain();
+    return done.future;
+  }
+
+  /// Adds the details of the kept candidate [candidateId] of [pluginId] that
+  /// the user chose for [bookId]. The user's edits and the file's values stay,
+  /// also a field the user cleared. What a plugin filled before gives way: the
+  /// choice says which recording this is, so details of another one go, even
+  /// where the chosen one says nothing. Title, author and cover are the
+  /// caller's. False when the candidate is no longer kept.
+  Future<bool> applyChoice(
+    String bookId,
+    String pluginId,
+    String candidateId,
+  ) async {
+    final record = await store.load(bookId, pluginId);
+    final chosen = record?.candidates
+        .where((c) => c.id == candidateId)
+        .firstOrNull;
+    if (chosen == null) return false;
+    final details = detailValuesOf(chosen, now: now());
+    final offered = _stored(details).keys.toSet();
+    await library.fillMissingDetails(
+      bookId,
+      details: details,
+      source: DetailSource.plugin(pluginId),
+      replacingPlugins: {
+        ...offered,
+        if (offered.any(editionDetails.contains)) ...editionDetails,
+      },
+    );
+    return true;
   }
 
   /// Completes when the queue is empty and nothing is being looked up.
@@ -117,25 +240,31 @@ final class BookEnrichmentService {
     await Future<void>.delayed(Duration.zero);
     try {
       while (_queue.isNotEmpty) {
-        final id = _queue.removeFirst();
-        try {
-          await _enrich(id);
-        } on Object catch (error, stack) {
-          onError?.call(error, stack);
-        }
-        _queued.remove(id);
-        _finished.add(id);
+        await _queue.removeFirst()();
       }
     } finally {
       _running = null;
     }
   }
 
-  Future<void> _enrich(String bookId) async {
+  Future<BookLookup> _enrich(
+    String bookId, {
+    bool byUser = false,
+    Set<String>? only,
+    bool onlyMissing = false,
+    bool mayWait = false,
+  }) async {
     final found = await library.getBook(bookId);
-    // Replaced books and plugin-acquired books are not looked up (W10).
-    if (found == null || found.book.sourceId != null) return;
+    // Replaced books are not looked up, and plugin-acquired ones only when the
+    // user asks (W10).
+    if (found == null || (!byUser && found.book.sourceId != null)) {
+      return const BookLookup(BookLookupOutcome.gone);
+    }
     final item = found.book;
+    final known = await library.getMetadata(bookId);
+    if (onlyMissing && known != null && !_lacksSomething(known)) {
+      return const BookLookup(BookLookupOutcome.nothingMissing);
+    }
     final author = item.author?.trim();
     final query = PluginMetadataQuery(
       title: _cut(item.title, maxGatewayMetadataTitleChars),
@@ -143,13 +272,19 @@ final class BookEnrichmentService {
         if (author != null && author.isNotEmpty)
           _cut(author, maxGatewayMetadataPersonChars),
       ],
-      isbn: (await library.getMetadata(bookId))?.isbn.value,
+      isbn: known?.isbn.value,
     );
     final audioMs = _audioLengthMs(found.files);
     // Confident answers of sources that gave no length, best candidate first.
     final withoutLength = <(String, List<PluginMetadataCandidate>)>[];
+    final signIn = <String>{};
+    var answered = false;
+    var choice = false;
     for (final pluginId in await plugins.metadataPluginIds()) {
-      if (_rateLimited.contains(pluginId)) continue;
+      if (only != null && !only.contains(pluginId)) continue;
+      // The user's own lookup asks again; the gateway keeps a plugin that
+      // must wait from being called.
+      if (!byUser && _rateLimited.contains(pluginId)) continue;
       final GatewayResult<List<PluginMetadataCandidate>> result;
       try {
         result = await lookup(pluginId, query);
@@ -158,10 +293,23 @@ final class BookEnrichmentService {
         continue;
       }
       switch (result) {
-        case GatewayFailure(:final code):
-          if (code == GatewayErrorCode.rateLimited) _rateLimited.add(pluginId);
+        case GatewayFailure(:final code, :final error):
+          if (code == GatewayErrorCode.authRequired) signIn.add(pluginId);
+          if (code == GatewayErrorCode.rateLimited) {
+            if (mayWait) {
+              final seconds = error.retryAfterSeconds;
+              return BookLookup.wait((
+                pluginId: pluginId,
+                time: seconds == null
+                    ? gatewayDefaultBackoff
+                    : Duration(seconds: seconds),
+              ), signInNeeded: signIn);
+            }
+            if (!byUser) _rateLimited.add(pluginId);
+          }
           await store.save(bookId, pluginId, EnrichmentState.unavailable, []);
         case GatewaySuccess(:final value):
+          answered = true;
           final kept =
               ([...value]..sort((a, b) => b.confidence.compareTo(a.confidence)))
                   .take(ContractLimits.maxMetadataCandidates)
@@ -178,22 +326,54 @@ final class BookEnrichmentService {
             continue;
           }
           final best = _closestInLength(sure, audioMs);
-          final applied =
-              best != null && await _applyAll(bookId, pluginId, best);
+          final filled = best == null
+              ? null
+              : await _applyAll(bookId, pluginId, best);
           await store.save(
             bookId,
             pluginId,
-            applied ? EnrichmentState.applied : EnrichmentState.needsChoice,
+            filled != null
+                ? EnrichmentState.applied
+                : EnrichmentState.needsChoice,
             kept,
           );
-          if (applied) {
-            // The book is filled; later plugins add nothing.
-            return _settle(bookId, withoutLength, fill: false);
+          if (filled == null) {
+            choice = true;
+            continue;
           }
+          // The book is filled; later plugins add nothing.
+          final rest = await _settle(bookId, withoutLength, fill: false);
+          return BookLookup(
+            filled
+                ? BookLookupOutcome.filled
+                : choice || rest.choice
+                ? BookLookupOutcome.needsChoice
+                : BookLookupOutcome.nothingFound,
+            signInNeeded: signIn,
+          );
       }
     }
-    await _settle(bookId, withoutLength, fill: true);
+    final rest = await _settle(bookId, withoutLength, fill: true);
+    return BookLookup(
+      choice || rest.choice
+          ? BookLookupOutcome.needsChoice
+          : rest.filled
+          ? BookLookupOutcome.filled
+          : answered
+          ? BookLookupOutcome.nothingFound
+          : BookLookupOutcome.failed,
+      signInNeeded: signIn,
+    );
   }
+
+  /// Whether [known] lacks a detail a plugin can give. A field the user
+  /// cleared is not lacking, and no candidate has an ISBN.
+  static bool _lacksSomething(BookMetadata known) => MissingDetail.values.any(
+    (field) =>
+        field != MissingDetail.isbn &&
+        known[field].value == null &&
+        !known[field].isCleared,
+  );
 
   /// The length of the whole book, or null when that of a file is not known.
   static int? _audioLengthMs(List<BookFile> files) {
@@ -225,43 +405,48 @@ final class BookEnrichmentService {
     return best;
   }
 
-  /// Fills everything the book lacks from [best]. False, with nothing filled,
-  /// when an earlier lookup filled the book from another edition.
-  Future<bool> _applyAll(
+  /// Fills everything the book lacks from [best] and says whether that was
+  /// anything. Null, with nothing filled, when an earlier lookup filled the
+  /// book from another edition.
+  Future<bool?> _applyAll(
     String bookId,
     String pluginId,
     PluginMetadataCandidate best,
   ) async {
     final known = await library.getMetadata(bookId);
     final details = detailValuesOf(best, now: now());
-    if (known != null && _isOtherEdition(known, details)) return false;
-    await library.fillMissingDetails(
+    if (known != null && _isOtherEdition(known, details)) return null;
+    final fields = await library.fillMissingDetails(
       bookId,
       author: authorLineOf(best),
       details: details,
       source: DetailSource.plugin(pluginId),
     );
-    await _fillCover(bookId, pluginId, best);
-    return true;
+    final cover = await _fillCover(bookId, pluginId, best);
+    return cover || fields.isNotEmpty;
   }
 
   /// Ends the lookups whose source gave no length: with [fill] their best
   /// candidate gives a missing author and cover. What they offer beyond that
-  /// and the book still lacks is left for the user to choose.
-  Future<void> _settle(
+  /// and the book still lacks is left for the user to choose. Says whether
+  /// anything was filled and whether anything is left to choose.
+  Future<({bool filled, bool choice})> _settle(
     String bookId,
     List<(String, List<PluginMetadataCandidate>)> answers, {
     required bool fill,
   }) async {
+    var filled = false;
+    var choice = false;
     for (final (pluginId, kept) in answers) {
       final best = kept.first;
       if (fill) {
-        await library.fillMissingDetails(
+        final fields = await library.fillMissingDetails(
           bookId,
           author: authorLineOf(best),
           source: DetailSource.plugin(pluginId),
         );
-        await _fillCover(bookId, pluginId, best);
+        final cover = await _fillCover(bookId, pluginId, best);
+        if (cover || fields.isNotEmpty) filled = true;
       }
       final known = await library.getMetadata(bookId);
       final offersMore =
@@ -269,6 +454,7 @@ final class BookEnrichmentService {
           _stored(detailValuesOf(best, now: now())).keys.any(
             (field) => known[field].value == null && !known[field].isCleared,
           );
+      if (offersMore) choice = true;
       await store.save(
         bookId,
         pluginId,
@@ -276,19 +462,20 @@ final class BookEnrichmentService {
         kept,
       );
     }
+    return (filled: filled, choice: choice);
   }
 
-  Future<void> _fillCover(
+  Future<bool> _fillCover(
     String bookId,
     String pluginId,
     PluginMetadataCandidate best,
   ) async {
     final url = best.details.item.coverUrl;
     final fetcher = covers;
-    if (url != null && fetcher != null) {
-      // Through the producing plugin's allowlist; never throws.
-      await fetcher.fillCover(library, bookId, pluginId, url);
-    }
+    // Through the producing plugin's allowlist; never throws.
+    return url != null &&
+        fetcher != null &&
+        await fetcher.fillCover(library, bookId, pluginId, url);
   }
 
   /// Whether a plugin gave the book a detail of its recording for which

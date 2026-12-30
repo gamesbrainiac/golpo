@@ -49,7 +49,7 @@ enum LibraryErrorKind {
   /// A release date, language or ISBN is not one.
   invalidDetail,
 
-  /// The database refused a detail of a book.
+  /// The database refused a detail of a book, or a summary.
   writeFailed,
 }
 
@@ -264,6 +264,10 @@ abstract interface class LibraryRepository {
   /// no such book.
   Future<BookMetadata?> getMetadata(String bookId);
 
+  /// [getMetadata] now and again after every change of a detail, also of one
+  /// that is stored apart from the book.
+  Stream<BookMetadata?> watchMetadata(String bookId);
+
   /// Fills details a book still lacks, as one compare-and-set: [author] is
   /// stored only while the book's author is null or blank, [coverPath] (a path
   /// relative to the storage root) only while the book has no cover. A value
@@ -281,12 +285,18 @@ abstract interface class LibraryRepository {
   ///
   /// With [source] the origin of a filled author or cover is remembered too;
   /// without it that stays unknown, and [removePluginDetails] keeps it.
+  ///
+  /// [replacingPlugins] is for a candidate the user chose: first the values any
+  /// plugin gave these fields are dropped, also where [details] has nothing to
+  /// put there. Values of the user and the file stay, and author and cover are
+  /// not affected.
   Future<Set<MissingDetail>> fillMissingDetails(
     String bookId, {
     String? author,
     String? coverPath,
     BookDetailValues? details,
     DetailSource? source,
+    Set<MissingDetail> replacingPlugins = const {},
   });
 
   /// Removes every value the plugin [pluginId] filled, in all books and in one

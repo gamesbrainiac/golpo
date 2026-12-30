@@ -43,6 +43,13 @@ const listeningOfferYes = 'Turn on';
 const listeningStaysOff =
     'Golpo does not listen. You can turn it on in Settings.';
 
+/// Said after a no to the data of [language] while listening is on: the
+/// estimate serves for that language, and listening goes on for the others.
+String listeningLanguageDeclined(String language) =>
+    'Golpo will not listen to books in $language, and uses its estimate '
+    'there. It still listens to books in other languages. You can change this '
+    'in Settings.';
+
 /// Golpo's explanation, before Android asks whether Golpo may record audio.
 const listeningExplanation =
     'Android will now ask whether Golpo may record audio. Its speech '

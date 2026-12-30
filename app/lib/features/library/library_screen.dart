@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -16,6 +18,8 @@ import 'package:golpo/features/library/widgets/library_filter_button.dart';
 import 'package:golpo/features/library/widgets/library_search_field.dart';
 import 'package:golpo/features/library/widgets/library_search_results.dart';
 import 'package:golpo/features/library/widgets/library_sort_button.dart';
+import 'package:golpo/features/plugins/enrichment/details_search.dart';
+import 'package:golpo/features/plugins/enrichment/details_search_sheet.dart';
 import 'package:golpo/features/plugins/list/plugin_list_screen.dart'
     show pluginsLocation;
 import 'package:golpo/features/plugins/providers/plugin_providers.dart';
@@ -59,6 +63,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       // Details of the books that were there before: read once, in the
       // background, never while a book is being imported.
       ref.listenManual(fileDetailsBackfillProvider, (_, _) {});
+      // A search for missing details the user started goes on.
+      unawaited(ref.read(detailsSearchProvider.notifier).resume());
     });
   }
 
@@ -99,6 +105,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         ),
         children: [
           const ImportProgressStrip(),
+          const DetailsSearchStrip(),
           if (searchOpen) const LibrarySearchField(),
           Expanded(
             child: searching

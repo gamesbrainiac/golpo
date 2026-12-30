@@ -117,6 +117,11 @@ const _bookTitle = 'The Island Clock';
 /// follow it.
 const _quiet = Duration(seconds: 3);
 
+/// How long a comparison with the highlight is put off, to see that the
+/// journey copes with a slow machine. Only test/e2e/listening_journey_late_test.dart
+/// sets it. It has to stay below the 3 seconds the highlight lasts.
+Duration listeningComparisonDelay = Duration.zero;
+
 void _saw(String what) => debugPrint('LISTENING $what');
 
 /// The host has no phone.
@@ -415,12 +420,33 @@ final class _Journey {
   bool get following =>
       container.read(textFollowControllerProvider(_bookId)).state.following;
 
-  /// The sentence the narrator is in is highlighted, for 3 seconds.
-  Future<String> seeHighlight(String name) async {
+  /// The sentence of the place the audio had reached when the highlight
+  /// appeared is highlighted, for 3 seconds. The book plays on meanwhile, so
+  /// on a slow machine the narrator may be further when this looks: the
+  /// sentence has to be in a paragraph the narrator was in at some moment
+  /// from [since], the position of the audio when the wait began (before the
+  /// tap that makes the highlight come), to the comparison; in no other.
+  Future<String> seeHighlight(String name, {required Duration since}) async {
     await see('the highlight', () => markedText(tester) != null);
     final shown = Stopwatch()..start();
+    if (listeningComparisonDelay > Duration.zero) {
+      await wait(listeningComparisonDelay);
+    }
     final sentence = markedText(tester)!;
-    expect(story[narrator.$1].blocks[narrator.$2], contains(sentence));
+    final until = audio.position;
+    final possible = narratorsBetween(story, since, until);
+    final inThem = [
+      for (final (chapter, block) in possible)
+        if (story[chapter].blocks[block].contains(sentence)) (chapter, block),
+    ];
+    expect(
+      inThem,
+      isNotEmpty,
+      reason:
+          '"$sentence" is in none of the paragraphs the narrator was in '
+          'from ${since.inMilliseconds} to ${until.inMilliseconds} ms: '
+          '$possible',
+    );
     expect(markOnPage, isTrue);
     await picture(name);
     await see('the highlight goes', () => markedText(tester) == null);
@@ -430,7 +456,8 @@ final class _Journey {
       greaterThan(readerHighlightTime - const Duration(milliseconds: 500)),
     );
     return '${countWords(sentence)} words highlighted for '
-        '${shown.elapsedMilliseconds} ms';
+        '${shown.elapsedMilliseconds} ms, the narrator in ${possible.length} '
+        'paragraphs while it was waited for';
   }
 
   Future<void> pause() async {
@@ -806,6 +833,7 @@ final class _Journey {
       isNot(narrator),
       reason: 'the silence at the start leads the estimate astray',
     );
+    final since = audio.position;
     await pause();
     await see('the place', () async => (await heardPoints(0)).isNotEmpty);
     expect(message, isNull, reason: 'it says nothing');
@@ -815,7 +843,7 @@ final class _Journey {
     final point = (await heardPoints(0)).single;
     expect(point.textBlock, narrator.$2);
     expect(find.byKey(listeningBarKey), findsNothing, reason: 'no Undo');
-    final highlighted = await seeHighlight('found');
+    final highlighted = await seeHighlight('found', since: since);
     await settled();
     expect(markedText(tester), isNull, reason: 'once for each pause');
     _saw(
@@ -840,9 +868,10 @@ final class _Journey {
     expect(following, isFalse);
     expect(markOnPage, isFalse, reason: 'a pause moves nothing; $here');
     expect(markedText(tester), isNull);
+    final since = audio.position;
     await play();
     await see('the text comes back', () => markOnPage && following);
-    final highlighted = await seeHighlight('back');
+    final highlighted = await seeHighlight('back', since: since);
     expect(find.byKey(followIndicatorKey), findsNothing);
     expect(recogniser.requests, hasLength(asked), reason: 'known already');
     await pause();

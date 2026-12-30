@@ -69,6 +69,7 @@ import '../availability/book_availability.dart';
 import '../db/book_detail_rows.dart';
 import '../db/library_database.dart';
 import '../db/library_feature.dart';
+import '../db/played_rows.dart';
 import '../db/tables.dart';
 import '../drift_library_repository.dart';
 import '../import/content_hash.dart';
@@ -744,6 +745,8 @@ final class BackupImporter {
             ),
             mode: InsertMode.insertOrReplace,
           );
+      await addPlayedRows(db, book.id, archive.played[book.id] ?? const []);
+      await writeHeardBefore(db, book.id, archive.heardBefore[book.id]);
       counts.progress++;
     }
     await _step('progress-inserted');

@@ -1274,6 +1274,17 @@ class DriftLibraryRepository implements LibraryRepository {
   };
 
   @override
+  Stream<BookMetadata?> watchMetadata(String bookId) => _db
+      // Drift tells live queries apart by their text alone, not by the tables
+      // they read: each one needs its own (test/library/live_queries_test.dart).
+      .customSelect(
+        "SELECT 'book details'",
+        readsFrom: {_db.items, _db.bookDetailRows},
+      )
+      .watch()
+      .asyncMap((_) => getMetadata(bookId));
+
+  @override
   Future<BookMetadata?> getMetadata(String bookId) => _db.transaction(() async {
     final row = await _row(bookId);
     if (row == null || row.kind != ItemKind.book) return null;
@@ -1436,6 +1447,7 @@ class DriftLibraryRepository implements LibraryRepository {
     String? coverPath,
     BookDetailValues? details,
     DetailSource? source,
+    Set<MissingDetail> replacingPlugins = const {},
   }) async {
     if (source?.origin == DetailOrigin.user) {
       throw ArgumentError('An edit of the user goes to updateBookDetails.');
@@ -1480,7 +1492,9 @@ class DriftLibraryRepository implements LibraryRepository {
         }
       }
       if (details != null && source != null) {
-        filled.addAll(await _fillDetails(bookId, details, source));
+        filled.addAll(
+          await _fillDetails(bookId, details, source, replacingPlugins),
+        );
       }
       return filled;
     });
@@ -1500,9 +1514,17 @@ class DriftLibraryRepository implements LibraryRepository {
     String bookId,
     BookDetailValues details,
     DetailSource source,
+    Set<MissingDetail> replacingPlugins,
   ) async {
     if ((await _row(bookId))?.kind != ItemKind.book) return const {};
     final stored = await readBookDetailRows(_db, bookId);
+    for (final field in details.byField.keys) {
+      if (replacingPlugins.contains(field) &&
+          stored[field]?.source.origin == DetailOrigin.plugin) {
+        await deleteBookDetailRow(_db, bookId, field);
+        stored.remove(field);
+      }
+    }
     final filled = <MissingDetail>{};
     for (final MapEntry(key: field, :value) in details.byField.entries) {
       final there = stored[field]?.source.origin;

@@ -71,9 +71,13 @@ final class _ScriptedStore implements PlaybackStore {
   }
 
   @override
-  Future<void> savePosition(String bookId, int positionMs) {
+  Future<void> savePosition(
+    String bookId,
+    int positionMs, {
+    List<PlayedSpan> played = const [],
+  }) {
     writes++;
-    return inner.savePosition(bookId, positionMs);
+    return inner.savePosition(bookId, positionMs, played: played);
   }
 
   @override

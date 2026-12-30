@@ -237,6 +237,12 @@ final class FakeProgress implements ProgressStore {
   }
 
   @override
+  Future<List<PlayedSpan>> playedSpans(String bookId) async => const [];
+
+  @override
+  Future<bool?> heardBefore(String bookId) async => null;
+
+  @override
   Future<void> flush() async => flushed = true;
 
   @override

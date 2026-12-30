@@ -354,7 +354,8 @@ final class ChapterEstimateSource {
     required int? textChapter,
   }) => _db
       .customSelect(
-        'SELECT 1',
+        // A text of its own: Drift tells live queries apart by nothing else.
+        "SELECT 'chapter estimate'",
         readsFrom: {
           _db.textCorrectionPoints,
           _db.textHeardPoints,

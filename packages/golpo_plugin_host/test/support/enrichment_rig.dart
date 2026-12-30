@@ -104,6 +104,9 @@ final class EnrichmentRig {
   final answers = <String, List<PluginMetadataCandidate>>{};
   Completer<void>? gate;
   GatewayErrorCode? fail;
+
+  /// The error of a single plugin.
+  final failures = <String, GatewayError>{};
   bool offline = false;
   Object? throwing;
 
@@ -128,6 +131,7 @@ final class EnrichmentRig {
       if (code != null) {
         return GatewayFailure(GatewayError(code: code, pluginId: pluginId));
       }
+      if (failures[pluginId] case final error?) return GatewayFailure(error);
       return GatewaySuccess(answers[pluginId] ?? answer);
     },
   );

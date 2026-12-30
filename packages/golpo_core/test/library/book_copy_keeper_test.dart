@@ -86,6 +86,26 @@ void main() {
     });
   }
 
+  test('what was played of either copy was played of the kept one', () async {
+    await w.addTwice();
+    final second = await startOf(1, 3);
+    await w.progress.setPosition(
+      w.bookId,
+      second,
+      played: [
+        PlayedSpan(await startOf(0, 1), await startOf(0, 2)),
+        PlayedSpan(await startOf(1, 2), second + 60000),
+      ],
+    );
+    await w.progress.flush();
+    await w.keep(0);
+    final chapters = (await w.details()).chapters;
+    final played = await w.progress.playedSpans(w.bookId);
+    expect(played, hasLength(1));
+    expect(played.single.startMs, 0);
+    expect(played.single.endMs, chapters[2].startMs + 60000);
+  });
+
   test('a finished book stays finished, with its place from before', () async {
     await w.addTwice();
     await w.progress.setPosition(w.bookId, await startOf(1, 3));

@@ -27,6 +27,8 @@ final class DetailCandidate {
     required this.candidateId,
     required this.title,
     this.authors = const [],
+    this.narrators = const [],
+    this.lengthSeconds,
     this.year,
     this.hasCover = false,
   });
@@ -40,6 +42,11 @@ final class DetailCandidate {
   final String candidateId;
   final String title;
   final List<String> authors;
+
+  /// Who reads it and how long it is: what tells two recordings of the same
+  /// book apart.
+  final List<String> narrators;
+  final int? lengthSeconds;
   final int? year;
 
   /// Whether the candidate names a cover address.
@@ -93,6 +100,9 @@ final class DetailsActions {
   static const none = DetailsActions();
 }
 
+/// A plugin a search for missing details asks: its id and display name.
+typedef DetailSourcePlugin = ({String id, String name});
+
 /// The host as the book actions and the sheet see it.
 abstract interface class DetailsLookupPort {
   /// The id of each book whose background lookup just finished; the book's
@@ -109,8 +119,21 @@ abstract interface class DetailsLookupPort {
   /// Runs a fresh lookup for [bookId] and returns every candidate it kept.
   Future<LookupResult> lookUp(String bookId);
 
+  /// The plugins that can look up details now, in name order.
+  Future<List<DetailSourcePlugin>> sources();
+
+  /// Looks for what [bookId] lacks with the plugins in [only] and fills it, or
+  /// keeps matches to choose from. Nothing is sent for a book that lacks
+  /// nothing. Never throws.
+  Future<BookLookup> findMissing(String bookId, {required Set<String> only});
+
   /// The candidate's cover, downloaded and re-encoded by the host, or null.
   Future<Uint8List?> downloadCover(String bookId, DetailCandidate candidate);
+
+  /// Adds the chosen [candidate]'s other details (all but title, author and
+  /// cover) with its plugin as their source; what the user edited or the file
+  /// says stays. False when they could not be stored.
+  Future<bool> applyDetails(String bookId, DetailCandidate candidate);
 
   /// Marks the lookup of [candidate]'s plugin for [bookId] as applied.
   Future<void> markApplied(String bookId, DetailCandidate candidate);
@@ -133,10 +156,23 @@ final class NoDetailsLookupPort implements DetailsLookupPort {
   Future<LookupResult> lookUp(String bookId) async => const LookupFailed();
 
   @override
+  Future<List<DetailSourcePlugin>> sources() async => const [];
+
+  @override
+  Future<BookLookup> findMissing(
+    String bookId, {
+    required Set<String> only,
+  }) async => const BookLookup(BookLookupOutcome.failed);
+
+  @override
   Future<Uint8List?> downloadCover(
     String bookId,
     DetailCandidate candidate,
   ) async => null;
+
+  @override
+  Future<bool> applyDetails(String bookId, DetailCandidate candidate) async =>
+      false;
 
   @override
   Future<void> markApplied(String bookId, DetailCandidate candidate) async {}
@@ -189,8 +225,7 @@ final class HostDetailsLookupPort implements DetailsLookupPort {
     try {
       final plugins = await host.metadataPluginIds();
       if (plugins.isEmpty) return const LookupFailed();
-      service.afterImport([bookId]);
-      await service.whenIdle();
+      await service.lookUp(bookId);
       final all = await _records(
         bookId,
         plugins,
@@ -210,6 +245,49 @@ final class HostDetailsLookupPort implements DetailsLookupPort {
       return const LookupFailed();
     }
   }
+
+  @override
+  Future<List<DetailSourcePlugin>> sources() async {
+    if (_service == null) return const [];
+    try {
+      return [
+        for (final id in await host.metadataPluginIds())
+          (id: id, name: await _nameOf(id)),
+      ];
+    } on Object {
+      return const [];
+    }
+  }
+
+  @override
+  Future<BookLookup> findMissing(
+    String bookId, {
+    required Set<String> only,
+  }) async =>
+      await _service?.lookUp(
+        bookId,
+        only: only,
+        onlyMissing: true,
+        mayWait: true,
+      ) ??
+      const BookLookup(BookLookupOutcome.failed);
+
+  @override
+  Future<bool> applyDetails(String bookId, DetailCandidate candidate) async {
+    try {
+      return await _service?.applyChoice(
+            bookId,
+            candidate.pluginId,
+            candidate.candidateId,
+          ) ??
+          false;
+    } on Object {
+      return false;
+    }
+  }
+
+  Future<String> _nameOf(String pluginId) async =>
+      (await host.installed.byId(pluginId))?.manifest.name ?? pluginId;
 
   @override
   Future<Uint8List?> downloadCover(
@@ -269,9 +347,7 @@ final class HostDetailsLookupPort implements DetailsLookupPort {
   ) async {
     final ranked = <(double, DetailCandidate)>[];
     for (final record in records) {
-      final name =
-          (await host.installed.byId(record.pluginId))?.manifest.name ??
-          record.pluginId;
+      final name = await _nameOf(record.pluginId);
       for (final c in record.candidates) {
         final item = c.details.item;
         ranked.add((
@@ -282,6 +358,8 @@ final class HostDetailsLookupPort implements DetailsLookupPort {
             candidateId: c.id,
             title: item.title,
             authors: item.authors,
+            narrators: item.narrators,
+            lengthSeconds: item.durationSeconds,
             year: c.details.releaseDate?.year,
             hasCover: item.coverUrl != null,
           ),
@@ -303,6 +381,20 @@ final detailsLookupPortProvider = Provider<DetailsLookupPort>((ref) {
       ? HostDetailsLookupPort(handle.host)
       : const NoDetailsLookupPort();
 });
+
+/// The port once the host has started, or the empty one when it cannot run.
+Future<DetailsLookupPort> readyDetailsLookupPort(Ref ref) async {
+  if (ref.read(detailsLookupPortProvider) is NoDetailsLookupPort) {
+    await ref.read(pluginHostProvider.future);
+  }
+  return ref.read(detailsLookupPortProvider);
+}
+
+/// The plugins a search for missing details would ask now.
+final detailSourcesProvider =
+    FutureProvider.autoDispose<List<DetailSourcePlugin>>(
+      (ref) async => (await readyDetailsLookupPort(ref)).sources(),
+    );
 
 /// What the actions of book [bookId] offer; read by the book row. It
 /// refreshes when a background lookup of the book finishes (no polling) and

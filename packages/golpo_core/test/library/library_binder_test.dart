@@ -323,6 +323,47 @@ void main() {
       ], before);
     });
 
+    test('played audio and the answer about it move both ways', () async {
+      final a = await add('A', durationMs: 60000);
+      final b = await add('B', durationMs: 90000);
+      const played = [PlayedSpan(0, 20000), PlayedSpan(40000, 60000)];
+      await progress.setPosition(a.id, 60000, played: played);
+      await progress.setPosition(
+        b.id,
+        5000,
+        played: const [PlayedSpan(2000, 30000)],
+      );
+      await progress.flush();
+      await progress.answerHeardBefore(a.id, heard: false, upToMs: 40000);
+
+      final one = (await binder.bind([a.id, b.id])).book!;
+      expect(await progress.playedSpans(one.id), const [
+        PlayedSpan(0, 20000),
+        PlayedSpan(40000, 60000),
+        PlayedSpan(62000, 90000),
+      ]);
+      // B was begun and not asked about.
+      expect(await progress.heardBefore(one.id), isNull);
+
+      await progress.setPosition(
+        one.id,
+        70000,
+        played: const [PlayedSpan(55000, 70000)],
+      );
+      await progress.flush();
+      expect((await binder.unbind(one.id)).isDone, isTrue);
+      expect(await progress.playedSpans(a.id), played);
+      expect(await progress.playedSpans(b.id), const [PlayedSpan(0, 30000)]);
+      expect(await progress.heardBefore(a.id), isFalse);
+      expect(await progress.heardBefore(b.id), isNull);
+
+      await progress.answerHeardBefore(b.id, heard: true, upToMs: 5000);
+      final again = (await binder.bind([a.id, b.id])).book!;
+      expect(await progress.heardBefore(again.id), isFalse);
+      await binder.unbind(again.id);
+      expect(await progress.heardBefore(b.id), isFalse);
+    });
+
     test('listening after binding is carried to the parts', () async {
       final a = await add('A');
       final b = await add('B', durationMs: 2000);

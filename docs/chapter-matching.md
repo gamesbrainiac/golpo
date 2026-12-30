@@ -649,7 +649,10 @@ where the system asks nothing.
 - **After "Turn on"** follows, in the same place and only where it is needed: on Android the explanation why it
   asks for the microphone, then the system's own question, then the question about language data.
 - **After a no** to any of these the switch is off, one line says that Settings can turn it on, and Golpo never
-  asks again by itself. This is so also for the data of a further language: listening is then off for all texts.
+  asks again by itself. A no to the data of a further language, while listening is on already, counts for that
+  language only: Golpo remembers it beside the switch (not in a backup), uses the estimate for books in that
+  language, keeps listening for the others and says so in one line. Turning the switch off and on in Settings
+  forgets these answers.
 - **Without an answer** it stays while the player is open. Closing the player or the app is "Not now": the switch
   is stored as off when the question is shown, and as on after a yes.
 - **Golpo waits** while Cover shows, while the app is not in front, and while a dialog or a sheet lies over the
@@ -780,7 +783,8 @@ There is no button for listening, and nothing shows that Golpo listens.
   "I'm hearing this", which always wins.
 - **Questions stay** under the text until they are answered: Golpo's one question with what follows from it, the
   data of a further language, and another chapter. The data is asked about when Golpo would listen and cannot; left
-  without an answer, not again while the app runs. The Undo of a chapter match stays too, for that chapter. Every
+  without an answer, not again while the app runs; after a no, not again until the switch is turned off and on.
+  The Undo of a chapter match stays too, for that chapter. Every
   other message goes by itself after 6 seconds (20 with a screen reader), or with a tap on it.
 - Where the buttons and the title do not fit in one row (a narrow window, large text), the buttons stand
   above the title. A title that is cut off can be tapped to read all of it.
