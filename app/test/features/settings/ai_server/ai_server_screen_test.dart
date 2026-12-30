@@ -39,6 +39,16 @@ void main() {
   AiServerSetup setup(WidgetTester tester) =>
       appContainer(tester).read(aiServerProvider).value!;
 
+  testWidgets('Settings has no row while no summary can be made', (
+    tester,
+  ) async {
+    useDevice(tester, phone, size: const Size(390, 4000));
+    await pumpGolpoApp(tester, location: AppRoutes.settings);
+    expect(find.byType(AiServerSettingsRow), findsOneWidget);
+    expect(find.byKey(aiServerRowKey), findsNothing);
+    expect(find.text(aiServerTitle), findsNothing);
+  });
+
   testWidgets('the row in Settings opens it, and nothing is connected', (
     tester,
   ) async {
@@ -281,6 +291,26 @@ void main() {
     expect(setup(tester).model, isNull);
     expect(find.byKey(aiServerConsentShowKey), findsOneWidget);
     expect(lab.connected, isEmpty);
+  });
+
+  testWidgets('a withdrawal that failed says so and can be tried again', (
+    tester,
+  ) async {
+    await seedAiServer(lab.store);
+    await openAiServerScreen(tester, lab);
+    lab.store.failNext(
+      SecureStoreOperation.delete,
+      SecureStoreFailure.unavailable,
+    );
+    await tapAi(tester, aiServerConsentWithdrawKey);
+    expect(message(tester), aiServerStorageFailed);
+    expect(find.text(aiServerConsentStuck), findsOneWidget);
+    expect(find.byKey(aiServerConsentShowKey), findsNothing);
+    expect(setup(tester).model, isNull);
+    await tapAi(tester, aiServerConsentWithdrawKey);
+    expect(message(tester), aiServerConsentWithdrawn);
+    expect(find.text(aiServerConsentMissing), findsOneWidget);
+    expect(find.byKey(aiServerConsentWithdrawKey), findsNothing);
   });
 
   testWidgets('removing asks first, and then nothing is left', (tester) async {

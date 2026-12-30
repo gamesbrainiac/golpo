@@ -3,6 +3,7 @@
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_connection.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_store.dart';
 import 'package:golpo/platform/secure_storage/flutter_secure_key_value_store.dart';
@@ -14,6 +15,14 @@ final aiServerSecureStoreProvider = Provider<SecureKeyValueStore>(
   (ref) => FlutterSecureKeyValueStore(),
 );
 
+/// Where [AiServerRecord] is kept: the library database, which goes when the
+/// app is deleted.
+final aiServerRecordProvider = FutureProvider<AiServerRecord>(
+  (ref) async => AiServerRecord(
+    DriftSettingsStore(await ref.watch(libraryDatabaseProvider.future)),
+  ),
+);
+
 /// What is set up. The token itself is not in here: it never leaves the store
 /// and the connection.
 final class AiServerSetup {
@@ -21,6 +30,7 @@ final class AiServerSetup {
     this.address,
     this.hasToken = false,
     this.hasConsent = false,
+    this.isWithdrawalUnfinished = false,
     this.modelName,
     this.contextTokens = defaultContextTokens,
     this.model,
@@ -34,16 +44,21 @@ final class AiServerSetup {
   /// Whether the user agreed to send text to [address].
   final bool hasConsent;
 
+  /// Whether the user withdrew the consent but it could not be deleted. It
+  /// counts for nothing; withdrawing again tries to delete it again.
+  final bool isWithdrawalUnfinished;
+
   final String? modelName;
   final int contextTokens;
 
   /// Null when the address, the model or the consent is missing.
   final SummaryModel? model;
 
-  AiServerSetup _withoutModel() => AiServerSetup(
+  AiServerSetup _withoutModel({bool withdrawn = false}) => AiServerSetup(
     address: address,
     hasToken: hasToken,
-    hasConsent: hasConsent,
+    hasConsent: hasConsent && !withdrawn,
+    isWithdrawalUnfinished: isWithdrawalUnfinished || hasConsent && withdrawn,
     modelName: modelName,
     contextTokens: contextTokens,
   );
@@ -77,23 +92,45 @@ final summaryModelProvider = Provider<SummaryModel?>(
 class AiServerController extends AsyncNotifier<AiServerSetup> {
   late SecureAiServerStore _store;
   late AiServerSettings _settings;
+  late Future<AiServerRecord> _record;
 
   /// Cancelled when the server changes; everything that runs hangs on it.
   var _current = CancelToken();
 
   Future<void> _last = Future.value();
 
-  /// Set when a withdrawal could not be written: the stored consent then
-  /// counts for nothing until the user agrees again.
+  /// Whether the user withdrew the consent and has not agreed since. The
+  /// record says the same after a restart; this holds even when the record
+  /// cannot be written.
   var _withdrawn = false;
+
+  /// See [_ready].
+  Future<void>? _prepared;
 
   @override
   Future<AiServerSetup> build() {
     _store = SecureAiServerStore(ref.watch(aiServerSecureStoreProvider));
     _settings = AiServerSettings(_store);
     _current = CancelToken();
+    _prepared = null;
+    _record = ref.watch(aiServerRecordProvider.future);
     ref.onDispose(() => _current.cancel());
     return _load();
+  }
+
+  /// Deletes what an earlier install left in the keychain, before anything is
+  /// read, sent or written. While that fails nothing can be used or saved.
+  Future<void> _ready() =>
+      _prepared ??= _wipeLeftovers().onError((Object error, StackTrace trace) {
+        _prepared = null;
+        Error.throwWithStackTrace(error, trace);
+      });
+
+  Future<void> _wipeLeftovers() async {
+    final record = await _record;
+    if (!await record.isFreshInstall()) return;
+    await _store.wipe();
+    await record.markKept();
   }
 
   /// Saves the address [typed]. Another scheme, host or port removes the
@@ -119,6 +156,7 @@ class AiServerController extends AsyncNotifier<AiServerSetup> {
   /// The models of the saved server. Sends its token and no book text, so it
   /// needs no consent (D17). Fails with an [AiServerException].
   Future<List<String>> listModels({CancelToken? cancel}) async {
+    await _ready();
     await _last;
     final server = _current;
     final address = await _settings.address();
@@ -143,17 +181,32 @@ class AiServerController extends AsyncNotifier<AiServerSetup> {
   /// The user agreed to send text to [shown], the address the question named.
   Future<void> giveConsent(AiServerAddress shown) => _change(() async {
     await _settings.giveConsent(shown);
+    await (await _record).markKept();
     _withdrawn = false;
   });
 
+  /// From here on the stored consent counts for nothing, also when deleting it
+  /// fails and the app starts again; see
+  /// [AiServerSetup.isWithdrawalUnfinished].
   Future<void> withdrawConsent() => _change(() async {
-    _withdrawn = true;
+    await _markWithdrawn();
     await _store.writeConsent(null);
   });
 
+  Future<void> _markWithdrawn() async {
+    _withdrawn = true;
+    try {
+      await (await _record).markWithdrawn();
+    } on Object {
+      // Deleting the consent is what counts, and is tried in any case. Only
+      // when both storages fail does nothing outlive a restart; the user has
+      // then been told that the withdrawal failed.
+    }
+  }
+
   /// Removes all five values, the token first.
   Future<void> remove() => _change(() async {
-    _withdrawn = true;
+    await _markWithdrawn();
     await _settings.remove();
     await _store.writeModel(null);
     await _store.writeContextTokens(null);
@@ -167,10 +220,17 @@ class AiServerController extends AsyncNotifier<AiServerSetup> {
       await future.then<void>((_) {}, onError: (_) {});
       // A change before this one may have handed out a model again.
       _drop();
+      final before = state.value;
       try {
+        await _ready();
         await write();
       } finally {
-        final read = await AsyncValue.guard(_load);
+        var read = await AsyncValue.guard(_load);
+        // A storage that cannot even be read must not hide the way to try
+        // the withdrawal again.
+        if (read.hasError && _withdrawn && before != null) {
+          read = AsyncData(before._withoutModel(withdrawn: true));
+        }
         if (ref.mounted) state = read;
       }
     });
@@ -188,10 +248,13 @@ class AiServerController extends AsyncNotifier<AiServerSetup> {
   }
 
   Future<AiServerSetup> _load() async {
+    await _ready();
     final address = await _settings.address();
     if (address == null) return const AiServerSetup();
     final token = await _settings.token();
-    final consent = _withdrawn ? null : await _settings.consent();
+    final stored = await _settings.consent();
+    final withdrawn = _withdrawn || await (await _record).isWithdrawn();
+    final consent = withdrawn ? null : stored;
     final name = await _store.readModel();
     final contextTokens =
         await _store.readContextTokens() ?? defaultContextTokens;
@@ -199,6 +262,7 @@ class AiServerController extends AsyncNotifier<AiServerSetup> {
       address: address,
       hasToken: token != null,
       hasConsent: consent != null,
+      isWithdrawalUnfinished: withdrawn && stored != null,
       modelName: name,
       contextTokens: contextTokens,
       model: name == null || consent == null

@@ -10,6 +10,7 @@ import 'package:golpo/features/settings/ai_server/ai_server_consent.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_controller.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_pickers.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_text.dart';
+import 'package:golpo/features/settings/ai_server/ai_summaries_visibility.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
 import 'package:golpo/theme/golpo_palette.dart';
@@ -49,12 +50,14 @@ const _minTarget = Size(48, 48);
 /// The widest the form gets on a tablet.
 const double _maxWidth = 640;
 
-/// The Settings row that opens the screen.
-class AiServerSettingsRow extends StatelessWidget {
+/// The Settings row that opens the screen; nothing while
+/// [aiSummariesShownProvider] is `false`.
+class AiServerSettingsRow extends ConsumerWidget {
   const AiServerSettingsRow({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(aiSummariesShownProvider)) return const SizedBox.shrink();
     void open() => unawaited(context.push(aiServerLocation));
     return Semantics(
       button: true,
@@ -526,11 +529,13 @@ class _FormState extends ConsumerState<_Form> {
     ),
     const SizedBox(height: GolpoSpacing.xs),
     Text(
-      _setup.hasConsent
+      _setup.isWithdrawalUnfinished
+          ? aiServerConsentStuck
+          : _setup.hasConsent
           ? aiServerConsentGiven(address)
           : aiServerConsentMissing,
     ),
-    if (_setup.hasConsent)
+    if (_setup.hasConsent || _setup.isWithdrawalUnfinished)
       _textButton(
         aiServerConsentWithdrawKey,
         aiServerConsentWithdraw,

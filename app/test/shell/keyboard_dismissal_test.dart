@@ -30,6 +30,7 @@ import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_controller.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_pickers.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_screen.dart';
+import 'package:golpo/features/settings/ai_server/ai_server_store.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart'
     show InMemorySecureKeyValueStore;
@@ -222,6 +223,9 @@ Future<void> _openAiServer(WidgetTester tester, {String? address}) async {
   final store = InMemorySecureKeyValueStore();
   if (address != null) {
     await seedAiServer(store, address: address, model: null);
+    // Without the record it would be what an earlier install left behind.
+    await testLibrary.ready;
+    await AiServerRecord(DriftSettingsStore(testLibrary.db)).markKept();
   }
   await pumpGolpoApp(
     tester,

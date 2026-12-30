@@ -45,7 +45,7 @@ void main() {
     container = ProviderContainer(
       retry: (_, _) => null,
       overrides: [
-        ...lab.overrides,
+        ...lab.overridesWithLibrary,
         storageRootProvider.overrideWithValue(
           AsyncData(FixedStorageRoot(dir.path)),
         ),

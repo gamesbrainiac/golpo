@@ -66,6 +66,11 @@ const List<String> backupSecretSettingMarkers = [
 /// on: `requestLog.detailUntil.<pluginId>` (the plugin host writes them).
 const String requestLogDetailSettingPrefix = 'requestLog.detailUntil.';
 
+/// What the app remembers about the AI server in the secure storage of this
+/// install. Restored after a reinstall, it would vouch for what the earlier
+/// install left in the keychain (add-book-summaries D17).
+const String aiServerRecordSettingKey = 'aiServer.record';
+
 /// Whether the setting [key] with [value] stays out of a backup.
 ///
 /// Excluded: keys containing one of [backupSecretSettingMarkers] (any case),
@@ -76,7 +81,8 @@ const String requestLogDetailSettingPrefix = 'requestLog.detailUntil.';
 /// (`updates.`), the download hand-off memory (`download.handoff.`), the
 /// memory of books whose file tags were read (`details.file-read.`), the
 /// progress of a search for missing details (`details.search.`), the
-/// switch of the detailed request log ([requestLogDetailSettingPrefix]) and
+/// switch of the detailed request log ([requestLogDetailSettingPrefix]),
+/// the record of the AI server ([aiServerRecordSettingKey]) and
 /// values that contain [storageRootPath] (a device-specific absolute
 /// path; backups hold relative paths only).
 bool isBackupSettingExcluded(
@@ -119,6 +125,7 @@ bool isBackupSettingExcluded(
   }
   // The detailed request log of a plugin is on for a day on this device.
   if (key.startsWith(requestLogDetailSettingPrefix)) return true;
+  if (key == aiServerRecordSettingKey) return true;
   if (backupSecretSettingMarkers.any(lower.contains)) return true;
   return storageRootPath != null &&
       storageRootPath.isNotEmpty &&

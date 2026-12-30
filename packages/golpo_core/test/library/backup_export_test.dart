@@ -435,6 +435,7 @@ void main() {
       expect(isBackupSettingExcluded('plugin.torboxApiKey', 'x'), isTrue);
       expect(isBackupSettingExcluded('library.author_sort', 'x'), isFalse);
       expect(isBackupSettingExcluded('theme', 'x'), isFalse);
+      expect(isBackupSettingExcluded(aiServerRecordSettingKey, 'x'), isTrue);
       // The theme mode is a user preference: it travels in backups (LIB-118).
       expect(isBackupSettingExcluded(themeModeSettingKey, 'dark'), isFalse);
       expect(isBackupSettingExcluded('downloads.wifiOnly', 'false'), isTrue);

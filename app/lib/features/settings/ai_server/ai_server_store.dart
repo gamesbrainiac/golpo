@@ -63,6 +63,13 @@ final class SecureAiServerStore implements AiServerStore {
   Future<void> writeContextTokens(int? tokens) =>
       _write(_context, tokens?.toString());
 
+  /// Deletes everything an earlier install left behind, the token first.
+  Future<void> wipe() async {
+    for (final key in [_token, _consent, _address, _model, _context]) {
+      await _store.delete(key);
+    }
+  }
+
   Future<String?> _read(String key) async {
     try {
       return await _store.read(key);
@@ -77,6 +84,34 @@ final class SecureAiServerStore implements AiServerStore {
 
   @override
   String toString() => 'SecureAiServerStore()';
+}
+
+/// What the library database remembers about the values in the secure storage:
+/// that this install wrote them, and that the consent was withdrawn. It names
+/// no server, and no backup takes it ([aiServerRecordSettingKey]).
+final class AiServerRecord {
+  const AiServerRecord(this._settings);
+
+  final SettingsStore _settings;
+
+  static const _kept = 'kept';
+  static const _withdrawn = 'withdrawn';
+
+  /// Whether nothing is known yet. iOS keeps keychain items when the app is
+  /// deleted, but not the library, so what is stored then is an earlier
+  /// install's. The same rule as for a plugin without an install record.
+  Future<bool> isFreshInstall() async => await _read() == null;
+
+  /// Whether a consent that is still stored counts for nothing.
+  Future<bool> isWithdrawn() async => await _read() == _withdrawn;
+
+  Future<void> markKept() =>
+      _settings.setString(aiServerRecordSettingKey, _kept);
+
+  Future<void> markWithdrawn() =>
+      _settings.setString(aiServerRecordSettingKey, _withdrawn);
+
+  Future<String?> _read() => _settings.getString(aiServerRecordSettingKey);
 }
 
 /// The context sizes to choose from: Golpo's cautious default (D7) and the

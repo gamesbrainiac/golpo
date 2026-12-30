@@ -82,6 +82,10 @@ const aiServerConsentMissing =
     'Golpo asks before it sends text to this server for the first time.';
 String aiServerConsentGiven(AiServerAddress address) =>
     'You agreed that Golpo sends text of your books to ${address.origin}.';
+const aiServerConsentStuck =
+    'You withdrew your consent, and Golpo sends no text to this server. The '
+    'consent could not be deleted from this device yet. Unlock the device and '
+    'withdraw it again.';
 const aiServerConsentShow = 'See what is sent';
 const aiServerConsentWithdraw = 'Withdraw consent';
 

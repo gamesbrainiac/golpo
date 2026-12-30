@@ -227,7 +227,84 @@ void main() {
     expect(model(), isNull);
   });
 
-  test('a withdrawal counts even when it cannot be written', () async {
+  group('a withdrawal that cannot be written', () {
+    Future<void> failToWithdraw() async {
+      lab.store.failNext(
+        SecureStoreOperation.delete,
+        SecureStoreFailure.unavailable,
+      );
+      await expectLater(
+        controller().withdrawConsent(),
+        throwsA(isA<SecureStoreException>()),
+      );
+    }
+
+    void expectUnfinished() {
+      expect(model(), isNull);
+      expect(setup().hasConsent, isFalse);
+      expect(setup().isWithdrawalUnfinished, isTrue);
+      expect(lab.store.items, contains('golpo.ai-server.consent'));
+    }
+
+    setUp(() async {
+      await seedAiServer(lab.store);
+      await open();
+      expect(model(), isNotNull);
+      await failToWithdraw();
+    });
+
+    test('counts, and can be tried again', () async {
+      expectUnfinished();
+      await controller().chooseContextTokens(8192);
+      expectUnfinished();
+      await failToWithdraw();
+      expectUnfinished();
+      await controller().withdrawConsent();
+      expect(lab.store.items, isNot(contains('golpo.ai-server.consent')));
+      expect(setup().isWithdrawalUnfinished, isFalse);
+      expect(model(), isNull);
+    });
+
+    test('counts after a restart too', () async {
+      container.dispose();
+      await open();
+      expectUnfinished();
+      await controller().withdrawConsent();
+      expect(setup().isWithdrawalUnfinished, isFalse);
+      container.dispose();
+      await open();
+      expect((setup().hasConsent, model()), (false, null));
+      expect(setup().isWithdrawalUnfinished, isFalse);
+    });
+
+    test('ends when the user agrees again, for good', () async {
+      container.dispose();
+      await open();
+      await controller().giveConsent(setup().address!);
+      expect(model(), isNotNull);
+      expect(setup().isWithdrawalUnfinished, isFalse);
+      container.dispose();
+      await open();
+      expect(model(), isNotNull);
+    });
+  });
+
+  test('a withdrawal from a storage that is locked can be retried', () async {
+    await seedAiServer(lab.store);
+    await open();
+    lab.store.failure = SecureStoreFailure.locked;
+    await expectLater(
+      controller().withdrawConsent(),
+      throwsA(isA<SecureStoreException>()),
+    );
+    expect((setup().isWithdrawalUnfinished, model()), (true, null));
+    lab.store.failure = null;
+    await controller().withdrawConsent();
+    expect((setup().isWithdrawalUnfinished, model()), (false, null));
+    expect(lab.store.items, isNot(contains('golpo.ai-server.consent')));
+  });
+
+  test('removing that fails halfway hands out no model later', () async {
     await seedAiServer(lab.store);
     await open();
     lab.store.failNext(
@@ -235,13 +312,67 @@ void main() {
       SecureStoreFailure.unavailable,
     );
     await expectLater(
-      controller().withdrawConsent(),
+      controller().remove(),
       throwsA(isA<SecureStoreException>()),
     );
-    expect(model(), isNull);
-    expect(setup().hasConsent, isFalse);
-    await controller().giveConsent(setup().address!);
-    expect(model(), isNotNull);
+    expect((setup().isWithdrawalUnfinished, model()), (true, null));
+    container.dispose();
+    await open();
+    expect((setup().isWithdrawalUnfinished, model()), (true, null));
+    await controller().remove();
+    expect(lab.store.items, isEmpty);
+  });
+
+  group('after the app was deleted and installed again', () {
+    setUp(() async {
+      await seedAiServer(lab.store);
+      await SecureAiServerStore(lab.store).writeContextTokens(8192);
+      lab.store.seed('golpo.plugin.other', 'stays');
+      expect(lab.store.items, hasLength(6));
+      // The library goes with the app; iOS keeps the keychain.
+      lab.settings.values.clear();
+    });
+
+    test('nothing of the server is left', () async {
+      expect((await open()).address, isNull);
+      expect(model(), isNull);
+      expect(lab.store.items, {'golpo.plugin.other': 'stays'});
+    });
+
+    test('what is set up then stays over a restart', () async {
+      await open();
+      await controller().saveServer(homeAddress, token: 'new-token');
+      container.dispose();
+      final again = await open();
+      expect(again.address!.origin, homeOrigin);
+      expect((again.hasToken, again.hasConsent), (true, false));
+    });
+
+    test('nothing is used, sent or saved while it cannot be wiped', () async {
+      lab.store.failNext(
+        SecureStoreOperation.delete,
+        SecureStoreFailure.unavailable,
+      );
+      await expectLater(open(), throwsA(isA<SecureStoreException>()));
+      for (final use in [
+        () => controller().listModels(),
+        () => controller().saveServer(_otherAddress),
+      ]) {
+        lab.store.failNext(
+          SecureStoreOperation.delete,
+          SecureStoreFailure.unavailable,
+        );
+        await expectLater(use(), throwsA(isA<SecureStoreException>()));
+      }
+      expect(model(), isNull);
+      expect(lab.connected, isEmpty);
+      expect(lab.store.items.values, isNot(contains(_otherAddress)));
+      await controller().saveServer(_otherAddress);
+      expect(lab.store.items, {
+        'golpo.plugin.other': 'stays',
+        'golpo.ai-server.address': _otherAddress,
+      });
+    });
   });
 
   test('a storage that is locked gives no model, and an error', () async {

@@ -38,6 +38,12 @@ final _rules = <RegExp, Set<String>>{
     // hands out only the interface it declares (SUM-202).
     'app/lib/features/settings/ai_server/ai_server_connection.dart',
   },
+  // What the app makes of it: only the controller connects, so that nothing
+  // gets past the consent, the withdrawal and the change of the server.
+  RegExp(r'\b(?:connectToAiServer|aiServerConnectorProvider)\b'): {
+    'app/lib/features/settings/ai_server/ai_server_connection.dart',
+    'app/lib/features/settings/ai_server/ai_server_controller.dart',
+  },
 };
 
 List<String> _violations(Map<String, String> sources) => [
@@ -190,6 +196,9 @@ void main() {
       'client.model(name, consent: .consentFromStored(address.origin));',
       'final c = AiServerConsent.consentFromStored(address.origin);',
       'final make = AiServerConsent.givenFor;',
+      'final c = connectToAiServer(address, token);',
+      'final connect = connectToAiServer;',
+      'final c = ref.read(aiServerConnectorProvider)(address, token);',
       'final make = AiServerConsent.consentFromStored;',
       'typedef C = AiServerConsent;\nfinal c = C\n    .givenFor(address);',
     ]) {

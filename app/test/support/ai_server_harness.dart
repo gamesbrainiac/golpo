@@ -14,9 +14,11 @@ import 'package:golpo/features/settings/ai_server/ai_server_connection.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_controller.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_screen.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_store.dart';
+import 'package:golpo/features/settings/ai_server/ai_summaries_visibility.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 
+import 'replace_unlink_harness.dart' show MemorySettingsStore;
 import 'shell_harness.dart';
 
 const homeAddress = 'http://192.168.1.20:11434/v1';
@@ -59,6 +61,11 @@ final class AiServerLab {
 
   final HttpServer _server;
   final store = InMemorySecureKeyValueStore();
+
+  /// The settings of the library. The server was set up by this install,
+  /// unless a test clears them.
+  final settings = MemorySettingsStore()
+    ..values[aiServerRecordSettingKey] = 'kept';
   final List<SeenAiRequest> seen = [];
 
   /// The addresses that were connected to, as `address:port`.
@@ -74,6 +81,13 @@ final class AiServerLab {
   bool down = false;
 
   List<Override> get overrides => [
+    ...overridesWithLibrary,
+    aiServerRecordProvider.overrideWith((ref) => AiServerRecord(settings)),
+  ];
+
+  /// As [overrides], with the settings in the library database of the app.
+  List<Override> get overridesWithLibrary => [
+    aiSummariesShownProvider.overrideWithValue(true),
     aiServerSecureStoreProvider.overrideWithValue(store),
     aiServerConnectorProvider.overrideWithValue(
       (address, token) => _Led(connectToAiServer(address, token), this),

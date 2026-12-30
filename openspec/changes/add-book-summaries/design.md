@@ -38,6 +38,8 @@ As built (SUM-302): the question also comes when a listener jumped more than two
 
 - **D17 From the security review of the client** (2026-12-29, approved). The client itself asks for the consent of the address before it sends a text, so that no later screen can forget it. "Test connection" needs none: it sends the token to the address just typed and no book text. Address, token and consent are in no backup. **On a foreign network** a name such as `nas.local`, or the same private address, can lead to someone else's device, which would then get text and token over plain HTTP. The warning beside an `http` address says so and advises HTTPS or to use it only at home (SUM-202).
 
+As built (SUM-202): the row in Settings is hidden behind `aiSummariesAvailable` until SUM-305 turns it on, because no screen may ask for a server while no summary can be made. The iOS text for the local network (`NSLocalNetworkUsageDescription`) ships from now on but is unused until then: nothing connects to an address in the home network, so iOS never shows it. iOS keeps keychain items when the app is deleted; what an earlier install left of the server is therefore deleted before anything is read or saved, when the library has no record of it. A withdrawal is recorded there too, so a consent that could not be deleted counts for nothing after a restart either.
+
 ## Risks
 
 - A summary that is wrong and sounds sure. D9 helps; the bar of 1.1 decides which models we recommend.
