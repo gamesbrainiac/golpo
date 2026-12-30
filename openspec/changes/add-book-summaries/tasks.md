@@ -7,7 +7,7 @@
 
 ## 2. Your own AI server
 
-- [ ] 2.1 Address rule and client after D1 to D3: private addresses only for plain HTTP, checked on the connected address, no redirects, limits on time and size, no token or text in errors and logs, guard test that no other part may use it (verify: `cd packages/golpo_core && fvm dart test -x fuzz test/summaries`; model: opus; depends: 1.2)
+- [x] 2.1 Address rule and client after D1 to D3: private addresses only for plain HTTP, checked on the connected address, no redirects, limits on time and size, no token or text in errors and logs, guard test that no other part may use it (verify: `cd packages/golpo_core && fvm dart test -x fuzz test/summaries`; model: opus; depends: 1.2)
 - [ ] 2.2 Settings: address, token, model from the server's list, context size, test button, consent, remove; token in secure storage and not in backups; changing or removing the server cancels running requests and drops the model that was handed out (verify: `cd app && fvm flutter test test/features/settings`, goldens looked at; model: opus; depends: 2.1)
 - [ ] 2.3 Local network permission on iOS and Android with an explanation first, and a clear message when it was refused (verify: `cd app && fvm flutter test test/features/settings`; `make build-check`; model: opus; depends: 2.2)
 

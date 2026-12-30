@@ -878,6 +878,7 @@ agents:
   sum-302: { model: opus, role: builder }
   met-302: { model: opus, role: builder }
   met-303: { model: sonnet, role: builder }
+  sum-202: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -22340,13 +22341,12 @@ Log:
 - 2026-12-29T20:21:15Z lead: Merged. 15 scenarios (the report said 18). Open details settled in design D14.
 
 ### SUM-201 AI server client: address rule, token, limits
-status: review
+status: done
 agent: sum-201
-lease: 2026-12-30T00:54:06Z
 depends: SUM-102
 group: add-book-summaries
 priority: medium
-updated: 2026-12-30T00:16:31Z
+updated: 2026-12-30T00:25:51Z
 
 Log:
 - 2026-12-29T19:20:22Z lead: added by lead
@@ -22369,16 +22369,21 @@ Log:
 - 2026-12-30T00:09:06Z sum-201: heartbeat
 - 2026-12-30T00:13:43Z lead: Gate at ca686ce3: five PASS. The consent code added after the first review is with the reviewer.
 - 2026-12-30T00:16:31Z lead: Second review: one must-fix, the guard missed two ways to make a consent. Being fixed.
+- 2026-12-30T00:25:50Z lead: Reviewer (opus): APPROVE at c3b115dd. Merged, targeted tests pass on main.
+- 2026-12-30T00:25:51Z sum-201: done
 
 ### SUM-202 Settings: address, token, model, test, consent
-status: backlog
+status: doing
+agent: sum-202
+lease: 2026-12-30T01:10:54Z
 depends: SUM-201
 group: add-book-summaries
 priority: medium
-updated: 2026-12-29T19:20:22Z
+updated: 2026-12-30T00:25:54Z
 
 Log:
 - 2026-12-29T19:20:22Z lead: added by lead
+- 2026-12-30T00:25:54Z sum-202: claimed
 
 ### SUM-203 Local network permission on iOS and Android
 status: backlog
