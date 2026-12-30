@@ -22341,16 +22341,18 @@ Log:
 - 2026-12-29T17:26:47Z lead: added by lead
 
 ### SUM-101 Lead: try larger models, set the bar for a good summary
-status: doing
+status: done
 agent: lead
 lease: 2026-12-30T20:07:13Z
 group: add-book-summaries
 priority: medium
-updated: 2026-12-30T19:22:13Z
+updated: 2026-12-30T21:07:54Z
 
 Log:
 - 2026-12-29T19:20:22Z lead: added by lead
 - 2026-12-30T19:22:13Z lead: claimed
+- 2026-12-30T21:07:54Z lead: result in design D19; 26B recommended, 12B below the bar
+- 2026-12-30T21:07:54Z lead: moved to done
 
 ### SUM-102 Feature files for AI summaries
 status: done
