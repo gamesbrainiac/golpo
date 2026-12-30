@@ -50,8 +50,8 @@ abstract interface class LocalNetworkAccess {
   Future<LocalNetworkStatus> request();
 
   /// Why no connection to [host] at [port] could be made. iOS tries to connect
-  /// to find out, and sends nothing. While the question of iOS is on the
-  /// screen, it waits for the answer.
+  /// to find out, and sends no data. While the question of iOS is on the
+  /// screen, it waits for the answer, for one minute at most.
   Future<LocalNetworkVerdict> afterFailure(String host, int port);
 }
 

@@ -247,6 +247,7 @@ class _FormState extends ConsumerState<_Form> {
           context,
           typed,
           isNew: typed.origin != _setup.address?.origin,
+          cancel: test,
         );
         if (!mounted) return;
         if (!goesOn) {
@@ -338,6 +339,8 @@ class _FormState extends ConsumerState<_Form> {
       ),
     );
     if (sure != true || !mounted) return;
+    // It may still be before the request, which removing the server stops.
+    _test?.cancel();
     await _change(() async {
       await _controller.remove();
       if (!mounted) return;

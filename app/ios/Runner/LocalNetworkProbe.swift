@@ -14,11 +14,16 @@ import dnssd
 /// a `NWConnection` that is kept from it says so (Apple TN3179), and the
 /// app's own client uses plain sockets, which fail as if the server were not
 /// there. So this makes one TCP connection to the same host and port after
-/// such a failure, sends nothing on it and closes it at once.
+/// such a failure, sends no data on it and closes it at once.
+///
+/// Network framework can only be asked to prefer a direct connection: when that
+/// fails and a proxy is set for the Wi-Fi, it may go through the proxy, which
+/// then learns the host and port. There is no way to rule that out.
 ///
 /// The first connection to the local network fails while iOS still shows its
-/// question. The app is not active then, so the answer waits until it is
-/// again. Written without a device: iOS simulators have no local network
+/// question. The app is inactive then, so the answer waits until it is active
+/// again, for `cap` at most. In the background iOS refuses without asking, so
+/// what happens there is not the user's answer and counts as `unknown`. Written without a device: iOS simulators have no local network
 /// privacy, so SUM-306 has to try this on an iPhone.
 final class LocalNetworkProbe {
   static func register(messenger: FlutterBinaryMessenger) {
@@ -44,13 +49,15 @@ final class LocalNetworkProbe {
 
   /// Without a word from iOS after this time, nothing is known.
   private static let limit: TimeInterval = 5
+  /// The longest wait for the user's answer.
+  private static let cap: TimeInterval = 60
   /// Time for the question to appear, and for the connection to be made after a yes.
   private static let grace: TimeInterval = 1.5
 
   private let connection: NWConnection
   private var answer: ((String) -> Void)?
   private var isRefused = false
-  private var observer: NSObjectProtocol?
+  private var observers: [NSObjectProtocol] = []
 
   private init(host: NWEndpoint.Host, port: NWEndpoint.Port, answer: @escaping (String) -> Void) {
     let parameters = NWParameters.tcp
@@ -61,9 +68,16 @@ final class LocalNetworkProbe {
 
   /// Everything runs on the main queue. The closures keep the probe alive until `finish`.
   private func start() {
-    observer = NotificationCenter.default.addObserver(
-      forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
-    ) { _ in self.decideSoon() }
+    guard UIApplication.shared.applicationState != .background else { return finish("unknown") }
+    let center = NotificationCenter.default
+    observers = [
+      center.addObserver(
+        forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+      ) { _ in self.decideSoon() },
+      center.addObserver(
+        forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
+      ) { _ in self.finish("unknown") },
+    ]
     connection.stateUpdateHandler = { state in
       switch state {
       case .ready:
@@ -81,6 +95,7 @@ final class LocalNetworkProbe {
     DispatchQueue.main.asyncAfter(deadline: .now() + Self.limit) {
       if !self.isRefused { self.finish("unknown") }
     }
+    DispatchQueue.main.asyncAfter(deadline: .now() + Self.cap) { self.finish("unknown") }
   }
 
   private func isDenied(_ error: NWError) -> Bool {
@@ -102,8 +117,8 @@ final class LocalNetworkProbe {
   private func finish(_ word: String) {
     guard let answer = answer else { return }
     self.answer = nil
-    if let observer = observer { NotificationCenter.default.removeObserver(observer) }
-    observer = nil
+    observers.forEach(NotificationCenter.default.removeObserver)
+    observers = []
     connection.stateUpdateHandler = nil
     connection.cancel()
     answer(word)

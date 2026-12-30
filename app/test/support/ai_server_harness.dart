@@ -86,7 +86,8 @@ final class AiServerLab {
   final network = FakeLocalNetwork();
 
   /// What the names of servers lead to; any other name is not found.
-  final Map<String, String> names = {};
+  final Map<String, List<String>> names = {};
+  late final resolver = FakeNames(names);
 
   List<Override> get overrides => [
     ...overridesWithLibrary,
@@ -98,7 +99,7 @@ final class AiServerLab {
     aiSummariesShownProvider.overrideWithValue(true),
     aiServerSecureStoreProvider.overrideWithValue(store),
     localNetworkAccessProvider.overrideWithValue(network),
-    aiServerResolverProvider.overrideWithValue(FakeNames(names)),
+    aiServerResolverProvider.overrideWithValue(resolver),
     aiServerConnectorProvider.overrideWithValue(
       (address, token) => _Led(connectToAiServer(address, token), this),
     ),
@@ -160,13 +161,19 @@ final class FakeLocalNetwork implements LocalNetworkAccess {
 final class FakeNames implements HostResolver {
   FakeNames(this.names);
 
-  final Map<String, String> names;
+  final Map<String, List<String>> names;
   final List<String> asked = [];
+
+  /// Runs before a name is answered.
+  Future<void> Function()? onLookup;
 
   @override
   Future<List<InternetAddress>> lookup(String host) async {
     asked.add(host);
-    return [if (names[host] case final found?) InternetAddress(found)];
+    await onLookup?.call();
+    return [
+      for (final each in names[host] ?? const <String>[]) InternetAddress(each),
+    ];
   }
 }
 
@@ -299,6 +306,28 @@ Future<void> testAiConnection(
         find.byKey(aiServerStopKey).evaluate().isEmpty &&
         find.byKey(aiServerMessageKey).evaluate().isNotEmpty,
   );
+  await tester.pumpAndSettle();
+}
+
+/// Taps "Test connection" and stops at the explanation of the home network.
+Future<void> startAiTest(WidgetTester tester, String address) async {
+  await tester.enterText(find.byKey(aiServerAddressKey), address);
+  await tester.pumpAndSettle();
+  await tapAi(tester, aiServerTestKey, settle: false);
+  final sheet = find.byKey(aiLocalNetworkSheetKey);
+  for (var i = 0; i < 20 && sheet.evaluate().isEmpty; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  expect(sheet, findsOneWidget);
+  await tester.pump(const Duration(seconds: 1));
+}
+
+/// Answers that explanation with the button [key], and waits for the outcome.
+Future<void> answerAiExplanation(WidgetTester tester, Key key) async {
+  await tester.ensureVisible(find.byKey(key));
+  await tester.tap(find.byKey(key));
+  await tester.pump();
+  await untilAi(tester, () => find.byKey(aiServerStopKey).evaluate().isEmpty);
   await tester.pumpAndSettle();
 }
 

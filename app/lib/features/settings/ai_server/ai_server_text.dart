@@ -107,8 +107,8 @@ const aiConsentNo = 'Not now';
 
 // The question of the system about the home network, explained beforehand.
 const aiLocalNetworkTitle = 'Let Golpo reach your home network?';
-String aiLocalNetworkWhy(TargetPlatform platform) =>
-    'This server is in your home network. ${_system(platform)} may now ask '
+String aiLocalNetworkWhy(TargetPlatform platform, {required bool isSure}) =>
+    'This server ${isSure ? 'is' : 'may be'} in your home network. ${_system(platform)} may now ask '
     'whether Golpo may connect to devices there. It calls this '
     '"${_permission(platform)}".';
 const aiLocalNetworkLimits =
