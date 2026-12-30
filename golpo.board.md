@@ -881,6 +881,7 @@ agents:
   sum-202: { model: opus, role: builder }
   loc-613: { model: sonnet, role: builder }
   net-103: { model: opus, role: builder }
+  met-304: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -22385,13 +22386,12 @@ Log:
 - 2026-12-30T00:25:51Z sum-201: done
 
 ### SUM-202 Settings: address, token, model, test, consent
-status: doing
+status: done
 agent: sum-202
-lease: 2026-12-30T04:09:54Z
 depends: SUM-201
 group: add-book-summaries
 priority: medium
-updated: 2026-12-30T03:24:54Z
+updated: 2026-12-30T04:55:15Z
 
 Log:
 - 2026-12-29T19:20:22Z lead: added by lead
@@ -22406,6 +22406,12 @@ Log:
 - 2026-12-30T02:44:54Z sum-202: heartbeat
 - 2026-12-30T03:04:53Z sum-202: heartbeat
 - 2026-12-30T03:24:54Z sum-202: heartbeat
+- 2026-12-30T03:44:55Z sum-202: heartbeat
+- 2026-12-30T04:04:54Z sum-202: heartbeat
+- 2026-12-30T04:24:54Z sum-202: heartbeat
+- 2026-12-30T04:44:54Z sum-202: heartbeat
+- 2026-12-30T04:55:15Z sum-202: done
+- 2026-12-30T04:55:15Z lead: Security review by a separate opus agent: approved at 7ae3e369
 
 ### SUM-203 Local network permission on iOS and Android
 status: backlog
@@ -22619,14 +22625,17 @@ Log:
 - 2026-12-30T00:53:04Z loc-612: done
 
 ### MET-304 Removing a plugin keeps its book details and offers to remove them
-status: backlog
+status: doing
+agent: met-304
+lease: 2026-12-30T05:33:38Z
 depends: MET-302
 group: complete-book-details
 priority: medium
-updated: 2026-12-30T00:08:45Z
+updated: 2026-12-30T04:48:38Z
 
 Log:
 - 2026-12-30T00:08:45Z lead: added by lead
+- 2026-12-30T04:48:38Z met-304: claimed
 
 ### LOC-613 A no to one language's data keeps listening on for the others; journey test on slow devices
 status: done
@@ -22653,11 +22662,11 @@ Log:
 ### NET-103 A switch on a plugin page: allow any website, with a warning first
 status: doing
 agent: net-103
-lease: 2026-12-30T04:09:56Z
+lease: 2026-12-30T05:29:56Z
 depends: NET-102
 group: allow-any-host
 priority: high
-updated: 2026-12-30T03:24:56Z
+updated: 2026-12-30T04:44:56Z
 
 Log:
 - 2026-12-30T02:24:30Z lead: added by lead
@@ -22667,4 +22676,9 @@ Log:
 - 2026-12-30T03:00:35Z net-103: heartbeat
 - 2026-12-30T03:04:57Z net-103: heartbeat
 - 2026-12-30T03:24:56Z net-103: heartbeat
+- 2026-12-30T03:44:59Z net-103: heartbeat
+- 2026-12-30T04:04:51Z net-103: heartbeat
+- 2026-12-30T04:04:56Z net-103: heartbeat
+- 2026-12-30T04:24:56Z net-103: heartbeat
+- 2026-12-30T04:44:56Z net-103: heartbeat
 

@@ -21,6 +21,7 @@ Native configuration for background audio (task PLY-202). Configured for `audio_
 | iOS `Info.plist` | `UIBackgroundModes` = `audio` | Keep playing in the background and with the screen locked | audio_service, just_audio |
 | iOS `PrivacyInfo.xcprivacy` | free space `E174.1`, file dates `C617.1` and `3B52.1`, stored settings `CA92.1`; no tracking, no collected data | Apple's declaration for the app's own Swift code; add a reason when new code uses another listed function | the app itself; packages bring their own |
 | iOS `Info.plist` | `NSSpeechRecognitionUsageDescription` ("Golpo turns a few seconds of your audiobook into words on this device to find your place in the text. It does not use the microphone."); no `NSMicrophoneUsageDescription` | The old speech recognition of iOS 16.1 to 18 ends the app at its question without this text. iOS 26 and later never show it. See "Privacy declarations" below | `app/ios/Runner/Listening/LegacySpeechEngine.swift` |
+| iOS `Info.plist` | `NSLocalNetworkUsageDescription` ("Golpo connects to the AI server on your home network that you entered in Settings, to write summaries of your books."); both editions | iOS shows this text when Golpo first connects to an address in the home network, which happens only from "Test connection" and for a summary. Unused until SUM-305 sets `aiSummariesAvailable`: the settings are hidden until then. Never for audio outputs. The same text is in `tools/release/altstore/base.json` | `app/lib/features/settings/ai_server/ai_server_connection.dart` |
 | iOS project | deployment target 16.1 | Project minimum | config.yaml |
 
 The audio session (iOS category `playback`, mode `spokenAudio`; Android usage media, content speech) is set from Dart with `audio_session` 0.2.4 at the first load (`app/lib/platform/audio/spoken_audio_session.dart`), not natively. AirPlay needs no key.
@@ -95,6 +96,8 @@ Design decision 16 of `add-library`: audio and covers are not carried by the pla
 Asserted by `app/test/platform/backup_exclusion_test.dart` (both XML files, every section, the names against the Dart constants, and the iOS channel with a fake). Not observable without a device: that `bmgr` really leaves the paths out and that `isExcludedFromBackup` is set on the real directories (owner checks: `adb shell bmgr backupnow me.nafiulis.golpo` and `adb shell dumpsys backup` for Android; for iOS, check the Settings > iCloud > Manage Storage backup size, or read the resource value in a debug build).
 
 iOS keeps keychain items when the app is deleted. Plugin management must therefore call `PluginSecureStorageService.deleteForPlugin` before every fresh install of a plugin id (not only on removal), so a new plugin never inherits an old one's tokens. The installer does this (`PluginInstaller.wipeLeftoverSecrets`, wired in `PluginHost`): it deletes the secure storage and the secret settings under the id before a fresh install writes anything, never before an update, and the install fails when they cannot be deleted.
+
+The AI server of the user (`golpo.ai-server.*`) follows the same rule. Its install record is the setting `aiServer.record` in the library database, which goes with the app and is in no backup. Without the record, `AiServerController` deletes all five items before it reads, sends or saves anything, and nothing can be saved while they cannot be deleted. Asserted by `app/test/features/settings/ai_server/ai_server_controller_test.dart`.
 
 ## Linked files on iOS (LIB-230, LIB-231)
 
@@ -192,7 +195,7 @@ What each output means for privacy, as the code does it today (`app/lib/features
 | Phone speaker, wired headphones | None. | Nothing. |
 | Bluetooth and AirPods on Android | Android asks for `BLUETOOTH_CONNECT` and `BLUETOOTH_SCAN` (`neverForLocation`), only when "Play on" first opens and after Golpo explains why. Without them the system output switcher still works. Bluetooth is never used to find a location. | Nothing. Device names stay on the phone. |
 | Bluetooth and AirPods on iPhone | None from Golpo. The "AirPlay and Bluetooth" button opens the system route picker, which is the system's own screen. Golpo adds no Bluetooth usage text. | Nothing from Golpo. |
-| AirPlay on iPhone | None from Golpo. The system route picker sends the audio to the speaker, as the system does for any app. No local network text, no Bonjour service in Golpo's plist. | Nothing from Golpo. |
+| AirPlay on iPhone | None from Golpo. The system route picker sends the audio to the speaker, as the system does for any app. No local network question for it, no Bonjour service in Golpo's plist. | Nothing from Golpo. |
 | Cast, Android only | No new permission is declared in the app's manifest for it. The phone serves the one file being played over its own Wi-Fi address, to the speaker chosen, under a random address for that session. The address ends when the session ends. | The book file goes from the phone to the speaker on the local network only. No Golpo server is used. The speaker loads Google's Default Media Receiver page from the internet. |
 
 What this means in short:
@@ -213,7 +216,7 @@ Suggested answers for the stores (to be confirmed by the owner; these are sugges
 
 ## Deliberately absent
 
-`READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, `MANAGE_EXTERNAL_STORAGE` (use the system file picker), any location permission, `SYSTEM_ALERT_WINDOW`. No Bluetooth or local-network iOS usage strings, and no `NSBonjourServices`: there is no Cast on iOS (owner decision of 2026-12-26), so iOS never asks for local network access; `app/test/platform/ios/no_cast_on_ios_test.dart` checks it.
+`READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, `MANAGE_EXTERNAL_STORAGE` (use the system file picker), any location permission, `SYSTEM_ALERT_WINDOW`. No Bluetooth iOS usage string and no `NSBonjourServices`: there is no Cast on iOS (owner decision of 2026-12-26), so iOS never asks for local network access for an audio output; the one local network text is for the listener's own AI server. `app/test/platform/ios/no_cast_on_ios_test.dart` checks both. `ACCESS_LOCAL_NETWORK` of Android is absent too: Android asks for it only of apps that target API 37 or later, which Golpo does not yet.
 
 ## Open items for later tasks
 

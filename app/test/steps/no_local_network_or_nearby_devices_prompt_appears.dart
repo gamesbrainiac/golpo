@@ -5,8 +5,8 @@ import '../support/player_harness.dart';
 
 /// Usage: no local network or nearby devices prompt appears
 ///
-/// Nothing asked and nothing even read; iOS has no such string or entry at
-/// all (`permissions_on_first_use_config_test.dart`).
+/// Nothing asked and nothing even read; iOS has no such text for
+/// audio (`permissions_on_first_use_config_test.dart`).
 Future<void> noLocalNetworkOrNearbyDevicesPromptAppears(
   WidgetTester tester,
 ) async {
