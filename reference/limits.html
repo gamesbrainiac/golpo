@@ -131,7 +131,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 </blockquote>
 <p>This page lists what the host limits, what a manifest can ask for, and how Golpo trusts a plugin. The limits come from <code>policy/limits.json</code>. The permission rules come from the SDK types and the shared test vectors. The trust levels come from the package vectors and a short hand-written section on what the user sees.</p>
 <h2 id="limits">Limits</h2>
-<p>The host enforces 233 limits on plugins and on what it exchanges with them. Each is named as in <code>policy/limits.json</code>, the file that the app and this SDK share. Sizes and times are shown in a readable unit, with the exact value in brackets. A count has no unit. The sections below follow the groups of the file.</p>
+<p>The host enforces 234 limits on plugins and on what it exchanges with them. Each is named as in <code>policy/limits.json</code>, the file that the app and this SDK share. Sizes and times are shown in a readable unit, with the exact value in brackets. A count has no unit. The sections below follow the groups of the file.</p>
 <p>A limit name is also an anchor: every limit has a heading with that name in lower case. A name that two groups share, such as <code>idMaxLength</code>, carries its group in the heading.</p>
 <div class="table-wrap" tabindex="0"><table>
 <thead>
@@ -204,7 +204,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 </tr>
 <tr>
 <td><a href="#calls-the-app-makes-to-a-plugin">Calls the app makes to a plugin</a></td>
-<td>14</td>
+<td>15</td>
 <td>The bounds on what the app sends to your entry points and how it backs off.</td>
 </tr>
 <tr>
@@ -660,6 +660,8 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <p>Value: 1 minute (60000 ms). Shortest interval at which the app asks a plugin again for the account summary.</p>
 <h4 id="metadataautoapplyconfidencepercent"><code>metadataAutoApplyConfidencePercent</code></h4>
 <p>Value: 80. Confidence, in percent (80 means 0.8), at which the app applies the best <code>lookupMetadata</code> candidate to a freshly imported book on its own, filling only empty details.</p>
+<h4 id="metadatalengthtolerancepercent"><code>metadataLengthTolerancePercent</code></h4>
+<p>Value: 2. How far, in percent of the length of the audio, a candidate's <code>durationSeconds</code> may be from it for the app to fill narrators, publisher and release date on its own. Of several confident candidates the closest one counts. Without <code>durationSeconds</code> the app fills only a missing author and cover and leaves the rest for the user to choose.</p>
 <h4 id="enrichmentcovermaxbytes"><code>enrichmentCoverMaxBytes</code></h4>
 <p>Value: 5 MiB (5242880 bytes). Largest cover image the app downloads from a confident <code>lookupMetadata</code> candidate's <code>coverUrl</code>; a larger one is not used.</p>
 <h4 id="enrichmentcovertimeoutms"><code>enrichmentCoverTimeoutMs</code></h4>

@@ -157,7 +157,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <p><strong>Signature.</strong> The <code>signature</code> file beside the manifest. <code>golpo-plugin sign</code> makes it from the manifest, and it names the key that signed the plugin.</p>
 <p><strong>Key id.</strong> The id of a signing key. It is <code>ed25519:</code> followed by the public key in base64url.</p>
 <p><strong>Permission.</strong> An entry in the manifest's <code>permissions</code> that grants a member of the host object. Examples are <code>permissions.network</code>, <code>permissions.secureStorage</code> and <code>permissions.signIn</code>.</p>
-<p><strong>Allowlist.</strong> The list of host names in <code>permissions.network</code>. The host refuses a request to any other host. The entry <code>&quot;*&quot;</code> allows every public host.</p>
+<p><strong>Allowlist.</strong> The list of host names in <code>permissions.network</code>. The host refuses a request to any other host. The entry <code>&quot;*&quot;</code> allows every public host. The user can also allow every public host for one plugin. See <a href="security.html#when-the-user-allows-any-website">When the user allows any website</a>.</p>
 <p><strong>Public suffix.</strong> A domain such as <code>co.uk</code> that many owners share. A manifest cannot declare a public suffix as a network host.</p>
 <p><strong>Sign-in sheet.</strong> The page that <code>host.auth.openSignIn</code> shows, so that the user can sign in. It needs the <code>account</code> capability.</p>
 <p><strong>Secure storage.</strong> The device's secure store, which <code>host.secureStorage</code> uses for secrets. It needs <code>permissions.secureStorage</code>.</p>
