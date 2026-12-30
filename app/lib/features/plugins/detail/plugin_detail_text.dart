@@ -165,6 +165,19 @@ String removeDialogBody({required bool hasAccount}) {
       'stay in your library.';
 }
 
+/// The switch of the remove question, shown only when the plugin added
+/// details to [books] books (off by default; design D9 of
+/// complete-book-details).
+String removeDetailsSwitchLabel(int books) =>
+    'Also remove the details it added to ${books == 1 ? "1 book" : "$books books"}';
+
+/// What the remove question says about the details when the switch is off.
+const removeDetailsStaySentence = 'Details it added to your books stay.';
+
+/// Said after the removal when the details could not be removed.
+const removeDetailsFailedSentence =
+    "Couldn't remove the details it added to your books. They stay.";
+
 /// "1 download" / "3 downloads".
 String downloadsCountText(int n) => n == 1 ? '1 download' : '$n downloads';
 
@@ -194,7 +207,8 @@ const _signOutFailedSentence =
 /// (a failure, shown on the screen instead).
 String? removeOutcomeMessage(String name, PluginRemoveOutcome outcome) {
   final c = _cancelledSuffix(outcome.cancelledDownloads);
-  return switch (outcome) {
+  final d = outcome.detailsNotRemoved ? ' $removeDetailsFailedSentence' : '';
+  final text = switch (outcome) {
     PluginRemoved(:final remoteSession) =>
       remoteSession.mayRemain
           ? 'Removed $name.$c $_signOutFailedSentence'
@@ -209,6 +223,7 @@ String? removeOutcomeMessage(String name, PluginRemoveOutcome outcome) {
       '$name was already removed${c.isEmpty ? "" : ".$c"}',
     PluginRemoveFailed() => null,
   };
+  return text == null ? null : '$text$d';
 }
 
 /// What the screen says when removal failed and the plugin stays.

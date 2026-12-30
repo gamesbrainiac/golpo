@@ -21,6 +21,17 @@ final bookEditorProvider = FutureProvider<BookEditor>((ref) async {
   );
 });
 
+/// Removes the details a removed plugin added, with their unused cover files.
+final pluginDetailsCleanupProvider = FutureProvider<PluginDetailsCleanup>((
+  ref,
+) async {
+  return PluginDetailsCleanup(
+    repository: await ref.watch(libraryRepositoryProvider.future),
+    resolver: await ref.watch(storageResolverProvider.future),
+    fileSystem: ref.watch(libraryFileSystemProvider),
+  );
+});
+
 /// Re-encodes a picked cover image; an isolate in the app, replaced in tests.
 final coverEncoderProvider =
     Provider<Future<CoverImage?> Function(Uint8List bytes)>(

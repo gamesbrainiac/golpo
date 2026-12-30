@@ -305,6 +305,10 @@ abstract interface class LibraryRepository {
   /// uses any more; their files are the caller's to delete.
   Future<List<String>> removePluginDetails(String pluginId);
 
+  /// How many books hold at least one value that the plugin [pluginId] filled
+  /// (what [removePluginDetails] would touch); zero when it filled nothing.
+  Future<int> countBooksWithPluginDetails(String pluginId);
+
   /// Writes the user's edit of a book's details in one transaction and
   /// returns the book as it is afterwards. Prefer `BookEditor.edit`, which
   /// also handles the cover file; this is the database half.

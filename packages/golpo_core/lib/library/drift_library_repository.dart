@@ -1545,6 +1545,18 @@ class DriftLibraryRepository implements LibraryRepository {
   }
 
   @override
+  Future<int> countBooksWithPluginDetails(String pluginId) async {
+    final row = await _db
+        .customSelect(
+          'SELECT COUNT(DISTINCT book_id) AS books FROM book_details '
+          "WHERE origin = 'plugin' AND plugin_id = ? AND value IS NOT NULL",
+          variables: [Variable.withString(pluginId)],
+        )
+        .getSingle();
+    return row.read<int>('books');
+  }
+
+  @override
   Future<List<String>> removePluginDetails(String pluginId) =>
       _db.transaction(() async {
         final rows =
