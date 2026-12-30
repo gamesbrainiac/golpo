@@ -22627,15 +22627,20 @@ Log:
 ### MET-304 Removing a plugin keeps its book details and offers to remove them
 status: doing
 agent: met-304
-lease: 2026-12-30T05:33:38Z
+lease: 2026-12-30T06:49:56Z
 depends: MET-302
 group: complete-book-details
 priority: medium
-updated: 2026-12-30T04:48:38Z
+updated: 2026-12-30T06:04:56Z
 
 Log:
 - 2026-12-30T00:08:45Z lead: added by lead
 - 2026-12-30T04:48:38Z met-304: claimed
+- 2026-12-30T05:01:17Z met-304: heartbeat
+- 2026-12-30T05:04:59Z met-304: heartbeat
+- 2026-12-30T05:24:54Z met-304: heartbeat
+- 2026-12-30T05:44:55Z met-304: heartbeat
+- 2026-12-30T06:04:56Z met-304: heartbeat
 
 ### LOC-613 A no to one language's data keeps listening on for the others; journey test on slow devices
 status: done
@@ -22662,11 +22667,11 @@ Log:
 ### NET-103 A switch on a plugin page: allow any website, with a warning first
 status: doing
 agent: net-103
-lease: 2026-12-30T05:29:56Z
+lease: 2026-12-30T06:49:59Z
 depends: NET-102
 group: allow-any-host
 priority: high
-updated: 2026-12-30T04:44:56Z
+updated: 2026-12-30T06:04:59Z
 
 Log:
 - 2026-12-30T02:24:30Z lead: added by lead
@@ -22681,4 +22686,10 @@ Log:
 - 2026-12-30T04:04:56Z net-103: heartbeat
 - 2026-12-30T04:24:56Z net-103: heartbeat
 - 2026-12-30T04:44:56Z net-103: heartbeat
+- 2026-12-30T05:04:55Z net-103: heartbeat
+- 2026-12-30T05:17:50Z net-103: heartbeat
+- 2026-12-30T05:23:19Z net-103: heartbeat
+- 2026-12-30T05:24:55Z net-103: heartbeat
+- 2026-12-30T05:44:58Z net-103: heartbeat
+- 2026-12-30T06:04:59Z net-103: heartbeat
 
