@@ -13,6 +13,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:golpo/features/book_detail/book_details_section.dart';
 import 'package:golpo/features/book_detail/library_book_providers.dart';
 import 'package:golpo/features/book_detail/library_book_text.dart';
 import 'package:golpo/features/library/copies/copies_providers.dart';
@@ -434,6 +435,7 @@ class _LoadedState extends ConsumerState<_Loaded> {
                   padding: const EdgeInsets.symmetric(horizontal: _sidePad),
                   sliver: SliverList(
                     delegate: SliverChildListDelegate([
+                      BookDetailsSection(bookId: book.id),
                       const SizedBox(height: 8),
                       _Button(
                         key: libraryBookEditKey,
