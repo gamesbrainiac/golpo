@@ -139,7 +139,11 @@ class _RemoveDialogState extends State<_RemoveDialog> {
               key: removeDetailsSwitchKey,
               contentPadding: EdgeInsets.zero,
               title: Text(removeDetailsSwitchLabel(widget.detailBooks)),
-              subtitle: const Text(removeDetailsStaySentence),
+              subtitle: Text(
+                _removeDetails
+                    ? removeDetailsGoSentence
+                    : removeDetailsStaySentence,
+              ),
               value: _removeDetails,
               onChanged: _closing
                   ? null

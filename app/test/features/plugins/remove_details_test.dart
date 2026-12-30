@@ -62,6 +62,19 @@ void main() {
     );
   });
 
+  testWidgets('the line under the switch says what will happen', (
+    tester,
+  ) async {
+    await seedPluginDetails(2);
+    await _openQuestion(tester);
+    expect(find.text(removeDetailsStaySentence), findsOneWidget);
+    expect(find.text(removeDetailsGoSentence), findsNothing);
+    await tester.tap(find.byKey(removeDetailsSwitchKey));
+    await tester.pumpAndSettle();
+    expect(find.text(removeDetailsStaySentence), findsNothing);
+    expect(find.text(removeDetailsGoSentence), findsOneWidget);
+  });
+
   testWidgets('cancelling removes neither the plugin nor the details', (
     tester,
   ) async {

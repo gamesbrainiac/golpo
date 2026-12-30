@@ -174,6 +174,10 @@ String removeDetailsSwitchLabel(int books) =>
 /// What the remove question says about the details when the switch is off.
 const removeDetailsStaySentence = 'Details it added to your books stay.';
 
+/// The same with the switch on.
+const removeDetailsGoSentence =
+    'Details it added to your books are removed too.';
+
 /// Said after the removal when the details could not be removed.
 const removeDetailsFailedSentence =
     "Couldn't remove the details it added to your books. They stay.";

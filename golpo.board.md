@@ -22625,13 +22625,12 @@ Log:
 - 2026-12-30T00:53:04Z loc-612: done
 
 ### MET-304 Removing a plugin keeps its book details and offers to remove them
-status: doing
+status: done
 agent: met-304
-lease: 2026-12-30T06:49:56Z
 depends: MET-302
 group: complete-book-details
 priority: medium
-updated: 2026-12-30T06:04:56Z
+updated: 2026-12-30T06:16:20Z
 
 Log:
 - 2026-12-30T00:08:45Z lead: added by lead
@@ -22641,6 +22640,7 @@ Log:
 - 2026-12-30T05:24:54Z met-304: heartbeat
 - 2026-12-30T05:44:55Z met-304: heartbeat
 - 2026-12-30T06:04:56Z met-304: heartbeat
+- 2026-12-30T06:16:20Z met-304: done
 
 ### LOC-613 A no to one language's data keeps listening on for the others; journey test on slow devices
 status: done
