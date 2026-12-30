@@ -22438,7 +22438,7 @@ agent: sum-203
 depends: SUM-202
 group: add-book-summaries
 priority: medium
-updated: 2026-12-30T21:59:52Z
+updated: 2026-12-30T22:01:43Z
 
 Log:
 - 2026-12-29T19:20:23Z lead: added by lead
@@ -22448,6 +22448,7 @@ Log:
 - 2026-12-30T20:48:00Z sum-203: ec5ca70e: home network permission explained first, refusal told apart; make check and build-check PASS; needs security review, device checks in SUM-306
 - 2026-12-30T20:48:00Z sum-203: sent to review
 - 2026-12-30T21:59:52Z sum-203: review points fixed, head b1dd13d3; for a second look by the reviewer
+- 2026-12-30T22:01:43Z lead: approved in the second security review, merged e1c5137f
 
 ### SUM-301 Text up to the furthest place heard, passages for a name
 status: done
