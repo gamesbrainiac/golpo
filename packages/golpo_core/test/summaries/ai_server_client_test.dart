@@ -43,6 +43,7 @@ void main() {
     String text = 'the text',
     AiServerToken? token,
     String address = _nas,
+    String model = 'gemma',
     AiServerLimits limits = const AiServerLimits(),
     CancelToken? cancel,
   }) => rig.connections.run(
@@ -54,7 +55,7 @@ void main() {
               resolver: rig.resolver,
               refusals: refusals,
             )
-            .model('gemma', consent: consentFor(address))
+            .model(model, consent: consentFor(address))
             .answer(instruction: 'Summarise.', text: text, cancel: cancel),
   );
 
@@ -219,7 +220,7 @@ void main() {
       expect(effortOf(rig.server.seen.last), isNull);
     });
 
-    test('another address is asked with it', () async {
+    test('another address, and another model, is asked with it', () async {
       refuseTheField();
       await ask();
       rig.resolver.answer('other.local', [
@@ -227,6 +228,9 @@ void main() {
       ]);
       await ask(address: 'http://other.local:11434/v1');
       expect(rig.server.seen.map(effortOf), ['none', null, 'none', null]);
+      await ask(model: 'qwen');
+      await ask();
+      expect(rig.server.seen.skip(4).map(effortOf), ['none', null, null]);
     });
 
     test(

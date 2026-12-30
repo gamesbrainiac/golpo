@@ -70,6 +70,12 @@ final class SummaryNameNotHeard extends SummaryOutcome {
   const SummaryNameNotHeard();
 }
 
+/// Too little of the book was heard to tell a story so far. Nothing was sent.
+final class SummaryTooLittleHeard extends SummaryOutcome {
+  /// Creates the outcome.
+  const SummaryTooLittleHeard();
+}
+
 /// There is no model to ask: no server is set up, or the user has not agreed
 /// to send text to it, or no longer does.
 final class SummaryNeedsConsent extends SummaryOutcome {
@@ -77,8 +83,8 @@ final class SummaryNeedsConsent extends SummaryOutcome {
   const SummaryNeedsConsent();
 }
 
-/// The server did not read all of the text, or the context size is too small to
-/// begin with. The user is told to raise the context size of the server, or to
+/// The server did not read all of the text, or the context size is too small for
+/// it, also in parts. The user is told to raise the context size of the server, or to
 /// choose the one it really has in Golpo.
 final class SummaryTextCutOff extends SummaryOutcome {
   /// Creates the outcome.
@@ -103,8 +109,15 @@ final class SummaryStorageFailed extends SummaryOutcome {
   const SummaryStorageFailed();
 }
 
-/// The user stopped it, or changed the server while it ran. Chapter summaries
-/// that were finished before are kept.
+/// Something went wrong that has no outcome of its own. The cause is not given,
+/// because its text could quote the book.
+final class SummaryFailed extends SummaryOutcome {
+  /// Creates the outcome.
+  const SummaryFailed();
+}
+
+/// The user stopped it, or changed the server or removed the text while it ran.
+/// Chapter summaries that were finished before are kept, unless the text went.
 final class SummaryStopped extends SummaryOutcome {
   /// Creates the outcome.
   const SummaryStopped();

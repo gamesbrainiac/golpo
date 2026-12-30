@@ -28,7 +28,7 @@
 /// server answers it with status 400, and only then, it is asked once more
 /// without the field. That is a whole new request: the address is resolved and
 /// checked again, and the token and the consent are the same ones. When it
-/// succeeds, [ReasoningRefusals] keeps the address.
+/// succeeds, [ReasoningRefusals] keeps the address and the model.
 ///
 /// Nothing is logged, and an [AiServerException] says what kind of thing went
 /// wrong and never quotes the cause.
@@ -71,7 +71,8 @@ final class AiServerLimits {
   final int maxAnswerBytes;
 }
 
-/// The addresses that refused the field `reasoning_effort`, until the app ends:
+/// The models, each at its address, for which the server refused the field
+/// `reasoning_effort`, until the app ends:
 /// after a restart one refused request finds it out again.
 final class ReasoningRefusals {
   /// An empty memory of its own, for a test.
@@ -80,7 +81,7 @@ final class ReasoningRefusals {
   /// The one that every client uses.
   static final shared = ReasoningRefusals();
 
-  final _addresses = <AiServerAddress>{};
+  final _models = <(AiServerAddress, String)>{};
 }
 
 /// See the library comment. Holds no connection between requests.
@@ -152,7 +153,7 @@ final class AiServerClient {
     String text,
     CancelToken? cancel,
   ) async {
-    final answer = await _ask({
+    final answer = await _ask(model, {
       'model': model,
       'messages': [
         {'role': 'system', 'content': instruction},
@@ -182,13 +183,14 @@ final class AiServerClient {
   /// Sends the question [body]; see "Thinking" in the library comment. Both
   /// requests together have the time of one.
   Future<Map<String, Object?>> _ask(
+    String model,
     Map<String, Object?> body,
     CancelToken? cancel,
   ) async {
     const path = 'chat/completions';
-    final refusing = (_refusals ?? ReasoningRefusals.shared)._addresses;
+    final refusing = (_refusals ?? ReasoningRefusals.shared)._models;
     final spent = Stopwatch()..start();
-    if (!refusing.contains(address)) {
+    if (!refusing.contains((address, model))) {
       try {
         final thinkingOff = {...body, 'reasoning_effort': 'none'};
         return await _send(path, thinkingOff, _limits.answer, cancel);
@@ -198,7 +200,7 @@ final class AiServerClient {
     }
     final left = _limits.answer - spent.elapsed;
     final answer = await _send(path, body, left, cancel);
-    refusing.add(address);
+    refusing.add((address, model));
     return answer;
   }
 

@@ -157,5 +157,18 @@ final class SummaryRig {
   Future<SummaryOutcome> get(SummarySubject subject, {bool again = false}) =>
       service.summarise(bookId, subject, again: again).outcome;
 
+  /// Links another file in place of the text.
+  Future<void> replaceText() async {
+    final file = await world.pick('new.txt', utf8.encode('Another.'));
+    await world.service
+        .link(
+          file,
+          bookId: bookId,
+          sourceKind: TextSourceKind.device,
+          replace: true,
+        )
+        .outcome;
+  }
+
   Future<void> dispose() => world.dispose();
 }
