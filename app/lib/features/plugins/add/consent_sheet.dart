@@ -283,6 +283,11 @@ class _ConsentSheetState extends State<ConsentSheet>
                 if (request.showsAccountWarning)
                   warning(consentAccountWarning, key: consentAccountWarningKey),
                 if (sameAuthor) warning(UpdateConsentDetails.sameAuthorWarning),
+                if (request.update?.anyWebsite == AnyWebsiteAfterUpdate.ends)
+                  const ConsentLine(
+                    allowAnyWebsiteEndsLine,
+                    icon: Icons.public_off,
+                  ),
                 const SizedBox(height: GolpoSpacing.lg),
                 MergeSemantics(
                   child: Column(

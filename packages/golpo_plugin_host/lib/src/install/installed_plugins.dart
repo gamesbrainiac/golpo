@@ -37,6 +37,7 @@ import '../gateway/gateway_plugins.dart';
 import '../policy.dart';
 import '../runtime/plugin_runtime.dart';
 import 'archive_reader.dart' show manifestEntryName, signatureEntryName;
+import 'consent_request.dart' show AnyWebsiteAfterUpdate;
 import 'install_layout.dart';
 import 'install_source.dart';
 import 'package_integrity.dart';
@@ -190,7 +191,23 @@ final class InstalledPlugin {
 
   /// Whether that choice means anything: the plugin names websites, and not
   /// any website itself.
-  bool get canAllowAnyWebsite {
+  bool get canAllowAnyWebsite => _namesWebsites(manifest);
+
+  /// What an update to [offered], signed by [offeredKeyId], does to the
+  /// choice.
+  AnyWebsiteAfterUpdate anyWebsiteAfter(
+    PluginManifest offered, {
+    required String? offeredKeyId,
+  }) => !anyWebsiteAllowed || !_namesWebsites(offered)
+      ? AnyWebsiteAfterUpdate.notChosen
+      : anyWebsiteChoiceStays(
+          installedKeyId: signerKeyId,
+          offeredKeyId: offeredKeyId,
+        )
+      ? AnyWebsiteAfterUpdate.stays
+      : AnyWebsiteAfterUpdate.ends;
+
+  static bool _namesWebsites(PluginManifest manifest) {
     final declared = DomainAllowlist.fromManifest(manifest);
     return !declared.isEmpty && !declared.allowsAnyHost;
   }
@@ -469,6 +486,13 @@ const String _selectRecords =
 /// of an unsigned one, so there the choice is for this version only.
 String _anyWebsiteChoiceFor(String? signerKeyId, String manifestSha256) =>
     signerKeyId == null ? 'unsigned:$manifestSha256' : 'key:$signerKeyId';
+
+/// Whether the choice stays over an update from [installedKeyId] to
+/// [offeredKeyId]. Only one key on both sides says it is the same author.
+bool anyWebsiteChoiceStays({
+  required String? installedKeyId,
+  required String? offeredKeyId,
+}) => offeredKeyId != null && offeredKeyId == installedKeyId;
 
 /// Forgets the user's choice of any website for [pluginId]. Run in the
 /// transaction that installs it, removes it or changes its signing key.

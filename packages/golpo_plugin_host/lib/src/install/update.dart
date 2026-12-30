@@ -546,6 +546,10 @@ final class PluginUpdater {
           installedVersion: installed.version,
           diff: diff,
           fullConsent: fullConsent,
+          anyWebsite: installed.anyWebsiteAfter(
+            manifest,
+            offeredKeyId: signer?.keyId,
+          ),
         ),
       );
       final declined = await installer.askConsent(
@@ -698,8 +702,10 @@ final class PluginUpdater {
           await trustStore.commit(decision);
           // The choice of any website is about the author (allow-any-host
           // design D12). Without a key nothing says it is the same one.
-          final signer = verified.trust.publisherKey?.keyId;
-          if (signer == null || signer != installed.signerKeyId) {
+          if (!anyWebsiteChoiceStays(
+            installedKeyId: installed.signerKeyId,
+            offeredKeyId: verified.trust.publisherKey?.keyId,
+          )) {
             await endAnyWebsiteChoice(_db, id);
           }
         });

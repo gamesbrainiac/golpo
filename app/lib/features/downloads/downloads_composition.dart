@@ -90,7 +90,8 @@ abstract interface class DownloadsPluginSide {
 
   /// The websites the plugin may contact now, or null when it is not
   /// installed. Asked again for every transfer and never kept: an update or
-  /// the user's choice of any website counts from the next one on.
+  /// the user's choice of any website counts from the next one on. Files of a
+  /// running download that the engine already holds keep their list.
   DomainAllowlist? allowlistOf(String pluginId);
 
   /// The plugin's display name, or null (the tab shows the id).

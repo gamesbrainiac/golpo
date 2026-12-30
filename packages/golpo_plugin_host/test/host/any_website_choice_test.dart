@@ -235,6 +235,58 @@ void main() {
     });
   });
 
+  group('what the update screen is told', () {
+    AnyWebsiteAfterUpdate told() => rig.lastRequest!.update!.anyWebsite;
+
+    test('the same key: the choice stays', () async {
+      await installBoth();
+      await rig.allow(_a);
+      await rig.install(_a, by: rig.author, version: '1.1.0');
+      expect(told(), AnyWebsiteAfterUpdate.stays);
+      expect(rig.lastRequest!.reachesAnyWebsite, isTrue);
+      await rig.install(_b, by: rig.author, version: '1.1.0');
+      expect(told(), AnyWebsiteAfterUpdate.notChosen);
+      expect(rig.lastRequest!.reachesAnyWebsite, isFalse);
+    });
+
+    test('another key: it ends', () async {
+      await installBoth();
+      await rig.allow(_a);
+      await rig.install(
+        _a,
+        by: rig.otherAuthor,
+        version: '1.1.0',
+        rotatedFrom: rig.author,
+      );
+      expect(told(), AnyWebsiteAfterUpdate.ends);
+      expect(rig.lastRequest!.reachesAnyWebsite, isFalse);
+    });
+
+    test('no key, or a first one: it ends', () async {
+      await rig.install(_a, by: null);
+      await rig.allow(_a);
+      await rig.install(_a, by: null, version: '1.1.0');
+      expect(told(), AnyWebsiteAfterUpdate.ends);
+      await rig.allow(_a);
+      await rig.install(_a, by: rig.author, version: '1.2.0');
+      expect(told(), AnyWebsiteAfterUpdate.ends);
+      expect(await rig.allowed(_a), [listedHost]);
+    });
+
+    test('a version that lists no website: nothing to say', () async {
+      await installBoth();
+      await rig.allow(_a);
+      await rig.install(
+        _a,
+        by: rig.author,
+        version: '1.1.0',
+        network: const [],
+      );
+      expect(told(), AnyWebsiteAfterUpdate.notChosen);
+      expect(rig.lastRequest!.reachesAnyWebsite, isFalse);
+    });
+  });
+
   test('it stays out of backups', () {
     expect(
       isBackupSettingExcluded('$pluginAnyWebsiteSettingPrefix$_a', 'key:x'),

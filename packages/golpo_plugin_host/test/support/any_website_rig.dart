@@ -68,6 +68,9 @@ final class AnyWebsiteRig {
   final TestSigningKey author;
   final TestSigningKey otherAuthor;
 
+  /// What the user was last asked to accept.
+  ConsentRequest? lastRequest;
+
   PluginHost get host => world.ready;
 
   /// Installs or updates [id], signed by [by] (unsigned when null). When [by]
@@ -101,7 +104,10 @@ final class AnyWebsiteRig {
           : WithRotationStatements(package, [
               await _rotation(rotatedFrom, to: by!.keyId, pluginId: id),
             ]),
-      consent: (_) async => ConsentDecision.accept,
+      consent: (request) async {
+        lastRequest = request;
+        return ConsentDecision.accept;
+      },
     );
   }
 

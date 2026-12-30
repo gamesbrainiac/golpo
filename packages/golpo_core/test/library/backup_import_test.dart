@@ -600,6 +600,27 @@ void main() {
     });
 
     for (final mode in BackupImportMode.values) {
+      test('${mode.name} import neither makes nor changes the choice to let a '
+          'plugin contact any website (NET-103)', () async {
+        const made = '${pluginAnyWebsiteSettingPrefix}org.example.made';
+        const own = '${pluginAnyWebsiteSettingPrefix}org.example.own';
+        final crafted = _backup(
+          settings: {
+            made: 'key:ed25519:theirs',
+            own: 'key:ed25519:theirs',
+            'theme_mode': 'dark',
+          },
+        );
+        await b.settings.setString(own, 'key:ed25519:ours');
+
+        await b.import(crafted, mode);
+
+        expect(await b.settings.getString(made), isNull);
+        expect(await b.settings.getString(own), 'key:ed25519:ours');
+        // The archive itself was taken.
+        expect(await b.settings.getString('theme_mode'), 'dark');
+      });
+
       test('${mode.name} import ignores a watched folder address an older '
           'backup holds; the device keeps its own', () async {
         final legacy = _backup(

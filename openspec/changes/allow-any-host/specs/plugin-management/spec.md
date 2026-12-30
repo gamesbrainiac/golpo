@@ -41,7 +41,7 @@ An update that adds `*` to the network permissions MUST wait for the user's cons
 - **THEN** the newer version is installed and enabled, and the settings and keys the user entered are kept
 
 ### Requirement: The user can allow one plugin any website
-The page of an installed plugin that declares network domains without `*` SHALL offer the switch "Allow any website", off by default, in every edition. Turning it on MUST first show a warning that names the plugin and says what it could then send to any site, and MUST change nothing unless the user confirms there. Turning it off SHALL need no question. The choice SHALL hold for that plugin only, SHALL end when the plugin is removed or its signing key changes, and SHALL NOT be part of a backup.
+The page of an installed plugin that declares network domains without `*` SHALL offer the switch "Allow any website", off by default, in every edition. Turning it on MUST first show a warning that names the plugin and says that it could then send anything it knows to any website (what the user types, the books it looks up, and keys entered earlier), and MUST change nothing unless the user confirms there. Turning it off SHALL need no question. The choice SHALL hold for that plugin only, SHALL end when the plugin is removed or its signing key changes, and SHALL NOT be part of a backup that Golpo makes, nor be made or changed by restoring one. An unsigned plugin has no key that shows who made an update, so its choice SHALL end at every update. The update screen MUST say so when the update ends the choice, and MUST NOT say that keys go only to the listed websites when the choice stays.
 
 #### Scenario: Warning before any website is allowed
 - **WHEN** the user turns on "Allow any website" on the page of a plugin that declares only `api.example.org`
@@ -62,3 +62,7 @@ The page of an installed plugin that declares network domains without `*` SHALL 
 #### Scenario: New signing key ends the choice
 - **WHEN** a plugin that the user allowed any website is updated to a version with another signing key
 - **THEN** the plugin may contact only the websites it lists until the user allows it again
+
+#### Scenario: Update of an unsigned plugin ends the choice
+- **WHEN** an unsigned plugin that the user allowed any website is updated to a new version
+- **THEN** the update screen says that the user needs to allow any website again, and the plugin may contact only the websites it lists until then

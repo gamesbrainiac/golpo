@@ -140,13 +140,19 @@ const allowAnyWebsiteHint = "Lets this plugin contact websites it doesn't list";
 /// The warning before the switch goes on.
 String allowAnyWebsiteTitle(String name) => 'Let $name contact any website?';
 
-/// What the warning says. [keys] as in [anyWebsiteExplanation].
+/// What the warning says: everything the plugin knows, not only what comes
+/// later. [keys] as in [anyWebsiteExplanation].
 String allowAnyWebsiteBody(String name, {required bool keys}) =>
-    '$name can then send what you type into it'
-    '${keys ? ', including keys you enter,' : ''} to any site. Golpo does not '
-    'check those sites.';
+    '$name can then send anything it knows to any website: what you type into '
+    'it${keys ? ', the books it looks up, and your keys, also those you entered '
+              'earlier' : ' and the books it looks up'}. Golpo does not check '
+    'those websites.';
 const allowAnyWebsiteAdvice = 'Allow this only for a plugin you trust.';
 const allowAnyWebsiteCancelLabel = 'Cancel';
+
+/// On the update sheets, when the update ends the choice.
+const allowAnyWebsiteEndsLine =
+    'After this update, you need to allow any website again.';
 
 /// When the choice could not be stored; the switch stays as it was.
 String allowAnyWebsiteFailedText(String name) =>

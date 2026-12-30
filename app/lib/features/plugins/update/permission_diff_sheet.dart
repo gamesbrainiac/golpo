@@ -228,6 +228,11 @@ class _PermissionDiffSheetState extends State<PermissionDiffSheet>
                 ),
                 if (_diff.trustLowered)
                   const ConsentWarning(diffTrustLoweredWarning),
+                if (_update.anyWebsite == AnyWebsiteAfterUpdate.ends)
+                  const ConsentLine(
+                    allowAnyWebsiteEndsLine,
+                    icon: Icons.public_off,
+                  ),
                 if (added.isNotEmpty) ...[
                   const ConsentHeading(diffAddedHeading),
                   KeyedSubtree(
@@ -252,9 +257,7 @@ class _PermissionDiffSheetState extends State<PermissionDiffSheet>
                 ],
                 ConsentKeys(
                   request.secretSettingLabels,
-                  anyWebsite: request.networkDomains.contains(
-                    anyHostPermission,
-                  ),
+                  anyWebsite: request.reachesAnyWebsite,
                 ),
                 if (unchanged.isNotEmpty)
                   Padding(

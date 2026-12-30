@@ -110,8 +110,9 @@ void main() {
       await _turnOn(tester);
       expect(
         find.text(
-          'Cloud Library can then send what you type into it to any site. '
-          'Golpo does not check those sites.',
+          'Cloud Library can then send anything it knows to any website: what '
+          'you type into it and the books it looks up. Golpo does not check '
+          'those websites.',
         ),
         findsOneWidget,
       );

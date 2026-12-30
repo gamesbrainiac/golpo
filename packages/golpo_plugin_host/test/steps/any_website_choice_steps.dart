@@ -115,6 +115,29 @@ void registerAnyWebsiteChoiceSteps(StepRegistry registry) {
         isA<Updated>(),
       );
     })
+    ..define(
+      'an unsigned plugin that lists only {string} and that the user allowed '
+      'any website',
+      (ctx, args) async {
+        expect(args.single, listedHost);
+        final rig = ctx['any-website.rig'] = await AnyWebsiteRig.start();
+        expect(await rig.install(_first, by: null), isA<Installed>());
+        await rig.allow(_first);
+        expect(await rig.allowed(_first), [listedHost, '*']);
+      },
+    )
+    ..define('it is updated to a new version', (ctx, args) async {
+      expect(
+        await _rig(ctx).install(_first, by: null, version: '1.1.0'),
+        isA<Updated>(),
+      );
+    })
+    ..define('the update screen was told that the choice ends', (ctx, args) {
+      expect(
+        _rig(ctx).lastRequest!.update!.anyWebsite,
+        AnyWebsiteAfterUpdate.ends,
+      );
+    })
     ..define('the plugin may contact only the websites it lists', (
       ctx,
       args,
