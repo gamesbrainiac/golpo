@@ -42,6 +42,25 @@ As built (SUM-202): the row in Settings is hidden behind `aiSummariesAvailable` 
 
 - **D18 No "Sign in with ChatGPT"** (owner, 2026-12-30). OpenAI describes the use of a person's own ChatGPT plan for "open-source and locally hosted apps", with a callback on `127.0.0.1` only, for Plus and Pro, as a preview ([overview](https://developers.openai.com/siwc/token-sharing-open-source), [sign-in](https://developers.openai.com/siwc/token-sharing-open-source/sign-in)). Its page for [phone apps](https://developers.openai.com/siwc/native-mobile) covers signing in and says nothing about using the plan. An own API key (5.1) is the way to use OpenAI.
 
+- **D19 Models, bar and instructions** (SUM-101, 2026-12-30). Tried on a Mac with an M1 Max and 32 GB, through Ollama and the same request Golpo sends: 8 chapters of "The Man Who Was Thursday" and 10 of "The Beetle", 26 summaries for each model, read against the books by the lead.
+
+  | Model (download) | 26 summaries, without thinking | Finding |
+  | --- | --- | --- |
+  | Gemma 4 26B (16 GB) | 4 min | **Recommended.** The plot is right, a wrong detail now and then. A chapter takes about 10 seconds. |
+  | Gemma 4 12B (7.7 GB) | 8 min | Usable when there is less memory. More odd sentences. |
+  | Qwen 3.5 27B (19 GB) | 19 min | The most detail, but swaps people now and then ("Sunday commands Syme to reveal himself"). |
+  | gpt-oss 20B (13 GB) | 4 min | Not recommended: invents events (a shot is fired, Sunday "has recently died"). |
+
+  *The bar.* No event after the place reached. No main event invented or given to the wrong person. A disguise or a lie is told as one. Earlier events told late are marked as earlier. At most one wrong detail in a chapter summary. A model that misses this in more than one of ten summaries is not recommended.
+
+  *Thinking off.* These models think before they answer unless told otherwise: Gemma 4 12B then took 2 to 5 minutes for a chapter and was not clearly better. Golpo sends `reasoning_effort: "none"`. A server that refuses the field with a 400 is asked once more without it, at the same address and under the same consent, and Golpo remembers that for the address.
+
+  *Instructions.* Use only the text, not what the model knows of the book; do not guess what comes next; keep apart what happens, what someone says or believes, and what is a disguise; say "someone" rather than guess a name; an "I" is told in the third person, by name when the text gives it; the language of the text; plain sentences in the present tense, no headings, lists or opinions. Chapter: 100 to 150 words, ends with the situation at the end. Story so far: 150 to 250 words in the order in which things happened, not the order of telling. Person or place: at most 80 words, and it says so when the text does not tell.
+
+  *People need more than passages.* In a story told by an "I" the name hardly occurs: "Holt" was in one paragraph of nine chapters he tells. For a person or place Golpo therefore sends the stored chapter summaries that contain the name as well as the passages, both only up to the place reached. This adds to D6. If the name occurs in neither, nobody is asked.
+
+  *Long chapters* cut into three parts and joined lost some detail and gained no errors, so a context of 4,096 tokens works.
+
 ## Risks
 
 - A summary that is wrong and sounds sure. D9 helps; the bar of 1.1 decides which models we recommend.
