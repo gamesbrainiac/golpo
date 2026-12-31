@@ -884,6 +884,9 @@ agents:
   met-304: { model: sonnet, role: builder }
   sum-203: { model: opus, role: builder }
   met-402: { model: opus, role: builder }
+  sum-501: { model: sonnet, role: builder }
+  sum-402: { model: opus, role: builder }
+  sum-401: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -22558,24 +22561,36 @@ Log:
 - 2026-12-29T19:20:24Z lead: added by lead
 
 ### SUM-401 Read a summary aloud with the system voice
-status: backlog
+status: doing
+agent: sum-401
+lease: 2026-12-31T16:56:26Z
 depends: SUM-305
 group: add-book-summaries
 priority: medium
-updated: 2026-12-29T19:20:25Z
+updated: 2026-12-31T16:11:26Z
 
 Log:
 - 2026-12-29T19:20:25Z lead: added by lead
+- 2026-12-31T15:58:42Z lead: moved to ready
+- 2026-12-31T15:58:54Z sum-401: claimed
+- 2026-12-31T16:11:26Z sum-401: heartbeat
 
 ### SUM-402 Summaries ahead of time while charging
-status: backlog
+status: doing
+agent: sum-402
+lease: 2026-12-31T16:56:45Z
 depends: SUM-305
 group: add-book-summaries
 priority: medium
-updated: 2026-12-29T19:20:25Z
+updated: 2026-12-31T16:11:45Z
 
 Log:
 - 2026-12-29T19:20:25Z lead: added by lead
+- 2026-12-31T15:58:43Z lead: moved to ready
+- 2026-12-31T15:58:54Z sum-402: claimed
+- 2026-12-31T16:03:24Z sum-402: heartbeat
+- 2026-12-31T16:08:32Z sum-402: heartbeat
+- 2026-12-31T16:11:45Z sum-402: heartbeat
 
 ### SUM-403 Guide: Ollama and LM Studio, what is sent
 status: backlog
@@ -22588,14 +22603,19 @@ Log:
 - 2026-12-29T19:20:25Z lead: added by lead
 
 ### SUM-501 Presets for AI companies with an own key
-status: backlog
+status: doing
+agent: sum-501
+lease: 2026-12-31T17:05:58Z
 depends: SUM-305
 group: add-book-summaries
 priority: low
-updated: 2026-12-29T19:20:26Z
+updated: 2026-12-31T16:20:58Z
 
 Log:
 - 2026-12-29T19:20:26Z lead: added by lead
+- 2026-12-31T15:58:43Z lead: moved to ready
+- 2026-12-31T15:58:45Z sum-501: claimed
+- 2026-12-31T16:20:58Z sum-501: heartbeat
 
 ### SUM-502 Anthropic with an API key
 status: backlog
@@ -22746,4 +22766,13 @@ Log:
 - 2026-12-30T06:24:54Z net-103: heartbeat
 - 2026-12-30T06:36:43Z net-103: done
 - 2026-12-30T06:36:43Z lead: Security review by a separate opus agent: approved at 95768ebe
+
+### TXT-236 Whole-book estimate: the position button follows instead of saying there is no matching text
+status: ready
+group: add-companion-texts
+priority: high
+updated: 2026-12-31T16:22:01Z
+
+Log:
+- 2026-12-31T16:22:01Z lead: added by lead
 
