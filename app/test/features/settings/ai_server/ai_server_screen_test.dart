@@ -338,6 +338,46 @@ void main() {
         contains('credit'),
       );
     });
+
+    test('a refusal says what to do about it', () {
+      String text(int? status) => aiServerFailureText(
+        AiServerFailure.refused,
+        statusCode: status,
+        company: AiCompany.anthropic,
+      );
+      // Without a status the model itself declined, so the key is fine.
+      expect(text(null), contains('declined'));
+      expect(text(null), contains('another model'));
+      expect(text(413), contains(aiServerContextLabel));
+      for (final status in [500, 503, 529]) {
+        expect(text(status), contains('overloaded'));
+      }
+      for (final status in [null, 413, 500, 529]) {
+        expect(text(status), isNot(contains('key')), reason: '$status');
+      }
+      expect(text(400), contains('spending limit'));
+      expect(text(404), contains('name of the model'));
+    });
+
+    testWidgets('Anthropic needs no more than the others', (tester) async {
+      company = FakeCompany(['claude-a', 'claude-b']);
+      await open(tester);
+      await tapAi(tester, aiServerProviderKey(AiCompany.anthropic));
+      expect(find.byKey(aiServerAddressKey), findsNothing);
+      expect(find.byKey(aiServerUnsavedKey), findsOneWidget);
+      await testAiConnection(tester, token: key);
+      expect(company.calls.single.address, AiCompany.anthropic.address);
+      expect(company.calls.single.authorization, 'Bearer $key');
+      // The list is the company's, and none is chosen for the user.
+      expect(setup(tester).modelName, isNull);
+      await tapAi(tester, aiModelOptionKey('claude-b'));
+      expect(setup(tester).modelName, 'claude-b');
+      await tapAi(tester, aiServerConsentShowKey);
+      expect(find.text('Send text to Anthropic?'), findsOneWidget);
+      await tapAi(tester, aiConsentYesKey);
+      expect(setup(tester).model, isNotNull);
+      expect(find.byKey(aiServerUnsavedKey), findsNothing);
+    });
   });
 
   testWidgets('an http address is warned about, an https one is not', (

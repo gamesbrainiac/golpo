@@ -1,6 +1,8 @@
 /// The client for an AI server that speaks the OpenAI-compatible protocol
 /// (add-book-summaries design D1 to D4): `GET {base}/models` and
-/// `POST {base}/chat/completions`, and nothing else.
+/// `POST {base}/chat/completions`, and nothing else. At the address of a
+/// company with a protocol of its own it speaks that one, over the same
+/// connection and under the same rules (task 5.2, `anthropic_messages.dart`).
 ///
 /// ## One request
 ///
@@ -42,10 +44,12 @@ import 'dart:typed_data' show BytesBuilder;
 import '../net/pinned_connect.dart';
 import '../net/pinned_tls_socket.dart';
 import '../search/cancel_token.dart';
+import 'ai_company.dart';
 import 'ai_server_address.dart';
 import 'ai_server_consent.dart';
 import 'ai_server_failure.dart';
 import 'ai_server_token.dart';
+import 'anthropic_messages.dart';
 import 'home_network.dart';
 import 'summary_model.dart';
 
@@ -73,7 +77,8 @@ final class AiServerLimits {
 
 /// The models, each at its address, for which the server refused the field
 /// `reasoning_effort`, until the app ends:
-/// after a restart one refused request finds it out again.
+/// after a restart one refused request finds it out again. Also what Anthropic
+/// said about its models, which is asked for once.
 final class ReasoningRefusals {
   /// An empty memory of its own, for a test.
   ReasoningRefusals();
@@ -82,6 +87,7 @@ final class ReasoningRefusals {
   static final shared = ReasoningRefusals();
 
   final _models = <(AiServerAddress, String)>{};
+  final _anthropic = <(AiServerAddress, String), AnthropicModel>{};
 }
 
 /// See the library comment. Holds no connection between requests.
@@ -93,6 +99,7 @@ final class AiServerClient {
     this._resolver = const SystemHostResolver(),
     this._connector = const SystemPinnedConnector(),
     this._refusals,
+    this._protocol,
   });
 
   final AiServerAddress address;
@@ -106,32 +113,67 @@ final class AiServerClient {
   /// [ReasoningRefusals.shared] when null.
   final ReasoningRefusals? _refusals;
 
+  /// The protocol of the company at [address] when null. Only a test, whose
+  /// server is on loopback, gives another.
+  final AiCompanyProtocol? _protocol;
+
+  bool get _isAnthropic =>
+      (_protocol ?? AiCompany.forAddress(address)?.protocol) ==
+      AiCompanyProtocol.anthropicMessages;
+
   /// The names of the models the server offers. Needs no consent, because it
   /// sends no book text. Fails with an [AiServerException] only.
   ///
   /// The names are shown to the user, so one that is empty, very long or has
   /// invisible characters is left out, and so is what exceeds [_maxModels].
   Future<List<String>> models({CancelToken? cancel}) async {
+    if (_isAnthropic) return _anthropicModels(cancel);
     final answer = await _send('models', null, _limits.models, cancel);
-    return switch (answer) {
-      // Ollama without a model answers null in place of an empty list.
-      {'data': null} when answer.containsKey('data') => const [],
-      {'data': final List<Object?> data} =>
-        data
-            .map(
-              (model) => switch (model) {
-                {'id': final String id} => id,
-                _ => throw const AiServerException(
-                  AiServerFailure.invalidAnswer,
-                ),
-              },
-            )
-            .where(_isModelName)
-            .take(_maxModels)
-            .toList(),
-      _ => throw const AiServerException(AiServerFailure.invalidAnswer),
-    };
+    return _names(answer).take(_maxModels).toList();
   }
+
+  /// All pages of the list, which together have the time of one request.
+  Future<List<String>> _anthropicModels(CancelToken? cancel) async {
+    final spent = Stopwatch()..start();
+    final names = <String>[];
+    String? after;
+    for (var page = 0; page < _maxPages; page++) {
+      final left = _limits.models - spent.elapsed;
+      final answer = await _send(
+        'models',
+        null,
+        left,
+        cancel,
+        query: {'limit': '$anthropicModelsPerPage', 'after_id': ?after},
+      );
+      names.addAll(_names(answer));
+      if (answer['has_more'] != true || names.length >= _maxModels) break;
+      final last = answer['last_id'];
+      if (last is! String || !_isModelName(last) || last == after) {
+        throw const AiServerException(AiServerFailure.invalidAnswer);
+      }
+      after = last;
+    }
+    return names.take(_maxModels).toList();
+  }
+
+  static Iterable<String> _names(Map<String, Object?> answer) =>
+      switch (answer) {
+        // Ollama without a model answers null in place of an empty list.
+        {'data': null} when answer.containsKey('data') => const [],
+        {'data': final List<Object?> data} =>
+          data
+              .map(
+                (model) => switch (model) {
+                  {'id': final String id} => id,
+                  _ => throw const AiServerException(
+                    AiServerFailure.invalidAnswer,
+                  ),
+                },
+              )
+              .where(_isModelName),
+        _ => throw const AiServerException(AiServerFailure.invalidAnswer),
+      };
 
   /// The model [name] of this server, to which book text can be sent. Fails
   /// with [AiServerFailure.noConsent] when the user agreed to another scheme,
@@ -153,6 +195,9 @@ final class AiServerClient {
     String text,
     CancelToken? cancel,
   ) async {
+    if (_isAnthropic) {
+      return _anthropicAnswer(model, instruction, text, cancel);
+    }
     final answer = await _ask(model, {
       'model': model,
       'messages': [
@@ -167,17 +212,49 @@ final class AiServerClient {
       case {'choices': [{'finish_reason': 'content_filter'}, ...]}:
         throw const AiServerException(AiServerFailure.refused);
       case {'choices': [{'message': {'content': final String content}}, ...]}:
-        final spoken = _withoutThinking(content);
-        if (spoken.isEmpty) break;
-        return SummaryAnswer(
-          spoken,
-          readTokens: switch (answer) {
-            {'usage': {'prompt_tokens': final int tokens}} => tokens,
-            _ => null,
-          },
-        );
+        return _spoken(content, switch (answer) {
+          {'usage': {'prompt_tokens': final int tokens}} => tokens,
+          _ => null,
+        });
     }
     throw const AiServerException(AiServerFailure.invalidAnswer);
+  }
+
+  static SummaryAnswer _spoken(String content, int? readTokens) {
+    final spoken = _withoutThinking(content);
+    if (spoken.isEmpty) {
+      throw const AiServerException(AiServerFailure.invalidAnswer);
+    }
+    return SummaryAnswer(spoken, readTokens: readTokens);
+  }
+
+  /// Looks [model] up once, without book text, and then asks it. Both requests
+  /// together have the time of one, and the text goes out once at most.
+  Future<SummaryAnswer> _anthropicAnswer(
+    String model,
+    String instruction,
+    String text,
+    CancelToken? cancel,
+  ) async {
+    final known = (_refusals ?? ReasoningRefusals.shared)._anthropic;
+    final spent = Stopwatch()..start();
+    final traits = known[(address, model)] ??= AnthropicModel.read(
+      await _send(
+        // The user can type any name, so it stays one part of the path.
+        'models/${Uri.encodeComponent(model)}',
+        null,
+        _limits.models,
+        cancel,
+      ),
+    );
+    final answer = await _send(
+      'messages',
+      traits.request(model: model, instruction: instruction, text: text),
+      _limits.answer - spent.elapsed,
+      cancel,
+    );
+    final read = readAnthropicAnswer(answer);
+    return _spoken(read.text, read.readTokens);
   }
 
   /// Sends the question [body]; see "Thinking" in the library comment. Both
@@ -209,8 +286,9 @@ final class AiServerClient {
     String path,
     Map<String, Object?>? body,
     Duration limit,
-    CancelToken? cancel,
-  ) async {
+    CancelToken? cancel, {
+    Map<String, String>? query,
+  }) async {
     if (cancel?.isCancelled ?? false) {
       throw const AiServerException(AiServerFailure.cancelled);
     }
@@ -228,7 +306,8 @@ final class AiServerClient {
       } finally {
         connecting.cancel();
       }
-      final bytes = await _exchange(run, socket, address.endpoint(path), body);
+      final url = address.endpoint(path).replace(queryParameters: query);
+      final bytes = await _exchange(run, socket, url, body);
       return _decode(bytes);
     } on Object catch (error) {
       // A new exception without the cause, whose text may quote the address or
@@ -401,6 +480,9 @@ final class AiServerClient {
     if (authorization != null) {
       request.headers.set(HttpHeaders.authorizationHeader, authorization);
     }
+    if (_isAnthropic) {
+      request.headers.set('anthropic-version', anthropicVersion);
+    }
     if (body != null) {
       final bytes = utf8.encode(jsonEncode(body));
       request
@@ -483,6 +565,7 @@ final class _ServerModel implements SummaryModel {
 }
 
 const _maxModels = 1000;
+const _maxPages = 10;
 const _maxModelName = 200;
 
 /// Control and format characters (among them those that turn the direction of

@@ -2,9 +2,12 @@
 /// without a screen.
 library;
 
-import 'dart:io' show InternetAddress;
+import 'dart:async' show FutureOr;
+import 'dart:convert' show jsonDecode;
+import 'dart:io' show HttpResponse, InternetAddress;
 
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/summaries_io.dart';
 import 'package:test/test.dart';
 
 import '../support/ai_server_rig.dart';
@@ -28,6 +31,30 @@ final class _World {
       (ctx.state['aiServer.world'] ??= _World(await AiServerRig.start()))
           as _World;
 
+  final answers = <SummaryAnswer>[];
+
+  /// Asks for a summary in Anthropic's protocol, at an address led to loopback.
+  Future<void> askAnthropic() async {
+    final address = AiServerAddress.parse('http://192.168.1.20:11434/v1');
+    final client = AiServerClient(
+      address,
+      token: AiServerToken.parse(_companyKey, address),
+      refusals: ReasoningRefusals(),
+      protocol: AiCompanyProtocol.anthropicMessages,
+    );
+    try {
+      answers.add(
+        await rig.connections.run(
+          () => client
+              .model('claude-a', consent: AiServerConsent.givenFor(address))
+              .answer(instruction: 'Summarise.', text: 'The text heard.'),
+        ),
+      );
+    } on AiServerException catch (e) {
+      failures.add(e);
+    }
+  }
+
   /// Enters [address] and tests the connection, as the settings screen does.
   Future<void> enter(String address) async {
     try {
@@ -38,6 +65,24 @@ final class _World {
     }
   }
 }
+
+/// Anthropic's API: the model it is asked about, and an answer that ended for
+/// [reason].
+FutureOr<void> Function(HttpResponse) _anthropic(
+  _World world, {
+  required String reason,
+}) =>
+    (response) => json(
+      world.rig.server.seen.last.method == 'GET'
+          ? {'type': 'model', 'id': 'claude-a'}
+          : {
+              'content': [
+                {'type': 'text', 'text': 'He left.'},
+              ],
+              'stop_reason': reason,
+              'usage': {'input_tokens': 42},
+            },
+    )(response);
 
 /// Registers the steps of the user's own AI server.
 void registerAiServerSteps(StepRegistry registry) {
@@ -108,6 +153,7 @@ void registerAiServerSteps(StepRegistry registry) {
       final before = world.companyToken!;
       expect(before.headerFor(AiCompany.groq.address), isNull);
       expect(before.headerFor(AiCompany.gemini.address), isNull);
+      expect(before.headerFor(AiCompany.anthropic.address), isNull);
       expect(before.headerFor(AiCompany.openAi.address), isNotNull);
     })
     ..define('the company answers that there were too many requests or no '
@@ -133,6 +179,50 @@ void registerAiServerSteps(StepRegistry registry) {
         expect(text, isNot(contains(_companyKey)));
         expect(text, isNot(contains('quota')));
       }
+    })
+    ..define('Anthropic is set up with a key and a model', (ctx, args) async {
+      final world = await _World.of(ctx);
+      expect(AiCompany.anthropic.protocol, AiCompanyProtocol.anthropicMessages);
+      world.rig.server.answer = _anthropic(world, reason: 'end_turn');
+    })
+    ..define('a summary is asked for', (ctx, args) async {
+      await (await _World.of(ctx)).askAnthropic();
+    })
+    ..define('the instruction and the text go to its Messages API with the '
+        'key, and the text of the answer is the summary', (ctx, args) async {
+      final world = await _World.of(ctx);
+      final question = world.rig.server.seen.last;
+      expect((question.method, question.path), ('POST', '/v1/messages'));
+      expect(question.headers['authorization'], '[Bearer $_companyKey]');
+      expect(jsonDecode(question.body), {
+        'model': 'claude-a',
+        'max_tokens': greaterThan(0),
+        'system': 'Summarise.',
+        'messages': [
+          {'role': 'user', 'content': 'The text heard.'},
+        ],
+      });
+      expect(world.answers.single.text, 'He left.');
+      expect(world.answers.single.readTokens, 42);
+    })
+    ..define('Anthropic declines to answer or stops at the limit', (
+      ctx,
+      args,
+    ) async {
+      final world = await _World.of(ctx);
+      for (final reason in ['refusal', 'max_tokens']) {
+        world.rig.server.answer = _anthropic(world, reason: reason);
+        await world.askAnthropic();
+      }
+    })
+    ..define('there is no summary and the user is told which of the two it '
+        'was', (ctx, args) async {
+      final world = await _World.of(ctx);
+      expect(world.answers, isEmpty);
+      expect(world.failures.map((e) => e.failure), [
+        AiServerFailure.refused,
+        AiServerFailure.answerCutOff,
+      ]);
     })
     ..define('the token is removed and the new host receives none', (
       ctx,
