@@ -291,6 +291,11 @@ When an audiobook has no chapter metadata, its files SHALL act as chapters if th
 - **WHEN** the user turns on "Estimate position over the whole book (rough)"
 - **THEN** the reader follows by whole-book word proportion with an estimated place, and the choice is still on after restart
 
+#### Scenario: The position button follows the whole-book estimate
+- **GIVEN** a one-file audiobook without chapters whose stored match list is one row without a text chapter, and the whole-book estimate is on
+- **WHEN** the reader shows the position button
+- **THEN** the button is enabled and says "Estimated position", can turn following off and on, and shows no "No matching text" note; with the switch off, or for a chapter without a match in a book with chapters, it says there is no matching text as before
+
 #### Scenario: Opting out again
 - **GIVEN** the whole-book estimate is on
 - **WHEN** the user turns it off

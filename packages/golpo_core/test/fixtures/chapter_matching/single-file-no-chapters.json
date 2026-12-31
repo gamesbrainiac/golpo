@@ -2,6 +2,7 @@
   "scenarios": [
     "Single file, no chapters",
     "Opting in to the whole-book estimate",
+    "The position button follows the whole-book estimate",
     "Opting out again",
     "Whole-book estimate can be corrected"
   ],

@@ -887,6 +887,7 @@ agents:
   sum-501: { model: sonnet, role: builder }
   sum-402: { model: opus, role: builder }
   sum-401: { model: opus, role: builder }
+  txt-236: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -22563,26 +22564,27 @@ Log:
 ### SUM-401 Read a summary aloud with the system voice
 status: doing
 agent: sum-401
-lease: 2026-12-31T16:56:26Z
+lease: 2026-12-31T17:26:11Z
 depends: SUM-305
 group: add-book-summaries
 priority: medium
-updated: 2026-12-31T16:11:26Z
+updated: 2026-12-31T16:41:11Z
 
 Log:
 - 2026-12-29T19:20:25Z lead: added by lead
 - 2026-12-31T15:58:42Z lead: moved to ready
 - 2026-12-31T15:58:54Z sum-401: claimed
 - 2026-12-31T16:11:26Z sum-401: heartbeat
+- 2026-12-31T16:41:11Z sum-401: heartbeat
 
 ### SUM-402 Summaries ahead of time while charging
 status: doing
 agent: sum-402
-lease: 2026-12-31T16:56:45Z
+lease: 2026-12-31T17:21:58Z
 depends: SUM-305
 group: add-book-summaries
 priority: medium
-updated: 2026-12-31T16:11:45Z
+updated: 2026-12-31T16:36:58Z
 
 Log:
 - 2026-12-29T19:20:25Z lead: added by lead
@@ -22591,6 +22593,7 @@ Log:
 - 2026-12-31T16:03:24Z sum-402: heartbeat
 - 2026-12-31T16:08:32Z sum-402: heartbeat
 - 2026-12-31T16:11:45Z sum-402: heartbeat
+- 2026-12-31T16:36:58Z sum-402: heartbeat
 
 ### SUM-403 Guide: Ollama and LM Studio, what is sent
 status: backlog
@@ -22603,19 +22606,20 @@ Log:
 - 2026-12-29T19:20:25Z lead: added by lead
 
 ### SUM-501 Presets for AI companies with an own key
-status: doing
+status: review
 agent: sum-501
-lease: 2026-12-31T17:05:58Z
 depends: SUM-305
 group: add-book-summaries
 priority: low
-updated: 2026-12-31T16:20:58Z
+updated: 2026-12-31T17:28:57Z
 
 Log:
 - 2026-12-29T19:20:26Z lead: added by lead
 - 2026-12-31T15:58:43Z lead: moved to ready
 - 2026-12-31T15:58:45Z sum-501: claimed
 - 2026-12-31T16:20:58Z sum-501: heartbeat
+- 2026-12-31T17:28:57Z sum-501: OpenAI, Gemini, Groq presets; gate: 2 e2e flakes and my goldens (fixed); reruns green
+- 2026-12-31T17:28:57Z sum-501: sent to review
 
 ### SUM-502 Anthropic with an API key
 status: backlog
@@ -22768,11 +22772,15 @@ Log:
 - 2026-12-30T06:36:43Z lead: Security review by a separate opus agent: approved at 95768ebe
 
 ### TXT-236 Whole-book estimate: the position button follows instead of saying there is no matching text
-status: ready
+status: done
+agent: txt-236
 group: add-companion-texts
 priority: high
-updated: 2026-12-31T16:22:01Z
+updated: 2026-12-31T17:34:48Z
 
 Log:
 - 2026-12-31T16:22:01Z lead: added by lead
+- 2026-12-31T16:31:34Z txt-236: claimed
+- 2026-12-31T17:34:48Z txt-236: position button follows whole-book estimate; gate green, one load flake passes alone
+- 2026-12-31T17:34:48Z txt-236: done
 
