@@ -22,6 +22,7 @@ final class _World {
   final store = FakeAiServerStore();
   late final settings = AiServerSettings(store);
   final failures = <AiServerException>[];
+  AiServerToken? companyToken;
 
   static Future<_World> of(ScenarioContext ctx) async =>
       (ctx.state['aiServer.world'] ??= _World(await AiServerRig.start()))
@@ -86,7 +87,9 @@ void registerAiServerSteps(StepRegistry registry) {
       await world.settings.setAddress(company.baseAddress);
       await world.settings.setToken(_companyKey);
       await world.settings.giveConsent(company.address);
-      expect(await world.settings.token(), isNotNull);
+      final token = world.companyToken = await world.settings.token();
+      expect(token, isNotNull);
+      expect(token!.headerFor(company.address), 'Bearer $_companyKey');
       expect(await world.settings.consent(), isNotNull);
     })
     ..define('the user switches to another provider', (ctx, args) async {
@@ -101,7 +104,11 @@ void registerAiServerSteps(StepRegistry registry) {
       expect(await world.settings.token(), isNull);
       expect(await world.settings.consent(), isNull);
       expect(await world.settings.address(), AiCompany.groq.address);
-      expect(world.rig.server.seen, isEmpty);
+      // Even the token that was held before is never sent to the new address.
+      final before = world.companyToken!;
+      expect(before.headerFor(AiCompany.groq.address), isNull);
+      expect(before.headerFor(AiCompany.gemini.address), isNull);
+      expect(before.headerFor(AiCompany.openAi.address), isNotNull);
     })
     ..define('the company answers that there were too many requests or no '
         'credit is left', (ctx, args) async {

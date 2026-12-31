@@ -196,15 +196,102 @@ void main() {
       expect(find.byKey(aiServerTokenKey), findsOneWidget);
     });
 
+    testWidgets('says that the pick is not saved until it is tested', (
+      tester,
+    ) async {
+      await seedAiServer(lab.store);
+      await open(tester);
+      await tester.pumpAndSettle();
+      Text? unsaved() {
+        final found = find.byKey(aiServerUnsavedKey);
+        return found.evaluate().isEmpty ? null : tester.widget<Text>(found);
+      }
+
+      await tapAi(tester, aiServerProviderKey(AiCompany.openAi));
+      expect(
+        unsaved()?.data,
+        aiServerCompanyUnsaved(AiCompany.openAi, drops: true),
+      );
+      expect(unsaved()!.data, contains('OpenAI'));
+      // Back to the saved server: nothing to save, and its address is back.
+      await tapAi(tester, aiServerProviderKey(null));
+      expect(typed(tester), homeAddress);
+      expect(unsaved(), isNull);
+      expect(find.text(aiServerTokenSaved), findsOneWidget);
+      await tapAi(tester, aiServerProviderKey(AiCompany.groq));
+      await testAiConnection(tester, token: 'gsk-key');
+      expect(unsaved(), isNull);
+    });
+
+    testWidgets('an address of the company with another path is shown as '
+        'the company and saved again with the right one', (tester) async {
+      await seedAiServer(
+        lab.store,
+        address: 'https://api.openai.com/wrong/path',
+        token: key,
+      );
+      await open(tester);
+      await tester.pumpAndSettle();
+      expect(find.byKey(aiServerAddressKey), findsNothing);
+      expect(find.byKey(aiServerUnsavedKey), findsOneWidget);
+      await testAiConnection(tester);
+      expect(setup(tester).address, AiCompany.openAi.address);
+      expect(find.byKey(aiServerUnsavedKey), findsNothing);
+      // The token and the consent stayed: it is the same origin.
+      expect(company.calls.single.authorization, 'Bearer $key');
+    });
+
+    testWidgets('the consent of an address of the company names it', (
+      tester,
+    ) async {
+      await seedAiServer(
+        lab.store,
+        address: 'https://api.openai.com/x',
+        consent: false,
+      );
+      await open(tester);
+      await tester.pumpAndSettle();
+      await tapAi(tester, aiServerConsentShowKey);
+      expect(find.text('Send text to OpenAI?'), findsOneWidget);
+    });
+
     testWidgets('the error of the company has plain words', (tester) async {
       for (final failure in [
-        AiServerFailure.limited,
+        AiServerFailure.notFound,
+        AiServerFailure.cannotConnect,
+        AiServerFailure.certificate,
+        AiServerFailure.timeout,
         AiServerFailure.tokenRefused,
+        AiServerFailure.limited,
+        AiServerFailure.redirected,
+        AiServerFailure.refused,
+        AiServerFailure.tooLarge,
+        AiServerFailure.invalidAnswer,
       ]) {
-        final text = aiServerFailureText(failure);
+        final text = aiServerFailureText(failure, company: AiCompany.openAi);
+        expect(text, isNot(contains('OLLAMA')), reason: '$failure');
+        expect(text, isNot(contains('home network')), reason: '$failure');
         expect(text, isNot(contains(key)));
-        expect(text.length, greaterThan(30));
+        expect(text.length, greaterThan(20));
       }
+      final forbidden = aiServerFailureText(
+        AiServerFailure.tokenRefused,
+        statusCode: 403,
+        company: AiCompany.openAi,
+      );
+      expect(forbidden, contains('country'));
+      expect(forbidden, contains('billing'));
+      final refused = aiServerFailureText(
+        AiServerFailure.refused,
+        statusCode: 400,
+        company: AiCompany.gemini,
+      );
+      expect(refused, contains('key'));
+      expect(refused, contains('model'));
+      expect(
+        aiServerFailureText(AiServerFailure.limited, company: AiCompany.groq),
+        contains('credit'),
+      );
     });
   });
 

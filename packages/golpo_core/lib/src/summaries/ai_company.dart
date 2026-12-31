@@ -78,11 +78,15 @@ final class AiCompany {
   static AiCompany? byId(String id) =>
       all.where((company) => company.id == id).firstOrNull;
 
-  /// The company whose address [address] is, or null for a server of the
-  /// user's own.
+  /// The company at the scheme, host and port of [address], whatever its path,
+  /// or null for a server of the user's own. The token and the consent hold
+  /// for exactly that origin (D3, D14), so it must be the same test: the
+  /// consent then always names the company.
   static AiCompany? forAddress(AiServerAddress? address) {
     if (address == null) return null;
-    return all.where((company) => company.address == address).firstOrNull;
+    return all
+        .where((company) => company.address.origin == address.origin)
+        .firstOrNull;
   }
 
   final String id;

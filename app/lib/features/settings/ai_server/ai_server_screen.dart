@@ -168,7 +168,9 @@ class _Form extends ConsumerStatefulWidget {
 
 class _FormState extends ConsumerState<_Form> {
   late final _address = TextEditingController(
-    text: '${widget.setup.address?.base ?? ''}',
+    text:
+        AiCompany.forAddress(widget.setup.address)?.baseAddress ??
+        '${widget.setup.address?.base ?? ''}',
   );
 
   /// The company picked, or null for a server of the user's own.
@@ -208,7 +210,12 @@ class _FormState extends ConsumerState<_Form> {
     setState(() {
       _company = company;
       // A company's address is fixed; for one's own server it is typed.
-      _address.text = company?.baseAddress ?? '';
+      // What is saved, so that address and token agree with it again.
+      _address.text =
+          company?.baseAddress ??
+          (AiCompany.forAddress(_setup.address) == null
+              ? '${_setup.address?.base ?? ''}'
+              : '');
       _token.clear();
       _replacingToken = false;
       _models = null;
@@ -248,7 +255,9 @@ class _FormState extends ConsumerState<_Form> {
       await change();
       if (mounted) _say(done);
     } on Object catch (error) {
-      if (mounted) _say(aiServerErrorText(error), isError: true);
+      if (mounted) {
+        _say(aiServerErrorText(error, company: _company), isError: true);
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -310,6 +319,7 @@ class _FormState extends ConsumerState<_Form> {
       if (!mounted) return;
       final failure = error is AiServerException ? error.failure : null;
       final maybe =
+          _company == null &&
           typed != null &&
           failure != null &&
           await mayHideRefusal(
@@ -321,7 +331,7 @@ class _FormState extends ConsumerState<_Form> {
       if (!mounted || failure == AiServerFailure.cancelled && _isRemoving) {
         return;
       }
-      final text = aiServerErrorText(error);
+      final text = aiServerErrorText(error, company: _company);
       _say(
         maybe ? '$text ${aiLocalNetworkMaybe(defaultTargetPlatform)}' : text,
         isError: failure != AiServerFailure.cancelled,
@@ -412,7 +422,7 @@ class _FormState extends ConsumerState<_Form> {
         const SizedBox(height: GolpoSpacing.md),
         const Text(aiServerIntro),
         const SizedBox(height: GolpoSpacing.lg),
-        _providerChoice(),
+        _providerChoice(palette),
         const SizedBox(height: GolpoSpacing.lg),
         if (_company case final company?) ...[
           const Text(aiServerCompanyIntro, key: aiServerCompanyIntroKey),
@@ -437,7 +447,9 @@ class _FormState extends ConsumerState<_Form> {
             ),
           ),
         // Only this part follows the typing.
-        if (_company == null)
+        if (_company case final company?)
+          _companyNote(company)
+        else
           ListenableBuilder(
             listenable: _address,
             builder: (context, _) => _addressNotes(palette),
@@ -505,6 +517,26 @@ class _FormState extends ConsumerState<_Form> {
     );
   }
 
+  /// A company that is picked but not saved yet.
+  Widget _companyNote(AiCompany company) {
+    final saved = AiCompany.forAddress(_setup.address);
+    // Also an address of the company with another path is not what is used.
+    if (_busy || saved == company && _setup.address == company.address) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: GolpoSpacing.md),
+      child: Text(
+        aiServerCompanyUnsaved(
+          company,
+          drops: _setup.hasToken || _setup.hasConsent,
+        ),
+        key: aiServerUnsavedKey,
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+    );
+  }
+
   Widget _addressNotes(GolpoPalette palette) {
     final saved = _setup.address;
     final typed = _typed;
@@ -540,7 +572,7 @@ class _FormState extends ConsumerState<_Form> {
     );
   }
 
-  Widget _providerChoice() => Column(
+  Widget _providerChoice(GolpoPalette palette) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(aiServerProviderLabel, style: Theme.of(context).textTheme.bodySmall),
@@ -552,6 +584,12 @@ class _FormState extends ConsumerState<_Form> {
               key: aiServerProviderKey(company),
               label: Text(company?.name ?? aiServerOwnServer),
               selected: _company == company,
+              // Readable on both: the colours of the page's own palette.
+              selectedColor: palette.accent,
+              checkmarkColor: palette.onAccent,
+              labelStyle: _company == company
+                  ? TextStyle(color: palette.onAccent)
+                  : null,
               onSelected: _busy ? null : (_) => _pick(company),
             ),
         ],

@@ -25,6 +25,37 @@ void main() {
     );
   });
 
+  test('a company is told by scheme, host and port, whatever the path', () {
+    for (final typed in [
+      'https://api.openai.com/v1',
+      'https://api.openai.com',
+      'https://api.openai.com/',
+      'https://api.openai.com/v1/',
+      'https://api.openai.com/v1/x',
+      'https://API.OpenAI.com/v1',
+      'https://api.openai.com:443/v1',
+      'HTTPS://api.openai.com:443',
+    ]) {
+      expect(
+        AiCompany.forAddress(AiServerAddress.parse(typed)),
+        same(AiCompany.openAi),
+        reason: typed,
+      );
+    }
+    for (final typed in [
+      'http://192.168.1.20/v1',
+      'https://api.openai.com.evil.example/v1',
+      'https://api-openai.com/v1',
+      'https://evil.api.openai.com/v1',
+      'https://api.openai.com:8443/v1',
+      'http://api.openai.com/v1',
+      'https://openai.com/v1',
+    ]) {
+      final address = AiServerAddress.parse(typed);
+      expect(AiCompany.forAddress(address), isNull, reason: typed);
+    }
+  });
+
   test('the models that cannot chat are left out of the list', () {
     expect(
       AiCompany.openAi.chatModels([
