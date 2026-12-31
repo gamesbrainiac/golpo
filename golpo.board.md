@@ -889,6 +889,8 @@ agents:
   sum-401: { model: opus, role: builder }
   txt-236: { model: sonnet, role: builder }
   sum-404: { model: opus, role: builder }
+  sum-504: { model: sonnet, role: builder }
+  sum-502: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -22586,11 +22588,11 @@ Log:
 ### SUM-402 Summaries ahead of time while charging
 status: review
 agent: sum-402
-lease: 2026-12-31T23:00:50Z
+lease: 2026-12-31T23:17:48Z
 depends: SUM-305
 group: add-book-summaries
 priority: medium
-updated: 2026-12-31T22:15:50Z
+updated: 2026-12-31T23:05:57Z
 
 Log:
 - 2026-12-29T19:20:25Z lead: added by lead
@@ -22606,6 +22608,8 @@ Log:
 - 2026-12-31T22:06:59Z sum-402: sent to review
 - 2026-12-31T22:11:47Z sum-402: heartbeat
 - 2026-12-31T22:15:50Z sum-402: heartbeat
+- 2026-12-31T22:32:48Z sum-402: heartbeat
+- 2026-12-31T23:05:57Z sum-402: stopped: review fixes committed (dd9a7030); gate 4 stopped; needs gate and second review
 
 ### SUM-403 Guide: Ollama and LM Studio, what is sent
 status: backlog
@@ -22640,11 +22644,16 @@ status: ready
 depends: SUM-305
 group: add-book-summaries
 priority: low
-updated: 2026-12-31T22:29:27Z
+updated: 2026-12-31T23:05:56Z
 
 Log:
 - 2026-12-29T19:20:26Z lead: added by lead
 - 2026-12-31T22:29:27Z lead: moved to ready
+- 2026-12-31T22:29:47Z sum-502: claimed
+- 2026-12-31T22:35:46Z sum-502: heartbeat
+- 2026-12-31T22:38:05Z sum-502: heartbeat
+- 2026-12-31T23:05:56Z sum-502: stopped by the lead (owner ends all tasks): built and committed (9f1839f3); gate stopped; needs gate and security review
+- 2026-12-31T23:05:56Z sum-502: released
 
 ### SUM-503 Lead: can a phone app use Sign in with ChatGPT?
 status: done
@@ -22800,27 +22809,31 @@ Log:
 - 2026-12-31T17:34:48Z txt-236: done
 
 ### SUM-404 Landing page: a section about the Recap tab
-status: doing
-agent: sum-404
-lease: 2026-12-31T22:12:56Z
+status: ready
 depends: SUM-305
 group: add-book-summaries
 priority: high
-updated: 2026-12-31T21:27:56Z
+updated: 2026-12-31T23:05:56Z
 
 Log:
 - 2026-12-31T20:59:39Z lead: added by lead
 - 2026-12-31T20:59:56Z sum-404: claimed
 - 2026-12-31T21:04:02Z sum-404: heartbeat
 - 2026-12-31T21:27:56Z sum-404: heartbeat
+- 2026-12-31T23:05:55Z sum-404: stopped by the lead (owner ends all tasks): finished and committed (6bd249ed); final gate stopped before its end
+- 2026-12-31T23:05:56Z sum-404: released
 
 ### SUM-504 Recap: advice that fits the company; headphones out while the reading stops
 status: ready
 depends: SUM-401,SUM-501
 group: add-book-summaries
 priority: medium
-updated: 2026-12-31T22:29:27Z
+updated: 2026-12-31T23:05:57Z
 
 Log:
 - 2026-12-31T22:29:27Z lead: added by lead
+- 2026-12-31T22:29:38Z sum-504: claimed
+- 2026-12-31T22:32:44Z sum-504: heartbeat
+- 2026-12-31T23:05:57Z sum-504: stopped by the lead (owner ends all tasks): committed (5f50da8d); gate stopped; needs gate
+- 2026-12-31T23:05:57Z sum-504: released
 
