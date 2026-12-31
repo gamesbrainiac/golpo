@@ -13,6 +13,8 @@ const recapStoryNone =
     'comes after.';
 const recapWrite = 'Write the summary';
 const recapReadAll = 'Read all';
+const recapReadAloud = 'Read aloud';
+const recapReadAloudStop = 'Stop reading';
 const recapUpdate = 'Bring up to date';
 const recapAgain = 'Make it again';
 const recapBack = 'Back to the recap';
@@ -82,6 +84,23 @@ const recapHeardAnswers =
 const recapHeardYes = 'Yes, I have';
 const recapHeardNo = 'No';
 const recapHeardFailed = 'Your answer could not be saved. Try again.';
+
+// -------------------------------------------------------------- read aloud
+
+/// Why a summary in [language] is not read aloud.
+String recapVoiceText(ReadAloudProblem problem, String? language) =>
+    switch (problem) {
+      ReadAloudProblem.noVoice =>
+        'This device has no voice for the language of this summary'
+            '${language == null ? '' : ' ("$language")'} that works without '
+            'the internet. You can add one in the settings of the device, '
+            'where the voices for reading text aloud are.',
+      ReadAloudProblem.noSound =>
+        'Golpo cannot use the sound of this device right now, for example '
+            'because of a call. Try again later.',
+      ReadAloudProblem.failed =>
+        'The voice of this device did not work. Try again.',
+    };
 
 // ---------------------------------------------------------------- messages
 

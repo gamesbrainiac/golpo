@@ -10,6 +10,7 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import me.nafiulis.golpo.downloads.QueueNotifications
 import me.nafiulis.golpo.listening.ListeningChannel
+import me.nafiulis.golpo.readaloud.ReadAloudChannel
 
 /**
  * The activity audio_service binds to, plus the one platform call Golpo
@@ -21,6 +22,7 @@ import me.nafiulis.golpo.listening.ListeningChannel
  * passes the files other apps share or open with Golpo on ([IncomingFilesChannel]).
  * "Find the place by listening" ([ListeningChannel]) is here too: its one
  * permission question needs a window, and it stops when the app is not seen.
+ * Reading a summary aloud ([ReadAloudChannel]) stops then as well, and keeps the screen on.
  * They need this activity, so they are registered while it is attached to
  * the engine and handed back to [GolpoApplication]'s `unavailable` answer
  * when it leaves (PLY-606). The channels that need no activity are
@@ -32,6 +34,7 @@ class MainActivity : AudioServiceActivity() {
     private var localNetwork: LocalNetworkPermissionChannel? = null
     private var incomingFiles: IncomingFilesChannel? = null
     private var listening: ListeningChannel? = null
+    private var readAloud: ReadAloudChannel? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -45,6 +48,7 @@ class MainActivity : AudioServiceActivity() {
             it.accept(intent)
         }
         listening = ListeningChannel.register(flutterEngine.dartExecutor.binaryMessenger, this)
+        readAloud = ReadAloudChannel.register(flutterEngine.dartExecutor.binaryMessenger, this)
         // The download notification's Resume and Cancel buttons (SRD-327).
         QueueNotifications.acceptLaunch(this, intent)
     }
@@ -58,10 +62,12 @@ class MainActivity : AudioServiceActivity() {
     override fun onStart() {
         super.onStart()
         listening?.onSeen(true)
+        readAloud?.onSeen(true)
     }
 
     override fun onStop() {
         listening?.onSeen(false)
+        readAloud?.onSeen(false)
         super.onStop()
     }
 
@@ -77,6 +83,8 @@ class MainActivity : AudioServiceActivity() {
         incomingFiles = null
         listening?.detach()
         listening = null
+        readAloud?.detach()
+        readAloud = null
         pending?.success("unavailable")
         pending = null
         super.cleanUpFlutterEngine(flutterEngine)

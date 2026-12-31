@@ -110,6 +110,12 @@ final class MediaSessionController {
   /// speed.
   double Function(double chosen)? playedSpeed;
 
+  /// Silences another voice of Golpo that speaks while the book is paused (a
+  /// summary read aloud), and tells whether there was one. The app wires it;
+  /// null: there is none. A pause command calls it, and so does the one press
+  /// of a headset button, which then does not play the book.
+  bool Function()? silenceVoice;
+
   /// How far the engine's position may drift from the platform's
   /// extrapolation before the state is published again.
   final Duration positionTolerance;
@@ -255,6 +261,7 @@ final class MediaSessionController {
         }
         return engine.play();
       case MediaSessionCommand.pause:
+        silenceVoice?.call();
         return engine.pause();
       case MediaSessionCommand.seek:
         if (position == null) return Future.value();
