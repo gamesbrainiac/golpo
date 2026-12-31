@@ -17,6 +17,7 @@ import 'package:golpo/features/downloads/notifications_off_hint.dart'
 import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo/features/player/recap/recap_jobs.dart';
 import 'package:golpo/features/player/recap/recap_providers.dart';
+import 'package:golpo/features/player/recap/recap_reading.dart';
 import 'package:golpo/features/player/recap/recap_text.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_screen.dart'
     show aiServerLocation;
@@ -32,6 +33,8 @@ const recapPageTitleKey = ValueKey('recap-page-title');
 const recapBackKey = ValueKey('recap-back');
 const recapWriteKey = ValueKey('recap-write');
 const recapReadAllKey = ValueKey('recap-read-all');
+const recapReadAloudKey = ValueKey('recap-read-aloud');
+const recapVoiceKey = ValueKey('recap-voice');
 const recapUpdateKey = ValueKey('recap-update');
 const recapAgainKey = ValueKey('recap-again');
 const recapStopKey = ValueKey('recap-stop');
@@ -85,6 +88,14 @@ class _RecapTabState extends ConsumerState<RecapTab> {
 
   String get _bookId => widget.bookId;
   RecapJobs get _jobs => ref.read(recapJobsProvider.notifier);
+  late final RecapReader _reader = ref.read(recapReadingProvider.notifier);
+
+  @override
+  void initState() {
+    super.initState();
+    // Now, because `dispose` may not read a provider.
+    _reader;
+  }
 
   @override
   void didUpdateWidget(RecapTab old) {
@@ -100,6 +111,9 @@ class _RecapTabState extends ConsumerState<RecapTab> {
 
   @override
   void dispose() {
+    // With the player goes the button that stops the voice. Later, because no
+    // provider may change while the widgets are taken away.
+    scheduleMicrotask(_reader.stop);
     _name.dispose();
     super.dispose();
   }
@@ -131,6 +145,8 @@ class _RecapTabState extends ConsumerState<RecapTab> {
     if (open == null) return;
     // Its message was read. A running one goes on.
     _jobs.dismiss((_bookId, open));
+    // The list has a button to stop only for the story.
+    if (open != _story) _reader.stop();
     setState(() => _open = null);
     announceToScreenReader(context, 'Recap');
   }
@@ -380,10 +396,12 @@ class _RecapTabState extends ConsumerState<RecapTab> {
         const SizedBox(height: GolpoSpacing.md),
         _label(view, found),
         const SizedBox(height: GolpoSpacing.lg),
+        ..._voiceProblem(_story),
         Wrap(
           spacing: GolpoSpacing.md,
           runSpacing: GolpoSpacing.sm,
           children: [
+            _readAloud(_story, found.summary),
             FilledButton(
               key: recapReadAllKey,
               style: FilledButton.styleFrom(minimumSize: _minTarget),
@@ -491,6 +509,9 @@ class _RecapTabState extends ConsumerState<RecapTab> {
           ],
           ..._work(subject, view, work),
           if (found != null) ...[
+            ..._voiceProblem(subject),
+            _readAloud(subject, found.summary),
+            const SizedBox(height: GolpoSpacing.lg),
             // Plain text on purpose: a model's Markdown and links mean nothing
             // here.
             Column(
@@ -540,6 +561,40 @@ class _RecapTabState extends ConsumerState<RecapTab> {
   }
 
   // ---------------------------------------------------------------- shared
+
+  /// What the voice does with [subject]; null when it has nothing to do with
+  /// it.
+  RecapReading? _readingOf(SummarySubject subject) {
+    final reading = ref.watch(recapReadingProvider);
+    return reading?.key == (_bookId, subject) ? reading : null;
+  }
+
+  Widget _readAloud(SummarySubject subject, BookSummary summary) {
+    final isReading = _readingOf(subject)?.isReading ?? false;
+    return OutlinedButton.icon(
+      key: recapReadAloudKey,
+      style: OutlinedButton.styleFrom(minimumSize: _minTarget),
+      onPressed: isReading
+          ? _reader.stop
+          : () => unawaited(_reader.read((_bookId, subject), summary.text)),
+      icon: Icon(isReading ? Icons.stop : Icons.volume_up_outlined),
+      label: Text(isReading ? recapReadAloudStop : recapReadAloud),
+    );
+  }
+
+  List<Widget> _voiceProblem(SummarySubject subject) => [
+    if (_readingOf(subject) case RecapReading(
+      :final problem?,
+      :final language,
+    )) ...[
+      Semantics(
+        container: true,
+        liveRegion: true,
+        child: Text(recapVoiceText(problem, language), key: recapVoiceKey),
+      ),
+      const SizedBox(height: GolpoSpacing.lg),
+    ],
+  ];
 
   Widget _update(SummarySubject subject) => OutlinedButton(
     key: recapUpdateKey,

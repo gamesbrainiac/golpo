@@ -64,6 +64,9 @@ import WebKit
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "GolpoLocalNetworkProbe") {
       LocalNetworkProbe.register(messenger: registrar.messenger())
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "GolpoReadAloud") {
+      ReadAloudChannel.register(messenger: registrar.messenger())
+    }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "GolpoRoutePicker") {
       RoutePickerViewFactory.register(registrar: registrar)
     }
