@@ -48,7 +48,7 @@ const _leastTextTokens = 256;
 /// A chapter with fewer words ("Part Two", the first lines of one just begun)
 /// goes into the story as it is. A summary of 100 words would be longer, and
 /// a model fills it with inventions.
-const _shortChapterWords = 100;
+const shortChapterWords = 100;
 
 /// With fewer words heard there is no story of 150 to 250 words to tell.
 const _leastStoryWords = 250;
@@ -499,7 +499,7 @@ final class _Work {
     final texts = <int, String>{};
     for (final i in chapters) {
       final section = _heard.sections[i];
-      if (_heard.text.wordsOf(section) < _shortChapterWords) {
+      if (_heard.text.wordsOf(section) < shortChapterWords) {
         texts[i] = (await _paragraphs(_heard.text, section)).join('\n\n');
       } else if (await _storedChapter(i) case final stored?) {
         texts[i] = stored;

@@ -5,10 +5,14 @@ library;
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 
-/// Keeps all five values (address, token, consent, model and context size) in
-/// the secure storage of the device.
+/// Where a server was reached. After [home] iOS has asked about the home
+/// network and the user has allowed it.
+enum AiServerReached { home, elsewhere }
+
+/// Keeps all six values (address, token, consent, model, context size and
+/// whether it was reached) in the secure storage of the device.
 ///
-/// Only the token is a secret. The other four are here because this is the one
+/// Only the token is a secret. The other five are here because this is the one
 /// place that no backup takes: Golpo's own backup reads the library database,
 /// Android's backup rules exclude the files of the secure storage, and on iOS
 /// its items never leave the device (`flutter_secure_key_value_store.dart`).
@@ -27,6 +31,7 @@ final class SecureAiServerStore implements AiServerStore {
   static const _consent = '$_prefix.consent';
   static const _model = '$_prefix.model';
   static const _context = '$_prefix.context';
+  static const _reached = '$_prefix.reached';
 
   @override
   Future<String?> readAddress() => _read(_address);
@@ -63,9 +68,25 @@ final class SecureAiServerStore implements AiServerStore {
   Future<void> writeContextTokens(int? tokens) =>
       _write(_context, tokens?.toString());
 
+  /// Where the server was when iOS let Golpo reach it, or null when that has
+  /// not happened yet at this address.
+  Future<AiServerReached?> readReached() async =>
+      AiServerReached.values.asNameMap()[await _read(_reached)];
+
+  /// Stores where the server was reached; null removes it.
+  Future<void> writeReached(AiServerReached? where) =>
+      _write(_reached, where?.name);
+
   /// Deletes everything an earlier install left behind, the token first.
   Future<void> wipe() async {
-    for (final key in [_token, _consent, _address, _model, _context]) {
+    for (final key in [
+      _token,
+      _consent,
+      _address,
+      _model,
+      _context,
+      _reached,
+    ]) {
       await _store.delete(key);
     }
   }

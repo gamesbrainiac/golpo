@@ -134,6 +134,27 @@ String _system(TargetPlatform platform) =>
 String _permission(TargetPlatform platform) =>
     platform == TargetPlatform.iOS ? 'Local Network' : 'Nearby devices';
 
+// Summaries ahead of time (D11).
+const aiAheadHeading = 'Ahead of time';
+const aiAheadTitle = 'Prepare while charging';
+const aiAheadExplanation =
+    'Golpo sends the chapters you have finished to this server and keeps their '
+    'summaries, so that a recap is ready sooner. Only while this device charges '
+    'on a network without a data limit, and only for books you have begun and '
+    'not finished.';
+
+/// What to expect of it: nothing runs once the app is closed.
+String aiAheadLimits(TargetPlatform platform) => platform == TargetPlatform.iOS
+    ? 'This works while Golpo is open on the screen or playing. iOS stops it '
+          'soon after you leave Golpo, and it goes on the next time.'
+    : 'This works while Golpo is open or playing. Android may stop it some time '
+          'after you leave Golpo, and it goes on the next time.';
+
+/// Beside an `http` address (D17): nobody looks on when this sends text.
+const aiAheadPlainHttp =
+    'With this http address, turn it off before you charge on a network that '
+    'is not yours: Golpo cannot tell the networks apart.';
+
 const aiServerRemove = 'Remove server';
 const aiServerRemoveTitle = 'Remove the server?';
 const aiServerRemoveBody =

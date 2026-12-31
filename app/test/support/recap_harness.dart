@@ -104,6 +104,9 @@ final class RecapWorld implements AiServerConnection {
 
   late String bookId;
 
+  /// What a test adds to [overrides].
+  final List<Override> moreOverrides = [];
+
   List<Override> get overrides => [
     aiServerSecureStoreProvider.overrideWithValue(secure),
     localNetworkAccessProvider.overrideWithValue(network),
@@ -115,6 +118,7 @@ final class RecapWorld implements AiServerConnection {
       yield* textIds.stream;
     }),
     ...playerTextOverrides().cast<Override>(),
+    ...moreOverrides,
   ];
 
   @override

@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_controller.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_store.dart';
+import 'package:golpo/platform/local_network/local_network_access.dart';
 import 'package:golpo/platform/secure_storage/flutter_secure_key_value_store.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
@@ -400,5 +401,94 @@ void main() {
       lab.store.seed('golpo.ai-server.context', odd);
       expect((await open()).contextTokens, defaultContextTokens, reason: odd);
     }
+  });
+
+  group('a request without a question of the system', () {
+    late bool Function() isNoted;
+    setUp(
+      () =>
+          isNoted = () =>
+              lab.store.items.keys.any((key) => key.endsWith('.reached')),
+    );
+
+    Future<bool> canConnect() => controller().canConnectWithoutQuestion();
+
+    /// The note is written after the answer is there.
+    Future<void> noted() async {
+      for (var i = 0; i < 100 && !isNoted(); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      expect(isNoted(), isTrue);
+    }
+
+    test(
+      'is always possible where nothing is asked, and notes nothing',
+      () async {
+        await seedAiServer(lab.store);
+        await open();
+        expect(await canConnect(), isTrue);
+        await controller().listModels();
+        await pumpEventQueue();
+        expect(isNoted(), isFalse);
+      },
+    );
+
+    test('is not possible at home while Android has not allowed it', () async {
+      lab.network.now = LocalNetworkStatus.notAllowed;
+      await seedAiServer(lab.store);
+      await open();
+      expect(await canConnect(), isFalse);
+      lab.names['ai.example'] = ['93.184.216.34'];
+      await controller().saveServer('https://ai.example/v1');
+      expect(await canConnect(), isTrue);
+    });
+
+    test('is possible on iOS once the server was reached, until another one '
+        'is entered', () async {
+      lab.network.now = LocalNetworkStatus.askedOnConnect;
+      await seedAiServer(lab.store);
+      await open();
+      expect(await canConnect(), isFalse);
+      lab.down = true;
+      await expectLater(controller().listModels(), throwsA(anything));
+      await pumpEventQueue();
+      expect(await canConnect(), isFalse);
+      lab.down = false;
+      await controller().listModels();
+      await noted();
+      expect(await canConnect(), isTrue);
+      // Also when a model is chosen, and after a restart.
+      await controller().chooseModel('qwen3.5:4b');
+      expect(await canConnect(), isTrue);
+      await open();
+      expect(await canConnect(), isTrue);
+      await controller().saveServer(_otherAddress);
+      expect(isNoted(), isFalse);
+      expect(await canConnect(), isFalse);
+    });
+
+    test('is possible on iOS after a summary too', () async {
+      lab.network.now = LocalNetworkStatus.askedOnConnect;
+      await seedAiServer(lab.store);
+      await open();
+      lab.answer = chatAnswer('A summary.');
+      await ask(model()!);
+      await noted();
+      expect(await canConnect(), isTrue);
+    });
+
+    test('is not possible on iOS when the name leads home only now', () async {
+      lab.network.now = LocalNetworkStatus.askedOnConnect;
+      lab.names['box.example'] = ['93.184.216.34'];
+      await seedAiServer(lab.store, address: 'https://box.example/v1');
+      await SecureAiServerStore(lab.store)
+          .writeReached(AiServerReached.elsewhere);
+      await open();
+      expect(await canConnect(), isTrue);
+      lab.names['box.example'] = ['192.168.1.9'];
+      expect(await canConnect(), isFalse);
+      lab.names.clear();
+      expect(await canConnect(), isFalse, reason: 'it may lead home');
+    });
   });
 }

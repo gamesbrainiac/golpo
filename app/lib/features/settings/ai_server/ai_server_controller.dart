@@ -2,6 +2,8 @@
 /// made with (add-book-summaries design D3, D4, D14 and D17).
 library;
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_connection.dart';
@@ -151,6 +153,7 @@ class AiServerController extends AsyncNotifier<AiServerSetup> {
       if ((await _settings.address())?.origin != next.origin) {
         await _store.writeModel(null);
         await _store.writeContextTokens(null);
+        await _store.writeReached(null);
       }
       await _settings.setAddress(typed);
       if (token.isNotEmpty) await _settings.setToken(token);
@@ -172,12 +175,14 @@ class AiServerController extends AsyncNotifier<AiServerSetup> {
     final connect = ref.read(aiServerConnectorProvider);
     final connection = connect(address, await _settings.token());
     final either = _either(server, cancel);
-    return _reasoned(
+    final models = await _reasoned(
       address,
       () => connection.models(cancel: either),
       either,
       retry: true,
     );
+    unawaited(_noteReached(address));
+    return models;
   }
 
   /// [ask], with a refusal of the system told from a server that is not there.
@@ -231,13 +236,58 @@ class AiServerController extends AsyncNotifier<AiServerSetup> {
     }
   }
 
-  /// Removes all five values, the token first.
+  /// Removes all six values, the token first.
   Future<void> remove() => _change(() async {
     await _markWithdrawn();
     await _settings.remove();
     await _store.writeModel(null);
     await _store.writeContextTokens(null);
+    await _store.writeReached(null);
   });
+
+  /// Whether a request to the saved server now brings up no question of the
+  /// system about the home network. For work that nobody waits for; one that
+  /// the user asks for explains the question instead (`askForLocalNetwork`).
+  ///
+  /// iOS asks at the first connection and does not say whether it has asked,
+  /// so there the server must have been reached before, and in the home
+  /// network when it is there now.
+  Future<bool> canConnectWithoutQuestion() async {
+    final address = state.value?.address;
+    if (address == null) return false;
+    final status = await _access.status();
+    if (status == LocalNetworkStatus.allowed ||
+        status == LocalNetworkStatus.unknown) {
+      return true;
+    }
+    final reached = status == LocalNetworkStatus.askedOnConnect
+        ? await _store.readReached()
+        : AiServerReached.elsewhere;
+    if (reached != AiServerReached.elsewhere) return reached != null;
+    return !(await homeHostOf(address, _resolver)).maybeHome;
+  }
+
+  /// Remembers for [canConnectWithoutQuestion] that [address] has answered.
+  Future<void> _noteReached(AiServerAddress address) async {
+    try {
+      if (await _access.status() != LocalNetworkStatus.askedOnConnect) return;
+      if (await _store.readReached() == AiServerReached.home) return;
+      final (:maybeHome, :host) = await homeHostOf(address, _resolver);
+      if (maybeHome && host == null) return;
+      final where = maybeHome
+          ? AiServerReached.home
+          : AiServerReached.elsewhere;
+      // In turn with the changes: another address may be saved by now.
+      final done = _last.then((_) async {
+        if ((await _settings.address())?.origin != address.origin) return;
+        await _store.writeReached(where);
+      });
+      _last = done.then<void>((_) {}, onError: (_) {});
+      await done;
+    } on Object {
+      // Nothing is made ahead of time then; what the user asked for is done.
+    }
+  }
 
   Future<void> _change(Future<void> Function() write) {
     _drop();
@@ -299,7 +349,11 @@ class AiServerController extends AsyncNotifier<AiServerSetup> {
                   .read(aiServerConnectorProvider)(address, token)
                   .model(name, consent: consent, contextTokens: contextTokens),
               _current,
-              (ask, cancel) => _reasoned(address, ask, cancel),
+              (ask, cancel) async {
+                final answer = await _reasoned(address, ask, cancel);
+                unawaited(_noteReached(address));
+                return answer;
+              },
             ),
     );
   }

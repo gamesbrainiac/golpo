@@ -1,0 +1,336 @@
+// Summaries of finished chapters ahead of time (add-book-summaries D11, D14).
+@Timeout(Duration(seconds: 30))
+library;
+
+import 'dart:async';
+
+import 'package:drift/drift.dart' show Value;
+import 'package:golpo_core/golpo_core.dart';
+import 'package:test/test.dart';
+
+import '../support/ahead_rig.dart';
+import '../support/summary_rig.dart';
+
+void main() {
+  late SummaryRig rig;
+  late AheadRig device;
+
+  setUp(() async {
+    rig = await SummaryRig.create();
+    device = AheadRig(rig);
+  });
+  tearDown(() => rig.dispose());
+
+  SummariesAhead ahead() => device.ahead;
+  List<AskedOf> asked() => rig.model!.asked;
+
+  /// Every request waits until the returned one is completed.
+  Completer<String> hold() {
+    final answer = Completer<String>();
+    rig.model!.reply = (_) => answer.future;
+    return answer;
+  }
+
+  Future<void> until(bool Function() done) async {
+    while (!done()) {
+      await Future<void>.delayed(const Duration(milliseconds: 1));
+    }
+  }
+
+  /// Chapter 1 needs several requests.
+  void makeLong() => rig.chapters = [
+    [for (var p = 1; p <= 90; p++) markedParagraph(1, p)],
+    [for (var p = 1; p <= 20; p++) markedParagraph(2, p)],
+  ];
+
+  group('which chapters:', () {
+    test('those heard to the end, and nothing twice', () async {
+      await device.listen(2.5);
+      await ahead().switchOn();
+      expect(await device.stored, [0, 1]);
+      expect(rig.model!.sent, isNot(contains('c3p')));
+      expect(device.made, [rig.bookId, rig.bookId]);
+      await ahead().look();
+      await ahead().look(everywhere: true);
+      expect(asked(), hasLength(2));
+      await device.listen(3);
+      await ahead().look();
+      expect(await device.stored, [0, 1, 2]);
+    });
+
+    test('none while it is off, and none by itself before', () async {
+      await device.listen(3);
+      await ahead().look();
+      expect(asked(), isEmpty);
+      expect(device.checks, 0);
+    });
+
+    test('no preface, and no chapter of a few words', () async {
+      rig
+        ..titles = {0: 'Preface'}
+        ..chapters[1] = ['Part one.'];
+      await device.listen(4);
+      await ahead().switchOn();
+      expect(await device.stored, [2, 3]);
+    });
+
+    test('of no book that was not started or is finished', () async {
+      rig.playChapters(3);
+      await ahead().switchOn();
+      expect(asked(), isEmpty);
+      await device.listen(3, finished: true);
+      await ahead().look();
+      expect(asked(), isEmpty);
+    });
+
+    test('of no book that asks whether the part before was heard', () async {
+      rig.question = HeardBeforeQuestion(
+        bookId: rig.bookId,
+        upToMs: 3 * summaryChapterMs,
+        chapter: null,
+      );
+      await device.listen(3);
+      await ahead().switchOn();
+      expect(asked(), isEmpty);
+      // Answered: nothing else has changed.
+      rig.question = null;
+      await ahead().look();
+      expect(await device.stored, [0, 1, 2]);
+    });
+
+    test('the book played last comes first', () async {
+      final db = rig.world.db;
+      final other = await rig.world.addBook('Emma');
+      await rig.world.db.customStatement(
+        'INSERT INTO companion_texts '
+        '(id, book_id, format, title, source_kind, size, sha256, '
+        'converted_version, imported_at) '
+        "VALUES ('other', ?, 'txt', 'Emma', 'device', 1, 'x', 1, 0)",
+        [other],
+      );
+      await device.listen(1);
+      await db
+          .into(db.progress)
+          .insert(
+            ProgressCompanion.insert(
+              bookId: other,
+              lastPlayedAt: Value(
+                device.clock.now().add(const Duration(hours: 1)),
+              ),
+            ),
+          );
+      expect(
+        [for (final b in await startedBooks(db)) b.id],
+        [other, rig.bookId],
+      );
+    });
+  });
+
+  test('without a consent nothing is sent, and it is no failure', () async {
+    final model = rig.model!;
+    rig.model = null;
+    await device.listen(2);
+    await ahead().switchOn();
+    expect(await device.stored, isEmpty);
+    rig.model = model;
+    await ahead().look();
+    expect(await device.stored, [0, 1]);
+  });
+
+  group('it ends', () {
+    test('between two chapters when the charger is pulled out', () async {
+      await device.listen(3);
+      rig.model!.reply = (_) {
+        device.mayWork = false;
+        return 'A summary.';
+      };
+      await ahead().switchOn();
+      expect(await device.stored, [0]);
+      expect(asked(), hasLength(1));
+    });
+
+    test('between two parts of a long chapter too', () async {
+      makeLong();
+      await device.listen(1);
+      rig.model!.reply = (_) {
+        device.mayWork = false;
+        return 'A summary.';
+      };
+      await ahead().switchOn();
+      expect(asked().length, lessThan(3));
+      expect(await device.stored, isEmpty);
+    });
+
+    test('after the running request when it is switched off', () async {
+      await device.listen(3);
+      final answer = hold();
+      final work = ahead().switchOn();
+      await until(() => asked().isNotEmpty);
+      ahead().switchOff();
+      answer.complete('The first chapter.');
+      await work;
+      expect(asked(), hasLength(1));
+      // What was asked for already is kept.
+      expect(await device.stored, [0]);
+      await ahead().look();
+      expect(asked(), hasLength(1));
+    });
+
+    test('before the next part when it is switched off', () async {
+      makeLong();
+      await device.listen(1);
+      final answer = hold();
+      final work = ahead().switchOn();
+      await until(() => asked().isNotEmpty);
+      ahead().switchOff();
+      answer.complete('The first part.');
+      await work;
+      expect(asked(), hasLength(1));
+      expect(await device.stored, isEmpty);
+    });
+
+    test('at once when the text is taken away or the app closes', () async {
+      await device.listen(2);
+      for (final end in [() => device.textGone!(), ahead().close]) {
+        final answer = hold();
+        final before = asked().length;
+        final work = ahead().switchOn();
+        await until(() => asked().length > before);
+        end();
+        answer.complete('Too late.');
+        await work;
+        expect(asked(), hasLength(before + 1));
+        expect(await device.stored, isEmpty);
+      }
+    });
+  });
+
+  group('the user goes first:', () {
+    test('nothing is begun while a summary is waited for', () async {
+      await device.listen(2);
+      device.isUserWaiting = true;
+      await ahead().switchOn();
+      expect(asked(), isEmpty);
+      device.isUserWaiting = false;
+      await ahead().look();
+      expect(await device.stored, [0, 1]);
+    });
+
+    test('a request for something else ends the running one', () async {
+      await device.listen(3);
+      final answer = hold();
+      final work = ahead().switchOn();
+      await until(() => asked().isNotEmpty);
+      device.isUserWaiting = true;
+      ahead().makeWayFor(rig.bookId, SummarySubject.chapter(2));
+      final wanted = rig.get(SummarySubject.chapter(2));
+      answer.complete('The third chapter.');
+      expect(await wanted, isA<SummaryReady>());
+      await work;
+      expect(await device.stored, [2]);
+      // Being stopped is no failure: it goes on at once afterwards.
+      device.isUserWaiting = false;
+      await ahead().look();
+      expect(await device.stored, [0, 1, 2]);
+    });
+
+    test('a request that needs the running chapter waits for it', () async {
+      await device.listen(3);
+      final answer = hold();
+      final work = ahead().switchOn();
+      await until(() => asked().isNotEmpty);
+      device.isUserWaiting = true;
+      ahead()
+        ..makeWayFor(rig.bookId, SummarySubject.chapter(0))
+        ..makeWayFor(rig.bookId, const SummarySubject.storySoFar());
+      final story = rig.get(const SummarySubject.storySoFar());
+      answer.complete('A summary.');
+      expect(await story, isA<SummaryReady>());
+      await work;
+      // Three chapters and the story: none was made twice.
+      expect(asked(), hasLength(4));
+    });
+  });
+
+  group('a server that fails', () {
+    void fail([AiServerFailure failure = AiServerFailure.cannotConnect]) =>
+        rig.model!.reply = (_) => throw AiServerException(failure);
+
+    Future<void> pass(Duration time) {
+      device.clock.advance(time);
+      return ahead().look();
+    }
+
+    test('is left alone for longer and longer', () async {
+      rig.chapters = [
+        for (var c = 1; c <= 30; c++)
+          [for (var p = 1; p <= 4; p++) markedParagraph(c, p)],
+      ];
+      await device.listen(30);
+      fail();
+      await ahead().switchOn();
+      expect(asked(), hasLength(1));
+      // Whatever happens in the pause, nothing is sent.
+      for (var i = 0; i < 20; i++) {
+        await ahead().look(everywhere: true);
+      }
+      expect(asked(), hasLength(1));
+      await pass(const Duration(minutes: 14));
+      expect(asked(), hasLength(1));
+      await pass(const Duration(minutes: 1));
+      expect(asked(), hasLength(2));
+      await pass(const Duration(minutes: 29));
+      expect(asked(), hasLength(2));
+      await pass(const Duration(minutes: 1));
+      expect(asked(), hasLength(3));
+      // A week, looked at every five minutes: four a day in the end.
+      for (var i = 0; i < 7 * 24 * 12; i++) {
+        await pass(const Duration(minutes: 5));
+      }
+      expect(asked().length, inInclusiveRange(25, 35));
+    });
+
+    test('is asked again at once after it was changed', () async {
+      await device.listen(2);
+      fail();
+      await ahead().switchOn();
+      rig.model!.reply = null;
+      await ahead().look();
+      expect(await device.stored, isEmpty);
+      await ahead().startAfresh();
+      expect(await device.stored, [0, 1]);
+    });
+
+    test('with one chapter does not keep the others from it', () async {
+      await device.listen(3);
+      rig.model!.reply = (request) => request.text.contains('c1p1 ')
+          ? throw const AiServerException(AiServerFailure.invalidAnswer)
+          : 'A summary.';
+      await ahead().switchOn();
+      expect(await device.stored, isEmpty);
+      for (var i = 0; i < 100; i++) {
+        await pass(const Duration(hours: 6));
+      }
+      expect(await device.stored, [1, 2]);
+      // And it is given up in the end.
+      expect(asked(), hasLength(2 + SummariesAhead.mostTries));
+    });
+  });
+
+  test(
+    'a library that cannot be read is no error, and is tried later',
+    () async {
+      await device.listen(1);
+      device.libraryError = StateError('locked');
+      await ahead().switchOn();
+      expect(device.looks, 1);
+      await ahead().look();
+      expect(device.looks, 1);
+      device
+        ..libraryError = null
+        ..clock.advance(SummariesAhead.firstPause);
+      await ahead().look();
+      expect(await device.stored, [0]);
+    },
+  );
+}
