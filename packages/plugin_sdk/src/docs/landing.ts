@@ -440,10 +440,10 @@ export function renderLanding(sources: LandingSources): string {
     gallery("rc", "The Recap tab", [
       card(
         "The story so far.",
-        "Every summary says that an AI wrote it and how far it reaches.",
+        "Written by the AI on your server, up to where you stopped.",
         phone(
           "recap-story",
-          "The story so far of Dracula, with the note that an AI wrote it",
+          "The story so far of Dracula, as far as chapter 6",
           "w296",
         ),
       ),
@@ -459,8 +459,12 @@ export function renderLanding(sources: LandingSources): string {
       ),
       card(
         "Who was Renfield?",
-        "Ask about a name. Golpo looks for it only in what you’ve heard.",
-        phone("recap-person", "A summary about Renfield in Dracula", "w296"),
+        "Ask about a name. Golpo looks for it only in what you’ve heard. Every summary says that an AI wrote it.",
+        phone(
+          "recap-person",
+          "A summary about Renfield, with the note that an AI wrote it and can be wrong",
+          "w296",
+        ),
       ),
       card(
         "Golpo asks first.",

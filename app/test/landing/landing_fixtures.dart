@@ -185,9 +185,9 @@ const List<String> recapDraculaTitles = [
   '6. Mina Murray’s Journal',
 ];
 
-/// Where the player stands in the Recap pictures: late in chapter 6. Every
-/// summary below stops there.
-const Duration recapDraculaPlace = Duration(minutes: 58, seconds: 12);
+/// Where the player stands in the Recap pictures: the last seconds of chapter
+/// 6. All six chapters were heard, and every summary below ends with them.
+const Duration recapDraculaPlace = Duration(minutes: 59, seconds: 48);
 
 /// The names that occur in each chapter, for the text the service searches.
 const List<String> _recapDraculaNames = [
@@ -199,26 +199,49 @@ const List<String> _recapDraculaNames = [
   'Whitby Lucy Westenra Renfield',
 ];
 
-/// Our own words, true to chapters 1 to 6 of the book.
-const String recapDraculaStory =
-    'Jonathan Harker, a young solicitor, travels to Transylvania to help '
-    'Count Dracula buy a house near London. He soon finds that he is a '
-    'prisoner in the castle. The Count has no reflection, climbs down the '
-    'walls head first and lies in a box of earth by day. He leaves for '
-    'England with fifty such boxes, and Harker decides to climb out.\n\n'
-    'In England, Lucy Westenra gets three proposals in one day. She turns '
-    'down Dr. Seward and Quincey Morris and accepts Arthur Holmwood.\n\n'
-    'Mina Murray, who is engaged to Harker, joins Lucy in Whitby. Lucy has '
-    'begun to walk in her sleep, and Mina worries because she hears so little '
-    'from Jonathan.';
+/// The model that wrote the two texts below; the label in the pictures names
+/// it.
+const String recapDraculaModel = 'gemma4:26b';
 
+/// The story so far up to the end of chapter 6. Real output, word for word:
+/// written by gemma4:26b on 2026-12-31 through Golpo's own summary service and
+/// client, from chapters 1 to 6 of Project Gutenberg's ebook 345 (public
+/// domain). Never edit it by hand: a picture that says "Written by an AI" must
+/// show what the AI wrote. For another text, ask the model again.
+const String recapDraculaStory =
+    'Jonathan Harker travels through the Carpathian mountains to meet Count '
+    'Dracula. During his journey, he encounters fearful locals and '
+    'experiences a terrifying night trip through the mountains. Upon '
+    'arriving at the castle, Harker meets the Count, who displays strange '
+    'physical traits and immense strength. Harker soon realizes he is a '
+    'prisoner. He observes that the Count has no reflection, and after a '
+    "frightening incident involving a cut on Harker's face, the Count throws "
+    'a shaving glass out of the window. Harker discovers the castle is a '
+    'prison where all exits are locked. \n\n'
+    "The Count monitors Harker's correspondence and Harker witnesses the "
+    'Count crawling down a wall like a lizard. After a terrifying encounter '
+    'with three young women, Harker remains trapped. The Count eventually '
+    'departs with the Szgany, leaving Harker alone in the castle to attempt '
+    'a perilous escape.\n\n'
+    'In England, Mina Murray writes to Lucy Westenra about her work and her '
+    'fiancé, Jonathan. Lucy shares news of various marriage proposals, '
+    'including those from Dr. John Seward and Quincey Morris, before '
+    'mentioning a third proposal. As Mina waits anxiously for news from '
+    'Jonathan, she notes that Lucy has begun sleepwalking. Meanwhile, Dr. '
+    'Seward observes the bizarre behavior of his patient, Renfield. As a '
+    'storm approaches the coast, a Russian ship is seen navigating strangely '
+    'at sea.';
+
+/// About Renfield as a person; made in the same way, on the same day, from the
+/// same six chapters.
 const String recapDraculaRenfield =
-    'Renfield is a patient in the asylum that Dr. Seward runs. He is 59 years '
-    'old and very strong.\n\n'
-    'He catches flies and feeds them to spiders, then feeds the spiders to '
-    'sparrows. He begs Dr. Seward for a kitten. When he does not get one, he '
-    'eats the birds. Dr. Seward concludes that he wants to take in as many '
-    'lives as he can.';
+    'Renfield is a fifty-nine-year-old patient of Dr. Seward. Described as a '
+    'sanguine, strong, and morbidly excitable man, he exhibits selfishness '
+    'and secrecy. He follows a settled scheme to absorb life forces by '
+    'consuming various animals, such as flies, spiders, and birds. Dr. '
+    'Seward classifies him as a zoöphagous maniac. While Renfield appears to '
+    'have a love for animals, his behavior is seen as abnormally cruel or '
+    'bizarre, leading the doctor to observe him closely.';
 
 /// Opens the Recap tab over Dracula, heard up to [recapDraculaPlace], with an
 /// AI server that is only an object. The address is in the domain reserved
@@ -239,7 +262,7 @@ Future<RecapWorld> openDraculaRecap(
         ? recapDraculaStory
         : request.instruction == SummaryInstructions.character('Renfield')
         ? recapDraculaRenfield
-        : 'A summary that no picture shows.';
+        : 'No picture shows this one.';
   useDraculaPlayer();
   playerScenario
     ..chapterCount = recapDraculaTitles.length
@@ -249,6 +272,7 @@ Future<RecapWorld> openDraculaRecap(
     world.secure,
     address: 'https://ai.home.arpa/v1',
     token: null,
+    model: recapDraculaModel,
     consent: consent,
   );
   await AiServerRecord(DriftSettingsStore(testLibrary.db)).markKept();
@@ -265,7 +289,7 @@ Future<RecapWorld> openDraculaRecap(
   );
   await appEngine(tester).seek(recapDraculaPlace);
   await settlePlayer(tester);
-  await world.play(recapDraculaPlace.inMilliseconds / recapChapterMs);
+  await world.play(recapDraculaTitles.length.toDouble());
   await openPlayerWithText(tester);
   await openRecapTab(tester);
   return world;
