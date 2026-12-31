@@ -303,8 +303,7 @@ final class TextFollowState {
   /// The indicator: disabled with the explanatory label when the playing
   /// chapter has no match; otherwise on while following and off when free.
   FollowIndicator get indicator {
-    if (availability == FollowAvailability.unmatchedChapter ||
-        availability == FollowAvailability.noMatches) {
+    if (_noText) {
       return const FollowIndicator(
         label: kFollowNoMatchLabel,
         on: false,
@@ -326,11 +325,16 @@ final class TextFollowState {
   }
 
   /// The persistent reader note, or null.
-  String? get note =>
-      availability == FollowAvailability.unmatchedChapter ||
-          availability == FollowAvailability.noMatches
-      ? kFollowNoMatchNote
-      : null;
+  String? get note => _noText ? kFollowNoMatchNote : null;
+
+  /// Whether the playing chapter has no text to follow. A chapter without a
+  /// match that has an estimate has one: the one-file audiobook without
+  /// chapters, opted in to the whole-book estimate (its stored match list is
+  /// one row without a text chapter), which is estimated over the whole text.
+  bool get _noText =>
+      (availability == FollowAvailability.unmatchedChapter ||
+          availability == FollowAvailability.noMatches) &&
+      !(targetTextChapter == null && hasEstimate);
 
   TextFollowState _copy({
     FollowMode? mode,
