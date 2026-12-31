@@ -9,6 +9,10 @@ build on the [releases page](https://github.com/gamesbrainiac/golpo/releases), f
 - When there is nothing to tell, the text is exactly: Nothing that you would notice in the app. Write it only when it
   is true. Without a new section the page says that no notes were written for the build.
 
+## 2026-12-31 (2)
+
+- Fixed for audiobooks that are one long file without chapters: with "Estimate position over the whole book" on, the position button above the text said "No matching text for this audio chapter" although the text followed. It now works as for other books.
+
 ## 2026-12-31
 
 - New: summaries of what you have heard, written by an AI server of your own, such as Ollama or LM Studio on your computer. Set it up in Settings, "AI summaries". Until you do, nothing is sent and the player looks as before.

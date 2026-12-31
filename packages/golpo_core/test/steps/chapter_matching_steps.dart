@@ -776,6 +776,69 @@ void _defineWholeBookSteps(StepRegistry registry) {
       );
       expect(out.status, CorrectionStatus.stored);
     })
+    ..define(
+      'a one-file audiobook without chapters whose stored match list is one row '
+      'without a text chapter, and the whole-book estimate is on',
+      (ctx, args) async {
+        final w = await _wholeBook(ctx);
+        await w.device.db
+            .into(w.device.db.textChapterMatches)
+            .insert(
+              TextChapterMatchesCompanion.insert(
+                bookId: 'x',
+                audioChapterIndex: 0,
+                origin: 'auto',
+                confidence: 0,
+              ),
+            );
+        await w.flag.set('x', on: true);
+      },
+    )
+    ..define('the reader shows the position button', (ctx, args) async {
+      final w = await _wholeBook(ctx);
+      final rows = (await ChapterMatchStore(w.device.db).read('x'))!.rows;
+      expect(rows.single.text, isNull);
+      ctx.state['wholeBook.follow'] = TextFollowController()
+        ..bookChanged('x')
+        ..matchesChanged(FollowMatches.fromRows(rows))
+        ..audioChapterChanged(0)
+        ..textOpened();
+      ctx.state['wholeBook.estimate'] = await w.estimate();
+    })
+    ..define(
+      'the button is enabled and says {string}, can turn following off and on, '
+      'and shows no {string} note; with the switch off, or for a chapter '
+      'without a match in a book with chapters, it says there is no matching '
+      'text as before',
+      (ctx, args) async {
+        final c = ctx.state['wholeBook.follow'] as TextFollowController;
+        final estimate = ctx.state['wholeBook.estimate'] as ChapterEstimate;
+        // Without an estimate (the switch off) it says there is no text.
+        expect(c.state.indicator.enabled, isFalse);
+        expect(c.state.indicator.label, kFollowNoMatchLabel);
+        c.estimateAvailable(estimate.hasEstimate);
+        expect(c.state.indicator.enabled, isTrue);
+        expect(c.state.indicator.label, args[0]);
+        expect(c.state.indicator.on, isTrue);
+        expect(c.state.note, isNull);
+        c.indicatorTapped();
+        expect(c.state.indicator.on, isFalse);
+        c.indicatorTapped();
+        expect(c.state.indicator.on, isTrue);
+        // The switch turned off: the estimate goes and the button says so.
+        c.estimateAvailable(false);
+        expect(c.state.indicator.enabled, isFalse);
+        expect(c.state.note, kFollowNoMatchNote);
+        // A book with chapters where one has no match: no estimate, no change.
+        final other = TextFollowController()
+          ..bookChanged('y')
+          ..matchesChanged(const FollowMatches([0, null]))
+          ..audioChapterChanged(1)
+          ..textOpened();
+        expect(other.state.indicator.enabled, isFalse);
+        expect(other.state.indicator.label, kFollowNoMatchLabel);
+      },
+    )
     ..define('the user turns it off', (ctx, args) async {
       final w = await _wholeBook(ctx);
       expect(await w.flag.set('x', on: false), isTrue);
