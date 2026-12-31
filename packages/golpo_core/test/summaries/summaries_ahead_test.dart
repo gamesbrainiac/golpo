@@ -149,17 +149,44 @@ void main() {
       expect(asked(), hasLength(1));
     });
 
-    test('between two parts of a long chapter too', () async {
-      makeLong();
-      await device.listen(1);
-      rig.model!.reply = (_) {
-        device.mayWork = false;
-        return 'A summary.';
-      };
-      await ahead().switchOn();
-      expect(asked().length, lessThan(3));
-      expect(await device.stored, isEmpty);
-    });
+    for (final (name, end) in [
+      ('the charger is pulled out', () => device.mayWork = false),
+      ('it is switched off', () => ahead().switchOff()),
+    ]) {
+      test('between two parts of a long chapter when $name', () async {
+        makeLong();
+        await device.listen(1);
+        rig.model!.reply = (_) {
+          end();
+          return 'A summary.';
+        };
+        await ahead().switchOn();
+        expect(asked(), hasLength(1));
+        expect(await device.stored, isEmpty);
+      });
+
+      test('while the parts are joined when $name', () async {
+        // Ten parts, whose answers are joined two by two.
+        rig
+          ..model = RecordingModel(contextTokens: 2048)
+          ..chapters = [
+            [for (var p = 1; p <= 110; p++) markedParagraph(1, p)],
+          ];
+        await device.listen(1);
+        var joins = 0;
+        rig.model!.reply = (request) {
+          if (!request.text.startsWith('Part ')) {
+            return List.filled(250, 'word').join(' ');
+          }
+          joins++;
+          end();
+          return 'A summary.';
+        };
+        await ahead().switchOn();
+        expect(joins, 1);
+        expect(await device.stored, isEmpty);
+      });
+    }
 
     test('after the running request when it is switched off', () async {
       await device.listen(3);
@@ -288,6 +315,22 @@ void main() {
         await pass(const Duration(minutes: 5));
       }
       expect(asked().length, inInclusiveRange(25, 35));
+    });
+
+    test('is not blamed when the charger or the network went', () async {
+      await device.listen(1);
+      for (var i = 0; i < 5; i++) {
+        rig.model!.reply = (_) {
+          device.mayWork = false;
+          throw const AiServerException(AiServerFailure.cannotConnect);
+        };
+        await (i == 0 ? ahead().switchOn() : ahead().look());
+        expect(asked(), hasLength(i + 1));
+        device.mayWork = true;
+      }
+      rig.model!.reply = null;
+      await ahead().look();
+      expect(await device.stored, [0]);
     });
 
     test('is asked again at once after it was changed', () async {

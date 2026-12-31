@@ -5,9 +5,12 @@
 ///   consent, its reuse and its turns hold here too. Nothing here asks the
 ///   user anything: without a consent or a model there is no summary.
 /// - One chapter at a time. Before each one it is looked at again whether the
-///   work is allowed and whether the user is waiting for a summary.
+///   user is waiting for a summary, and before every request whether the work
+///   is allowed.
 /// - After a failure there is a pause that doubles, up to [longestPause].
 ///   Nothing but a changed server or the switch ends it early.
+/// - A request that was lost because the charger or the network went, or
+///   because the user left the app, is no failure of the server.
 /// - No chapter is tried more than [mostTries] times for one text, whatever
 ///   came of it, until the app starts again or the server changes.
 ///
@@ -19,6 +22,7 @@ import 'package:drift/drift.dart';
 import '../../library/db/library_database.dart';
 import '../../playback/clock.dart';
 import '../companion/matching/matter.dart' show MatterPlacement;
+import 'ai_server_failure.dart';
 import 'heard_plan.dart';
 import 'heard_text.dart';
 import 'summary_outcome.dart';
@@ -134,6 +138,15 @@ final class SummariesAhead {
   var _failures = 0;
   DateTime? _pausedUntil;
 
+  /// Whether the app is in the background, and whether it was there at some
+  /// time since the running request began.
+  var _isAway = false;
+  var _wasAway = false;
+
+  /// [_failures] and [_pausedUntil] as they were before the first failure in
+  /// the background; null when there was none.
+  (int, DateTime?)? _beforeAway;
+
   /// By text and chapter.
   final _tries = <(String, int), int>{};
 
@@ -160,7 +173,24 @@ final class SummariesAhead {
   Future<void> startAfresh() {
     _failures = 0;
     _pausedUntil = null;
+    _beforeAway = null;
     _tries.clear();
+    return look(everywhere: true);
+  }
+
+  /// The app is no longer on the screen. The system may cut a request off now
+  /// or stop the app, so a failure from here on says little about the server.
+  void leave() => _isAway = _wasAway = true;
+
+  /// The app is on the screen again, and looks. The pause after failures in
+  /// the background is over.
+  Future<void> comeBack() {
+    _isAway = false;
+    if (_beforeAway case (final failures, final until)) {
+      _failures = failures;
+      _pausedUntil = until;
+      _beforeAway = null;
+    }
     return look(everywhere: true);
   }
 
@@ -233,15 +263,35 @@ final class SummariesAhead {
 
     final key = (book.textId, textChapter);
     _tries.update(key, (n) => n + 1, ifAbsent: () => 1);
+    _wasAway = _isAway;
     final outcome = await _make(service, book, textChapter);
+    // Not the fault of the chapter.
+    void takeBack() => _tries.update(key, (n) => n - 1, ifAbsent: () => 0);
     switch (outcome) {
       case SummaryReady():
         _failures = 0;
+        _beforeAway = null;
         _onMade?.call(book.id);
         return true;
       case SummaryStopped() || SummaryNeedsConsent():
-        // Not the fault of the chapter.
-        _tries.update(key, (n) => n - 1, ifAbsent: () => 0);
+        takeBack();
+        return false;
+      case SummaryServerFailed(:final failure) when _mayBeCutOff(failure):
+        if (!await _isStillAllowed()) {
+          takeBack();
+        } else if (!_wasAway) {
+          _pause();
+        } else {
+          takeBack();
+          if (_isAway) {
+            // Paused all the same: the server may be off for the whole night.
+            _beforeAway ??= (_failures, _pausedUntil);
+            _pause();
+          } else {
+            // It came back meanwhile.
+            _lookAgain = true;
+          }
+        }
         return false;
       default:
         _pause();
@@ -249,31 +299,40 @@ final class SummariesAhead {
     }
   }
 
+  /// Whether [failure] is what a lost connection looks like. Anything else is
+  /// an answer of the server.
+  static bool _mayBeCutOff(AiServerFailure failure) => switch (failure) {
+    AiServerFailure.cannotConnect ||
+    AiServerFailure.notFound ||
+    AiServerFailure.timeout ||
+    AiServerFailure.localNetworkRefused => true,
+    _ => false,
+  };
+
   Future<SummaryOutcome> _make(
     SummaryService service,
     StartedBook book,
     int textChapter,
   ) async {
-    final job = service.summarise(book.id, SummarySubject.chapter(textChapter));
+    final job = service.summarise(
+      book.id,
+      SummarySubject.chapter(textChapter),
+      mayAsk: _isStillAllowed,
+    );
     _now = (bookId: book.id, textChapter: textChapter, job: job);
     final unwatch = _watchText(book.id, book.textId, job.stop);
-    // It comes right before each request. Switched off, the next part of a
-    // long chapter is not sent; the part before it was the last request.
-    final steps = job.progressChanges.listen((_) async {
-      if (!_isOn || !await _isStillAllowed()) job.stop();
-    });
     try {
       return await job.outcome;
     } finally {
       _now = null;
       unwatch();
-      steps.cancel().ignore();
     }
   }
 
   Future<bool> _isStillAllowed() async {
     try {
-      return await _mayWork();
+      // The switch is looked at last: the rest takes a moment.
+      return await _mayWork() && _isOn;
     } on Object {
       return false;
     }

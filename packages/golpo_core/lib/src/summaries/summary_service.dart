@@ -121,12 +121,16 @@ final class SummaryService {
   ///
   /// When another job has meanwhile stored one that reaches further and is
   /// current, that one is the result: it is never replaced by an older one.
+  ///
+  /// [mayAsk] is for work that nobody waits for: it is awaited before every
+  /// request, and a no ends the job with [SummaryStopped] before that request.
   SummaryJob summarise(
     String bookId,
     SummarySubject subject, {
     bool again = false,
+    Future<bool> Function()? mayAsk,
   }) {
-    final job = SummaryJob._();
+    final job = SummaryJob._(mayAsk);
     job.outcome = _run(
       job,
       bookId,
@@ -276,8 +280,9 @@ final class SummaryService {
 
 /// A summary that is being made.
 final class SummaryJob {
-  SummaryJob._();
+  SummaryJob._(this._mayAsk);
 
+  final Future<bool> Function()? _mayAsk;
   final _cancel = CancelToken();
   final _changes = StreamController<SummaryProgress>.broadcast();
   SummaryProgress? _progress;
@@ -708,6 +713,9 @@ final class _Writer {
     job._checkStopped();
     final textId = _work._heard.text.textId;
     if (!await _work._store.hasText(_work._bookId, textId)) {
+      throw const _Ended(SummaryStopped());
+    }
+    if (job._mayAsk case final mayAsk? when !await mayAsk()) {
       throw const _Ended(SummaryStopped());
     }
     // The last thing before the request, so that nothing comes between.
