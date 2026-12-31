@@ -10,6 +10,7 @@ import 'package:golpo/features/settings/ai_server/ai_server_consent.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_controller.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_pickers.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_screen.dart';
+import 'package:golpo/features/settings/ai_server/ai_server_store.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_text.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -241,6 +242,44 @@ void main() {
       expect(company.calls.single.authorization, 'Bearer $key');
     });
 
+    testWidgets('the same company with another path keeps token and consent', (
+      tester,
+    ) async {
+      await seedAiServer(
+        lab.store,
+        address: 'https://api.openai.com/wrong/path',
+        token: key,
+        consent: false,
+      );
+      // What the first version stored: the origin alone.
+      await SecureAiServerStore(lab.store)
+          .writeConsent('https://api.openai.com:443');
+      await open(tester);
+      await tester.pumpAndSettle();
+      final note = tester.widget<Text>(find.byKey(aiServerUnsavedKey)).data!;
+      expect(note, aiServerCompanyUnsaved(AiCompany.openAi, drops: false));
+      expect(note, isNot(contains('removes')));
+      // Which is true: the token stays, and the old consent does not count.
+      expect(setup(tester).hasToken, isTrue);
+      expect(setup(tester).hasConsent, isFalse);
+    });
+
+    testWidgets('a company address typed as an own server becomes the '
+        'company after saving', (tester) async {
+      await open(tester);
+      await tester.pumpAndSettle();
+      await testAiConnection(
+        tester,
+        address: 'https://api.openai.com/v1/x',
+        token: key,
+      );
+      expect(find.byKey(aiServerAddressKey), findsNothing);
+      expect(setup(tester).address, AiCompany.openAi.address);
+      await tapAi(tester, aiModelOptionKey('gpt-5-mini'));
+      await tapAi(tester, aiServerConsentShowKey);
+      expect(find.text('Send text to OpenAI?'), findsOneWidget);
+    });
+
     testWidgets('the consent of an address of the company names it', (
       tester,
     ) async {
@@ -274,6 +313,12 @@ void main() {
         expect(text, isNot(contains(key)));
         expect(text.length, greaterThan(20));
       }
+      final cut = aiServerFailureText(
+        AiServerFailure.answerCutOff,
+        company: AiCompany.openAi,
+      );
+      expect(cut, isNot(contains('context size of the server')));
+      expect(cut, contains('model'));
       final forbidden = aiServerFailureText(
         AiServerFailure.tokenRefused,
         statusCode: 403,

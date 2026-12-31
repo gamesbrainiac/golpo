@@ -232,6 +232,10 @@ String _companyText(
     '${company.name} refused the request. Check the API key and the name of '
         'the model, and your account. Some companies answer a wrong key as '
         'a bad request.',
+  AiServerFailure.answerCutOff =>
+    '${company.name} stopped before its answer was complete. Try again. If it '
+        'happens again, choose another model under Model: this one may not '
+        'have room for such a long text.',
   AiServerFailure.invalidAnswer || AiServerFailure.tooLarge =>
     '${company.name} answered with something Golpo does not understand. Try '
         'again later.',

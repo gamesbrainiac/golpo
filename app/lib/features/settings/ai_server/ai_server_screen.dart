@@ -301,8 +301,20 @@ class _FormState extends ConsumerState<_Form> {
         }
         checkStopped();
       }
-      await controller.saveServer(_address.text, token: _token.text);
+      // A company's address typed as an own server is saved as the company's,
+      // with its consent that names it.
+      final company = typed == null ? null : AiCompany.forAddress(typed);
+      await controller.saveServer(
+        company?.baseAddress ?? _address.text,
+        token: _token.text,
+      );
       if (!mounted) return;
+      if (company != null) {
+        setState(() {
+          _company = company;
+          _address.text = company.baseAddress;
+        });
+      }
       _token.clear();
       _replacingToken = false;
       _models = null;
@@ -529,7 +541,11 @@ class _FormState extends ConsumerState<_Form> {
       child: Text(
         aiServerCompanyUnsaved(
           company,
-          drops: _setup.hasToken || _setup.hasConsent,
+          // Token and consent hold per origin: the same company with another
+          // path keeps them.
+          drops:
+              (_setup.hasToken || _setup.hasConsent) &&
+              _setup.address?.origin != company.address.origin,
         ),
         key: aiServerUnsavedKey,
         style: Theme.of(context).textTheme.bodySmall,
