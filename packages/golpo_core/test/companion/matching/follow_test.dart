@@ -202,6 +202,30 @@ void main() {
       expect(rig.lastJump.textChapter, 9);
     });
 
+    test('a chapter without a match but with an estimate can be followed', () {
+      // The one-file audiobook with the whole-book estimate on: one stored
+      // row, audio chapter 0 without a text chapter.
+      final rig = _Rig()
+        ..controller.bookChanged('b')
+        ..controller.matchesChanged(const FollowMatches([null]))
+        ..controller.audioChapterChanged(0)
+        ..controller.textOpened();
+      expect(rig.state.indicator.enabled, isFalse);
+      rig.controller.estimateAvailable(true);
+      expect(rig.state.indicator.enabled, isTrue);
+      expect(rig.state.indicator.on, isTrue);
+      expect(rig.state.indicator.label, kEstimatedPositionLabel);
+      expect(rig.state.note, isNull);
+      rig.controller.indicatorTapped();
+      expect(rig.state.indicator.on, isFalse);
+      rig.controller.indicatorTapped();
+      expect(rig.state.indicator.on, isTrue);
+      expect(rig.jumps, isEmpty);
+      rig.controller.estimateAvailable(false);
+      expect(rig.state.indicator.enabled, isFalse);
+      expect(rig.state.note, kFollowNoMatchNote);
+    });
+
     test('indicator labels', () {
       final rig = _Rig.opened();
       expect(rig.state.indicator.label, kFollowingLabel);
