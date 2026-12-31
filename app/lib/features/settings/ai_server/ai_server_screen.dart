@@ -47,7 +47,13 @@ const aiServerConsentShowKey = ValueKey('ai-server-consent-show');
 const aiServerConsentWithdrawKey = ValueKey('ai-server-consent-withdraw');
 const aiServerRemoveKey = ValueKey('ai-server-remove');
 const aiServerRemoveYesKey = ValueKey('ai-server-remove-yes');
+const aiServerCompanyIntroKey = ValueKey('ai-server-company-intro');
 const aiServerTryAgainKey = ValueKey('ai-server-try-again');
+
+/// The choice of where summaries are made: `null` for the user's own server,
+/// else the id of the company.
+ValueKey<String> aiServerProviderKey(AiCompany? company) =>
+    ValueKey('ai-server-provider-${company?.id ?? 'own'}');
 
 /// Smallest target on Android (the stricter of 44 pt and 48 dp).
 const _minTarget = Size(48, 48);
@@ -165,6 +171,9 @@ class _FormState extends ConsumerState<_Form> {
     text: '${widget.setup.address?.base ?? ''}',
   );
 
+  /// The company picked, or null for a server of the user's own.
+  late AiCompany? _company = AiCompany.forAddress(widget.setup.address);
+
   /// Never given text: a saved token is not shown again. A typed one is here
   /// only until it is saved.
   final _token = TextEditingController();
@@ -188,6 +197,25 @@ class _FormState extends ConsumerState<_Form> {
   var _offersSettings = false;
 
   AiServerSetup get _setup => widget.setup;
+
+  /// Whether the saved token is for the server shown. After another company
+  /// is picked it is not: saving drops it.
+  bool get _savedTokenFits =>
+      _setup.hasToken && _company == AiCompany.forAddress(_setup.address);
+
+  void _pick(AiCompany? company) {
+    if (company == _company) return;
+    setState(() {
+      _company = company;
+      // A company's address is fixed; for one's own server it is typed.
+      _address.text = company?.baseAddress ?? '';
+      _token.clear();
+      _replacingToken = false;
+      _models = null;
+    });
+    _say(null);
+  }
+
   AiServerController get _controller => ref.read(aiServerProvider.notifier);
   bool get _busy => _saving || _test != null;
 
@@ -245,6 +273,10 @@ class _FormState extends ConsumerState<_Form> {
 
     final typed = _typed;
     try {
+      if (_company != null && _token.text.isEmpty && !_savedTokenFits) {
+        _say(aiServerKeyNeeded, isError: true);
+        return;
+      }
       // Something that is no address is refused by saving it.
       if (typed != null) {
         final goesOn = await askForLocalNetwork(
@@ -353,6 +385,7 @@ class _FormState extends ConsumerState<_Form> {
       await _controller.remove();
       if (!mounted) return;
       _address.clear();
+      _company = null;
       _token.clear();
       _replacingToken = false;
       _models = null;
@@ -378,28 +411,39 @@ class _FormState extends ConsumerState<_Form> {
       children: [
         const SizedBox(height: GolpoSpacing.md),
         const Text(aiServerIntro),
-        const SizedBox(height: GolpoSpacing.xl),
-        TextField(
-          key: aiServerAddressKey,
-          controller: _address,
-          enabled: !_busy,
-          keyboardType: TextInputType.url,
-          textInputAction: TextInputAction.done,
-          autocorrect: false,
-          enableSuggestions: false,
-          enableIMEPersonalizedLearning: false,
-          decoration: const InputDecoration(
-            labelText: aiServerAddressLabel,
-            hintText: aiServerAddressHint,
-          ),
-        ),
-        // Only this part follows the typing.
-        ListenableBuilder(
-          listenable: _address,
-          builder: (context, _) => _addressNotes(palette),
-        ),
         const SizedBox(height: GolpoSpacing.lg),
-        if (_setup.hasToken && !_replacingToken)
+        _providerChoice(),
+        const SizedBox(height: GolpoSpacing.lg),
+        if (_company case final company?) ...[
+          const Text(aiServerCompanyIntro, key: aiServerCompanyIntroKey),
+          const SizedBox(height: GolpoSpacing.sm),
+          Text(
+            aiServerCompanySentTo(company),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ] else
+          TextField(
+            key: aiServerAddressKey,
+            controller: _address,
+            enabled: !_busy,
+            keyboardType: TextInputType.url,
+            textInputAction: TextInputAction.done,
+            autocorrect: false,
+            enableSuggestions: false,
+            enableIMEPersonalizedLearning: false,
+            decoration: const InputDecoration(
+              labelText: aiServerAddressLabel,
+              hintText: aiServerAddressHint,
+            ),
+          ),
+        // Only this part follows the typing.
+        if (_company == null)
+          ListenableBuilder(
+            listenable: _address,
+            builder: (context, _) => _addressNotes(palette),
+          ),
+        const SizedBox(height: GolpoSpacing.lg),
+        if (_savedTokenFits && !_replacingToken)
           _savedToken()
         else
           _tokenField(),
@@ -496,26 +540,53 @@ class _FormState extends ConsumerState<_Form> {
     );
   }
 
+  Widget _providerChoice() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(aiServerProviderLabel, style: Theme.of(context).textTheme.bodySmall),
+      Wrap(
+        spacing: GolpoSpacing.sm,
+        children: [
+          for (final company in <AiCompany?>[null, ...AiCompany.all])
+            ChoiceChip(
+              key: aiServerProviderKey(company),
+              label: Text(company?.name ?? aiServerOwnServer),
+              selected: _company == company,
+              onSelected: _busy ? null : (_) => _pick(company),
+            ),
+        ],
+      ),
+    ],
+  );
+
   Widget _savedToken() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(aiServerTokenHeading, style: Theme.of(context).textTheme.bodySmall),
+      Text(
+        _company == null ? aiServerTokenHeading : aiServerKeyHeading,
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
       const Text(aiServerTokenSaved),
       Wrap(
         spacing: GolpoSpacing.md,
         children: [
           _textButton(
             aiServerTokenReplaceKey,
-            aiServerTokenReplace,
+            _company == null ? aiServerTokenReplace : aiServerKeyReplace,
             _busy ? null : () => setState(() => _replacingToken = true),
           ),
           _textButton(
             aiServerTokenRemoveKey,
-            aiServerTokenRemove,
+            _company == null ? aiServerTokenRemove : aiServerKeyRemove,
             _busy
                 ? null
                 : () => unawaited(
-                    _change(_controller.removeToken, aiServerTokenRemoved),
+                    _change(
+                      _controller.removeToken,
+                      _company == null
+                          ? aiServerTokenRemoved
+                          : aiServerKeyRemoved,
+                    ),
                   ),
           ),
         ],
@@ -539,12 +610,14 @@ class _FormState extends ConsumerState<_Form> {
         autofillHints: null,
         keyboardType: TextInputType.visiblePassword,
         textInputAction: TextInputAction.done,
-        decoration: const InputDecoration(labelText: aiServerTokenLabel),
+        decoration: InputDecoration(
+          labelText: _company == null ? aiServerTokenLabel : aiServerKeyLabel,
+        ),
       ),
       if (_replacingToken)
         _textButton(
           aiServerTokenKeepKey,
-          aiServerTokenKeep,
+          _company == null ? aiServerTokenKeep : aiServerKeyKeep,
           _busy
               ? null
               : () => setState(() {

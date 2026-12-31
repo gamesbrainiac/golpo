@@ -12,6 +12,7 @@ import '../support/secure_transfer_fakes.dart' show firstPublic;
 import 'registry.dart';
 
 const _token = 'sk-only-for-the-first-host';
+const _companyKey = 'sk-company-key-4711';
 
 /// A server at home and the stored settings, with the network led to loopback.
 final class _World {
@@ -78,6 +79,53 @@ void registerAiServerSteps(StepRegistry registry) {
     ..define('the user changes the host of the server', (ctx, args) async {
       final world = await _World.of(ctx);
       await world.enter('http://other.local:11434/v1');
+    })
+    ..define('an AI company with a key', (ctx, args) async {
+      final world = await _World.of(ctx);
+      final company = AiCompany.openAi;
+      await world.settings.setAddress(company.baseAddress);
+      await world.settings.setToken(_companyKey);
+      await world.settings.giveConsent(company.address);
+      expect(await world.settings.token(), isNotNull);
+      expect(await world.settings.consent(), isNotNull);
+    })
+    ..define('the user switches to another provider', (ctx, args) async {
+      final world = await _World.of(ctx);
+      await world.settings.setAddress(AiCompany.groq.baseAddress);
+    })
+    ..define('the key and the consent are removed and the new provider '
+        'receives none', (ctx, args) async {
+      final world = await _World.of(ctx);
+      expect(world.store.token, isNull);
+      expect(world.store.consent, isNull);
+      expect(await world.settings.token(), isNull);
+      expect(await world.settings.consent(), isNull);
+      expect(await world.settings.address(), AiCompany.groq.address);
+      expect(world.rig.server.seen, isEmpty);
+    })
+    ..define('the company answers that there were too many requests or no '
+        'credit is left', (ctx, args) async {
+      final world = await _World.of(ctx);
+      // As companies do, it repeats the key in its answer.
+      world.rig.server.answer = raw(
+        '{"error":{"message":"quota for $_companyKey used up"}}',
+        status: 429,
+      );
+      await world.settings.setAddress('http://192.168.1.20:11434/v1');
+      await world.settings.setToken(_companyKey);
+      await world.enter('http://192.168.1.20:11434/v1');
+    })
+    ..define('the user is told so in plain words and the message contains '
+        'neither the key nor the answer', (ctx, args) async {
+      final world = await _World.of(ctx);
+      final failure = world.failures.single;
+      expect(failure.failure, AiServerFailure.limited);
+      expect(failure.statusCode, 429);
+      for (final text in [failure.failure.message, '$failure']) {
+        expect(text, contains(RegExp('too many requests|429')));
+        expect(text, isNot(contains(_companyKey)));
+        expect(text, isNot(contains('quota')));
+      }
     })
     ..define('the token is removed and the new host receives none', (
       ctx,

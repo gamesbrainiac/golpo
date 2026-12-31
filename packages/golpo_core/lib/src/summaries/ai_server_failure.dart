@@ -40,6 +40,12 @@ enum AiServerFailure {
   /// The server refused the token, or wants one (401 or 403).
   tokenRefused('The server did not accept the token.'),
 
+  /// Too many requests (429) or no credit left (402). The body that says which
+  /// is never read, so it cannot quote anything.
+  limited(
+    'The server says there were too many requests, or that no credit is left.',
+  ),
+
   /// The server sent the request elsewhere, which is never followed.
   redirected('The server points to another address. Enter that one instead.'),
 

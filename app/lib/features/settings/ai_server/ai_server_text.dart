@@ -14,6 +14,23 @@ const aiServerIntro =
     'your own, such as Ollama or LM Studio. Nothing is sent until you set it '
     'up.';
 
+// A company instead of a server of one's own (task 5.1).
+const aiServerProviderLabel = 'Where the summaries are made';
+const aiServerOwnServer = 'Your own server';
+const aiServerCompanyIntro =
+    'Golpo sends the text to this company over the internet, with your own '
+    'key. The company may charge your account for it. Create the key on the '
+    "company's website and paste it here.";
+String aiServerCompanySentTo(AiCompany company) =>
+    'Address: ${company.address.origin}';
+const aiServerKeyLabel = 'API key';
+const aiServerKeyHeading = 'API key';
+const aiServerKeyNeeded = 'Enter your API key first.';
+const aiServerKeyReplace = 'Replace key';
+const aiServerKeyRemove = 'Remove key';
+const aiServerKeyKeep = 'Keep the saved key';
+const aiServerKeyRemoved = 'The key is removed.';
+
 const aiServerAddressLabel = 'Address';
 const aiServerAddressHint = 'http://192.168.1.20:11434/v1';
 const aiServerUnsaved = 'Not saved yet. "Test connection" saves it.';
@@ -83,7 +100,15 @@ const aiServerConsentHeading = 'Sending text';
 const aiServerConsentMissing =
     'Golpo asks before it sends text to this server for the first time.';
 String aiServerConsentGiven(AiServerAddress address) =>
-    'You agreed that Golpo sends text of your books to ${address.origin}.';
+    'You agreed that Golpo sends text of your books to '
+    '${aiServerRecipient(address)}.';
+
+/// Who gets the text: the company with its address, or the address alone.
+String aiServerRecipient(AiServerAddress address) =>
+    switch (AiCompany.forAddress(address)) {
+      final company? => '${company.name} (${address.origin})',
+      null => address.origin,
+    };
 const aiServerConsentStuck =
     'You withdrew your consent, and Golpo sends no text to this server. The '
     'consent could not be deleted from this device yet. Unlock the device and '
@@ -93,6 +118,17 @@ const aiServerConsentWithdraw = 'Withdraw consent';
 
 // The question itself.
 const aiConsentTitle = 'Send text to your server?';
+String aiConsentTitleFor(AiServerAddress address) =>
+    switch (AiCompany.forAddress(address)) {
+      final company? => 'Send text to ${company.name}?',
+      null => aiConsentTitle,
+    };
+const aiConsentCompany =
+    'This is a company, not a computer of yours. The text leaves your '
+    'devices and goes over the internet to it. Its own terms and privacy '
+    'policy apply to the text, and Golpo cannot see or limit what the company '
+    'does with it. Your account with the company may be charged for the '
+    'requests.';
 const aiConsentSent =
     'To write summaries, Golpo sends parts of the text of your books, the '
     'name you ask about, and the instruction what to do with them, to';
@@ -197,7 +233,11 @@ String aiServerFailureText(
         'something else, and try again.',
   AiServerFailure.tokenRefused =>
     'The server did not accept the token. Enter the token of this server, or '
-        'make a new one there.',
+        'make a new one there. For a company it is the API key.',
+  AiServerFailure.limited =>
+    'The server says there were too many requests, or that no credit is '
+        'left. Wait a little and try again, and check the credit of your '
+        'account with the company.',
   AiServerFailure.redirected =>
     'The server points to another address, and Golpo does not follow it. '
         'Enter that address here instead.',

@@ -16,6 +16,7 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../support/ai_company_harness.dart';
 import '../../../support/ai_server_harness.dart';
 import '../../../support/device_fixtures.dart';
 import '../../../support/player_ui_harness.dart' show appContainer;
@@ -129,6 +130,82 @@ void main() {
     expect(message(tester), aiServerTokenRemoved);
     expect(setup(tester).hasToken, isFalse);
     expect(find.byKey(aiServerTokenKey), findsOneWidget);
+  });
+
+  group('a company', () {
+    const key = 'sk-company-key-4711';
+    late FakeCompany company;
+    setUp(() => company = FakeCompany(['gpt-5-mini', 'whisper-1']));
+
+    Future<void> open(WidgetTester tester) {
+      lab.connectorOverride = company.connect;
+      return openAiServerScreen(tester, lab);
+    }
+
+    testWidgets('has no address field, and is kept over a restart', (
+      tester,
+    ) async {
+      await open(tester);
+      await tapAi(tester, aiServerProviderKey(AiCompany.openAi));
+      expect(find.byKey(aiServerAddressKey), findsNothing);
+      expect(find.byKey(aiServerPlainHttpKey), findsNothing);
+      expect(find.text(aiServerKeyLabel), findsOneWidget);
+      await testAiConnection(tester, token: key);
+      expect(company.calls.single.authorization, 'Bearer $key');
+      expect(
+        setup(tester).address,
+        AiCompany.forAddress(setup(tester).address)!.address,
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+      await open(tester);
+      expect(find.byKey(aiServerAddressKey), findsNothing);
+      expect(find.text(aiServerKeyHeading), findsOneWidget);
+      expect(find.text(aiServerTokenSaved), findsOneWidget);
+    });
+
+    testWidgets('needs a key before it connects', (tester) async {
+      await open(tester);
+      await tapAi(tester, aiServerProviderKey(AiCompany.groq));
+      await tapAi(tester, aiServerTestKey);
+      expect(message(tester), aiServerKeyNeeded);
+      expect(company.calls, isEmpty);
+      expect(lab.store.items, isEmpty);
+    });
+
+    testWidgets('switching the provider takes the key and the consent', (
+      tester,
+    ) async {
+      await seedAiServer(
+        lab.store,
+        address: AiCompany.openAi.baseAddress,
+        token: key,
+      );
+      await open(tester);
+      await tester.pumpAndSettle();
+      expect(find.text(aiServerTokenSaved), findsOneWidget);
+      await tapAi(tester, aiServerProviderKey(AiCompany.groq));
+      // The saved key is not the one of the company shown.
+      expect(find.text(aiServerTokenSaved), findsNothing);
+      await testAiConnection(tester, token: 'gsk-other-key');
+      expect(company.calls.single.authorization, 'Bearer gsk-other-key');
+      expect(company.calls.single.address, AiCompany.groq.address);
+      expect(setup(tester).hasConsent, isFalse);
+      // To a server of one's own: its address is typed.
+      await tapAi(tester, aiServerProviderKey(null));
+      expect(typed(tester), isEmpty);
+      expect(find.byKey(aiServerTokenKey), findsOneWidget);
+    });
+
+    testWidgets('the error of the company has plain words', (tester) async {
+      for (final failure in [
+        AiServerFailure.limited,
+        AiServerFailure.tokenRefused,
+      ]) {
+        final text = aiServerFailureText(failure);
+        expect(text, isNot(contains(key)));
+        expect(text.length, greaterThan(30));
+      }
+    });
   });
 
   testWidgets('an http address is warned about, an https one is not', (
@@ -453,6 +530,21 @@ void main() {
       await openAiServerScreen(tester, lab);
       await testAiConnection(tester, address: 'http://8.8.8.8/v1');
       await shoot(tester, 'refused');
+    });
+
+    testWidgets('goldens, company, $mode', tags: ['golden'], (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = brightness;
+      useDevice(tester, phone, size: const Size(390, 1100));
+      lab.connectorOverride = FakeCompany(['gpt-5-mini']).connect;
+      await seedAiServer(
+        lab.store,
+        address: AiCompany.openAi.baseAddress,
+        model: 'gpt-5-mini',
+        consent: false,
+      );
+      await openAiServerScreen(tester, lab);
+      await tester.pumpAndSettle();
+      await shoot(tester, 'company');
     });
 
     testWidgets('goldens, tablet, $mode', tags: ['golden'], (tester) async {

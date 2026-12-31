@@ -21,6 +21,25 @@ The user SHALL be able to enter the address of an AI server, an optional token a
 - **WHEN** the server refuses the token
 - **THEN** the user is told so, and the message does not contain the token
 
+### Requirement: An AI company instead of a server of one's own
+The user SHALL be able to choose a company (OpenAI, Google Gemini, Groq) in place of a server of their own. For a company only a key and a model are entered; its address is fixed in Golpo and is always HTTPS. The key SHALL go only to that company's address, switching to another provider SHALL remove it and the consent, and the question before text is sent SHALL name the company. An error from the company SHALL be told in plain words without its response.
+
+#### Scenario: A company needs only a key
+- **WHEN** the user chooses a company and enters a key
+- **THEN** no address is asked for, the key goes only to the address of the company, and the models that can chat are listed to choose from
+
+#### Scenario: The key goes to no other provider
+- **WHEN** the user switches from a company with a key to another provider
+- **THEN** the key and the consent are removed and the new provider receives none
+
+#### Scenario: The question names the company
+- **WHEN** the user is asked to agree to send text to a company
+- **THEN** the question before text is sent names the company
+
+#### Scenario: The company refuses the request
+- **WHEN** the company answers that there were too many requests or no credit is left
+- **THEN** the user is told so in plain words and the message contains neither the key nor the answer
+
 ### Requirement: Permission for the home network
 Where the system of the device asks whether Golpo may reach the home network, Golpo SHALL explain why before the system asks. When the system reports that this was refused, the user SHALL be told so with a way to the system settings, and not that the server was not found. Where the system does not report it, the message SHALL name both reasons.
 
