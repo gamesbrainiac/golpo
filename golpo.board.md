@@ -22586,11 +22586,11 @@ Log:
 ### SUM-402 Summaries ahead of time while charging
 status: review
 agent: sum-402
-lease: 2026-12-31T22:56:47Z
+lease: 2026-12-31T23:00:50Z
 depends: SUM-305
 group: add-book-summaries
 priority: medium
-updated: 2026-12-31T22:11:47Z
+updated: 2026-12-31T22:15:50Z
 
 Log:
 - 2026-12-29T19:20:25Z lead: added by lead
@@ -22605,6 +22605,7 @@ Log:
 - 2026-12-31T22:06:58Z sum-402: Prepare while charging built; works only while the app is alive; merge branch worktree-agent-ac4749307f508776c at bcdf4488; test step rerun green after a run starved by load
 - 2026-12-31T22:06:59Z sum-402: sent to review
 - 2026-12-31T22:11:47Z sum-402: heartbeat
+- 2026-12-31T22:15:50Z sum-402: heartbeat
 
 ### SUM-403 Guide: Ollama and LM Studio, what is sent
 status: backlog
@@ -22617,13 +22618,12 @@ Log:
 - 2026-12-29T19:20:25Z lead: added by lead
 
 ### SUM-501 Presets for AI companies with an own key
-status: review
+status: done
 agent: sum-501
-lease: 2026-12-31T18:20:38Z
 depends: SUM-305
 group: add-book-summaries
 priority: low
-updated: 2026-12-31T17:35:38Z
+updated: 2026-12-31T22:28:50Z
 
 Log:
 - 2026-12-29T19:20:26Z lead: added by lead
@@ -22633,6 +22633,7 @@ Log:
 - 2026-12-31T17:28:57Z sum-501: OpenAI, Gemini, Groq presets; gate: 2 e2e flakes and my goldens (fixed); reruns green
 - 2026-12-31T17:28:57Z sum-501: sent to review
 - 2026-12-31T17:35:38Z sum-501: heartbeat
+- 2026-12-31T22:28:50Z sum-501: done
 
 ### SUM-502 Anthropic with an API key
 status: backlog
