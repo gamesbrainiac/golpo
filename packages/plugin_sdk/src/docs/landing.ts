@@ -220,6 +220,11 @@ export const LANDING_PICTURE_NAMES = [
   "library-tablet",
   "player-phone",
   "player-tablet",
+  "recap-consent",
+  "recap-person",
+  "recap-phone",
+  "recap-story",
+  "recap-tablet",
   "search",
   "sleep",
   "text-found-phone",
@@ -304,6 +309,10 @@ export function renderLanding(sources: LandingSources): string {
       "Does Golpo send my audio anywhere to find my place?",
       "No. Your phone’s own speech recognition does it on the phone, from the sound of the book. Golpo asks you once before it starts, and you can turn it off in Settings. On Android it needs version 13 or later and the microphone permission, because Android demands that for speech recognition. Golpo records nothing. On some Android devices the microphone could open for up to 3 seconds, and Golpo then stops.",
     ],
+    [
+      "Where does the text go when I ask for a summary?",
+      "To the AI server you set up, and nowhere else. Golpo sends parts of the book’s text up to where you’ve listened, the name you ask about, and instructions for the summary. It doesn’t send the title, the author, file names, your library or your position. Golpo asks you before it first sends text to a server, and you can withdraw your consent in Settings. Until you set up a server, nothing is sent.",
+    ],
     ["Is it free?", "Yes. Golpo is open source under the MIT licence."],
   ];
 
@@ -352,6 +361,15 @@ export function renderLanding(sources: LandingSources): string {
             "Text size, typeface, line spacing and margins",
             "w320",
           ),
+      ),
+      highlight(
+        "The story so far, up to where you stopped.",
+        phone(
+          "recap-phone",
+          "The Recap tab for Dracula: the story so far, people and places, and chapters",
+          "w320",
+        ) +
+          phone("recap-person", "A summary about Renfield in Dracula", "w320"),
       ),
       highlight(
         "Falls asleep when you do.",
@@ -413,6 +431,50 @@ export function renderLanding(sources: LandingSources): string {
     '<div class="switch" role="group" aria-label="Choose the page"><button type="button" data-pane="pane-cover" aria-pressed="false">Cover</button><button type="button" data-pane="pane-text" aria-pressed="true">Text</button></div>',
     "</section>",
 
+    '<section class="chapter" id="recap" aria-labelledby="recap-title">',
+    chapter(
+      "recap",
+      "Been away from a book? Catch up.",
+      "The Recap tab sums up the story so far, a chapter, or a person or place you ask about. It uses only the part you’ve heard. <strong>The summaries come from an AI server of your own</strong>, such as Ollama or LM Studio, and they can be wrong. The tab appears once you’ve set up a server, and the book needs a companion text.",
+    ),
+    gallery("rc", "The Recap tab", [
+      card(
+        "The story so far.",
+        "Every summary says that an AI wrote it and how far it reaches.",
+        phone(
+          "recap-story",
+          "The story so far of Dracula, with the note that an AI wrote it",
+          "w296",
+        ),
+      ),
+      card(
+        "Chapter by chapter.",
+        "Open a chapter you’ve heard to read a summary of just that one.",
+        tablet(
+          "recap-tablet",
+          "The Recap tab on a tablet: the names asked about and the chapters heard",
+        ),
+        "wide",
+        true,
+      ),
+      card(
+        "Who was Renfield?",
+        "Ask about a name. Golpo looks for it only in what you’ve heard.",
+        phone("recap-person", "A summary about Renfield in Dracula", "w296"),
+      ),
+      card(
+        "Golpo asks first.",
+        "You see which server gets the text and what is sent. Nothing goes out until you agree.",
+        phone(
+          "recap-consent",
+          "The question before text is sent: the server, what is sent and what is not",
+          "w296",
+          "pull",
+        ),
+      ),
+    ]),
+    "</section>",
+
     '<section class="chapter" id="listen" aria-labelledby="listen-title">',
     chapter(
       "listen",
@@ -446,12 +508,11 @@ export function renderLanding(sources: LandingSources): string {
     "</section>",
 
     '<section class="chapter" id="find" aria-labelledby="find-title">',
-    // Not for the live site before a release offers Audnexus: until then take its sentence out before publishing
-    // (docs/publishing-the-docs-site.md, "The landing page").
+    // A sentence about Audnexus waits for a release: docs/publishing-the-docs-site.md, "Waiting for a release".
     chapter(
       "find",
       "Plugins go looking.",
-      "One search asks your library and every plugin. LibriVox brings free audiobooks, and Open Library adds covers and details. Golpo Open also offers Audnexus, for narrators and series. <strong>Every plugin runs in a sandbox, and you see what it can access first.</strong>",
+      "One search asks your library and every plugin. LibriVox brings free audiobooks, and Open Library adds covers and details. <strong>Every plugin runs in a sandbox, and you see what it can access first.</strong>",
     ),
     `<div class="wrap"><div class="find-stage">${phone("search", "Search results from the library and from LibriVox", "w310")}${phone("consent", "The prompt before Open Library is installed: what it can access and the websites it connects to", "w310", "drop")}${phone("downloads", "Downloads: running, paused and waiting for Wi-Fi", "w310")}</div>`,
     '<div class="trio"><p><strong>Search once.</strong> Your own books show up while you’re still typing.</p><p><strong>Check first.</strong> Golpo names the maker, the permissions and the websites a plugin connects to.</p><p><strong>Download.</strong> Pause, resume or wait for Wi-Fi. On Android it carries on in the background.</p></div></div>',

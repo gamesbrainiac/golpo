@@ -16,12 +16,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/player/full_screen_player.dart'
     show playerCloseKey;
+import 'package:golpo/features/player/recap/recap_tab.dart';
 import 'package:golpo/features/player/text/cover_text_switch.dart';
 import 'package:golpo/features/player/text/reader/reader_highlight.dart';
 import 'package:golpo/features/player/text/reader_appearance_providers.dart';
 import 'package:golpo/features/player/text/reader_appearance_sheet.dart';
 import 'package:golpo/features/plugins/add/consent_sheet.dart';
 import 'package:golpo/features/plugins/add/offered_plugins.dart';
+import 'package:golpo/features/settings/ai_server/ai_server_consent.dart'
+    show aiConsentSheetKey;
 import 'package:golpo/theme/golpo_theme.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart'
@@ -37,6 +40,7 @@ import '../support/player_text_layout_harness.dart'
     show layoutScenario, readerController;
 import '../support/player_ui_harness.dart';
 import '../support/plugin_ui_harness.dart';
+import '../support/recap_harness.dart';
 import '../support/replace_unlink_harness.dart' show MemorySettingsStore;
 import '../support/search_harness.dart';
 import '../support/shell_harness.dart';
@@ -195,6 +199,54 @@ void main() {
       await tester.pump(const Duration(seconds: 6));
     });
   }
+
+  for (final (name, size) in [
+    ('phone', phoneWindow),
+    ('tablet', tabletWindow),
+  ]) {
+    testWidgets('the Recap tab on a $name', (tester) async {
+      landingDevice(tester, size);
+      await openDraculaRecap(tester);
+      await tapRecap(tester, recapWriteKey);
+      for (final (person, key) in [
+        ('Lucy Westenra', recapPersonKey),
+        ('Whitby', recapPlaceKey),
+        ('Renfield', recapPersonKey),
+      ]) {
+        // The names stand newest first, by the second: make the ones before a
+        // minute older, so that the order does not depend on the machine.
+        await testLibrary.db.customStatement(
+          'UPDATE book_summaries SET created_at = created_at - 60',
+        );
+        await askRecapName(tester, person, key);
+        if (name == 'phone' && person == 'Renfield') {
+          expect(recapWords(tester, recapLabelKey), contains('by an AI'));
+          await _picture(tester, 'recap-person');
+        }
+        await tapRecap(tester, recapBackKey);
+      }
+      if (name == 'tablet') {
+        // The tablet picture is about the chapters: all of them are in view.
+        await tester.ensureVisible(find.byKey(recapChapterKey(0)));
+        await tester.pump();
+      }
+      await _picture(tester, 'recap-$name');
+      if (name == 'phone') {
+        await tapRecap(tester, recapReadAllKey);
+        expect(recapWords(tester, recapLabelKey), contains('by an AI'));
+        await _picture(tester, 'recap-story');
+      }
+    });
+  }
+
+  testWidgets('the question before text is sent', (tester) async {
+    landingDevice(tester, phoneWindow);
+    final world = await openDraculaRecap(tester, consent: false);
+    await tapRecap(tester, recapWriteKey);
+    expect(find.byKey(aiConsentSheetKey), findsOneWidget);
+    expect(world.asked, isEmpty);
+    await _picture(tester, 'recap-consent');
+  });
 
   testWidgets('the sleep timer', (tester) async {
     landingDevice(tester, phoneWindow);
