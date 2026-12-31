@@ -9,13 +9,16 @@ import 'package:flutter/foundation.dart' show Key;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/player/recap/recap_providers.dart';
+import 'package:golpo/features/player/recap/recap_reading.dart';
 import 'package:golpo/features/player/recap/recap_tab.dart';
 import 'package:golpo/features/player/text/cover_text_switch.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_connection.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_controller.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_local_network.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_store.dart';
+import 'package:golpo/platform/read_aloud/channel_system_voice.dart';
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/playback/testing.dart' show FakeSystemVoice;
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:material_ui/material_ui.dart' show Text;
 
@@ -67,6 +70,7 @@ final class RecapWorld implements AiServerConnection {
 
   final secure = InMemorySecureKeyValueStore();
   final network = FakeLocalNetwork();
+  final voice = FakeSystemVoice();
 
   /// What was sent to the server.
   final List<AskedOf> asked = [];
@@ -117,6 +121,8 @@ final class RecapWorld implements AiServerConnection {
       yield textId;
       yield* textIds.stream;
     }),
+    systemVoiceProvider.overrideWithValue(voice),
+    recapLanguageProvider.overrideWithValue((_) async => 'en-GB'),
     ...playerTextOverrides().cast<Override>(),
     ...moreOverrides,
   ];

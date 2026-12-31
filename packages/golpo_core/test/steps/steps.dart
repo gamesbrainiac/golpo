@@ -33,6 +33,7 @@ import 'locate_by_listening_service_steps.dart';
 import 'locate_by_listening_steps.dart';
 import 'playback_background_steps.dart';
 import 'playback_engine_steps.dart';
+import 'read_aloud_steps.dart';
 import 'registry.dart';
 import 'search_to_listen_steps.dart';
 import 'sleep_timer_steps.dart';
@@ -46,6 +47,7 @@ StepRegistry buildDomainRegistry() {
   registerPlaybackBackgroundSteps(registry);
   registerAiServerSteps(registry);
   registerSummariesSteps(registry);
+  registerReadAloudSteps(registry);
   registerAudioOutputSteps(registry);
   registerBookmarksSteps(registry);
   registerBuildFlavoursSteps(registry);

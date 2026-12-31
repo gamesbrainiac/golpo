@@ -179,6 +179,16 @@ class GolpoAudioHandler extends svc.BaseAudioHandler
 
   BookmarkAdder? _addBookmark;
 
+  /// See [MediaSessionController.silenceVoice]; [stop] calls it as well.
+  /// Applies to the current and to later attachments.
+  bool Function()? get silenceVoice => _silenceVoice;
+  set silenceVoice(bool Function()? value) {
+    _silenceVoice = value;
+    _controller?.silenceVoice = value;
+  }
+
+  bool Function()? _silenceVoice;
+
   /// Sets the current output route for the notification (Android shows it
   /// with the item); remembered for a later attachment.
   void updateRoute(OutputRoute route) {
@@ -215,6 +225,7 @@ class GolpoAudioHandler extends svc.BaseAudioHandler
     final route = _route;
     if (route != null) controller.updateRoute(route);
     controller.playedSpeed = _playedSpeed;
+    controller.silenceVoice = _silenceVoice;
     controller.start();
     _watchSkipIntervals(engine);
     _buttons = MediaButtonController(
@@ -440,6 +451,7 @@ class GolpoAudioHandler extends svc.BaseAudioHandler
   Future<void> stop() async {
     final controller = _controller;
     if (controller == null) return super.stop();
+    _silenceVoice?.call();
     final engine = controller.engine;
     if (engine.state.isPlaying) await engine.pause();
     _stopTimer?.cancel();

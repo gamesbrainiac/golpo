@@ -888,6 +888,7 @@ agents:
   sum-402: { model: opus, role: builder }
   sum-401: { model: opus, role: builder }
   txt-236: { model: sonnet, role: builder }
+  sum-404: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -22562,13 +22563,12 @@ Log:
 - 2026-12-29T19:20:24Z lead: added by lead
 
 ### SUM-401 Read a summary aloud with the system voice
-status: review
+status: done
 agent: sum-401
-lease: 2026-12-31T21:26:25Z
 depends: SUM-305
 group: add-book-summaries
 priority: medium
-updated: 2026-12-31T20:41:25Z
+updated: 2026-12-31T22:12:28Z
 
 Log:
 - 2026-12-29T19:20:25Z lead: added by lead
@@ -22580,15 +22580,17 @@ Log:
 - 2026-12-31T18:24:55Z sum-401: Read aloud on Android and iOS: branch worktree-agent-a6a30439e18a49f5d, commit 3a21f5fb; make check 5 PASS, build-check PASS; not tried on a device
 - 2026-12-31T18:24:55Z sum-401: sent to review
 - 2026-12-31T20:41:25Z sum-401: heartbeat
+- 2026-12-31T22:08:42Z sum-401: Review points 1 to 5 fixed in fc063018, main merged in 7b56a3f8; see report
+- 2026-12-31T22:12:28Z sum-401: done
 
 ### SUM-402 Summaries ahead of time while charging
-status: doing
+status: review
 agent: sum-402
-lease: 2026-12-31T19:02:39Z
+lease: 2026-12-31T22:56:47Z
 depends: SUM-305
 group: add-book-summaries
 priority: medium
-updated: 2026-12-31T18:17:39Z
+updated: 2026-12-31T22:11:47Z
 
 Log:
 - 2026-12-29T19:20:25Z lead: added by lead
@@ -22599,6 +22601,10 @@ Log:
 - 2026-12-31T16:11:45Z sum-402: heartbeat
 - 2026-12-31T16:36:58Z sum-402: heartbeat
 - 2026-12-31T18:17:39Z sum-402: heartbeat
+- 2026-12-31T21:24:05Z sum-402: heartbeat
+- 2026-12-31T22:06:58Z sum-402: Prepare while charging built; works only while the app is alive; merge branch worktree-agent-ac4749307f508776c at bcdf4488; test step rerun green after a run starved by load
+- 2026-12-31T22:06:59Z sum-402: sent to review
+- 2026-12-31T22:11:47Z sum-402: heartbeat
 
 ### SUM-403 Guide: Ollama and LM Studio, what is sent
 status: backlog
@@ -22792,12 +22798,17 @@ Log:
 - 2026-12-31T17:34:48Z txt-236: done
 
 ### SUM-404 Landing page: a section about the Recap tab
-status: ready
+status: doing
+agent: sum-404
+lease: 2026-12-31T22:12:56Z
 depends: SUM-305
 group: add-book-summaries
 priority: high
-updated: 2026-12-31T20:59:39Z
+updated: 2026-12-31T21:27:56Z
 
 Log:
 - 2026-12-31T20:59:39Z lead: added by lead
+- 2026-12-31T20:59:56Z sum-404: claimed
+- 2026-12-31T21:04:02Z sum-404: heartbeat
+- 2026-12-31T21:27:56Z sum-404: heartbeat
 

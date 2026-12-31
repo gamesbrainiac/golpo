@@ -33,6 +33,8 @@
 		D1C301000000000000000106 /* PlayerClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1C301000000000000000206 /* PlayerClock.swift */; };
 		D1A3280000000000000007A1 /* RoutePickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A3280000000000000007A2 /* RoutePickerView.swift */; };
 		D1B2030000000000000000A1 /* LocalNetworkProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B2030000000000000000A2 /* LocalNetworkProbe.swift */; };
+		D1B4010000000000000000A1 /* SummaryReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B4010000000000000000A2 /* SummaryReader.swift */; };
+		D1B4010000000000000000B1 /* ReadAloudChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B4010000000000000000B2 /* ReadAloudChannel.swift */; };
 		D0CFC6B33841CBADB818C208 /* DownloadsChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C2F2458C9FBE503260D850 /* DownloadsChannel.swift */; };
 		D0C67ABD8CE8A3F1B7CB0221 /* HopAudit.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0A0DD1F72DD19550F1337C1 /* HopAudit.swift */; };
 		D0E173CCF2A44EFBF7513400 /* PreResolution.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0D29E97B825624B5697424E /* PreResolution.swift */; };
@@ -148,6 +150,8 @@
 		D1C301000000000000000206 /* PlayerClock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerClock.swift; sourceTree = "<group>"; };
 		D1A3280000000000000007A2 /* RoutePickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutePickerView.swift; sourceTree = "<group>"; };
 		D1B2030000000000000000A2 /* LocalNetworkProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalNetworkProbe.swift; sourceTree = "<group>"; };
+		D1B4010000000000000000A2 /* SummaryReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryReader.swift; sourceTree = "<group>"; };
+		D1B4010000000000000000B2 /* ReadAloudChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadAloudChannel.swift; sourceTree = "<group>"; };
 		D0C2F2458C9FBE503260D850 /* DownloadsChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadsChannel.swift; sourceTree = "<group>"; };
 		D0A0DD1F72DD19550F1337C1 /* HopAudit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HopAudit.swift; sourceTree = "<group>"; };
 		D0D29E97B825624B5697424E /* PreResolution.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreResolution.swift; sourceTree = "<group>"; };
@@ -253,6 +257,7 @@
 				D0C35A7452596E1F402FC2AD /* Downloads */,
 				D1B230000000000000000300 /* Documents */,
 				D1C301000000000000000300 /* Listening */,
+				D1B4010000000000000000C0 /* ReadAloud */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -267,6 +272,15 @@
 				D1B230000000000000000204 /* DocumentPicker.swift */,
 			);
 			path = Documents;
+			sourceTree = "<group>";
+		};
+		D1B4010000000000000000C0 /* ReadAloud */ = {
+			isa = PBXGroup;
+			children = (
+				D1B4010000000000000000A2 /* SummaryReader.swift */,
+				D1B4010000000000000000B2 /* ReadAloudChannel.swift */,
+			);
+			path = ReadAloud;
 			sourceTree = "<group>";
 		};
 		D1C301000000000000000300 /* Listening */ = {
@@ -531,6 +545,8 @@
 				D1C301000000000000000106 /* PlayerClock.swift in Sources */,
 				D1A3280000000000000007A1 /* RoutePickerView.swift in Sources */,
 				D1B2030000000000000000A1 /* LocalNetworkProbe.swift in Sources */,
+				D1B4010000000000000000A1 /* SummaryReader.swift in Sources */,
+				D1B4010000000000000000B1 /* ReadAloudChannel.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 				D0ED4CFDC3CEE28FADD32A2D /* BackgroundTransferEngine.swift in Sources */,
