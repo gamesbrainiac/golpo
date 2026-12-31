@@ -10,59 +10,37 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/player/recap/recap_jobs.dart';
 import 'package:golpo/features/player/recap/recap_tab.dart';
-import 'package:golpo/features/player/recap/summaries_ahead_starter.dart';
-import 'package:golpo/features/settings/ai_server/ai_ahead_setting.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_consent.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_controller.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_local_network.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_store.dart';
 import 'package:golpo/platform/local_network/local_network_access.dart';
-import 'package:golpo/platform/quiet_work/quiet_work_conditions.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../support/player_harness.dart';
+import '../../../support/ahead_harness.dart';
+import '../../../support/ai_server_harness.dart' show homeAddress;
 import '../../../support/player_ui_harness.dart';
 import '../../../support/recap_harness.dart';
-import '../../../support/shell_harness.dart';
-
-final class _Device implements QuietWorkConditions {
-  bool met = true;
-  int asked = 0;
-
-  @override
-  Future<bool> areMet() async {
-    asked++;
-    return met;
-  }
-}
 
 void main() {
-  late _Device device;
+  late FakeQuietWork device;
 
   Future<RecapWorld> open(
     WidgetTester tester, {
     double heard = 2.5,
     bool consent = true,
-  }) async {
-    device = _Device();
-    recapWorld.moreOverrides.add(
-      quietWorkConditionsProvider.overrideWithValue(device),
-    );
-    wrapAppForThisTest((app) => SummariesAheadStarter(child: app));
-    return openRecapPlayer(tester, heard: heard, consent: consent);
-  }
+    String address = secureHomeAddress,
+  }) => openAheadPlayer(
+    tester,
+    device = FakeQuietWork(),
+    heard: heard,
+    consent: consent,
+    address: address,
+  );
 
-  Future<void> turn(WidgetTester tester, {required bool on}) async {
-    final store = await appContainer(tester).read(aiAheadStoreProvider.future);
-    await store.setBool(summariesAheadSettingKey, on);
-    await settleRecap(tester);
-  }
-
-  Future<void> tick(WidgetTester tester) async {
-    testPlayer.clock.advance(summariesAheadInterval);
-    await settleRecap(tester);
-  }
+  const turn = turnAhead;
+  const tick = passAheadInterval;
 
   Future<List<int>> stored() async => [
     for (final s in await recapWorld.store.all(recapWorld.bookId))
@@ -126,7 +104,7 @@ void main() {
     // It begins when the user has agreed.
     await appContainer(tester)
         .read(aiServerProvider.notifier)
-        .giveConsent(AiServerAddress.parse('http://192.168.1.20:11434/v1'));
+        .giveConsent(AiServerAddress.parse(secureHomeAddress));
     await settleRecap(tester);
     expect(await stored(), [0, 1]);
   });
@@ -233,5 +211,75 @@ void main() {
     // At once, after 15 and after 45 minutes.
     expect(world.asked, hasLength(3));
     expect(find.textContaining('could not be reached'), findsNothing);
+  });
+
+  testWidgets('sends nothing over plain http, also at home', (tester) async {
+    final world = await open(tester, address: homeAddress);
+    await turn(tester, on: true);
+    await tick(tester);
+    expect(world.asked, isEmpty);
+  });
+
+  group('leaving the app', () {
+    Future<void> go(WidgetTester tester, List<AppLifecycleState> way) async {
+      way.forEach(tester.binding.handleAppLifecycleStateChanged);
+      await settleRecap(tester);
+    }
+
+    Future<void> leave(WidgetTester tester) => go(tester, const [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]);
+
+    Future<void> comeBack(WidgetTester tester) => go(tester, const [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]);
+
+    const lost = AiServerException(AiServerFailure.cannotConnect);
+
+    for (final failsAway in [true, false]) {
+      testWidgets('a request lost by it is no failure; it is told '
+          '${failsAway ? 'before' : 'after'} the return', (tester) async {
+        final world = await open(tester);
+        final answer = Completer<String>();
+        world.reply = (_) =>
+            world.asked.length == 1 ? answer.future : 'A summary.';
+        await turn(tester, on: true);
+        expect(world.asked, hasLength(1));
+        await leave(tester);
+        if (failsAway) {
+          answer.completeError(lost);
+          await settleRecap(tester);
+        }
+        await comeBack(tester);
+        if (!failsAway) {
+          answer.completeError(lost);
+          await settleRecap(tester);
+        }
+        // The clock stands still: no pause is waited for.
+        expect(await stored(), [0, 1]);
+      });
+    }
+
+    testWidgets('a server that is off is still not asked at every look', (
+      tester,
+    ) async {
+      final world = await open(tester);
+      world.reply = (_) => throw lost;
+      await leave(tester);
+      await turn(tester, on: true);
+      for (var i = 0; i < 12; i++) {
+        await tick(tester);
+      }
+      expect(world.asked, hasLength(3));
+      // Each return is worth one more request.
+      await comeBack(tester);
+      expect(world.asked, hasLength(4));
+      await tick(tester);
+      expect(world.asked, hasLength(4));
+    });
   });
 }

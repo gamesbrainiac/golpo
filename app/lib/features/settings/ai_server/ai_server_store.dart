@@ -139,6 +139,10 @@ final class AiServerRecord {
   Future<void> markWithdrawn() =>
       _settings.setString(aiServerRecordSettingKey, _withdrawn);
 
+  /// Turns "Prepare while charging" off: the user turned it on for the server
+  /// before.
+  Future<void> stopPreparing() => _settings.remove(summariesAheadSettingKey);
+
   Future<String?> _read() => _settings.getString(aiServerRecordSettingKey);
 }
 

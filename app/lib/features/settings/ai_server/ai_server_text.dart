@@ -145,15 +145,17 @@ const aiAheadExplanation =
 
 /// What to expect of it: nothing runs once the app is closed.
 String aiAheadLimits(TargetPlatform platform) => platform == TargetPlatform.iOS
-    ? 'This works while Golpo is open on the screen or playing. iOS stops it '
-          'soon after you leave Golpo, and it goes on the next time.'
+    ? '"$aiServerTest" has to have succeeded once before. This works while '
+          'Golpo is open on the screen or playing. iOS stops it soon after you '
+          'leave Golpo, and it goes on the next time.'
     : 'This works while Golpo is open or playing. Android may stop it some time '
           'after you leave Golpo, and it goes on the next time.';
 
-/// Beside an `http` address (D17): nobody looks on when this sends text.
-const aiAheadPlainHttp =
-    'With this http address, turn it off before you charge on a network that '
-    'is not yours: Golpo cannot tell the networks apart.';
+/// Instead of the switch's effect with an `http` address (`mayPrepareAhead`).
+const aiAheadNeedsHttps =
+    'This needs an https address. On another network, a different device can '
+    'have the same http address, and would receive your token and the text '
+    'while nobody looks on. You can still ask for each summary yourself.';
 
 const aiServerRemove = 'Remove server';
 const aiServerRemoveTitle = 'Remove the server?';

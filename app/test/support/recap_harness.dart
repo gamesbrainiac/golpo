@@ -257,6 +257,7 @@ Future<RecapWorld> openRecapPlayer(
   bool server = true,
   bool consent = true,
   bool text = true,
+  String address = homeAddress,
 }) async {
   final world = recapWorld;
   if (!text) {
@@ -270,7 +271,7 @@ Future<RecapWorld> openRecapPlayer(
     ..chapterTitles = recapChapterTitles;
   await testLibrary.ready;
   if (server) {
-    await seedAiServer(world.secure, consent: consent);
+    await seedAiServer(world.secure, address: address, consent: consent);
     await AiServerRecord(DriftSettingsStore(testLibrary.db)).markKept();
   }
   await pumpGolpoApp(tester, overrides: world.overrides);

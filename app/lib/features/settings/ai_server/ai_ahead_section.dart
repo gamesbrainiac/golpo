@@ -29,7 +29,11 @@ class AiAheadSection extends ConsumerWidget {
     Future<void> set() async =>
         (await ref.read(aiAheadStoreProvider.future))
             .setBool(summariesAheadSettingKey, !on);
-    final toggle = stored == null ? null : () => unawaited(set());
+    final isAllowed = mayPrepareAhead(address);
+    // What is on can always be turned off.
+    final toggle = stored == null || !isAllowed && !on
+        ? null
+        : () => unawaited(set());
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -69,11 +73,11 @@ class AiAheadSection extends ConsumerWidget {
           aiAheadLimits(defaultTargetPlatform),
           style: theme.textTheme.bodySmall,
         ),
-        if (address.isPlainHttp)
+        if (!isAllowed)
           Padding(
             padding: const EdgeInsets.only(top: GolpoSpacing.md),
             child: Text(
-              aiAheadPlainHttp,
+              aiAheadNeedsHttps,
               style: TextStyle(color: palette.accent),
             ),
           ),

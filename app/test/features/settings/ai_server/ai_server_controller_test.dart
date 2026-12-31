@@ -491,4 +491,33 @@ void main() {
       expect(await canConnect(), isFalse, reason: 'it may lead home');
     });
   });
+
+  group('"Prepare while charging" is switched off', () {
+    bool isOn() => lab.settings.values[summariesAheadSettingKey] == 'true';
+
+    setUp(() async {
+      lab.settings.values[summariesAheadSettingKey] = 'true';
+      await seedAiServer(lab.store);
+      await open();
+    });
+
+    test('with the server', () async {
+      await controller().remove();
+      expect(isOn(), isFalse);
+      await controller().saveServer(homeAddress);
+      expect(isOn(), isFalse);
+    });
+
+    test('with another scheme, host or port', () async {
+      await controller().saveServer(_otherAddress);
+      expect(isOn(), isFalse);
+    });
+
+    test('not with another path, token or model', () async {
+      await controller().saveServer('$homeOrigin/v2', token: 'another');
+      await controller().chooseModel('qwen3.5:4b');
+      await controller().withdrawConsent();
+      expect(isOn(), isTrue);
+    });
+  });
 }

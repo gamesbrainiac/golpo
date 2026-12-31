@@ -97,7 +97,7 @@ The user SHALL be able to have a summary read aloud by a voice of the device, of
 - **THEN** the book pauses, and plays on when the summary ends
 
 ### Requirement: Summaries ahead of time
-If the user has switched it on, Golpo SHALL summarise finished chapters while the device charges on an unmetered network. It SHALL be off by default.
+If the user has switched it on, Golpo SHALL summarise finished chapters while the device charges on an unmetered network. It SHALL be off by default. It SHALL work only with an HTTPS address or a server on the device itself, and SHALL be switched off when the server is removed or replaced by another.
 
 #### Scenario: A recap after a long break
 - **WHEN** the switch is on and chapters 1 to 5 were summarised while charging
@@ -106,3 +106,7 @@ If the user has switched it on, Golpo SHALL summarise finished chapters while th
 #### Scenario: Not while on battery
 - **WHEN** the device is not charging
 - **THEN** no summary is made ahead of time
+
+#### Scenario: Not over plain HTTP
+- **WHEN** the switch is on, the device charges and the server has an `http` address in the home network
+- **THEN** nothing is sent ahead of time, and the settings say that this needs an HTTPS address

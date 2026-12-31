@@ -14,6 +14,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../support/ai_server_harness.dart';
 import '../../../support/player_ui_harness.dart';
 
+const _secureAddress = 'https://ai.example/v1';
+
 void main() {
   late AiServerLab lab;
   setUp(() async => lab = await AiServerLab.start());
@@ -30,7 +32,7 @@ void main() {
   testWidgets('is off, and is kept when it is turned on and off', (
     tester,
   ) async {
-    await seedAiServer(lab.store);
+    await seedAiServer(lab.store, address: _secureAddress);
     await openAiServerScreen(tester, lab);
     Switch shown() => tester.widget<Switch>(
       find.descendant(
@@ -50,9 +52,9 @@ void main() {
   });
 
   testWidgets(
-    'says what to expect, and warns beside an http address',
+    'says what to expect',
     (tester) async {
-      await seedAiServer(lab.store);
+      await seedAiServer(lab.store, address: _secureAddress);
       await openAiServerScreen(tester, lab);
       expect(find.text(aiAheadExplanation), findsOneWidget);
       expect(find.text(aiAheadLimits(defaultTargetPlatform)), findsOneWidget);
@@ -62,7 +64,11 @@ void main() {
           defaultTargetPlatform == TargetPlatform.iOS ? 'iOS' : 'Android',
         ),
       );
-      expect(find.text(aiAheadPlainHttp), findsOneWidget);
+      expect(find.text(aiAheadNeedsHttps), findsNothing);
+      expect(
+        aiAheadLimits(defaultTargetPlatform).contains('"Test connection"'),
+        defaultTargetPlatform == TargetPlatform.iOS,
+      );
     },
     variant: const TargetPlatformVariant({
       TargetPlatform.android,
@@ -70,16 +76,25 @@ void main() {
     }),
   );
 
-  testWidgets('has no such warning for https', (tester) async {
-    await seedAiServer(lab.store, address: 'https://ai.example/v1');
+  testWidgets('cannot be turned on with an http address, and says why', (
+    tester,
+  ) async {
+    await seedAiServer(lab.store);
     await openAiServerScreen(tester, lab);
-    expect(find.byKey(aiAheadSwitchKey), findsOneWidget);
-    expect(find.text(aiAheadPlainHttp), findsNothing);
+    expect(find.text(aiAheadNeedsHttps), findsOneWidget);
+    await tapAi(tester, aiAheadSwitchKey);
+    expect(await stored(tester), isNull);
+    // One that is on all the same can be turned off.
+    await (await appContainer(tester).read(aiAheadStoreProvider.future))
+        .setBool(summariesAheadSettingKey, true);
+    await tester.pumpAndSettle();
+    await tapAi(tester, aiAheadSwitchKey);
+    expect(await stored(tester), 'false');
   });
 
   testWidgets('a screen reader hears one switch', (tester) async {
     final handle = tester.ensureSemantics();
-    await seedAiServer(lab.store);
+    await seedAiServer(lab.store, address: _secureAddress);
     await openAiServerScreen(tester, lab);
     await tester.ensureVisible(find.byKey(aiAheadSwitchKey));
     await tester.pumpAndSettle();

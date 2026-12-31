@@ -151,6 +151,8 @@ class AiServerController extends AsyncNotifier<AiServerSetup> {
     if (token.isEmpty && state.value?.address == next) return;
     await _change(() async {
       if ((await _settings.address())?.origin != next.origin) {
+        // First: while it cannot be turned off, no other server is saved.
+        await (await _record).stopPreparing();
         await _store.writeModel(null);
         await _store.writeContextTokens(null);
         await _store.writeReached(null);
@@ -239,6 +241,12 @@ class AiServerController extends AsyncNotifier<AiServerSetup> {
   /// Removes all six values, the token first.
   Future<void> remove() => _change(() async {
     await _markWithdrawn();
+    try {
+      await (await _record).stopPreparing();
+    } on Object {
+      // Removing the token counts more. Without an address nothing is made,
+      // and saving the next one tries this again.
+    }
     await _settings.remove();
     await _store.writeModel(null);
     await _store.writeContextTokens(null);

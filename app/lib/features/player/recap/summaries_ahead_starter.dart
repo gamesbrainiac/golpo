@@ -139,8 +139,16 @@ class _Runner {
         .listen((_) => _look());
     // The user may have corrected the chapters of the text meanwhile.
     final life = AppLifecycleListener(
-      onResume: () => unawaited(_ahead.look(everywhere: true)),
+      onHide: _ahead.leave,
+      onResume: () => unawaited(_ahead.comeBack()),
     );
+    // The media notification can start the app without a screen.
+    if (WidgetsBinding.instance.lifecycleState
+        case AppLifecycleState.hidden ||
+            AppLifecycleState.paused ||
+            AppLifecycleState.detached) {
+      _ahead.leave();
+    }
     return [
       server.close,
       jobs.close,
@@ -149,12 +157,16 @@ class _Runner {
     ];
   }
 
-  /// A server, a model and the consent; the charger and the network; and no
+  /// A server that text may be sent to while nobody looks on, a model and the
+  /// consent; the charger and the network; and no
   /// question of the system, which would come out of nowhere.
   Future<bool> _mayWork() async {
     try {
       final setup = await _container.read(aiServerProvider.future);
+      final address = setup.address;
       return setup.model != null &&
+          address != null &&
+          mayPrepareAhead(address) &&
           await _container.read(quietWorkConditionsProvider).areMet() &&
           await _container
               .read(aiServerProvider.notifier)
