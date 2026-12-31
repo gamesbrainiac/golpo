@@ -39,7 +39,7 @@ void main() {
   AiServerSetup setup(WidgetTester tester) =>
       appContainer(tester).read(aiServerProvider).value!;
 
-  testWidgets('Settings has the row in every edition', (tester) async {
+  testWidgets('Settings has a row while no server is set up', (tester) async {
     useDevice(tester, phone, size: const Size(390, 4000));
     await pumpGolpoApp(tester, location: AppRoutes.settings);
     expect(find.byKey(aiServerRowKey), findsOneWidget);
