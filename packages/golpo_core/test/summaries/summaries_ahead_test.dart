@@ -111,7 +111,7 @@ void main() {
       await device.listen(1);
       await db
           .into(db.progress)
-          .insert(
+          .insertOnConflictUpdate(
             ProgressCompanion.insert(
               bookId: other,
               lastPlayedAt: Value(
