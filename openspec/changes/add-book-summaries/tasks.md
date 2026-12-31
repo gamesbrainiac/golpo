@@ -25,6 +25,7 @@
 - [ ] 4.1 Read a summary aloud with the voice of the system on Android and iOS after D10 (verify: `cd app && fvm flutter test test/features/player`; `make build-check`; model: opus; depends: 3.5)
 - [ ] 4.2 Summaries ahead of time after D11 (verify: `cd app && fvm flutter test test/features/player`; model: opus; depends: 3.5)
 - [ ] 4.3 User guide: setting up Ollama and LM Studio, what is sent, which models we recommend; the landing page if the owner wants it (verify: `make check-docs`; model: sonnet; depends: 3.6)
+- [ ] 4.4 Show the Recap tab on the landing page (owner, 2026-12-31: "The landing page does not seem to be updated."): a section with real pictures of the tab, honest words about what is sent and where, and a question in the FAQ; the guide stays with 4.3 (verify: `make docs-site`; `cd app && fvm flutter test test/landing`, pictures looked at; publishing needs the owner; model: opus; depends: 3.5)
 
 ## 5. AI companies
 
