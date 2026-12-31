@@ -22562,13 +22562,13 @@ Log:
 - 2026-12-29T19:20:24Z lead: added by lead
 
 ### SUM-401 Read a summary aloud with the system voice
-status: doing
+status: review
 agent: sum-401
-lease: 2026-12-31T17:26:11Z
+lease: 2026-12-31T21:26:25Z
 depends: SUM-305
 group: add-book-summaries
 priority: medium
-updated: 2026-12-31T16:41:11Z
+updated: 2026-12-31T20:41:25Z
 
 Log:
 - 2026-12-29T19:20:25Z lead: added by lead
@@ -22576,15 +22576,19 @@ Log:
 - 2026-12-31T15:58:54Z sum-401: claimed
 - 2026-12-31T16:11:26Z sum-401: heartbeat
 - 2026-12-31T16:41:11Z sum-401: heartbeat
+- 2026-12-31T18:24:51Z sum-401: heartbeat
+- 2026-12-31T18:24:55Z sum-401: Read aloud on Android and iOS: branch worktree-agent-a6a30439e18a49f5d, commit 3a21f5fb; make check 5 PASS, build-check PASS; not tried on a device
+- 2026-12-31T18:24:55Z sum-401: sent to review
+- 2026-12-31T20:41:25Z sum-401: heartbeat
 
 ### SUM-402 Summaries ahead of time while charging
 status: doing
 agent: sum-402
-lease: 2026-12-31T17:21:58Z
+lease: 2026-12-31T19:02:39Z
 depends: SUM-305
 group: add-book-summaries
 priority: medium
-updated: 2026-12-31T16:36:58Z
+updated: 2026-12-31T18:17:39Z
 
 Log:
 - 2026-12-29T19:20:25Z lead: added by lead
@@ -22594,6 +22598,7 @@ Log:
 - 2026-12-31T16:08:32Z sum-402: heartbeat
 - 2026-12-31T16:11:45Z sum-402: heartbeat
 - 2026-12-31T16:36:58Z sum-402: heartbeat
+- 2026-12-31T18:17:39Z sum-402: heartbeat
 
 ### SUM-403 Guide: Ollama and LM Studio, what is sent
 status: backlog
@@ -22608,10 +22613,11 @@ Log:
 ### SUM-501 Presets for AI companies with an own key
 status: review
 agent: sum-501
+lease: 2026-12-31T18:20:38Z
 depends: SUM-305
 group: add-book-summaries
 priority: low
-updated: 2026-12-31T17:28:57Z
+updated: 2026-12-31T17:35:38Z
 
 Log:
 - 2026-12-29T19:20:26Z lead: added by lead
@@ -22620,6 +22626,7 @@ Log:
 - 2026-12-31T16:20:58Z sum-501: heartbeat
 - 2026-12-31T17:28:57Z sum-501: OpenAI, Gemini, Groq presets; gate: 2 e2e flakes and my goldens (fixed); reruns green
 - 2026-12-31T17:28:57Z sum-501: sent to review
+- 2026-12-31T17:35:38Z sum-501: heartbeat
 
 ### SUM-502 Anthropic with an API key
 status: backlog
@@ -22783,4 +22790,14 @@ Log:
 - 2026-12-31T16:31:34Z txt-236: claimed
 - 2026-12-31T17:34:48Z txt-236: position button follows whole-book estimate; gate green, one load flake passes alone
 - 2026-12-31T17:34:48Z txt-236: done
+
+### SUM-404 Landing page: a section about the Recap tab
+status: ready
+depends: SUM-305
+group: add-book-summaries
+priority: high
+updated: 2026-12-31T20:59:39Z
+
+Log:
+- 2026-12-31T20:59:39Z lead: added by lead
 
