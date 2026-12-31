@@ -481,6 +481,8 @@ void main() {
     for (final (status, failure) in [
       (401, AiServerFailure.tokenRefused),
       (403, AiServerFailure.tokenRefused),
+      (402, AiServerFailure.limited),
+      (429, AiServerFailure.limited),
       (404, AiServerFailure.refused),
       (500, AiServerFailure.refused),
     ]) {

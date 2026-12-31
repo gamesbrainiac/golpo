@@ -161,6 +161,7 @@ export 'src/companion/txt/txt.dart';
 export 'src/downloads/downloads.dart';
 export 'src/plugins/plugins.dart';
 export 'src/search/search.dart';
+export 'src/summaries/ai_company.dart';
 export 'src/summaries/ai_server_address.dart';
 export 'src/summaries/ai_server_consent.dart';
 export 'src/summaries/ai_server_failure.dart';

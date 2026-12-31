@@ -156,4 +156,71 @@ void main() {
     expect('$settings', isNot(contains(_secret)));
     expect('${await settings.consent()}', isNot(contains('nas')));
   });
+
+  group('the consent of a company', () {
+    final openAi = AiCompany.openAi.address;
+    const oldForm = 'https://api.openai.com:443';
+
+    test(
+      'an old consent for an own server at its origin is asked again',
+      () async {
+        // What the first version wrote: the origin alone, as an own server.
+        await settings.setAddress(AiCompany.openAi.baseAddress);
+        store.consent = oldForm;
+        expect(await settings.consent(), isNull);
+        expect(
+          const AiServerConsent.consentFromStored(oldForm).covers(openAi),
+          isFalse,
+        );
+      },
+    );
+
+    test('an old consent for an own server elsewhere stays valid', () async {
+      final own = AiServerAddress.parse('https://ai.example/v1');
+      await settings.setAddress('https://ai.example/v1');
+      store.consent = own.origin;
+      expect(await settings.consent(), isNotNull);
+      await settings.giveConsent(own);
+      expect(store.consent, own.origin);
+    });
+
+    test('the consent given for a company survives a restart', () async {
+      await settings.setAddress(AiCompany.openAi.baseAddress);
+      await settings.giveConsent(openAi);
+      expect(store.consent, isNot(oldForm));
+      expect(store.consent, contains('openai'));
+      // A new object over the same storage.
+      expect(await AiServerSettings(store).consent(), isNotNull);
+      // It is no consent for another company, or for an own server at the
+      // same origin written in the old form.
+      expect(
+        AiServerConsent.consentFromStored(store.consent!)
+            .covers(AiCompany.groq.address),
+        isFalse,
+      );
+    });
+
+    test(
+      'a company address with another path is covered by its consent',
+      () async {
+        await settings.setAddress(AiCompany.openAi.baseAddress);
+        await settings.giveConsent(openAi);
+        expect(
+          AiServerConsent.givenFor(openAi)
+              .covers(AiServerAddress.parse('https://api.openai.com/other')),
+          isTrue,
+        );
+      },
+    );
+
+    test('withdrawing removes it, and the address change does too', () async {
+      await settings.setAddress(AiCompany.openAi.baseAddress);
+      await settings.giveConsent(openAi);
+      await store.writeConsent(null);
+      expect(await settings.consent(), isNull);
+      await settings.giveConsent(openAi);
+      await settings.setAddress(AiCompany.groq.baseAddress);
+      expect((store.consent, await settings.consent()), (null, null));
+    });
+  });
 }
