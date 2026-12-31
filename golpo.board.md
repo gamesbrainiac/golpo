@@ -22636,14 +22636,15 @@ Log:
 - 2026-12-31T22:28:50Z sum-501: done
 
 ### SUM-502 Anthropic with an API key
-status: backlog
+status: ready
 depends: SUM-305
 group: add-book-summaries
 priority: low
-updated: 2026-12-29T19:20:26Z
+updated: 2026-12-31T22:29:27Z
 
 Log:
 - 2026-12-29T19:20:26Z lead: added by lead
+- 2026-12-31T22:29:27Z lead: moved to ready
 
 ### SUM-503 Lead: can a phone app use Sign in with ChatGPT?
 status: done
@@ -22812,4 +22813,14 @@ Log:
 - 2026-12-31T20:59:56Z sum-404: claimed
 - 2026-12-31T21:04:02Z sum-404: heartbeat
 - 2026-12-31T21:27:56Z sum-404: heartbeat
+
+### SUM-504 Recap: advice that fits the company; headphones out while the reading stops
+status: ready
+depends: SUM-401,SUM-501
+group: add-book-summaries
+priority: medium
+updated: 2026-12-31T22:29:27Z
+
+Log:
+- 2026-12-31T22:29:27Z lead: added by lead
 
