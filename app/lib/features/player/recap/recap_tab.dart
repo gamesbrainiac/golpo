@@ -120,15 +120,18 @@ class _RecapTabState extends ConsumerState<RecapTab> {
 
   void _refresh() => ref.invalidate(recapProvider(_bookId));
 
-  void _ask(SummarySubject subject, {bool again = false}) => unawaited(
-    _jobs.ask(
-      context,
-      _bookId,
-      subject,
-      isShown: () => mounted && widget.shown,
-      again: again,
-    ),
-  );
+  void _ask(SummarySubject subject, {bool again = false}) {
+    _reader.stopFor((_bookId, subject));
+    unawaited(
+      _jobs.ask(
+        context,
+        _bookId,
+        subject,
+        isShown: () => mounted && widget.shown,
+        again: again,
+      ),
+    );
+  }
 
   /// Opens [subject], and asks for it when there is nothing to show yet. One
   /// that is only not up to date is shown: a new one is the user's choice.

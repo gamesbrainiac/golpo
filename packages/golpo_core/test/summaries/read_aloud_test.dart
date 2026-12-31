@@ -319,6 +319,43 @@ void main() {
       rig.expectPaused();
     });
 
+    test('and a new reading that ends before the call', () async {
+      await rig.open();
+      await rig.read();
+      await callComes();
+      await rig.read('Again.');
+      rig.voice.end();
+      await rig.settle();
+      rig.expectPaused();
+      await callEnds(InterruptionKind.pause);
+      rig.expectPlaying();
+    });
+
+    test('and a new reading that gets no sound during it', () async {
+      await rig.open();
+      await rig.read();
+      await callComes();
+      rig.port.refuseActivation = true;
+      await rig.read('Again.');
+      expect(rig.result, ReadAloudProblem.noSound);
+      rig.expectPaused();
+      rig.port.refuseActivation = false;
+      await callEnds(InterruptionKind.pause);
+      rig.expectPlaying();
+    });
+
+    test('without an end does not hold up the readings after it', () async {
+      await rig.open();
+      await rig.read();
+      await callComes();
+      await rig.engine.play();
+      await rig.settle();
+      await rig.read('Again.');
+      rig.voice.end();
+      await rig.settle();
+      rig.expectPlaying();
+    });
+
     test('and a new reading in the middle of it', () async {
       await rig.open();
       await rig.read();
@@ -329,6 +366,77 @@ void main() {
       rig.expectPaused();
       rig.voice.end();
       await rig.settle();
+      rig.expectPlaying();
+    });
+  });
+
+  group('a pause of the user means silence:', () {
+    test('the reading ends, and the book stays paused', () async {
+      await rig.open();
+      await rig.read();
+      expect(rig.readAloud.silence(), isTrue);
+      await rig.settle();
+      expect(rig.voice.isSpeaking, isFalse);
+      expect(rig.isOver, isTrue);
+      expect(rig.result, isNull);
+      rig.expectPaused();
+      expect(rig.readAloud.silence(), isFalse);
+    });
+
+    test('while the book is still pausing, and right after a stop', () async {
+      await rig.open();
+      unawaited(rig.readAloud.read('Text.', language: 'en'));
+      unawaited(rig.readAloud.stop());
+      rig.readAloud.silence();
+      await rig.settle();
+      rig.expectPaused();
+    });
+
+    test('during a call, also for after it', () async {
+      await rig.open();
+      await rig.read();
+      rig.port.beginInterruption(InterruptionKind.pause);
+      await rig.settle();
+      expect(rig.readAloud.silence(), isFalse);
+      rig.port.endInterruption(InterruptionKind.pause);
+      await rig.settle();
+      rig.expectPaused();
+    });
+
+    test('a pause command, and one press of a headset', () async {
+      final session = MediaSessionController(
+        engine: rig.engine,
+        port: FakeMediaSessionPort(),
+        clock: rig.clock,
+        options: const MediaSessionOptions(
+          platform: MediaSessionPlatform.android,
+        ),
+      )..silenceVoice = rig.readAloud.silence;
+      final buttons = MediaButtonController(
+        controller: session,
+        clock: rig.clock,
+      );
+      addTearDown(session.dispose);
+      addTearDown(buttons.dispose);
+      await rig.open();
+      await rig.read();
+      await session.handle(MediaSessionCommand.pause);
+      await rig.settle();
+      expect(rig.voice.isSpeaking, isFalse);
+      rig.expectPaused();
+
+      Future<void> press() async {
+        unawaited(buttons.press(MediaButtonEvent.hook));
+        rig.clock.advance(buttons.pressWindow);
+        await rig.settle();
+      }
+
+      await rig.engine.play();
+      await rig.read();
+      await press();
+      expect(rig.voice.isSpeaking, isFalse);
+      rig.expectPaused();
+      await press();
       rig.expectPlaying();
     });
   });
@@ -382,6 +490,25 @@ void main() {
     expect(rig.voice.isSpeaking, isFalse);
     expect(rig.isOver, isTrue);
     rig.expectPaused();
+  });
+
+  test('the language of a text', () {
+    for (final (raw, language) in [
+      ('en', 'en'),
+      (' en_US ', 'en-US'),
+      ('EN-gb', 'en-gb'),
+      ('zh-Hant-TW', 'zh-Hant-TW'),
+      ('eng', 'eng'),
+      ('und', null),
+      ('und-Latn', null),
+      ('', null),
+      (null, null),
+      ('English', null),
+      ('en-', null),
+      ('en US', null),
+    ]) {
+      expect(speechLanguage(raw), language, reason: '$raw');
+    }
   });
 
   group('the pieces', () {

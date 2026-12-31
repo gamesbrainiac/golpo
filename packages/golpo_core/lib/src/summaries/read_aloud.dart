@@ -74,9 +74,11 @@ final class _Run {
 /// | the end of the text, [stop], a problem | goes on |
 /// | a call, an alarm | goes on when that is over, if the system allows it |
 /// | another app takes the sound for good (not while mixing), headphones gone | stays paused |
+/// | [silence]: a pause from a headset, a car or the lock screen | stays paused |
 /// | the user plays the book, or opens another one | is the user's |
 ///
-/// Another text read in between takes over whether the book goes on.
+/// Another text read in between takes over whether the book goes on. While a call
+/// lasts the book never goes on by itself, whatever ends a reading.
 final class ReadAloud {
   /// [mixesWithOthers] tells whether the sound of other apps is mixed with the
   /// book; then another app that starts to play does not end the reading.
@@ -109,6 +111,14 @@ final class ReadAloud {
 
   /// The book that goes on when a call is over.
   String? _afterCall;
+
+  /// Whether a call or an alarm has the sound. iOS does not always say when it
+  /// is over; the book playing again says so too.
+  bool _isInterrupted = false;
+  bool _wasPlaying = false;
+
+  /// The book that is about to go on.
+  String? _goingOn;
   Future<void>? _pausing;
   Future<void>? _resuming;
   bool _isDisposed = false;
@@ -176,6 +186,17 @@ final class ReadAloud {
     await _resuming;
   }
 
+  /// The user wants silence: ends the reading, and the book stays paused, also
+  /// after a call. Tells whether a text was being read.
+  bool silence() {
+    _afterCall = null;
+    _goingOn = null;
+    final run = _run;
+    if (run == null) return false;
+    _silence(run);
+    return true;
+  }
+
   /// Ends the reading and leaves the book alone.
   Future<void> dispose() async {
     if (_isDisposed) return;
@@ -200,6 +221,7 @@ final class ReadAloud {
 
   void _resume(String? bookId) {
     if (bookId == null) return;
+    _goingOn = bookId;
     final resuming = _resuming = _goOn(bookId);
     unawaited(
       resuming.whenComplete(() {
@@ -210,7 +232,13 @@ final class ReadAloud {
 
   Future<void> _goOn(String bookId) async {
     if (_pausing case final pausing?) await pausing;
+    if (_goingOn != bookId) return;
+    _goingOn = null;
     final state = engine.state;
+    if (_isInterrupted) {
+      if (state.bookId == bookId && !state.isPlaying) _afterCall = bookId;
+      return;
+    }
     // Paused: not at its end, not failed, and not already playing.
     if (state.bookId == bookId && state.status == PlaybackStatus.paused) {
       await engine.play();
@@ -221,6 +249,8 @@ final class ReadAloud {
   /// pause.
   void _onBook() {
     final state = engine.state;
+    if (state.isPlaying && !_wasPlaying) _isInterrupted = false;
+    _wasPlaying = state.isPlaying;
     if (_afterCall != null && (state.isPlaying || state.bookId != _afterCall)) {
       _afterCall = null;
     }
@@ -235,10 +265,13 @@ final class ReadAloud {
     final run = _run;
     switch (event) {
       case InterruptionBegan(kind: InterruptionKind.pause):
+        _isInterrupted = true;
+        _wasPlaying = engine.state.isPlaying;
         if (run == null) return;
         _silence(run);
         if (run.resumes) _afterCall = run.bookId;
       case InterruptionBegan(kind: InterruptionKind.unknown):
+        _isInterrupted = false;
         if (mixesWithOthers?.call() ?? false) return;
         _afterCall = null;
         if (run != null) _silence(run);
@@ -249,11 +282,25 @@ final class ReadAloud {
           InterruptionEnded(kind: InterruptionKind.duck):
         break;
       case InterruptionEnded(:final shouldResume):
+        _isInterrupted = false;
         final book = _afterCall;
         _afterCall = null;
         if (shouldResume) _resume(book);
     }
   }
+}
+
+/// [tag], the language that a text gives itself, as BCP 47 ("en_US" is
+/// "en-US"); null when it says nothing ("und") or is no tag.
+String? speechLanguage(String? tag) {
+  final parts = tag?.trim().replaceAll('_', '-').split('-') ?? const [''];
+  final language = parts.first.toLowerCase();
+  if (!RegExp(r'^[a-z]{2,3}$').hasMatch(language) ||
+      const {'und', 'mul', 'zxx', 'mis'}.contains(language) ||
+      !parts.skip(1).every(RegExp(r'^[A-Za-z0-9]{1,8}$').hasMatch)) {
+    return null;
+  }
+  return [language, ...parts.skip(1)].join('-');
 }
 
 /// No piece is longer, in UTF-16 units. Android refuses more than 4,000 at

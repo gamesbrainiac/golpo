@@ -10,10 +10,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/player/recap/recap_jobs.dart';
+import 'package:golpo/features/player/recap/recap_reading.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_connection.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_controller.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_local_network.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_store.dart';
+import 'package:golpo/features/settings/listening_controller.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -131,4 +133,41 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   }
+
+  testWidgets('a summary is read in the language of the text, or of the app', (
+    tester,
+  ) async {
+    final rig = (await tester.runAsync(CompanionWiringRig.start))!;
+    addTearDown(() => tester.runAsync(rig.close));
+    await tester.runAsync(() async {
+      await rig.launch(
+        overrides: [listeningLanguageProvider.overrideWithValue('de-AT')],
+      );
+      final library = await rig.container.read(
+        libraryRepositoryProvider.future,
+      );
+      final book = await library.createBook(
+        const NewBook(
+          title: wiringEpubTitle,
+          files: [NewBookFile(relativePath: 'a.mp3', durationMs: _halfMs)],
+        ),
+      );
+      await addThroughCard(rig, book.id);
+      final languageOf = rig.container.read(recapLanguageProvider);
+      for (final (raw, language) in [
+        ('fr', 'fr'),
+        ('en_US', 'en-US'),
+        ('und', 'de-AT'),
+        ('', 'de-AT'),
+        ('English', 'de-AT'),
+        (null, 'de-AT'),
+      ]) {
+        await (await rig.database).customStatement(
+          'UPDATE companion_texts SET language = ?',
+          [raw],
+        );
+        expect(await languageOf(book.id), language, reason: '$raw');
+      }
+    });
+  });
 }

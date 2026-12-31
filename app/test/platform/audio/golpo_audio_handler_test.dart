@@ -2,15 +2,19 @@
 // the platform (MediaItem, PlaybackState) for each engine state and platform,
 // and which engine command each platform action runs. The engine is the real
 // golpo_core engine on the core fakes; no platform channel is involved.
+import 'dart:async';
 import 'dart:io';
 
 import 'package:audio_service/audio_service.dart' as svc;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/player/player_providers.dart';
+import 'package:golpo/features/player/recap/recap_providers.dart';
+import 'package:golpo/features/player/recap/recap_reading.dart';
 import 'package:golpo/platform/audio/audio_service_setup.dart';
 import 'package:golpo/platform/audio/default_artwork.dart';
 import 'package:golpo/platform/audio/golpo_audio_handler.dart';
+import 'package:golpo/platform/read_aloud/channel_system_voice.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing.dart';
 
@@ -837,6 +841,52 @@ void main() {
       expect(rig.engine.state.status, PlaybackStatus.playing);
       expect(rig.item!.id, _plain);
     });
+
+    for (final (name, press) in <(String, Future<void> Function(_Rig))>[
+      ('pause', (rig) => rig.handler.pause()),
+      ('stop', (rig) => rig.handler.stop()),
+      (
+        'one press of a headset',
+        (rig) async {
+          unawaited(rig.handler.click());
+          await rig.advance(_window);
+        },
+      ),
+    ]) {
+      test('$name while a summary is read aloud means silence', () async {
+        rig = _Rig();
+        final voice = FakeSystemVoice();
+        final container = ProviderContainer(
+          overrides: [
+            playbackEngineProvider.overrideWith((ref) async => rig.engine),
+            bookSourceProvider.overrideWith((ref) async => rig.source),
+            mediaSessionConnectorProvider.overrideWithValue((engine) async {
+              await rig.handler.attach(engine);
+              return rig.handler;
+            }),
+            systemVoiceProvider.overrideWithValue(voice),
+            recapLanguageProvider.overrideWithValue((_) async => 'en'),
+            recapTextIdProvider.overrideWith((ref, _) => Stream.value('text')),
+            recapProvider.overrideWith(
+              (ref, _) => Completer<RecapView>().future,
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+        await container.read(playBookProvider)(_plain);
+        const key = (_plain, SummarySubject.storySoFar());
+        unawaited(
+          container.read(recapReadingProvider.notifier).read(key, 'Text.'),
+        );
+        await pumpEventQueue();
+        expect(voice.isSpeaking, isTrue);
+        await press(rig);
+        await pumpEventQueue();
+        expect(voice.isSpeaking, isFalse);
+        expect(container.read(recapReadingProvider), isNull);
+        expect(rig.engine.state.status, PlaybackStatus.paused);
+      });
+    }
 
     // Drawing the artwork needs the engine's rasteriser (Picture.toImage),
     // which does not complete in the host test environment; the device run

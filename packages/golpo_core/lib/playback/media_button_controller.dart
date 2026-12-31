@@ -33,6 +33,7 @@ enum MediaButtonEvent {
 /// | Event | Effect |
 /// |---|---|
 /// | [MediaButtonEvent.hook], one press | toggle: pause while playing or buffering, else play (retry in an error that offers it) |
+/// | [MediaButtonEvent.hook], one press while a summary is read aloud | silence: the reading stops and the book stays paused |
 /// | [MediaButtonEvent.hook], two presses | next chapter |
 /// | [MediaButtonEvent.hook], three or more presses | previous chapter |
 /// | [MediaButtonEvent.play] / [MediaButtonEvent.pause] | play / pause |
@@ -44,6 +45,10 @@ enum MediaButtonEvent {
 /// press acts [pressWindow] after the press (a deliberate delay: acting at
 /// once would pause and then have to undo it for a double press); explicit
 /// keys never wait.
+///
+/// **While a summary is read aloud** ([MediaSessionController.silenceVoice]) the
+/// book is paused, but the listener hears a voice. Android delivers the pause
+/// key of a headset or a car as the hook, so a press then means pause.
 ///
 /// **No book loaded** (nothing loaded in the engine): any hook gesture and
 /// the play key start the most recently listened book through
@@ -129,7 +134,8 @@ final class MediaButtonController {
         await _openLast();
       } else if (presses == 1) {
         await _run(
-          controller.engine.state.isPlaying
+          controller.engine.state.isPlaying ||
+                  (controller.silenceVoice?.call() ?? false)
               ? MediaSessionCommand.pause
               : MediaSessionCommand.play,
         );
