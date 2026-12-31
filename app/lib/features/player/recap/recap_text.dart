@@ -210,10 +210,17 @@ RecapMessage recapEndedMessage(
     steps: const [RecapStep.tryAgain],
   ),
   SummaryTextCutOff() => (
-    text:
+    text: switch (ended.company) {
+      final AiCompany company =>
+        '${company.name} did not take the whole text, so this summary would '
+            'miss something. Choose another model, and choose the size it '
+            'really has under "$aiServerContextLabel" in the settings.',
+      null =>
         'The server did not read the whole text, so this summary would miss '
-        'something. Raise the context size on the server, and choose the size '
-        'it really has under "$aiServerContextLabel" in the settings.',
+            'something. Raise the context size on the server, and choose the '
+            'size it really has under "$aiServerContextLabel" in the '
+            'settings.',
+    },
     steps: const [RecapStep.aiSettings, RecapStep.tryAgain],
   ),
   SummaryStorageFailed() => (
@@ -245,7 +252,7 @@ RecapMessage recapEndedMessage(
 };
 
 RecapMessage _server(Object error, RecapEnded ended) {
-  final text = aiServerErrorText(error);
+  final text = aiServerErrorText(error, company: ended.company);
   final isRefused =
       error is AiServerException &&
       error.failure == AiServerFailure.localNetworkRefused;

@@ -451,6 +451,17 @@ void main() {
     rig.expectPaused();
   });
 
+  test('headphones gone while the book is still pausing after a stop: the '
+      'book does not go on aloud', () async {
+    await rig.open();
+    rig.port.output = FakeOutput.wiredHeadphones;
+    unawaited(rig.readAloud.read('Text.', language: 'en'));
+    unawaited(rig.readAloud.stop());
+    rig.port.disconnectOutput();
+    await rig.settle();
+    rig.expectPaused();
+  });
+
   test('another app takes the sound for good', () async {
     await rig.open();
     await rig.read();
