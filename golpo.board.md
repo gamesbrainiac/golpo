@@ -22969,12 +22969,12 @@ Log:
 - 2027-01-01T06:24:24Z sum-706: released
 
 ### SUM-707 Answers as a stream, so that a broken connection is noticed early
-status: review
+status: done
 agent: sum-707
 depends: SUM-704,SUM-705
 group: add-book-summaries
 priority: medium
-updated: 2027-01-01T14:19:18Z
+updated: 2027-01-01T15:52:14Z
 
 Log:
 - 2027-01-01T03:51:02Z lead: added by lead
@@ -22984,6 +22984,8 @@ Log:
 - 2027-01-01T13:08:36Z sum-707: sent to review
 - 2027-01-01T14:19:05Z sum-707: review findings 1 to 6 addressed, head 23e1d8da; second make check read; for the same reviewer
 - 2027-01-01T14:19:18Z sum-707: correction: second make check FAILED in test, only tools/board parse.test.mjs (add-library/tasks.md:91 and settings-overview prefix, both unchanged from main); format, analyze, bdd, trace PASS
+- 2027-01-01T15:51:24Z sum-707: last two review findings fixed in d0556b7a; make check: 5 PASS
+- 2027-01-01T15:52:14Z sum-707: done
 
 ### TST-101 Flaky: mock_store journeys fail now and then with 'Bad state: No element' (scrollTo)
 status: done
@@ -23040,12 +23042,17 @@ Log:
 - 2027-01-01T15:03:00Z set-101: done
 
 ### SET-102 Settings: overview and page side by side on a wide window
-status: ready
+status: doing
+agent: set-102
+lease: 2027-01-01T16:15:25Z
 depends: SET-101
 group: settings-overview
 priority: high
-updated: 2027-01-01T12:56:25Z
+updated: 2027-01-01T15:30:25Z
 
 Log:
 - 2027-01-01T12:56:25Z lead: added by lead
+- 2027-01-01T15:03:06Z set-102: claimed
+- 2027-01-01T15:19:42Z set-102: heartbeat
+- 2027-01-01T15:30:25Z set-102: heartbeat
 
