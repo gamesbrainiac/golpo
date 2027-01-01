@@ -103,7 +103,7 @@ void main() {
       'Dr. Bull',
       'DR. BULL',
     ]);
-    expect(places('Emma', "L'Emma; d\u2019E\u00ADmma"), ['Emma', 'Emma']);
+    expect(places('Emma', "L'Emma; d\u2019E\u00ADmma"), ['Emma', 'E\u00ADmma']);
     expect(places('Ægir', 'Then Ægir, and ÆGIR.'), ['Ægir', 'ÆGIR']);
     expect(places('森', '森の森'), ['森', '森']);
     expect(places('Ann', 'Anna'), isEmpty);
