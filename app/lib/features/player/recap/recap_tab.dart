@@ -1,6 +1,6 @@
 /// The Recap tab of the player (add-book-summaries design D13): the story so
-/// far, people and places, and the chapters heard, the newest first. A summary
-/// opens inside the tab. It shows in the cover area, and the controls lie over
+/// far, the people and places Golpo found (D20), and the chapters heard, the
+/// newest first. A summary opens inside the tab. It shows in the cover area, and the controls lie over
 /// its lower end as they do over the text.
 library;
 
@@ -38,6 +38,13 @@ const recapVoiceKey = ValueKey('recap-voice');
 const recapUpdateKey = ValueKey('recap-update');
 const recapAgainKey = ValueKey('recap-again');
 const recapStopKey = ValueKey('recap-stop');
+const recapNamesMessageKey = ValueKey('recap-names-message');
+const recapNamesProgressKey = ValueKey('recap-names-progress');
+const recapNamesStopKey = ValueKey('recap-names-stop');
+const recapNamesLabelKey = ValueKey('recap-names-label');
+const recapFindNamesKey = ValueKey('recap-find-names');
+const recapAllNamesKey = ValueKey('recap-all-names');
+const recapSomeoneMissingKey = ValueKey('recap-someone-missing');
 const recapNameKey = ValueKey('recap-name');
 const recapPersonKey = ValueKey('recap-person');
 const recapPlaceKey = ValueKey('recap-place');
@@ -50,6 +57,9 @@ const recapLabelKey = ValueKey('recap-label');
 const recapProgressKey = ValueKey('recap-progress');
 Key recapStepKey(RecapStep step) => ValueKey('recap-step-${step.name}');
 Key recapChapterKey(int textChapter) => ValueKey('recap-chapter-$textChapter');
+
+/// By its place in the list: two people can have the same name.
+Key recapHeardNameKey(int index) => ValueKey('recap-heard-name-$index');
 Key recapNameChipKey(SummarySubject subject) =>
     ValueKey('recap-name-${subject.kind.name}-${subject.name}');
 
@@ -67,6 +77,9 @@ const _nameLimit = 80;
 /// How many lines of the story the list shows.
 const _excerptLines = 4;
 
+/// How many people and places the list shows at first.
+const _firstNames = 5;
+
 /// See the library comment.
 class RecapTab extends ConsumerStatefulWidget {
   const RecapTab({super.key, required this.bookId, this.shown = true});
@@ -82,9 +95,18 @@ class RecapTab extends ConsumerStatefulWidget {
 
 class _RecapTabState extends ConsumerState<RecapTab> {
   final _name = TextEditingController();
+  final _nameFocus = FocusNode();
+
+  /// Whether "Someone missing?" is open.
+  var _isAsking = false;
+  var _showsAllNames = false;
 
   /// The summary that is open; null for the list.
   SummarySubject? _open;
+
+  /// The title of an open person or place: the list may call it by another name
+  /// than the summary that is there.
+  String? _openName;
 
   String get _bookId => widget.bookId;
   RecapJobs get _jobs => ref.read(recapJobsProvider.notifier);
@@ -115,13 +137,15 @@ class _RecapTabState extends ConsumerState<RecapTab> {
     // provider may change while the widgets are taken away.
     scheduleMicrotask(_reader.stop);
     _name.dispose();
+    _nameFocus.dispose();
     super.dispose();
   }
 
   void _refresh() => ref.invalidate(recapProvider(_bookId));
 
-  void _ask(SummarySubject subject, {bool again = false}) {
-    _reader.stopFor((_bookId, subject));
+  /// Asks for a summary, or without [subject] for the people and places.
+  void _ask(SummarySubject? subject, {bool again = false}) {
+    if (subject != null) _reader.stopFor((_bookId, subject));
     unawaited(
       _jobs.ask(
         context,
@@ -137,7 +161,11 @@ class _RecapTabState extends ConsumerState<RecapTab> {
   /// that is only not up to date is shown: a new one is the user's choice.
   void _openPage(SummarySubject subject, String title, RecapView view) {
     FocusScope.of(context).unfocus();
-    setState(() => _open = subject);
+    setState(() {
+      _open = subject;
+      _openName = subject.name == null ? null : title;
+      _isAsking = false;
+    });
     announceToScreenReader(context, title);
     final work = ref.read(recapJobsProvider)[(_bookId, subject)];
     if (work == null && view.summaryOf(subject) == null) _ask(subject);
@@ -159,6 +187,18 @@ class _RecapTabState extends ConsumerState<RecapTab> {
     if (name.isEmpty) return;
     _openPage(make(name), name, view);
     _name.clear();
+  }
+
+  void _toggleAsking() {
+    setState(() => _isAsking = !_isAsking);
+    if (_isAsking) {
+      // Once the field is there.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _isAsking) _nameFocus.requestFocus();
+      });
+    } else {
+      _nameFocus.unfocus();
+    }
   }
 
   Future<void> _step(RecapStep step, VoidCallback tryAgain) async {
@@ -256,7 +296,6 @@ class _RecapTabState extends ConsumerState<RecapTab> {
     required bool isStale,
   }) {
     final chapters = ready.chapters.reversed.toList();
-    final names = _names(ready, work);
     final missing = recapDoubtful(ready.leftOut);
     return LayoutBuilder(
       builder: (context, box) {
@@ -283,22 +322,7 @@ class _RecapTabState extends ConsumerState<RecapTab> {
                     ..._storySection(view, work[(_bookId, _story)]),
                     const SizedBox(height: GolpoSpacing.huge),
                     const _Heading(recapNamesTitle),
-                    _nameField(view),
-                    if (names.isNotEmpty) ...[
-                      const SizedBox(height: GolpoSpacing.lg),
-                      Wrap(
-                        spacing: GolpoSpacing.md,
-                        runSpacing: GolpoSpacing.md,
-                        children: [
-                          for (final name in names)
-                            _NameChip(
-                              key: recapNameChipKey(name),
-                              subject: name,
-                              onTap: () => _openPage(name, name.name!, view),
-                            ),
-                        ],
-                      ),
-                    ],
+                    ..._namesSection(view, work),
                     const SizedBox(height: GolpoSpacing.huge),
                     const _Heading(recapChaptersTitle),
                   ],
@@ -312,14 +336,16 @@ class _RecapTabState extends ConsumerState<RecapTab> {
                   final section = chapters[i];
                   final subject = SummarySubject.chapter(section.textChapter);
                   final title = view.titles.ofSection(section);
-                  return _ChapterRow(
+                  final detail = _chapterDetail(
+                    section,
+                    view.summaryOf(subject) != null,
+                    work[(_bookId, subject)],
+                  );
+                  return _Row(
                     key: recapChapterKey(section.textChapter),
                     title: title,
-                    detail: _chapterDetail(
-                      section,
-                      view.summaryOf(subject) != null,
-                      work[(_bookId, subject)],
-                    ),
+                    details: [detail],
+                    label: '$title, $detail',
                     onTap: () => _openPage(subject, title, view),
                   );
                 },
@@ -361,19 +387,6 @@ class _RecapTabState extends ConsumerState<RecapTab> {
       if (!section.complete) recapChapterPart,
     ].join('. '),
   };
-
-  /// The names asked before, the newest first, after those being looked for.
-  List<SummarySubject> _names(RecapReady ready, Map<RecapKey, RecapWork> work) {
-    bool isName(SummarySubject s) => s.name != null;
-    final stored = [...ready.summaries, ...ready.earlier]
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    return {
-      for (final (book, subject) in work.keys)
-        if (book == _bookId && isName(subject)) subject,
-      for (final s in stored)
-        if (isName(s.subject)) s.subject,
-    }.toList();
-  }
 
   List<Widget> _storySection(RecapView view, RecapWork? work) {
     final found = view.summaryOf(_story);
@@ -418,12 +431,161 @@ class _RecapTabState extends ConsumerState<RecapTab> {
     ];
   }
 
+  List<Widget> _namesSection(RecapView view, Map<RecapKey, RecapWork> work) {
+    final names = view.names;
+    final entries = names.entries;
+    final looking = switch (work[(_bookId, null)]) {
+      // What was missing then is there now.
+      RecapEnded() when names.isComplete => null,
+      final work => work,
+    };
+    final asked = <SummarySubject>{
+      for (final (book, subject) in work.keys)
+        if (book == _bookId && subject?.name != null) subject!,
+      ...view.askedNames,
+    }.toList();
+    final others = asked.where((s) => !view.isListed(s)).toList();
+    // No button for a single one more.
+    final isLong = entries.length > _firstNames + 1;
+    final shown = isLong && !_showsAllNames
+        ? entries.take(_firstNames)
+        : entries;
+    final canFind = looking == null && view.canFindNames;
+    final note = canFind
+        ? (names.missing.isEmpty ? recapNamesNotJoined : recapNamesMissing)
+        : looking != null || entries.isNotEmpty
+        ? null
+        : !names.isComplete
+        ? recapNamesNone
+        : names.reaches == null
+        ? recapNamesTooShort
+        : recapNamesEmpty;
+    final label = recapNamesLabel(names, view.titles.ofPlace);
+    const gap = SizedBox(height: GolpoSpacing.lg);
+    return [
+      if (looking case RecapRunning(:final progress))
+        _Progress(
+          key: recapNamesProgressKey,
+          stopKey: recapNamesStopKey,
+          // A summary goes first.
+          text:
+              work.entries.any(
+                (w) => w.key.$2 != null && w.value is RecapRunning,
+              )
+              ? recapNamesWaiting
+              : recapProgressText(null, progress),
+          fraction: progress?.fraction ?? 0,
+          onStop: () => _jobs.stop((_bookId, null)),
+        ),
+      if (looking case final RecapEnded ended) ...[
+        _Message(
+          key: recapNamesMessageKey,
+          message: recapNamesEndedMessage(ended, hasText: view.hasText),
+          onStep: (step) => _step(step, () => _ask(null)),
+        ),
+        gap,
+      ],
+      for (final (i, entry) in shown.indexed)
+        _nameRow(i, entry, view.subjectOf(entry, asked), view, work),
+      if (isLong)
+        TextButton(
+          key: recapAllNamesKey,
+          style: _textButton,
+          onPressed: () => setState(() => _showsAllNames = !_showsAllNames),
+          child: Text(
+            _showsAllNames ? recapFewerNames : recapAllNames(entries.length),
+          ),
+        ),
+      if (label != null) ...[
+        const SizedBox(height: GolpoSpacing.md),
+        Text(
+          label,
+          key: recapNamesLabelKey,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        gap,
+      ],
+      if (note != null) ...[Text(note), gap],
+      if (canFind) ...[
+        OutlinedButton(
+          key: recapFindNamesKey,
+          style: OutlinedButton.styleFrom(minimumSize: _minTarget),
+          onPressed: () => _ask(null),
+          child: Text(entries.isEmpty ? recapFindNames : recapUpdateNames),
+        ),
+        const SizedBox(height: GolpoSpacing.md),
+      ],
+      if (others.isNotEmpty) ...[
+        const Text(recapAskedBefore),
+        const SizedBox(height: GolpoSpacing.md),
+        Padding(
+          padding: const EdgeInsets.only(bottom: GolpoSpacing.md),
+          child: Wrap(
+            spacing: GolpoSpacing.md,
+            runSpacing: GolpoSpacing.md,
+            children: [
+              for (final name in others)
+                _NameChip(
+                  key: recapNameChipKey(name),
+                  subject: name,
+                  onTap: () => _openPage(name, name.name!, view),
+                ),
+            ],
+          ),
+        ),
+      ],
+      MergeSemantics(
+        child: Semantics(
+          expanded: _isAsking,
+          child: TextButton(
+            key: recapSomeoneMissingKey,
+            style: _textButton,
+            onPressed: _toggleAsking,
+            child: const Text(recapSomeoneMissing),
+          ),
+        ),
+      ),
+      if (_isAsking) ...[
+        // A touch just above the field does not close it.
+        const SizedBox(height: GolpoSpacing.md),
+        _nameField(view),
+      ],
+    ];
+  }
+
+  Widget _nameRow(
+    int index,
+    HeardName name,
+    SummarySubject subject,
+    RecapView view,
+    Map<RecapKey, RecapWork> work,
+  ) {
+    final title = name.names.first;
+    final details = [
+      ?name.line,
+      ...switch (work[(_bookId, subject)]) {
+        RecapRunning() => const [recapChapterRunning],
+        RecapEnded() => const [recapChapterEnded],
+        null => const <String>[],
+      },
+    ];
+    return _Row(
+      key: recapHeardNameKey(index),
+      icon: _iconOf(name.kind),
+      title: title,
+      details: details,
+      label: recapHeardNameLabel(name.kind, title, details),
+      onTap: () => _openPage(subject, title, view),
+    );
+  }
+
   Widget _nameField(RecapView view) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       TextField(
         key: recapNameKey,
         controller: _name,
+        focusNode: _nameFocus,
         textInputAction: TextInputAction.done,
         textCapitalization: TextCapitalization.words,
         autocorrect: false,
@@ -551,8 +713,8 @@ class _RecapTabState extends ConsumerState<RecapTab> {
       .map((p) => p.trim())
       .where((p) => p.isNotEmpty);
 
-  static String _titleOf(SummarySubject subject, RecapView view) {
-    if (subject.name case final name?) return name;
+  String _titleOf(SummarySubject subject, RecapView view) {
+    if (subject.name case final name?) return _openName ?? name;
     final chapter = subject.textChapter;
     if (chapter == null) return recapStoryTitle;
     final section = (view.state as RecapReady).chapters
@@ -624,6 +786,8 @@ class _RecapTabState extends ConsumerState<RecapTab> {
       [
         if (work case RecapRunning(:final progress))
           _Progress(
+            key: recapProgressKey,
+            stopKey: recapStopKey,
             text: recapProgressText(subject, progress),
             fraction: progress?.fraction ?? 0,
             onStop: () => _jobs.stop((_bookId, subject)),
@@ -679,18 +843,20 @@ class _Heading extends StatelessWidget {
 
 class _Progress extends StatelessWidget {
   const _Progress({
+    super.key,
+    required this.stopKey,
     required this.text,
     required this.fraction,
     required this.onStop,
   });
 
+  final Key stopKey;
   final String text;
   final double fraction;
   final VoidCallback onStop;
 
   @override
   Widget build(BuildContext context) => Column(
-    key: recapProgressKey,
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Semantics(container: true, liveRegion: true, child: Text(text)),
@@ -702,7 +868,7 @@ class _Progress extends StatelessWidget {
       const SizedBox(height: GolpoSpacing.md),
       Text(recapRunningHint, style: Theme.of(context).textTheme.bodySmall),
       TextButton(
-        key: recapStopKey,
+        key: stopKey,
         style: _textButton,
         onPressed: onStop,
         child: const Text(recapStop),
@@ -760,7 +926,10 @@ class _Message extends StatelessWidget {
   );
 }
 
-/// A name asked before.
+IconData _iconOf(SummaryKind kind) =>
+    kind == SummaryKind.place ? Icons.place_outlined : Icons.person_outline;
+
+/// A name asked before that is not in the list.
 class _NameChip extends StatelessWidget {
   const _NameChip({super.key, required this.subject, required this.onTap});
 
@@ -795,13 +964,7 @@ class _NameChip extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    subject.kind == SummaryKind.place
-                        ? Icons.place_outlined
-                        : Icons.person_outline,
-                    size: 20,
-                    color: palette.muted,
-                  ),
+                  Icon(_iconOf(subject.kind), size: 20, color: palette.muted),
                   const SizedBox(width: GolpoSpacing.md),
                   Flexible(
                     child: Text(
@@ -821,25 +984,33 @@ class _NameChip extends StatelessWidget {
   }
 }
 
-class _ChapterRow extends StatelessWidget {
-  const _ChapterRow({
+/// A chapter, a person or a place.
+class _Row extends StatelessWidget {
+  const _Row({
     super.key,
+    this.icon,
     required this.title,
-    required this.detail,
+    required this.details,
+    required this.label,
     required this.onTap,
   });
 
+  final IconData? icon;
   final String title;
-  final String detail;
+  final List<String> details;
+
+  /// For a screen reader.
+  final String label;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
     return Semantics(
       container: true,
       button: true,
-      label: '$title, $detail',
+      label: label,
       excludeSemantics: true,
       onTap: onTap,
       child: InkWell(
@@ -850,12 +1021,17 @@ class _ChapterRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: GolpoSpacing.md),
             child: Row(
               children: [
+                if (icon != null) ...[
+                  Icon(icon, color: palette.muted),
+                  const SizedBox(width: GolpoSpacing.lg),
+                ],
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(title, style: theme.textTheme.titleMedium),
-                      Text(detail, style: theme.textTheme.bodySmall),
+                      for (final detail in details)
+                        Text(detail, style: theme.textTheme.bodySmall),
                     ],
                   ),
                 ),

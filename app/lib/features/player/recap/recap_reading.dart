@@ -42,7 +42,7 @@ final recapLanguageProvider = Provider<Future<String> Function(String bookId)>(
 final class RecapReading {
   const RecapReading(this.key, {this.problem, this.language});
 
-  final RecapKey key;
+  final RecapSummaryKey key;
 
   /// Null while it is being read.
   final ReadAloudProblem? problem;
@@ -67,7 +67,7 @@ class RecapReader extends Notifier<RecapReading?> {
   RecapReading? build() => null;
 
   /// Reads [text], the summary of [key], in place of any other.
-  Future<void> read(RecapKey key, String text) async {
+  Future<void> read(RecapSummaryKey key, String text) async {
     final request = _request = Object();
     state = RecapReading(key);
     String? language;
@@ -110,7 +110,7 @@ class RecapReader extends Notifier<RecapReading?> {
   }
 
   /// A new summary of [key] was asked for: ends the reading of the old one.
-  void stopFor(RecapKey key) {
+  void stopFor(RecapSummaryKey key) {
     if (state?.key == key) stop();
   }
 

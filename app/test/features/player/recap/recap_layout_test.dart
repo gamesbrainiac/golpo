@@ -7,6 +7,8 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
+import 'package:golpo/features/player/recap/recap_jobs.dart';
+import 'package:golpo/features/player/recap/recap_providers.dart';
 import 'package:golpo/features/player/recap/recap_tab.dart';
 import 'package:golpo/features/player/recap/recap_text.dart';
 import 'package:golpo/features/player/text/cover_text_switch.dart';
@@ -16,6 +18,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../support/keyboard_harness.dart';
 import '../../../support/library_harness.dart';
 import '../../../support/player_text_harness.dart';
+import '../../../support/player_ui_harness.dart';
 import '../../../support/real_font_harness.dart';
 import '../../../support/recap_harness.dart';
 
@@ -74,12 +77,15 @@ void main() {
         testWidgets('${size.width}x${size.height} at $scale', (tester) async {
           useRealFontWindow(tester, size, scale, Brightness.dark);
           await expectNoFrameworkErrors((_) async {
+            giveRecapNames();
             await openRecapPlayer(tester);
             expectHeader(tester, size, 'under Cover');
             await openRecapTab(tester);
             expectHeader(tester, size, 'under Recap');
+            await tapRecap(tester, recapSomeoneMissingKey);
             for (final key in [
               recapWriteKey,
+              recapSomeoneMissingKey,
               recapNameKey,
               recapPersonKey,
               recapPlaceKey,
@@ -93,6 +99,20 @@ void main() {
             );
             await tapRecap(tester, recapWriteKey);
             await reach(tester, recapReadAloudKey, 'read aloud');
+            await tapRecap(tester, recapAllNamesKey);
+            for (var i = 0; i < 9; i++) {
+              // At the largest text one can be taller than the room for it.
+              final row = find.byKey(recapHeardNameKey(i));
+              await Scrollable.ensureVisible(tester.element(row));
+              await tester.pump();
+              final name = find.descendant(
+                of: row,
+                matching: find.byType(Text),
+              );
+              expect(name.first.hitTestable(), findsOneWidget, reason: '$i');
+              expect(tester.getSize(row).height, greaterThanOrEqualTo(56));
+            }
+            await reach(tester, recapAllNamesKey, 'fewer names');
             await tapRecap(tester, recapReadAllKey);
             await reach(tester, recapBackKey, 'back');
             await tapRecap(tester, recapReadAloudKey);
@@ -124,10 +144,8 @@ void main() {
     await openRecapPlayer(tester);
     await openRecapTab(tester);
     useOnScreenKeyboard(tester);
-    await tester.ensureVisible(find.byKey(recapNameKey));
-    await tester.pump();
-    await tester.tap(find.byKey(recapNameKey));
-    await settleRecap(tester);
+    // The field has the focus at once.
+    await tapRecap(tester, recapSomeoneMissingKey);
     final field = tester.getRect(find.byKey(recapNameKey));
     final keyboard =
         tester.view.viewInsets.bottom / tester.view.devicePixelRatio;
@@ -148,6 +166,7 @@ void main() {
         await expectLater(tester, meetsGuideline(textContrastGuideline));
       }
 
+      giveRecapNames();
       await openRecapPlayer(tester);
       await openRecapTab(tester);
       await check();
@@ -167,6 +186,21 @@ void main() {
       }
       await tapRecap(tester, recapWriteKey);
       await check();
+      final jim = tester.getSemantics(find.byKey(recapHeardNameKey(0)));
+      expect(jim.label, 'Jim Hawkins, person, the boy who tells the story');
+      expect(jim, isSemantics(isButton: true));
+      for (final isOpen in [false, true]) {
+        expect(
+          tester.getSemantics(find.text(recapSomeoneMissing)),
+          isSemantics(
+            isButton: true,
+            hasExpandedState: true,
+            isExpanded: isOpen,
+          ),
+        );
+        await tapRecap(tester, recapSomeoneMissingKey);
+        await check();
+      }
       await tapRecap(tester, recapReadAllKey);
       await check();
       handle.dispose();
@@ -187,12 +221,21 @@ void main() {
       bool text = true,
     }) async {
       useRealFontWindow(tester, size, scale, brightness);
-      recapWorld.chapters[0][3] = 'c1p4 Here Ben Gunn came to the stockade.';
+      recapWorld.chapters[0][6] = 'c1p7 Here ben gunn came to the stockade.';
+      giveRecapNames();
       await openRecapPlayer(tester, text: text);
       await openRecapTab(tester);
     }
 
-    /// With a story and two names.
+    /// The heading of the people and places comes to the top.
+    Future<void> showNames(WidgetTester tester) async {
+      await Scrollable.ensureVisible(
+        tester.element(find.text(recapNamesTitle, skipOffstage: false)),
+      );
+      await settleRecap(tester);
+    }
+
+    /// With a story, its people and places, and two names the user asked for.
     Future<void> openFull(
       WidgetTester tester,
       Size size, {
@@ -220,6 +263,8 @@ void main() {
       testWidgets('list, $mode', tags: ['golden'], (tester) async {
         await openFull(tester, phone, brightness: brightness);
         await shoot(tester, 'list_$mode');
+        await showNames(tester);
+        await shoot(tester, 'names_$mode');
       });
 
       testWidgets('page, $mode', tags: ['golden'], (tester) async {
@@ -236,6 +281,8 @@ void main() {
       testWidgets('tablet landscape, $mode', tags: ['golden'], (tester) async {
         await openFull(tester, const Size(1280, 800), brightness: brightness);
         await shoot(tester, 'tablet_landscape_$mode');
+        await showNames(tester);
+        await shoot(tester, 'names_tablet_$mode');
       });
     }
 
@@ -254,12 +301,50 @@ void main() {
     testWidgets('small phone, 200 percent', tags: ['golden'], (tester) async {
       await openFull(tester, const Size(320, 568), scale: 2);
       await shoot(tester, 'small_text_200_dark');
+      await showNames(tester);
+      await shoot(tester, 'names_small_text_200_dark');
     });
 
     testWidgets('phone on its side', tags: ['golden'], (tester) async {
       await openFull(tester, const Size(844, 390));
       await shoot(tester, 'phone_landscape_dark');
     });
+
+    testWidgets('all names, and someone missing', tags: ['golden'], (
+      tester,
+    ) async {
+      await openFull(tester, phone, brightness: Brightness.light);
+      await tapRecap(tester, recapAllNamesKey);
+      await showNames(tester);
+      await shoot(tester, 'names_all_light');
+      await tapRecap(tester, recapSomeoneMissingKey);
+      await shoot(tester, 'names_missing_light');
+    });
+
+    testWidgets(
+      'looking for names, stopped, and a story without them',
+      tags: ['golden'],
+      (tester) async {
+        await open(tester, phone);
+        final names = recapWorld.replyNames;
+        final never = Completer<String>();
+        recapWorld.replyNames = (request) =>
+            recapWorld.askedNames.length < 2 ? names(request) : never.future;
+        await tapRecap(tester, recapWriteKey);
+        await showNames(tester);
+        await shoot(tester, 'names_looking_dark');
+        await tapRecap(tester, recapNamesStopKey);
+        await showNames(tester);
+        await shoot(tester, 'names_stopped_dark');
+        await testLibrary.db.customStatement('DELETE FROM chapter_names');
+        appContainer(tester)
+          ..invalidate(recapJobsProvider)
+          ..invalidate(recapProvider(recapWorld.bookId));
+        await settleRecap(tester);
+        await showNames(tester);
+        await shoot(tester, 'names_find_dark');
+      },
+    );
 
     testWidgets('earlier summary', tags: ['golden'], (tester) async {
       await openFull(tester, phone);

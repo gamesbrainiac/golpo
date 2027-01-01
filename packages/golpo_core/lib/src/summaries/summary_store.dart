@@ -1,5 +1,6 @@
-/// Keeps the summaries of a book and says when one can be used again
-/// (add-book-summaries design D8). Making them is not done here.
+/// Keeps the summaries of a book, and the people and places found in it, and
+/// says when a summary can be used again (add-book-summaries design D8 and D20).
+/// Making them is not done here.
 ///
 /// They are removed with the book (foreign key) and with its text (every
 /// unlink and replacement, see `PreservedBookData`), and are never part of a
@@ -16,7 +17,9 @@ import '../../library/library_repository.dart';
 import '../search/cancel_token.dart';
 import 'ai_server_failure.dart';
 import 'heard_plan.dart';
+import 'name_list.dart';
 import 'name_query.dart';
+import 'name_rows.dart';
 import 'pace.dart';
 
 /// The kinds of summary. The names are stored.
@@ -236,7 +239,7 @@ final class BookSummary {
   String toString() => 'BookSummary(${subject.kind.name}, $reaches)';
 }
 
-/// Reads and writes `book_summaries`.
+/// Reads and writes `book_summaries`, `chapter_names` and `joined_names`.
 final class SummaryStore {
   /// Creates the store. [clock] defaults to `DateTime.now`.
   SummaryStore(this._db, {DateTime Function()? clock})
@@ -328,17 +331,136 @@ final class SummaryStore {
     )..where((t) => _is(t, bookId, subject))).go(),
   );
 
+  /// The names found in the chapters of [bookId]. One may be outdated, and
+  /// after "Reset progress" one may come from a place beyond the listener:
+  /// check [ChapterNames.reaches] and [ChapterNames.fingerprint] before using
+  /// it.
+  Future<List<ChapterNames>> chapterNames(String bookId) =>
+      _guard('Reading', () async {
+        final rows = await (_db.select(
+          _db.chapterNameRows,
+        )..where((t) => t.bookId.equals(bookId))).get();
+        return [
+          for (final r in rows)
+            if (decodeParts(r.body) case final parts?)
+              ChapterNames(
+                reaches: SummaryPlace(
+                  audioChapter: r.audioChapter,
+                  textChapter: r.textChapter,
+                  blockEnd: r.blockEnd,
+                ),
+                fingerprint: r.fingerprint,
+                model: r.model,
+                parts: parts,
+              ),
+        ];
+      });
+
+  /// The joined list of [bookId], or null. What is said at [chapterNames]
+  /// holds for each of its chapters.
+  Future<JoinedNames?> joinedNames(String bookId) =>
+      _guard('Reading', () async {
+        final row = await (_db.select(
+          _db.joinedNameRows,
+        )..where((t) => t.bookId.equals(bookId))).getSingleOrNull();
+        return row == null
+            ? null
+            : decodeJoined(row.body, row.fingerprint, row.model);
+      });
+
+  /// Stores [names] of a chapter of the text [textId], in place of the older
+  /// ones. Nothing is stored after the book or its text was removed, or when
+  /// [cancel] came first; then this fails with [AiServerFailure.cancelled].
+  Future<void> writeChapterNames(
+    String bookId,
+    String textId,
+    ChapterNames names, {
+    CancelToken? cancel,
+  }) => _writeNames(
+    bookId,
+    textId,
+    cancel,
+    () => _db
+        .into(_db.chapterNameRows)
+        .insertOnConflictUpdate(
+          ChapterNameRowsCompanion.insert(
+            bookId: bookId,
+            textChapter: names.reaches.textChapter,
+            audioChapter: names.reaches.audioChapter,
+            blockEnd: names.reaches.blockEnd,
+            model: names.model,
+            fingerprint: names.fingerprint,
+            body: encodeParts(names.parts),
+            createdAt: _now(),
+          ),
+        ),
+  );
+
+  /// Stores the list [joined] as [writeChapterNames] does.
+  Future<void> writeJoinedNames(
+    String bookId,
+    String textId,
+    JoinedNames joined, {
+    CancelToken? cancel,
+  }) => _writeNames(
+    bookId,
+    textId,
+    cancel,
+    () => _db
+        .into(_db.joinedNameRows)
+        .insertOnConflictUpdate(
+          JoinedNameRowsCompanion.insert(
+            bookId: bookId,
+            model: joined.model,
+            fingerprint: joinedFingerprint(joined.chapters),
+            body: encodeJoined(joined),
+            createdAt: _now(),
+          ),
+        ),
+  );
+
+  Future<void> _writeNames(
+    String bookId,
+    String textId,
+    CancelToken? cancel,
+    Future<void> Function() insert,
+  ) async {
+    var isStored = false;
+    await _guard(
+      'Storing',
+      () => _ifLinked(bookId, textId, cancel, () async {
+        await insert();
+        isStored = true;
+      }),
+    );
+    if (!isStored) throw const AiServerException(AiServerFailure.cancelled);
+  }
+
+  /// Runs [insert] when the text is still there. Whether [cancel] came first,
+  /// so that nothing was written.
+  Future<bool> _ifLinked(
+    String bookId,
+    String textId,
+    CancelToken? cancel,
+    Future<void> Function() insert,
+  ) => _db.transaction(() async {
+    final linked = await _linked(bookId, textId);
+    if (cancel?.isCancelled ?? false) return true;
+    if (linked != null) await insert();
+    return false;
+  });
+
   /// Whether [cancel] came first, so that nothing was written.
   Future<bool> _write(
     String bookId,
     String textId,
     BookSummary s,
     CancelToken? cancel,
-  ) => _db.transaction(() async {
-    final linked = await _linked(bookId, textId);
-    if (cancel?.isCancelled ?? false) return true;
-    if (linked == null) return false;
-    await _db
+  ) => _ifLinked(
+    bookId,
+    textId,
+    cancel,
+    () => _db
         .into(_db.bookSummaries)
         .insertOnConflictUpdate(
           BookSummariesCompanion.insert(
@@ -354,9 +476,8 @@ final class SummaryStore {
             body: s.text,
             createdAt: s.createdAt,
           ),
-        );
-    return false;
-  });
+        ),
+  );
 
   static Expression<bool> _is(
     $BookSummariesTable t,

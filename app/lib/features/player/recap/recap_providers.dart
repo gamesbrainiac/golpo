@@ -133,6 +133,57 @@ final class RecapView {
   /// Whether a text is attached, even one that cannot be used.
   final bool hasText;
 
+  /// The people and places of what was heard.
+  BookNames get names => switch (state) {
+    RecapReady(:final names) => names,
+    _ => const BookNames.none(),
+  };
+
+  /// Whether to offer a look for names without a new story: something was
+  /// summarised whose names are missing, as before Golpo looked for them or
+  /// after a failure. What was heard since then is no reason, because it comes
+  /// with the next update of the story.
+  bool get canFindNames {
+    final state = this.state;
+    if (state is! RecapReady || names.isComplete) return false;
+    return state.summaryOf(const SummarySubject.storySoFar()) != null ||
+        names.missing.any(
+          (c) => state.summaryOf(SummarySubject.chapter(c)) != null,
+        );
+  }
+
+  /// The people and places the user has asked about, the newest first.
+  List<SummarySubject> get askedNames => switch (state) {
+    RecapReady(:final summaries, :final earlier) => {
+      for (final s in [
+        ...summaries,
+        ...earlier,
+      ]..sort((a, b) => b.createdAt.compareTo(a.createdAt)))
+        if (s.subject.name != null) s.subject,
+    }.toList(),
+    _ => const [],
+  };
+
+  /// What a tap on [name] asks for: the summary that is there under one of its
+  /// other names, rather than a second one of the same person. [asked] are
+  /// those there are.
+  SummarySubject subjectOf(HeardName name, List<SummarySubject> asked) =>
+      asked.contains(name.subject)
+      ? name.subject
+      : asked.where((s) => _only(s) == name).firstOrNull ?? name.subject;
+
+  /// Whether a tap on something in the list leads to [subject], or to another
+  /// summary of the same person or place.
+  bool isListed(SummarySubject subject) =>
+      names.entries.any((e) => e.subject == subject) || _only(subject) != null;
+
+  /// The one in the list that [subject] is about. Null also when it could be
+  /// one of several.
+  HeardName? _only(SummarySubject subject) {
+    final about = names.entries.where((e) => e.covers(subject)).toList();
+    return about.length == 1 ? about.single : null;
+  }
+
   /// The stored summary of [subject], and whether there is more since then.
   ({BookSummary summary, bool isEarlier})? summaryOf(SummarySubject subject) {
     final state = this.state;

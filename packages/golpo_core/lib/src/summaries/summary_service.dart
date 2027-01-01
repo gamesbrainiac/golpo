@@ -14,6 +14,10 @@
 ///   never stored.
 /// - Summaries are made one at a time. A long job lets another one in between
 ///   two chapters, and two that need the same chapter make it once.
+/// - The people and places (D20) come in a job of their own,
+///   [SummaryService.findNames], which begins no chapter while a summary is
+///   asked for, and whose running request a summary that the user asks for
+///   stops. That chapter is asked about again afterwards. Whatever happens to it, the summaries stay.
 ///
 /// Nothing here logs. Text goes nowhere but to the [SummaryModel].
 library;
@@ -25,9 +29,13 @@ import '../../library/library_repository.dart' show LibraryException;
 import '../companion/matching/matter.dart' show MatterPlacement;
 import '../search/cancel_token.dart';
 import 'ai_server_failure.dart';
+import 'book_names.dart';
 import 'heard_before.dart';
 import 'heard_plan.dart';
 import 'heard_text.dart';
+import 'name_answers.dart';
+import 'name_instructions.dart';
+import 'name_list.dart';
 import 'name_query.dart';
 import 'pace.dart';
 import 'summary_instructions.dart';
@@ -47,19 +55,25 @@ const _frameTokens = 64;
 const _leastTextTokens = 256;
 
 /// A question about a person or a place uses no more of the context than this,
-/// however much the model reads (D21). In a context of a million tokens the
-/// passages for a main character are most of a long book, and a company
-/// charges for each of them, for an answer of 80 words. Up to this size, the
-/// largest there was before, the request is as large as the context allows.
-const _mostContextForName = 131072;
+/// however much the model reads (D21). In a larger context the passages for a
+/// main character are soon most of the book: that makes an answer of 80 words
+/// no better, and a company charges for each token.
+const _mostContextForName = 32768;
 
 /// A chapter with fewer words ("Part Two", the first lines of one just begun)
 /// goes into the story as it is. A summary of 100 words would be longer, and
 /// a model fills it with inventions.
-const _shortChapterWords = 100;
+const shortChapterWords = 100;
 
 /// With fewer words heard there is no story of 150 to 250 words to tell.
 const _leastStoryWords = 250;
+
+/// For each person or place in the answer of the last request about names.
+const _tokensForEntry = 20;
+
+/// After so many chapters without names one after the other the job ends: it
+/// is the server and not the chapter.
+const _mostLostInARow = 2;
 
 /// See the library comment.
 final class SummaryService {
@@ -89,6 +103,17 @@ final class SummaryService {
   /// Over when nobody is making a summary.
   Future<void> _last = Future.value();
 
+  /// The summaries that were asked for and have not ended.
+  final _asked = <Future<void>>{};
+
+  /// The names that are being found.
+  final _finding = <NamesJob>{};
+
+  /// How often names were looked for in vain, by the fingerprint of the
+  /// chapter. Others go first, so that one bad chapter does not keep the later
+  /// ones from being tried.
+  final _lost = <String, int>{};
+
   /// What there is to show for [bookId]. Sends nothing. Fails with a
   /// [LibraryException] when the library cannot be read.
   Future<RecapState> recap(String bookId) async {
@@ -112,6 +137,7 @@ final class SummaryService {
         leftOut: heard.text.plan.leftOut,
         summaries: summaries,
         earlier: earlier,
+        names: (await _namesOf(bookId, heard)).shown,
       );
     } on _Unavailable catch (e) {
       return e.why;
@@ -129,18 +155,60 @@ final class SummaryService {
   ///
   /// When another job has meanwhile stored one that reaches further and is
   /// current, that one is the result: it is never replaced by an older one.
+  ///
+  /// [mayAsk] is for work that nobody waits for: it is awaited before every
+  /// request, and a no ends the job with [SummaryStopped] before that request.
   SummaryJob summarise(
     String bookId,
     SummarySubject subject, {
     bool again = false,
+    Future<bool> Function()? mayAsk,
   }) {
-    final job = SummaryJob._();
+    final job = SummaryJob._(mayAsk);
     job.outcome = _run(
       job,
       bookId,
       subject,
       again,
     ).whenComplete(() => job._changes.close().ignore());
+    final ended = job.outcome.then<void>((_) {});
+    _asked.add(ended);
+    ended.whenComplete(() => _asked.remove(ended)).ignore();
+    return job;
+  }
+
+  /// Starts to find the people and places of [bookId] in the chapters heard
+  /// whose names are missing, and to join them into one list. What is there
+  /// already is not made again, so this can be called after every story so far:
+  /// with nothing to do it sends nothing and ends at once.
+  ///
+  /// The names of each chapter are stored as soon as they are found, and a
+  /// chapter whose names were lost is tried again by the next job. The list is
+  /// in [recap] (`RecapReady.names`).
+  ///
+  /// A summary that the user asks for goes first: the request that is running
+  /// for the names is stopped, and made again when no summary is asked for any
+  /// more. The job goes on by itself, so nothing has to be started again; only
+  /// its progress stands still, or goes back to the start of the chapter.
+  ///
+  /// Like [summarise] it takes its text at the start, and asks for the model,
+  /// and with it the consent, before every request.
+  ///
+  /// For work that nobody waits for there are [mayAsk], as at [summarise], and
+  /// [textChapter]: then only the names of that chapter are found, and the list
+  /// is not joined.
+  NamesJob findNames(
+    String bookId, {
+    int? textChapter,
+    Future<bool> Function()? mayAsk,
+  }) {
+    final job = NamesJob._(mayAsk);
+    _finding.add(job);
+    job.outcome = _ending(() => _findNames(job, bookId, textChapter))
+        .whenComplete(() {
+          _finding.remove(job);
+          job._changes.close().ignore();
+        });
     return job;
   }
 
@@ -149,16 +217,23 @@ final class SummaryService {
     String bookId,
     SummarySubject subject,
     bool again,
+  ) async => (await _ending(() async {
+    while (true) {
+      try {
+        return await _attempt(job, bookId, subject, again);
+      } on _Overtaken {
+        // Once more, with all that was heard by now.
+        again = false;
+      }
+    }
+  }))!;
+
+  /// What [work] gives, or how it ended otherwise.
+  static Future<SummaryOutcome?> _ending(
+    Future<SummaryOutcome?> Function() work,
   ) async {
     try {
-      while (true) {
-        try {
-          return await _attempt(job, bookId, subject, again);
-        } on _Overtaken {
-          // Once more, with all that was heard by now.
-          again = false;
-        }
-      }
+      return await work();
     } on _Unavailable catch (e) {
       return e.why;
     } on _Ended catch (e) {
@@ -174,6 +249,137 @@ final class SummaryService {
     } on Object {
       return const SummaryFailed();
     }
+  }
+
+  Future<SummaryOutcome?> _findNames(
+    NamesJob job,
+    String bookId,
+    int? only,
+  ) async {
+    final heard = await _heardOf(bookId);
+    job._checkEnded();
+    final work = _Work(this, job, bookId, heard);
+    final names = await _namesOf(bookId, heard);
+    if (names.shown.isComplete) return null;
+    int lost(int i) => _lost[heard._fingerprints[i].names] ?? 0;
+    final missing = [
+      for (final i in heard.named)
+        if (heard.sections[i].textChapter case final c
+            when names.shown.missing.contains(c) && (only ?? c) == c)
+          i,
+    ]..sort((a, b) => lost(a) != lost(b) ? lost(a) - lost(b) : a - b);
+    final steps = missing.length + (only == null ? 1 : 0);
+    SummaryOutcome? why;
+    var inARow = 0;
+    for (final (step, i) in missing.indexed) {
+      final ended = await _namesTurn(
+        job,
+        () => work.findNames(
+          i,
+          (done, total) => job._tell(
+            SummaryProgress(
+              done: step,
+              total: steps,
+              textChapter: heard.sections[i].textChapter,
+              inside: done / total,
+            ),
+          ),
+        ),
+      );
+      if (ended == null) {
+        inARow = 0;
+        continue;
+      }
+      if (!_costsOneChapter(ended)) return ended;
+      why = ended;
+      _lost.update(
+        heard._fingerprints[i].names,
+        (n) => n + 1,
+        ifAbsent: () => 1,
+      );
+      if (++inARow == _mostLostInARow) return why;
+    }
+    if (only != null) return why;
+    final ended = await _namesTurn(job, () {
+      job._tell(SummaryProgress(done: missing.length, total: steps));
+      return work.joinNames();
+    });
+    return ended ?? why;
+  }
+
+  /// Runs [work] when nobody asks for a summary, and again when it was stopped
+  /// for one. Gives null, or how it ended otherwise.
+  Future<SummaryOutcome?> _namesTurn(
+    NamesJob job,
+    Future<void> Function() work,
+  ) async {
+    while (true) {
+      await _whenNobodyAsks(job);
+      job._beginTurn();
+      final ended = await _ending(() async {
+        await _inTurn(job, work);
+        return null;
+      });
+      if (ended is! SummaryStopped || !job._hasGivenWay) return ended;
+    }
+  }
+
+  /// Whether another chapter can go better: it was too much for the server, or
+  /// the answer was no good.
+  static bool _costsOneChapter(SummaryOutcome ended) => switch (ended) {
+    SummaryTextCutOff() => true,
+    SummaryServerFailed(:final failure) => switch (failure) {
+      AiServerFailure.timeout ||
+      AiServerFailure.refused ||
+      AiServerFailure.tooLarge ||
+      AiServerFailure.invalidAnswer ||
+      AiServerFailure.answerCutOff => true,
+      _ => false,
+    },
+    _ => false,
+  };
+
+  /// Waits while a summary is asked for: it goes first, with all its chapters.
+  Future<void> _whenNobodyAsks(NamesJob job) async {
+    while (_asked.isNotEmpty) {
+      await Future.any([Future.wait(_asked), job._cancel.whenCancelled]);
+      job._checkEnded();
+    }
+  }
+
+  /// The stored names of [bookId] that come from what is [heard].
+  Future<_Names> _namesOf(String bookId, _Heard heard) async {
+    final cuts = <SummaryPlace, String?>{};
+    Future<bool> isHeard(SummaryPlace place, String fingerprint) async {
+      final at = heard.sections.indexWhere(
+        (s) => s.textChapter == place.textChapter,
+      );
+      if (at < 0 || !heard.story.contains(at)) return false;
+      if (place == SummaryPlace.endOf(heard.sections[at])) {
+        return fingerprint == heard._fingerprints[at].names;
+      }
+      if (!cuts.containsKey(place)) {
+        final cut = await _heardUpTo(heard, place);
+        cuts[place] = cut?._fingerprints.last.names;
+      }
+      return cuts[place] == fingerprint;
+    }
+
+    final chapters = <int, ChapterNames>{};
+    for (final names in await _store.chapterNames(bookId)) {
+      if (await isHeard(names.reaches, names.fingerprint)) {
+        chapters[names.reaches.textChapter] = names;
+      }
+    }
+    // All or nothing: a line that was joined can come from any of them.
+    var joined = await _store.joinedNames(bookId);
+    for (final (place, fingerprint)
+        in joined?.chapters ?? const <(SummaryPlace, String)>[]) {
+      if (await isHeard(place, fingerprint)) continue;
+      joined = null;
+      break;
+    }
+    return _Names(heard, chapters, joined);
   }
 
   Future<SummaryOutcome> _attempt(
@@ -257,23 +463,37 @@ final class SummaryService {
     );
   }
 
-  static Future<String> _fingerprint(
+  static Future<_Fingerprints> _fingerprint(
     HeardText text,
     HeardSection section,
-  ) async => SummaryBasis.fingerprintOfText([
-    ...SummaryInstructions.usedFor(SummaryKind.chapter),
-    ...await _paragraphs(text, section),
-  ]);
+  ) async {
+    final paragraphs = await _paragraphs(text, section);
+    return (
+      summary: await SummaryBasis.fingerprintOfText([
+        ...SummaryInstructions.usedFor(SummaryKind.chapter),
+        ...paragraphs,
+      ]),
+      names: await SummaryBasis.fingerprintOfText([
+        NameInstructions.chapter,
+        ...paragraphs,
+      ]),
+    );
+  }
 
   /// Runs [work] when no other summary is being made.
-  Future<T> _inTurn<T>(SummaryJob job, Future<T> Function() work) async {
+  Future<T> _inTurn<T>(_Job job, Future<T> Function() work) async {
+    if (job is SummaryJob && job._mayAsk == null) {
+      for (final names in _finding) {
+        names._giveWay();
+      }
+    }
     final before = _last;
     final done = Completer<void>();
     // Also after a job that was stopped while it waited, the one before it
     // may still run.
     _last = Future.wait([before, done.future]);
     try {
-      await Future.any([before, job._cancel.whenCancelled]);
+      await Future.any([before, job._token.whenCancelled]);
       job._checkStopped();
       return await work();
     } finally {
@@ -282,25 +502,24 @@ final class SummaryService {
   }
 }
 
-/// A summary that is being made.
-final class SummaryJob {
-  SummaryJob._();
+/// What [SummaryJob] and [NamesJob] have in common.
+abstract final class _Job {
+  _Job(this._mayAsk);
 
+  final Future<bool> Function()? _mayAsk;
   final _cancel = CancelToken();
   final _changes = StreamController<SummaryProgress>.broadcast();
   SummaryProgress? _progress;
 
-  /// How it ended. It goes on when nobody waits for it.
-  late final Future<SummaryOutcome> outcome;
-
-  /// How far it is; null before the first request, and to the end when a
-  /// stored summary was enough.
+  /// How far it is; null before the first request, and to the end when nothing
+  /// had to be made.
   SummaryProgress? get progress => _progress;
 
   /// Every change of [progress] from now on; ends with the job.
   Stream<SummaryProgress> get progressChanges => _changes.stream;
 
-  /// Ends the job with [SummaryStopped], and the request that is running.
+  /// Ends the job with [SummaryStopped], and the request that is running. What
+  /// was finished before stays.
   void stop() => _cancel.cancel();
 
   void _tell(SummaryProgress progress) {
@@ -308,11 +527,58 @@ final class SummaryJob {
     _changes.add(progress);
   }
 
-  void _checkStopped() {
-    if (_cancel.isCancelled) {
+  /// What stops the request that is running.
+  CancelToken get _token => _cancel;
+
+  void _checkStopped() => _check(_token);
+
+  static void _check(CancelToken token) {
+    if (token.isCancelled) {
       throw const AiServerException(AiServerFailure.cancelled);
     }
   }
+}
+
+/// A summary that is being made.
+final class SummaryJob extends _Job {
+  SummaryJob._(super._mayAsk);
+
+  /// How it ended. It goes on when nobody waits for it.
+  late final Future<SummaryOutcome> outcome;
+}
+
+/// The names of a book that are being found. A step of its progress is a
+/// chapter, and the last one joins them.
+final class NamesJob extends _Job {
+  NamesJob._(super._mayAsk);
+
+  /// For one chapter, or for joining them: a summary stops this alone.
+  var _turn = CancelToken();
+
+  @override
+  CancelToken get _token => _turn;
+
+  @override
+  void stop() {
+    super.stop();
+    _turn.cancel();
+  }
+
+  void _giveWay() => _turn.cancel();
+
+  /// Whether the turn was stopped for a summary and not by [stop].
+  bool get _hasGivenWay => _turn.isCancelled && !_cancel.isCancelled;
+
+  void _beginTurn() {
+    if (!_cancel.isCancelled) _turn = CancelToken();
+  }
+
+  void _checkEnded() => _Job._check(_cancel);
+
+  /// Null when everything that was asked for is there. Otherwise why something is still missing,
+  /// with the same meaning as for a summary: what was found is in the list all
+  /// the same. It goes on when nobody waits for it.
+  late final Future<SummaryOutcome?> outcome;
 }
 
 /// Ends the work on a request with [outcome].
@@ -338,6 +604,9 @@ Future<List<String>> _paragraphs(HeardText text, HeardSection section) async =>
     await text.paragraphsOf(section) ??
     (throw const _Unavailable(SummaryTextUnreadable()));
 
+/// Of the text of one chapter, each with the words of its instructions.
+typedef _Fingerprints = ({String summary, String names});
+
 /// What was heard, and what a summary of it is made from.
 final class _Heard {
   _Heard(this.text, this.sections, this._fingerprints);
@@ -346,8 +615,8 @@ final class _Heard {
 
   final List<HeardSection> sections;
 
-  /// One for each section, with the words of the instructions.
-  final List<String> _fingerprints;
+  /// One for each section.
+  final List<_Fingerprints> _fingerprints;
 
   /// The sections that tell the story: without a preface or a licence that
   /// was read out, unless there is nothing else.
@@ -360,6 +629,16 @@ final class _Heard {
     return body.isEmpty ? all : body;
   }();
 
+  /// The sections that names are looked for in: those the story has a summary
+  /// of.
+  late final List<int> named = [
+    for (final i in story)
+      if (text.wordsOf(sections[i]) >= shortChapterWords) i,
+  ];
+
+  /// The text chapters of the story, in order.
+  late final List<int> order = [for (final i in story) sections[i].textChapter];
+
   /// Whether [summary] says what one made from this would.
   bool has(BookSummary summary) {
     final basis = basisOf(summary.subject);
@@ -369,7 +648,7 @@ final class _Heard {
   int get storyWords =>
       story.fold(0, (sum, i) => sum + text.wordsOf(sections[i]));
 
-  SummaryBasis chapterBasis(int i) => _basis(i, _fingerprints[i]);
+  SummaryBasis chapterBasis(int i) => _basis(i, _fingerprints[i].summary);
 
   /// Null for a chapter of which nothing was heard.
   SummaryBasis? basisOf(SummarySubject subject) {
@@ -386,7 +665,7 @@ final class _Heard {
       used.last,
       SummaryBasis.fingerprintOf([
         ...SummaryInstructions.usedFor(subject.kind),
-        for (final i in used) _fingerprints[i],
+        for (final i in used) _fingerprints[i].summary,
       ]),
     );
   }
@@ -398,15 +677,113 @@ final class _Heard {
   );
 }
 
+/// The names there are for what was [heard].
+final class _Names {
+  _Names(this.heard, this.chapters, this.joined);
+
+  final _Heard heard;
+
+  /// By text chapter. One may reach less far than was heard by now.
+  final Map<int, ChapterNames> chapters;
+
+  /// The last list, if all of it comes from what was heard.
+  final JoinedNames? joined;
+
+  late final Map<int, SummaryPlace> _inList = {
+    for (final (place, _)
+        in joined?.chapters ?? const <(SummaryPlace, String)>[])
+      place.textChapter: place,
+  };
+
+  /// The chapters that [joined] does not have, or not so far.
+  late final List<ChapterNames> fresh = [
+    for (final c in heard.order)
+      if (chapters[c] case final names?
+          when _inList[c] == null || names.reaches.isAfter(_inList[c]!))
+        names,
+  ];
+
+  /// What [entries] come from.
+  late final List<(SummaryPlace, String)> sources = [
+    for (final (place, fingerprint)
+        in joined?.chapters ?? const <(SummaryPlace, String)>[])
+      if (!fresh.any((f) => f.reaches.textChapter == place.textChapter))
+        (place, fingerprint),
+    for (final f in fresh) (f.reaches, f.fingerprint),
+  ];
+
+  late final List<NameEntry> entries = addChapters(
+    joined?.entries ?? const [],
+    fresh,
+    heard.order,
+  );
+
+  late final BookNames shown = BookNames(
+    entries: [
+      for (final e in _byWeight())
+        HeardName(
+          kind: e.kind,
+          names: e.names,
+          line: e.line,
+          textChapters: e.textChapters,
+        ),
+    ],
+    missing: [
+      for (final i in heard.named)
+        if (chapters[heard.sections[i].textChapter]?.fingerprint !=
+            heard._fingerprints[i].names)
+          heard.sections[i].textChapter,
+    ],
+    isJoined: fresh.isEmpty,
+    reaches: sources.isEmpty
+        ? null
+        : sources.map((s) => s.$1).reduce((a, b) => b.isAfter(a) ? b : a),
+    model: fresh.lastOrNull?.model ?? joined?.model,
+  );
+
+  List<NameEntry> _byWeight() {
+    final weighed = entries.indexed.toList()
+      ..sort((a, b) {
+        final byKind = a.$2.kind.index - b.$2.kind.index;
+        if (byKind != 0) return byKind;
+        final byChapters = b.$2.textChapters.length - a.$2.textChapters.length;
+        return byChapters != 0 ? byChapters : a.$1 - b.$1;
+      });
+    return [for (final (_, e) in weighed) e];
+  }
+
+  /// All names of the person or place [subject], the one of it first. Only
+  /// that one when the list does not have it, or has several it could be.
+  List<String> allNamesOf(SummarySubject subject) {
+    final name = subject.name!;
+    final key = NameQuery(name).key;
+    final having = [
+      for (final e in entries)
+        if (e.kind == subject.kind && e.keys.contains(key)) e,
+    ];
+    final first = [
+      for (final e in having)
+        if (NameQuery(e.names.first).key == key) e,
+    ];
+    final meant = first.length == 1 ? first : having;
+    return [
+      name,
+      if (meant.length == 1)
+        for (final n in meant.single.names)
+          if (NameQuery(n).key != key) n,
+    ];
+  }
+}
+
 /// Tells how many of how many requests of one summary are done.
 typedef _Tell = void Function(int done, int total);
 
-/// Makes the summaries of one job from one [_Heard].
+/// Makes the summaries or the names of one job from one [_Heard].
 final class _Work {
   _Work(this._service, this._job, this._bookId, this._heard);
 
   final SummaryService _service;
-  final SummaryJob _job;
+  final _Job _job;
   final String _bookId;
   final _Heard _heard;
 
@@ -455,7 +832,7 @@ final class _Work {
         return MadeSummary(text: text, model: writer.modelName);
       },
       again: again,
-      cancel: _job._cancel,
+      cancel: _job._token,
     );
   });
 
@@ -470,21 +847,18 @@ final class _Work {
       _heard.chapterBasis(i),
       again,
       (writer) async {
-        final paragraphs = await _paragraphs(_heard.text, section);
-        final whole = paragraphs.join('\n\n');
-        final needs = await longTextCost(whole);
-        if (needs <= writer.room(SummaryInstructions.chapter)) {
+        final parts = await _partsOf(
+          section,
+          whole: writer.room(SummaryInstructions.chapter),
+          each: () => writer.room(SummaryInstructions.chapterPart(9999, 9999)),
+        );
+        if (parts.length == 1) {
           tell(0, 1);
-          return writer.ask(SummaryInstructions.chapter, whole);
+          return writer.ask(
+            SummaryInstructions.chapter,
+            parts.single.join('\n\n'),
+          );
         }
-        final room = writer.room(SummaryInstructions.chapterPart(9999, 9999));
-        final pace = Pace();
-        final pieces = <String>[];
-        for (final p in paragraphs) {
-          pieces.addAll(await cutToFit(p, room));
-          await pace.giveWay();
-        }
-        final parts = await packToFit(pieces, room, (p) => p);
         final answers = <_Piece>[];
         for (final (at, part) in parts.indexed) {
           tell(at, parts.length + 1);
@@ -505,12 +879,119 @@ final class _Work {
     );
   }
 
+  /// The paragraphs of [section] in one piece when they cost at most [whole],
+  /// else in parts that cost at most [each]; a paragraph that is longer is cut.
+  Future<List<List<String>>> _partsOf(
+    HeardSection section, {
+    required int whole,
+    required int Function() each,
+  }) async {
+    final paragraphs = await _paragraphs(_heard.text, section);
+    if (await longTextCost(paragraphs.join('\n\n')) <= whole) {
+      return [paragraphs];
+    }
+    final room = each();
+    final pace = Pace();
+    final pieces = <String>[];
+    for (final p in paragraphs) {
+      pieces.addAll(await cutToFit(p, room));
+      await pace.giveWay();
+    }
+    return packToFit(pieces, room, (p) => p);
+  }
+
+  /// Finds and stores the names of section [i], unless another job has done it
+  /// meanwhile. Call it in turn.
+  Future<void> findNames(int i, _Tell tell) async {
+    final section = _heard.sections[i];
+    final reaches = SummaryPlace.endOf(section);
+    final fingerprint = _heard._fingerprints[i].names;
+    for (final stored in await _store.chapterNames(_bookId)) {
+      if (stored.reaches.textChapter != section.textChapter) continue;
+      if (stored.fingerprint == fingerprint) return;
+      if (stored.reaches.isAfter(reaches) &&
+          (await _namesNow()).chapters[section.textChapter]?.fingerprint ==
+              stored.fingerprint) {
+        return;
+      }
+    }
+    final writer = _Writer(this, await _service._model());
+    const instruction = NameInstructions.chapter;
+    final room = writer.room(instruction);
+    final parts = await _partsOf(section, whole: room, each: () => room);
+    final found = <List<FoundName>>[];
+    for (final (at, part) in parts.indexed) {
+      tell(at, parts.length);
+      final answer = await writer.ask(instruction, part.join('\n\n'));
+      found.add(
+        await readNames(answer, part) ??
+            (throw const AiServerException(AiServerFailure.invalidAnswer)),
+      );
+    }
+    await _store.writeChapterNames(
+      _bookId,
+      _heard.text.textId,
+      ChapterNames(
+        reaches: reaches,
+        fingerprint: fingerprint,
+        model: writer.modelName,
+        parts: found,
+      ),
+      cancel: _job._token,
+    );
+  }
+
+  Future<_Names> _namesNow() async =>
+      _service._namesOf(_bookId, await _service._heardOf(_bookId));
+
+  /// Joins the names of all chapters and stores the list, unless another job
+  /// has stored one that reaches further. Call it in turn.
+  Future<void> joinNames() async {
+    final names = await _service._namesOf(_bookId, _heard);
+    if (names.fresh.isEmpty) return;
+    if (names.joined == null &&
+        await _store.joinedNames(_bookId) != null &&
+        (await _namesNow()).joined != null) {
+      return;
+    }
+    final writer = _Writer(this, await _service._model());
+    const instruction = NameInstructions.join;
+    final order = _heard.order;
+    var entries = names.entries;
+    var model = names.fresh.last.model;
+    if (entries.length > 1) {
+      final asked = withoutLeast(
+        entries,
+        order,
+        fits: (count, cost) {
+          final room = writer.free(
+            instruction,
+            answer: max(_answerTokens, count * _tokensForEntry),
+          );
+          return room >= _leastTextTokens && cost <= room;
+        },
+      );
+      if (asked.length < 2) throw const _Ended(SummaryTextCutOff());
+      final answer = await writer.ask(instruction, listFor(asked, order));
+      model = writer.modelName;
+      entries =
+          joinByAnswer(answer, asked, entries, order) ??
+          (throw const AiServerException(AiServerFailure.invalidAnswer));
+    }
+    await _store.writeJoinedNames(
+      _bookId,
+      _heard.text.textId,
+      JoinedNames(chapters: names.sources, entries: entries, model: model),
+      cancel: _job._token,
+    );
+  }
+
   Future<BookSummary> _story(SummaryBasis basis, bool again) async {
     final chapters = _heard.story;
     final texts = <int, String>{};
     for (final i in chapters) {
       final section = _heard.sections[i];
-      if (_heard.text.wordsOf(section) < _shortChapterWords) {
+      if (_heard.text.wordsOf(section) < shortChapterWords) {
         texts[i] = (await _paragraphs(_heard.text, section)).join('\n\n');
       } else if (await _storedChapter(i) case final stored?) {
         texts[i] = stored;
@@ -563,18 +1044,28 @@ final class _Work {
     SummaryBasis basis,
     bool again,
   ) => _obtain(subject, basis, again, (writer) async {
-    final name = subject.name!.replaceAll(RegExp(r'\s+'), ' ');
-    final query = NameQuery(name);
+    final [name, ...also] = [
+      for (final n in (await _service._namesOf(
+        _bookId,
+        _heard,
+      )).allNamesOf(subject))
+        n.replaceAll(RegExp(r'\s+'), ' '),
+    ];
+    final queries = [name, ...also].map(NameQuery.new).toList();
+    final called = [
+      name,
+      if (also.isNotEmpty) 'also called ${also.join(' or ')}',
+    ].join(', ');
     final summaries = <String>[];
     for (var i = 0; i < _heard.sections.length; i++) {
       final stored = await _storedChapter(i);
-      if (stored != null && query.occursIn(stored)) {
+      if (stored != null && queries.any((q) => q.occursIn(stored))) {
         summaries.add('Chapter ${i + 1}: $stored');
       }
     }
     final instruction = subject.kind == SummaryKind.character
-        ? SummaryInstructions.character(name)
-        : SummaryInstructions.place(name);
+        ? SummaryInstructions.character(called)
+        : SummaryInstructions.place(called);
     final room = max(
       0,
       writer.free(instruction, atMost: _mostContextForName) - _headingTokens,
@@ -583,6 +1074,7 @@ final class _Work {
     final (chosen, used) = _byTurns(summaries, room ~/ 2);
     final search = await _heard.text.passagesFor(
       name,
+      also: also,
       budget: room - used,
       cost: tokenCost,
     );
@@ -702,19 +1194,19 @@ final class _Writer {
 
   String get modelName => _first?.name ?? '';
 
-  /// Tokens left for text beside [instruction] and the answer, in a context
+  /// Tokens left for text beside [instruction] and the [answer], in a context
   /// of which [atMost] are used.
-  int free(String instruction, {int? atMost}) {
+  int free(String instruction, {int answer = _answerTokens, int? atMost}) {
     final context = _first?.contextTokens ?? defaultContextTokens;
     return min(context, atMost ?? context) -
-        _answerTokens -
+        answer -
         _frameTokens -
         tokenCost(instruction);
   }
 
   /// The same, when it is enough to work with.
-  int room(String instruction) {
-    final tokens = free(instruction);
+  int room(String instruction, {int answer = _answerTokens}) {
+    final tokens = free(instruction, answer: answer);
     if (tokens < _leastTextTokens) throw const _Ended(SummaryTextCutOff());
     return tokens;
   }
@@ -725,6 +1217,9 @@ final class _Writer {
     job._checkStopped();
     final textId = _work._heard.text.textId;
     if (!await _work._store.hasText(_work._bookId, textId)) {
+      throw const _Ended(SummaryStopped());
+    }
+    if (job._mayAsk case final mayAsk? when !await mayAsk()) {
       throw const _Ended(SummaryStopped());
     }
     // The last thing before the request, so that nothing comes between.
@@ -740,7 +1235,7 @@ final class _Writer {
     final answer = await model.answer(
       instruction: instruction,
       text: text,
-      cancel: job._cancel,
+      cancel: job._token,
     );
     job._checkStopped();
     final sent = await estimateLongText(text);

@@ -1,10 +1,11 @@
 /// Steps of `features/book-summaries/summaries-of-what-was-heard.feature` and
-/// `models-with-a-large-context.feature`.
+/// `summaries-ahead-of-time.feature` and `models-with-a-large-context.feature`.
 library;
 
 import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
+import '../support/ahead_rig.dart';
 import '../support/summary_rig.dart';
 import 'registry.dart';
 
@@ -12,6 +13,7 @@ final class _World {
   _World(this.rig);
 
   final SummaryRig rig;
+  late final ahead = AheadRig(rig);
   SummaryOutcome? outcome;
 
   static Future<_World> of(ScenarioContext ctx) async {
@@ -22,7 +24,11 @@ final class _World {
     return world;
   }
 
-  List<AskedOf> get asked => rig.model!.asked;
+  /// Without the requests for names, which have a feature of their own.
+  List<AskedOf> get asked => [
+    for (final a in rig.model!.asked)
+      if (a.instruction != NameInstructions.chapter) a,
+  ];
 }
 
 /// Registers the steps of the summaries of what was heard.
@@ -160,5 +166,44 @@ void registerSummariesSteps(StepRegistry registry) {
       final world = await _World.of(ctx);
       expect((world.outcome! as SummaryReady).summary.text, 'Summary 1.');
       expect(world.asked, hasLength(1));
+    })
+    ..define(
+      'the switch is on and chapters 1 to 5 were summarised while charging',
+      (ctx, args) async {
+        final world = await _World.of(ctx);
+        await world.ahead.listen(5);
+        await world.ahead.ahead.switchOn();
+        expect(await world.ahead.stored, [0, 1, 2, 3, 4]);
+        expect(world.asked, hasLength(5));
+      },
+    )
+    ..define(
+      'the story so far up to chapter 5 is made from the stored summaries',
+      (ctx, args) async {
+        final world = await _World.of(ctx);
+        final summary = (world.outcome! as SummaryReady).summary;
+        expect(summary.reaches.textChapter, 4);
+        // One request more, with the summaries and no text of the book.
+        expect(world.asked, hasLength(6));
+        expect(world.asked.last.text, isNot(contains(RegExp(r'c\d+p\d+'))));
+        for (var c = 1; c <= 5; c++) {
+          expect(world.asked.last.text, contains('Chapter $c: Summary $c.'));
+        }
+      },
+    )
+    ..define('the device is not charging', (ctx, args) async {
+      final world = await _World.of(ctx);
+      world.ahead.mayWork = false;
+      await world.ahead.listen(3);
+      await world.ahead.ahead.switchOn();
+    })
+    ..define('no summary is made ahead of time', (ctx, args) async {
+      final world = await _World.of(ctx);
+      expect(world.asked, isEmpty);
+      expect(await world.ahead.stored, isEmpty);
+      // It was only the charger that was missing.
+      world.ahead.mayWork = true;
+      await world.ahead.ahead.look();
+      expect(await world.ahead.stored, [0, 1, 2]);
     });
 }

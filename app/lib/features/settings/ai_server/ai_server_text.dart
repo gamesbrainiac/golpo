@@ -147,8 +147,11 @@ const aiConsentCompany =
     'does with it. Your account with the company may be charged for the '
     'requests.';
 const aiConsentSent =
-    'To write summaries, Golpo sends parts of the text of your books, the '
-    'name you ask about, and the instruction what to do with them, to';
+    'To write summaries and to find the people and places, Golpo sends parts '
+    'of the text of your books. A chapter is sent once for its summary and '
+    'once more for its names. Golpo also sends the names it found with a line '
+    'about each, the name you ask about, and the instruction what to do with '
+    'them. All of this goes to';
 const aiConsentNotSent =
     'Only text up to where you have listened. Not the title, the author, '
     'file names, your library or your position.';
@@ -186,6 +189,32 @@ String _system(TargetPlatform platform) =>
 
 String _permission(TargetPlatform platform) =>
     platform == TargetPlatform.iOS ? 'Local Network' : 'Nearby devices';
+
+// Summaries ahead of time (D11).
+const aiAheadHeading = 'Ahead of time';
+const aiAheadTitle = 'Prepare while charging';
+String aiAheadExplanation(AiCompany? company) =>
+    'Golpo sends the chapters you have finished to '
+    '${company?.name ?? 'this server'} and keeps their summaries and the people '
+    'and places in them, so that a recap is ready sooner. Only while this device charges '
+    'on a network without a data limit, and only for books you have begun and '
+    'not finished.'
+    '${company == null ? '' : ' The company may charge your account for every '
+              'chapter.'}';
+
+/// What to expect of it: nothing runs once the app is closed.
+String aiAheadLimits(TargetPlatform platform) => platform == TargetPlatform.iOS
+    ? '"$aiServerTest" has to have succeeded once before. This works while '
+          'Golpo is open on the screen or playing. iOS stops it soon after you '
+          'leave Golpo, and it goes on the next time.'
+    : 'This works while Golpo is open or playing. Android may stop it some time '
+          'after you leave Golpo, and it goes on the next time.';
+
+/// Instead of the switch's effect with an `http` address (`mayPrepareAhead`).
+const aiAheadNeedsHttps =
+    'This needs an https address. On another network, a different device can '
+    'have the same http address, and would receive your token and the text '
+    'while nobody looks on. You can still ask for each summary yourself.';
 
 const aiServerRemove = 'Remove server';
 const aiServerRemoveTitle = 'Remove the server?';

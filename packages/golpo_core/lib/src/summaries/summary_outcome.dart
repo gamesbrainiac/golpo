@@ -4,6 +4,7 @@
 library;
 
 import 'ai_server_failure.dart';
+import 'book_names.dart';
 import 'heard_before.dart';
 import 'heard_plan.dart';
 import 'summary_store.dart';
@@ -131,6 +132,7 @@ final class RecapReady extends RecapState {
     required Map<int, LeftOutReason> leftOut,
     required List<BookSummary> summaries,
     List<BookSummary> earlier = const [],
+    this.names = const BookNames.none(),
   }) : chapters = List.unmodifiable(chapters),
        leftOut = Map.unmodifiable(leftOut),
        summaries = List.unmodifiable(summaries),
@@ -151,6 +153,9 @@ final class RecapReady extends RecapState {
   /// another text or other matches, or from before "Reset progress", is in
   /// neither list.
   final List<BookSummary> earlier;
+
+  /// The people and places of the chapters heard.
+  final BookNames names;
 
   /// The current summary of [subject], or null.
   BookSummary? summaryOf(SummarySubject subject) =>

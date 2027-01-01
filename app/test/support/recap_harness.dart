@@ -72,8 +72,15 @@ final class RecapWorld implements AiServerConnection {
   final network = FakeLocalNetwork();
   final voice = FakeSystemVoice();
 
-  /// What was sent to the server.
+  /// What was sent to the server for summaries.
   final List<AskedOf> asked = [];
+
+  /// What was sent to it for the names of a chapter, and to join them.
+  final List<AskedOf> askedNames = [];
+
+  /// The answer to one of those. Unless a test says otherwise there are no
+  /// names in the book.
+  FutureOr<String> Function(AskedOf request) replyNames = (_) => '-';
 
   /// The answer to a request; it may throw or take its time.
   FutureOr<String> Function(AskedOf request) reply = (request) =>
@@ -108,6 +115,9 @@ final class RecapWorld implements AiServerConnection {
 
   late String bookId;
 
+  /// What a test adds to [overrides].
+  final List<Override> moreOverrides = [];
+
   List<Override> get overrides => [
     aiServerSecureStoreProvider.overrideWithValue(secure),
     localNetworkAccessProvider.overrideWithValue(network),
@@ -121,6 +131,7 @@ final class RecapWorld implements AiServerConnection {
     systemVoiceProvider.overrideWithValue(voice),
     recapLanguageProvider.overrideWithValue((_) async => 'en-GB'),
     ...playerTextOverrides().cast<Override>(),
+    ...moreOverrides,
   ];
 
   @override
@@ -233,7 +244,10 @@ final class _Model implements SummaryModel {
     CancelToken? cancel,
   }) async {
     final request = (instruction: instruction, text: text);
-    _world.asked.add(request);
+    final isNames =
+        instruction == NameInstructions.chapter ||
+        instruction == NameInstructions.join;
+    (isNames ? _world.askedNames : _world.asked).add(request);
     final stopped = Completer<String>();
     cancel?.onCancel(() {
       if (!stopped.isCompleted) {
@@ -244,7 +258,7 @@ final class _Model implements SummaryModel {
     });
     unawaited(stopped.future.then<void>((_) {}, onError: (_) {}));
     final answer = await Future.any([
-      Future(() => _world.reply(request)),
+      Future(() => (isNames ? _world.replyNames : _world.reply)(request)),
       stopped.future,
     ]);
     return SummaryAnswer(answer, readTokens: _world.readTokens);
@@ -318,12 +332,62 @@ String? recapWords(WidgetTester tester, Key key) {
   return found.evaluate().isEmpty ? null : tester.widget<Text>(found).data;
 }
 
+/// Gives the book people and places, and a model that finds them: Jim and the
+/// inn from the first chapter on, the others later.
+void giveRecapNames() {
+  final chapters = recapWorld.chapters;
+  void say(int chapter, int paragraph, String text) =>
+      chapters[chapter][paragraph] =
+          'c${chapter + 1}p${paragraph + 1} $text '
+          '${List.filled(30, 'word').join(' ')} end.';
+  for (final c in [0, 1, 2]) {
+    say(c, 3, 'Here Jim Hawkins stood in the Admiral Benbow again.');
+  }
+  say(0, 4, 'Then Billy Bones and Dr Livesey met Black Dog near Bristol.');
+  say(1, 4, 'Then Billy Bones and Dr Livesey spoke of Captain Flint.');
+  say(1, 5, 'Once Mrs Hawkins and Squire Trelawney came by.');
+  const people = {
+    'Jim Hawkins': 'the boy who tells the story',
+    'Billy Bones': 'an old sailor who hides at the inn and fears a visitor',
+    'Dr Livesey': 'the doctor and magistrate of the village',
+    'Black Dog': 'a pale man with two fingers missing',
+    'Captain Flint': 'a dead pirate whose treasure is wanted',
+    'Mrs Hawkins': 'the mother of Jim',
+    'Squire Trelawney': 'a rich landowner who talks too much',
+  };
+  const places = {
+    'Admiral Benbow': 'the inn of the Hawkins family by the sea',
+    'Bristol': 'a port',
+  };
+  recapWorld.replyNames = (request) {
+    final lines = [
+      // Nothing to join: every entry keeps its line.
+      if (request.instruction == NameInstructions.join)
+        for (final line in request.text.split('\n'))
+          if (line.split(' | ') case [final number, _, final name, ...])
+            '$number | ${{...people, ...places}[name] ?? 'somebody'}'
+          else
+            ''
+      else ...[
+        for (final MapEntry(key: name, value: line) in people.entries)
+          if (request.text.contains(name)) 'PERSON | $name | $line',
+        for (final MapEntry(key: name, value: line) in places.entries)
+          if (request.text.contains(name)) 'PLACE | $name | $line',
+      ],
+    ];
+    return lines.isEmpty ? '-' : lines.join('\n');
+  };
+}
+
 /// Types [name] and asks about it with the button [key].
 Future<void> askRecapName(
   WidgetTester tester,
   String name, [
   Key key = recapPersonKey,
 ]) async {
+  if (find.byKey(recapNameKey, skipOffstage: false).evaluate().isEmpty) {
+    await tapRecap(tester, recapSomeoneMissingKey);
+  }
   await tester.ensureVisible(find.byKey(recapNameKey, skipOffstage: false));
   await tester.enterText(find.byKey(recapNameKey), name);
   await tester.pump();

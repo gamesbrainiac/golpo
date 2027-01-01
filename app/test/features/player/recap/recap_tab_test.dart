@@ -264,6 +264,7 @@ void main() {
       recapWorld.chapters[0][3] = 'c1p4 Here Ben Gunn came to the stockade.';
       await openRecapPlayer(tester);
       await openRecapTab(tester);
+      await tapRecap(tester, recapSomeoneMissingKey);
       expect(
         tester.widget<OutlinedButton>(find.byKey(recapPersonKey)).onPressed,
         isNull,
@@ -485,6 +486,7 @@ void main() {
   testWidgets('the keyboard learns nothing from the names', (tester) async {
     await openRecapPlayer(tester);
     await openRecapTab(tester);
+    await tapRecap(tester, recapSomeoneMissingKey);
     final field = tester.widget<TextField>(
       find.byKey(recapNameKey, skipOffstage: false),
     );

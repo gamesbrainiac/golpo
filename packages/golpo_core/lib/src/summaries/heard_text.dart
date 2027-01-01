@@ -116,7 +116,8 @@ final class HeardText {
     return words;
   }
 
-  /// The heard paragraphs in which [name] occurs (see [NameQuery]).
+  /// The heard paragraphs in which [name], or another name of the same person
+  /// or place ([also]), occurs (see [NameQuery]).
   ///
   /// [cost] says how much of [budget] a paragraph uses, by default its counted
   /// words. When not all fit, they are taken by turns: the first, the latest,
@@ -126,15 +127,20 @@ final class HeardText {
   Future<NameSearchResult> passagesFor(
     String name, {
     required int budget,
+    List<String> also = const [],
     int Function(String text) cost = countWords,
   }) async {
-    final query = NameQuery(name);
-    if (query.isEmpty) return const NameNotHeard();
+    final queries = [
+      for (final n in [name, ...also])
+        if (NameQuery(n) case final query when !query.isEmpty) query,
+    ];
+    if (queries.isEmpty) return const NameNotHeard();
+    bool occursIn(String text) => queries.any((q) => q.occursIn(text));
     final pace = Pace();
     final found = <HeardPassage>[];
     for (final section in plan.sections) {
       final read = await _eachBlock(section, pace, (block, text) {
-        if (!query.occursIn(text)) return;
+        if (!occursIn(text)) return;
         found.add(
           HeardPassage(
             audioChapter: section.audioChapter,
@@ -160,7 +166,7 @@ final class HeardText {
       await pace.giveWay();
     }
     if (taken.isEmpty) {
-      final short = _shorten(found.first.text, query, budget, cost);
+      final short = _shorten(found.first.text, occursIn, budget, cost);
       return NameFound([
         if (short != null)
           HeardPassage(
@@ -203,11 +209,11 @@ final class HeardText {
   }
 }
 
-/// The largest part of [text] found by halving that still has the name and
+/// The largest part of [text] found by halving that still has a name and
 /// costs at most [budget]; null when there is none.
 String? _shorten(
   String text,
-  NameQuery query,
+  bool Function(String) occursIn,
   int budget,
   int Function(String) cost,
 ) {
@@ -220,9 +226,7 @@ String? _shorten(
       part.substring(_cut(part, n ~/ 4), _cut(part, n - n ~/ 4)),
       part.substring(_cut(part, n ~/ 2)),
     ];
-    final next = halves
-        .where((h) => h.length < n && query.occursIn(h))
-        .firstOrNull;
+    final next = halves.where((h) => h.length < n && occursIn(h)).firstOrNull;
     if (next == null) return null;
     part = next;
   }

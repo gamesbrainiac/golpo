@@ -770,7 +770,7 @@ void main() {
       expect(await b.progress.playedSpans('p1'), isEmpty);
     });
 
-    test('summaries are not in a backup', () async {
+    test('summaries and names are not in a backup', () async {
       await a.copiedBook('p1', 'Played');
       await a.db
           .into(a.db.bookSummaries)
@@ -785,6 +785,31 @@ void main() {
               model: 'secret-model',
               fingerprint: 'f',
               body: 'secret-body',
+              createdAt: DateTime.utc(2026),
+            ),
+          );
+      await a.db
+          .into(a.db.chapterNameRows)
+          .insert(
+            ChapterNameRowsCompanion.insert(
+              bookId: 'p1',
+              textChapter: 0,
+              audioChapter: 0,
+              blockEnd: 1,
+              model: 'secret-model',
+              fingerprint: 'f',
+              body: 'secret-names',
+              createdAt: DateTime.utc(2026),
+            ),
+          );
+      await a.db
+          .into(a.db.joinedNameRows)
+          .insert(
+            JoinedNameRowsCompanion.insert(
+              bookId: 'p1',
+              model: 'secret-model',
+              fingerprint: 'f',
+              body: 'secret-list',
               createdAt: DateTime.utc(2026),
             ),
           );

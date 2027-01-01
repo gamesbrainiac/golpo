@@ -480,19 +480,34 @@ void main() {
       rig
         ..chapterMs = 100 * 500 * _wordMs
         ..playChapters(8);
-      final half = await aboutMina(65536);
-      expect(tokenCost(half.text), inInclusiveRange(62000, 65536 - 1024));
-      final before = await aboutMina(131072);
-      expect(tokenCost(before.text), inInclusiveRange(128000, 131072 - 1024));
+      final half = await aboutMina(16384);
+      expect(tokenCost(half.text), inInclusiveRange(13000, 16384 - 1024));
+      final before = await aboutMina(32768);
+      expect(tokenCost(before.text), inInclusiveRange(29000, 32768 - 1024));
       final all = tokenCost(rig.chapters.expand((c) => c).join('\n\n'));
       expect(all, greaterThan(500000));
-      for (final size in [262144, 524288, 1000000]) {
+      for (final size in [65536, 131072, 1000000]) {
         expect((await aboutMina(size)).text, before.text, reason: '$size');
       }
       // The first and the latest ones, and what was left out lies between.
       expect(places(before.text), containsAll(['c1p1', 'c1p2', 'c8p100']));
       expect(places(before.text), isNot(contains('c4p50')));
     });
+
+    /// What [work] gives, and the longest time in which nothing else ran.
+    Future<(T, Duration)> longestBlock<T>(Future<T> Function() work) async {
+      var longest = Duration.zero;
+      var last = Duration.zero;
+      final watch = Stopwatch()..start();
+      final timer = Timer.periodic(const Duration(milliseconds: 1), (_) {
+        final gap = watch.elapsed - last;
+        if (gap > longest) longest = gap;
+        last = watch.elapsed;
+      });
+      final result = await work();
+      timer.cancel();
+      return (result, longest);
+    }
 
     test('a chapter of a million tokens goes out without blocking', () async {
       const sentence =
@@ -517,25 +532,36 @@ void main() {
           ..contextTokens = context
           ..asked.clear()
           ..readTokens = (a) => (a.instruction.length + a.text.length) ~/ 4;
-        var longest = Duration.zero;
-        var last = Duration.zero;
-        final watch = Stopwatch()..start();
-        final timer = Timer.periodic(const Duration(milliseconds: 1), (_) {
-          final gap = watch.elapsed - last;
-          if (gap > longest) longest = gap;
-          last = watch.elapsed;
-        });
-        final outcome = await service
-            .summarise(rig.bookId, SummarySubject.chapter(0), again: true)
-            .outcome;
-        timer.cancel();
+        final (outcome, longest) = await longestBlock(
+          () => service
+              .summarise(rig.bookId, SummarySubject.chapter(0), again: true)
+              .outcome,
+        );
         expect(outcome, isA<SummaryReady>());
         expect(model().asked, hasLength(requests));
         expect(
           model().asked.take(2).map((a) => a.text).join('\n\n'),
           startsWith(rig.chapters.single.join('\n\n')),
         );
-        printOnFailure('$context: ${watch.elapsed}, longest block $longest');
+        printOnFailure('$context: longest block $longest');
+        expect(longest, lessThan(budget(const Duration(milliseconds: 100))));
+      }
+      // And for its names, with an answer that is looked for in all of it.
+      for (final (context, requests) in [(1000000, 1), (524288, 2)]) {
+        await rig.world.db.customStatement('DELETE FROM chapter_names');
+        model()
+          ..contextTokens = context
+          ..asked.clear()
+          ..reply = (_) => [
+            'PERSON | February | a month',
+            for (var i = 0; i < 20; i++) 'PERSON | Nobody$i; The stranger | he',
+          ].join('\n');
+        final (outcome, longest) = await longestBlock(
+          () => service.findNames(rig.bookId).outcome,
+        );
+        expect(outcome, isNull);
+        expect(model().asked, hasLength(requests));
+        printOnFailure('names, $context: longest block $longest');
         expect(longest, lessThan(budget(const Duration(milliseconds: 100))));
       }
     });

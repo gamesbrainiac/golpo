@@ -16,6 +16,7 @@ import 'package:golpo_core/library/db/migrations/m0008_play_queue.dart';
 import 'package:golpo_core/library/db/migrations/m0009_heard_points.dart';
 import 'package:golpo_core/library/db/migrations/m0010_book_details.dart';
 import 'package:golpo_core/library/db/migrations/m0011_listening_history.dart';
+import 'package:golpo_core/library/db/migrations/m0012_names.dart';
 import 'package:test/test.dart';
 
 import '../fixtures/db/v0_fixture.dart';
@@ -56,7 +57,7 @@ void registerLibraryMigrationSteps(StepRegistry registry) {
     // The new version knows the step from the previous schema.
     w.outcome = await testRunner(
       migrations: LibraryMigrations(
-        targetVersion: 11,
+        targetVersion: 12,
         steps: [
           v0ToV1Step,
           m0002LinkedFiles,
@@ -69,6 +70,7 @@ void registerLibraryMigrationSteps(StepRegistry registry) {
           m0009HeardPoints,
           m0010BookDetails,
           m0011ListeningHistory,
+          m0012Names,
         ],
       ),
     ).prepare(w.path);
