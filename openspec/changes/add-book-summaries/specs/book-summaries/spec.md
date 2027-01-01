@@ -22,7 +22,7 @@ The user SHALL be able to enter the address of an AI server, an optional token a
 - **THEN** the user is told so, and the message does not contain the token
 
 ### Requirement: An AI company instead of a server of one's own
-The user SHALL be able to choose a company (OpenAI, Google Gemini, Groq) in place of a server of their own. For a company only a key and a model are entered; its address is fixed in Golpo and is always HTTPS. The key SHALL go only to that company's address, switching to another provider SHALL remove it and the consent, and the question before text is sent SHALL name the company. An error from the company SHALL be told in plain words without its response.
+The user SHALL be able to choose a company (OpenAI, Anthropic, Google Gemini, Groq) in place of a server of their own. For a company only a key and a model are entered; its address is fixed in Golpo and is always HTTPS. The key SHALL go only to that company's address, switching to another provider SHALL remove it and the consent, and the question before text is sent SHALL name the company. An error from the company SHALL be told in plain words without its response.
 
 #### Scenario: A company needs only a key
 - **WHEN** the user chooses a company and enters a key
@@ -39,6 +39,17 @@ The user SHALL be able to choose a company (OpenAI, Google Gemini, Groq) in plac
 #### Scenario: The company refuses the request
 - **WHEN** the company answers that there were too many requests or no credit is left
 - **THEN** the user is told so in plain words and the message contains neither the key nor the answer
+
+### Requirement: Anthropic through its own API
+For Anthropic, Golpo SHALL use the company's own Messages API with the user's key, under the same rules as for every other company. Only a complete answer SHALL become a summary, and the text SHALL be sent at most once for each request.
+
+#### Scenario: A summary from Anthropic
+- **WHEN** Anthropic is set up with a key and a model and a summary is asked for
+- **THEN** the instruction and the text go to its Messages API with the key, and the text of the answer is the summary
+
+#### Scenario: Anthropic gives no complete answer
+- **WHEN** Anthropic declines to answer or stops at the limit
+- **THEN** there is no summary and the user is told which of the two it was
 
 ### Requirement: Permission for the home network
 Where the system of the device asks whether Golpo may reach the home network, Golpo SHALL explain why before the system asks. When the system reports that this was refused, the user SHALL be told so with a way to the system settings, and not that the server was not found. Where the system does not report it, the message SHALL name both reasons.
