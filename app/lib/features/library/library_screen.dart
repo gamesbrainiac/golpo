@@ -94,6 +94,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         searchOpen && ref.watch(librarySearchQueryProvider(null)).isNotEmpty;
     return ImportFeedbackListener(
       child: PlaceholderScreen(
+        titleGap: libraryAddButtonGap,
         title: 'Library',
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
