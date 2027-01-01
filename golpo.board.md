@@ -22973,7 +22973,7 @@ agent: sum-707
 depends: SUM-704,SUM-705
 group: add-book-summaries
 priority: medium
-updated: 2027-01-01T13:08:36Z
+updated: 2027-01-01T14:19:18Z
 
 Log:
 - 2027-01-01T03:51:02Z lead: added by lead
@@ -22981,6 +22981,8 @@ Log:
 - 2027-01-01T12:07:08Z sum-707: heartbeat
 - 2027-01-01T13:08:36Z sum-707: make check: 5 PASS on e0fc4ce2; feature commit bd244265; for security review
 - 2027-01-01T13:08:36Z sum-707: sent to review
+- 2027-01-01T14:19:05Z sum-707: review findings 1 to 6 addressed, head 23e1d8da; second make check read; for the same reviewer
+- 2027-01-01T14:19:18Z sum-707: correction: second make check FAILED in test, only tools/board parse.test.mjs (add-library/tasks.md:91 and settings-overview prefix, both unchanged from main); format, analyze, bdd, trace PASS
 
 ### TST-101 Flaky: mock_store journeys fail now and then with 'Bad state: No element' (scrollTo)
 status: done
