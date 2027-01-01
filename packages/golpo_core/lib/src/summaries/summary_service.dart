@@ -60,7 +60,7 @@ const _leastTextTokens = 256;
 /// A question about a person or a place uses no more of the context than this,
 /// however much the model reads (D21). In a larger context the passages for a
 /// main character are soon most of the book: that makes an answer of 80 words
-/// no better, and a company charges for each token.
+/// no better, and some servers charge for each token.
 const _mostContextForName = 32768;
 
 /// A chapter with fewer words ("Part Two", the first lines of one just begun)

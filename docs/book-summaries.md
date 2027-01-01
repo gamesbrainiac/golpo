@@ -1,6 +1,6 @@
 # Summaries of your book: the Recap tab
 
-Golpo can remind you what has happened in a book. It does this with an AI that you choose. Nothing is sent anywhere until you set one up and agree.
+Golpo can remind you what has happened in a book. It does this with an AI of your own. Nothing is sent anywhere until you set one up and agree.
 
 This guide is for listeners. You do not need to know how to program.
 
@@ -30,11 +30,13 @@ The tab has three parts, from top to bottom:
 
 ## Where to set it up
 
-Open **Settings**, then **AI summaries**. The top of the page says where the summaries are made: **Your own server**, or a company. Choose one, fill in the fields, and tap **Test connection**. It saves what you typed.
+Open **Settings**, then **AI summaries**. Enter the address of your AI, and a token if it wants one. Tap **Test connection**, which saves what you typed, and choose a model. Under the address the page says who can read the text.
+
+Golpo works with any AI that has an **OpenAI-compatible** address. That is a way for programs to talk to an AI which many of them understand, Ollama and LM Studio among them. Golpo has no AI of its own and offers none.
 
 ## A server on a computer at home (Ollama or LM Studio)
 
-You run an AI program on a computer at home. Your phone talks to it over the home Wi-Fi. The book text goes to your own computer and not to a company.
+You run an AI program on a computer at home. Your phone talks to it over the home Wi-Fi. The book text goes to your own computer and nowhere else.
 
 The computer needs enough memory for the model (see "Which models" below). The phone and the computer must be on the same network.
 
@@ -79,27 +81,27 @@ Steps from the LM Studio documentation (<https://lmstudio.ai/docs/developer>), r
 - **iPhone.** The first time, iOS asks whether Golpo may find devices on your local network. Golpo explains this first ("Let Golpo reach your home network?"). Golpo only connects to the address you typed and searches for no other device. If you said no, allow "Local Network" in the iOS settings for Golpo.
 - **Android.** Golpo does not ask today. If Golpo cannot reach the server, check in the system settings of Golpo whether "Nearby devices" is allowed.
 
-## An AI company, with your own key
+## An address on the internet
 
-Under "Where the summaries are made" you can also choose OpenAI, Anthropic, Google Gemini or Groq. You create an **API key** on the company's website and paste it into "API key". Choose a model from the list.
+An AI that runs somewhere else works too, if its address is OpenAI-compatible. Golpo treats every address the same.
 
-- The text goes over the internet to the company. Its terms and privacy policy apply, and Golpo cannot see or limit what it does with the text.
-- **The company may charge your account** for every request. A chapter is read twice: once for its summary and once for its names. With "Prepare while charging" it does this for every chapter you finish.
-- For Anthropic use a key for one workspace. A key for a whole organization does not work.
-- Companies take far more text at once, so you may choose a larger size under "Text the model reads at once". It costs more for each request. The choices go up to 1,000,000 tokens.
-- The address is always `https`.
+- The address must begin with `https`. Golpo refuses a plain `http` address outside your home network.
+- Some call the token an API key. Enter it under "Token (optional)".
+- The text and the token go to that address over the internet. Whoever runs the AI there can read them, and Golpo cannot see or limit what happens with them.
+- **It may cost money there.** A chapter is read twice: once for its summary and once for its names. With "Prepare while charging" that happens for every chapter you finish.
+- If the model reads more text at once, choose a larger size under "Text the model reads at once". The choices go up to 1,000,000 tokens.
 
 ## Several sources, and choosing one
 
-You can save several sources, for example your home server and a company. Tap **Add another source**. Each one has its own name, address, key, model, context size and consent. A key or a consent belongs to one source only and is never used for another.
+You can save several sources, for example two computers, or two models on the same one. Tap **Add another source**. Each one has its own name, address, token, model, context size and consent. A token or a consent belongs to one source only and is never used for another.
 
 **All your books use the one source you choose**: tap "Use for all books". Golpo never switches to another source by itself. If none is in use, Golpo makes no summaries. Summaries you already have stay when you switch, with the model that wrote them on their label. "Make it again" uses the source in use now.
 
-If you change the address of a source, its key, consent and model are removed, because they belonged to the old address. To keep them, add another source instead. "Remove this source" deletes its key.
+If you change the address of a source, its token, consent and model are removed, because they belonged to the old address. To keep them, add another source instead. "Remove this source" deletes its token.
 
 ## What is sent, where and when
 
-**Before the first request to an address, Golpo asks** ("Send text to ...?"). Your answer holds for that source and every book with a text. Tap "Not now" and nothing is sent. You can read it again with "See what is sent" and take it back with "Withdraw consent".
+**Before the first request to an address, Golpo asks** ("Send text to this address?"). Your answer holds for that source and every book with a text. Tap "Not now" and nothing is sent. You can read it again with "See what is sent" and take it back with "Withdraw consent".
 
 **What is sent**, only to the source you chose:
 
@@ -111,7 +113,7 @@ If you change the address of a source, its key, consent and model are removed, b
 
 **When:** only when you ask for a summary, and with "Prepare while charging" also for chapters you have finished, under the conditions above. "Test connection" sends your token to the address you typed, and no book text.
 
-**Kept on your phone.** Summaries are stored with the book and are not in a backup. Address, key and consent are in no backup. The key is in the secure storage of the phone and is not shown again.
+**Kept on your phone.** Summaries are stored with the book and are not in a backup. Address, token and consent are in no backup. The token is in the secure storage of the phone and is not shown again.
 
 Book text belongs to its publisher or author. It goes only where you send it.
 
@@ -126,7 +128,7 @@ We tried models on a Mac (M1 Max, 32 GB) through Ollama, with 8 chapters of one 
 | Qwen 3.5 27B | 19 GB | The most detail, but it swaps people now and then. Not recommended. |
 | gpt-oss 20B | 13 GB | Invents events. Not recommended. |
 
-Any other model, including the models of the companies, is **untested**. It may work well or badly. Every model makes mistakes, and the story so far inherits those of the chapter summaries. The AI label on each summary is there for that reason.
+Any other model is **untested**. It may work well or badly. Every model makes mistakes, and the story so far inherits those of the chapter summaries. The AI label on each summary is there for that reason.
 
 ## When something fails
 
@@ -140,8 +142,8 @@ Golpo tells you what it thinks went wrong, and offers buttons such as "Try again
 | "Golpo is not allowed to connect to devices in your home network" | Allow "Local Network" (iPhone) or "Nearby devices" (Android) in the system settings of Golpo. |
 | "The server did not read the whole text" | Raise the context size on the server, and choose the size it really has under "Text the model reads at once". |
 | "The server does not know the model you chose" | Choose the model again. Did you delete it on the computer? |
-| "The server did not accept the token" | Enter the token of this server again, or make a new one. For a company it is the API key. |
-| "too many requests, or that no credit is left" | Wait, and check the credit and spending limit of your account with the company. |
+| "The server did not accept the token" | Enter the token of this server again, or make a new one. |
+| "too many requests, or that no credit is left" | Wait, then try again. If you pay for this AI, check your credit there. |
 | "This needs an https address" (Prepare while charging) | Use an `https` address, or ask for each summary yourself. |
 | The server takes minutes | Normal on a slow computer. You can stop a request with "Stop". It goes on when you leave the page. |
 | The tab is missing | Set up a source with an address and a model, and add a companion text to the book. |
@@ -151,5 +153,5 @@ Golpo tells you what it thinks went wrong, and offers buttons such as "Try again
 ## What we have tried, and what not
 
 - **Tried:** the Recap tab on an Android tablet with Gemma 4 26B on Ollama in the home network ([the note](device-tests.md#summaries-with-a-real-server)). That was the first version, in which people and places were still typed in.
-- **Not tried on a device yet:** an iPhone, LM Studio, a company with a real key, "Read aloud", "Prepare while charging" and the names Golpo finds by itself. Automated tests cover the app's side of them.
+- **Not tried on a device yet:** an iPhone, LM Studio, an address on the internet, "Read aloud", "Prepare while charging" and the names Golpo finds by itself. Automated tests cover the app's side of them.
 - **From documentation only:** the setup steps above, as Ollama and LM Studio described them on 2027-01-01. Their pages did not tell us about firewalls, the exact label of LM Studio's context length, or how to change its port.

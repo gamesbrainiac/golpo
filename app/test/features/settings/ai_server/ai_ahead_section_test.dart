@@ -59,7 +59,7 @@ void main() {
     (tester) async {
       await seedAiServer(lab.store, address: _secureAddress);
       await openAiServerScreen(tester, lab);
-      expect(find.text(aiAheadExplanation(null)), findsOneWidget);
+      expect(find.text(aiAheadExplanation), findsOneWidget);
       expect(find.text(aiAheadLimits(defaultTargetPlatform)), findsOneWidget);
       expect(
         aiAheadLimits(defaultTargetPlatform),
@@ -95,18 +95,6 @@ void main() {
     expect(stored(), isTrue);
     await tapAi(tester, aiAheadSwitchKey);
     expect(stored(), isFalse);
-  });
-
-  testWidgets('works with a company, and says that it may be charged', (
-    tester,
-  ) async {
-    await seedAiServer(lab.store, address: AiCompany.openAi.baseAddress);
-    await openAiServerScreen(tester, lab);
-    final said = aiAheadExplanation(AiCompany.openAi);
-    expect(said, allOf(contains('OpenAI'), contains('charge your account')));
-    expect(find.text(said), findsOneWidget);
-    await tapAi(tester, aiAheadSwitchKey);
-    expect(stored(), isTrue);
   });
 
   testWidgets('a screen reader hears one switch', (tester) async {

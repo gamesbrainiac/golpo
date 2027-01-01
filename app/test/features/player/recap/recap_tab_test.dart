@@ -591,22 +591,18 @@ void main() {
     });
   });
 
-  for (final (what, status, words) in [
-    ('the request', 400, ['Anthropic refused', 'Use a key for one workspace']),
-    ('to write about the text', null, ['Anthropic declined', 'another model']),
-  ]) {
-    testWidgets('Anthropic refuses $what: the tab says so and what to do', (
-      tester,
-    ) async {
+  for (final status in [400, null]) {
+    testWidgets('the AI refuses, status $status: the tab says so and what to '
+        'do', (tester) async {
       recapWorld.reply = (_) =>
           throw AiServerException(AiServerFailure.refused, statusCode: status);
-      await openRecapPlayer(tester, address: AiCompany.anthropic.baseAddress);
+      await openRecapPlayer(tester, address: 'https://ai.example/v1');
       await openRecapTab(tester);
       await tapRecap(tester, recapChapterKey(1));
-      final message = recapWords(tester, recapMessageKey);
-      for (final part in words) {
-        expect(message, contains(part));
-      }
+      expect(
+        recapWords(tester, recapMessageKey),
+        contains('The server refused the request'),
+      );
       expect(find.byKey(recapTextKey), findsNothing);
       await tapRecap(tester, recapStepKey(RecapStep.aiSettings));
       await tester.pumpAndSettle();

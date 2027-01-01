@@ -75,119 +75,91 @@ void main() {
     expect(harness.requests, isEmpty);
   });
 
-  test('Anthropic is spoken to in its own protocol at its own address', () async {
-    final company = AiCompany.anthropic;
-    final harness = await HttpsHarness.start();
-    addTearDown(harness.close);
-    const base = 'https://api.anthropic.com/v1';
-    harness
-      ..ok(
-        '$base/models',
-        '{"data":[{"id":"claude-a"}],"has_more":false,"last_id":"claude-a"}',
-      )
-      ..ok('$base/models/claude-a', '{"id":"claude-a"}')
-      ..ok(
-        '$base/messages',
-        '{"content":[{"type":"text","text":"He left."}],'
-            '"stop_reason":"end_turn","usage":{"input_tokens":7}}',
-      );
-    AiServerClient clientWith(AiServerToken token) => AiServerClient(
-      company.address,
-      token: token,
-      resolver: harness.resolver,
-      connector: harness.connector,
-      refusals: ReasoningRefusals(),
-    );
-    final client = clientWith(
-      AiServerToken.parse('sk-secret', company.address),
-    );
-    expect(await client.models(), ['claude-a']);
+  group('a question over TLS', () {
+    const url = 'https://example.org/v1/chat/completions';
 
-    // The origin alone, as for a server of one's own, does not name Anthropic.
-    for (final other in [
-      AiServerConsent.consentFromStored(company.address.origin),
-      AiServerConsent.givenFor(AiCompany.openAi.address),
-    ]) {
-      expect(
-        () => client.model('claude-a', consent: other),
-        throwsA(isA<AiServerException>()),
+    Future<(HttpsHarness, AiServerClient Function(AiServerToken))>
+    startAnswering() async {
+      final (harness, _) = await start();
+      return (
+        harness,
+        (AiServerToken token) => AiServerClient(
+          address,
+          token: token,
+          resolver: harness.resolver,
+          connector: harness.connector,
+          refusals: ReasoningRefusals(),
+        ),
       );
     }
-    final answer = await client
-        .model('claude-a', consent: AiServerConsent.givenFor(company.address))
-        .answer(instruction: 'Summarise.', text: 'the text');
-    expect((answer.text, answer.readTokens), ('He left.', 7));
 
-    final requests = harness.requestsTo('api.anthropic.com');
-    expect(requests, hasLength(3));
-    for (final request in requests) {
+    test('is answered as a stream, with the token of this address', () async {
+      final (harness, clientWith) = await startAnswering();
+      harness.on(url, (r) {
+        r.response
+          ..headers.set('content-type', 'text/event-stream')
+          ..write(
+            'data: {"choices":[{"delta":{"content":"He left."}}]}\n\n'
+            'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\n'
+            'data: {"choices":[],"usage":{"prompt_tokens":7}}\n\n'
+            'data: [DONE]\n\n',
+          );
+        return r.response.close();
+      });
+      final answer = await clientWith(AiServerToken.parse('sk-secret', address))
+          .model('gemma', consent: AiServerConsent.givenFor(address))
+          .answer(instruction: 'Short.', text: 'the text');
+      expect((answer.text, answer.readTokens), ('He left.', 7));
+      final request = harness.requests.single;
       expect(request.header('authorization'), 'Bearer sk-secret');
-      expect(request.header('anthropic-version'), isNotNull);
-    }
-    expect(
-      (jsonDecode(utf8.decode(requests.last.body)) as Map)['system'],
-      'Summarise.',
-    );
-    expect(harness.relay.sniNames.toSet(), {'api.anthropic.com'});
-
-    // The key of another company is not sent here.
-    await clientWith(AiServerToken.parse('sk-other', AiCompany.openAi.address))
-        .models();
-    expect(
-      harness.requestsTo('api.anthropic.com').last.header('authorization'),
-      isNull,
-    );
-  });
-
-  test('a company streams over TLS, and a request it refuses goes out twice '
-      'at most', () async {
-    final company = AiCompany.openAi;
-    final harness = await HttpsHarness.start();
-    addTearDown(harness.close);
-    const url = 'https://api.openai.com/v1/chat/completions';
-    final asked = AiServerClient(
-      company.address,
-      token: AiServerToken.parse('sk-secret', company.address),
-      resolver: harness.resolver,
-      connector: harness.connector,
-      refusals: ReasoningRefusals(),
-    ).model('gpt-a', consent: AiServerConsent.givenFor(company.address));
-
-    harness.on(url, (r) {
-      r.response
-        ..headers.set('content-type', 'text/event-stream')
-        ..write(
-          'data: {"choices":[{"delta":{"content":"He left."}}]}\n\n'
-          'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\n'
-          'data: {"choices":[],"usage":{"prompt_tokens":7}}\n\n'
-          'data: [DONE]\n\n',
-        );
-      return r.response.close();
+      expect(harness.relay.sniNames.toSet(), {'example.org'});
     });
-    final answer = await asked.answer(instruction: 'Short.', text: 'the text');
-    expect((answer.text, answer.readTokens), ('He left.', 7));
-    expect(harness.requests, hasLength(1));
 
-    for (final (status, streamed) in [
-      (422, [true]),
-      (501, [true]),
-      (400, [true, true]),
-    ]) {
-      harness
-        ..requests.clear()
-        ..on(url, (r) {
-          r.response.statusCode = status;
-          return r.response.close();
-        });
-      await expectLater(
-        asked.answer(instruction: 'Short.', text: 'the text'),
+    test('goes out with neither the consent nor the token of another '
+        'address', () async {
+      final (harness, clientWith) = await startAnswering();
+      final other = AiServerAddress.parse('https://other.test/v1');
+      final client = clientWith(AiServerToken.parse('sk-other', other));
+      expect(
+        () => client.model('gemma', consent: AiServerConsent.givenFor(other)),
         throwsA(isA<AiServerException>()),
       );
-      expect([
-        for (final request in harness.requests)
-          (jsonDecode(utf8.decode(request.body)) as Map)['stream'],
-      ], streamed);
-    }
+      expect(harness.requests, isEmpty);
+      await client.models();
+      expect(harness.requests.single.header('authorization'), isNull);
+    });
+
+    test('that is refused goes out without the field and then without the '
+        'stream', () async {
+      final (harness, clientWith) = await startAnswering();
+      final model = clientWith(AiServerToken.parse('sk-secret', address))
+          .model('gemma', consent: AiServerConsent.givenFor(address));
+      for (final status in [400, 422, 501]) {
+        harness
+          ..requests.clear()
+          ..on(url, (r) {
+            r.response.statusCode = status;
+            return r.response.close();
+          });
+        await expectLater(
+          model.answer(instruction: 'Short.', text: 'the text'),
+          throwsA(isA<AiServerException>()),
+        );
+        expect(
+          [
+            for (final request in harness.requests)
+              switch (jsonDecode(utf8.decode(request.body))) {
+                final Map<String, Object?> body => (
+                  body['stream'],
+                  body['reasoning_effort'],
+                ),
+                _ => null,
+              },
+          ],
+          [(true, 'none'), (true, null), (false, null)],
+        );
+      }
+    });
   });
 }
 

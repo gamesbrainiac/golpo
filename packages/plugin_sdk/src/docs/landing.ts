@@ -311,7 +311,7 @@ export function renderLanding(sources: LandingSources): string {
     ],
     [
       "Where does the text go when I ask for a summary?",
-      "To the AI you chose, and nowhere else: a server of your own, or an AI company that you use with your own key. You can save several, but all books use the one you pick, and Golpo never switches by itself. Golpo sends parts of the book’s text up to where you’ve listened, the people and places it found, the name you ask about, and instructions for the summary. It doesn’t send the title, the author, file names, your library or your position. With a company, the text goes over the internet, the company’s own terms apply, and it may charge you. Golpo asks you before it first sends text to each of them, and you can withdraw your consent in Settings. Until you set one up, nothing is sent.",
+      "To the AI server you set up, and nowhere else. You can save several, but all books use the one you pick, and Golpo never switches by itself. Golpo sends parts of the book’s text up to where you’ve listened, the people and places it found, the name you ask about, and instructions for the summary. It doesn’t send the title, the author, file names, your library or your position. Whoever runs the server can read the text; on your own computer, that’s you. Golpo asks you before it first sends text to each of them, and you can withdraw your consent in Settings. Until you set one up, nothing is sent.",
     ],
     [
       "Does Golpo ever send text without me asking?",
@@ -439,12 +439,12 @@ export function renderLanding(sources: LandingSources): string {
     chapter(
       "recap",
       "Been away from a book? Catch up.",
-      "The Recap tab sums up the story so far, a chapter, or a person or place. It uses only the part you’ve heard. <strong>The summaries come from an AI server of your own</strong>, such as Ollama or LM Studio, or from an AI company with your own key, and they can be wrong. The tab appears once you’ve set one up, and the book needs a companion text.",
+      "The Recap tab sums up the story so far, a chapter, or a person or place. It uses only the part you’ve heard. <strong>The summaries come from an AI server of your own</strong>, such as Ollama or LM Studio, and they can be wrong. The tab appears once you’ve set up a server, and the book needs a companion text.",
     ),
     gallery("rc", "The Recap tab", [
       card(
         "The story so far.",
-        "Written by the AI you chose, up to where you stopped. Your device can read it aloud in its own voice, offline.",
+        "Written by the AI on your server, up to where you stopped. Your device can read it aloud in its own voice, offline.",
         phone(
           "recap-story",
           "The story so far of Dracula, as far as chapter 6",

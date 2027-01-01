@@ -13,6 +13,8 @@ import './../../../steps/the_source_in_use_cannot_be_reached_and_another_one_is_
 import './../../../steps/the_user_is_told_so_and_nothing_is_sent_to_the_other_one.dart';
 import './../../../steps/golpo_is_updated_with_a_server_already_set_up.dart';
 import './../../../steps/it_is_the_source_in_use_with_its_key_model_context_size_and_consent.dart';
+import './../../../steps/the_user_adds_a_source_at_another_address_beside_one_with_a_token.dart';
+import './../../../steps/the_token_and_the_consent_stay_with_the_first_source_and_the_new_one_receives_neither.dart';
 
 void main() {
   group('''Several AI sources''', () {
@@ -33,6 +35,12 @@ void main() {
     testWidgets('''The server set up before is kept''', (tester) async {
       await golpoIsUpdatedWithAServerAlreadySetUp(tester);
       await itIsTheSourceInUseWithItsKeyModelContextSizeAndConsent(tester);
+    });
+    testWidgets('''A new source gets nothing of another''', (tester) async {
+      await theUserAddsASourceAtAnotherAddressBesideOneWithAToken(tester);
+      await theTokenAndTheConsentStayWithTheFirstSourceAndTheNewOneReceivesNeither(
+        tester,
+      );
     });
   });
 }

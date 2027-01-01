@@ -10,48 +10,15 @@ import 'package:golpo_plugin_host/golpo_plugin_host.dart'
 
 const aiServerTitle = 'AI summaries';
 const aiServerIntro =
-    'Golpo can write summaries of what you have heard with an AI server of '
-    'your own, such as Ollama or LM Studio, or with an AI company and your '
-    'own key. Nothing is sent until you set it up.';
+    'Golpo can write summaries of what you have heard with an AI of your own: '
+    'Ollama or LM Studio on your computer, or any other server with an '
+    'OpenAI-compatible address. Nothing is sent until you set it up.';
 
-// A company instead of a server of one's own (task 5.1).
-const aiServerProviderLabel = 'Where the summaries are made';
-const aiServerOwnServer = 'Your own server';
-String aiServerCompanyUnsaved(
-  AiCompany company, {
-  required bool drops,
-  bool isNew = false,
-}) =>
-    'Not saved yet${isNew ? '' : ', so what you saved before still counts'}. '
-    '"Test connection" saves ${company.name} as the provider'
-    '${drops ? ', and removes the saved token or key and your consent, because '
-              'they belong to the provider before. $aiServerKeepBoth' : '.'}';
-
-/// With a change that would lose the key and the consent (D22).
+/// With a change that would lose the token and the consent (D22).
 const aiServerKeepBoth = 'To keep both, add another source instead.';
-const aiServerCompanyIntro =
-    'Golpo sends the text to this company over the internet, with your own '
-    'key. The company may charge your account for it. Create the key on the '
-    "company's website and paste it here.";
-String aiServerCompanySentTo(AiCompany company) =>
-    'Address: ${company.address.origin}';
-const aiServerKeyLabel = 'API key';
-const aiServerKeyHeading = 'API key';
 
-/// Under the field for the key; null when there is nothing to know.
-String? aiServerKeyAdvice(AiCompany? company) =>
-    company == AiCompany.anthropic ? _anthropicKeyAdvice : null;
-
-/// Anthropic answers a key for the whole organization with 400, because Golpo
-/// names no workspace.
-const _anthropicKeyAdvice =
-    'Use a key for one workspace. A key for the whole organization does not '
-    'work here.';
-const aiServerKeyNeeded = 'Enter your API key first.';
-const aiServerKeyReplace = 'Replace key';
-const aiServerKeyRemove = 'Remove key';
-const aiServerKeyKeep = 'Keep the saved key';
-const aiServerKeyRemoved = 'The key is removed.';
+/// For the overview, in place of a name that would show the address.
+const aiServerOwnServer = 'Your own server';
 
 const aiServerAddressLabel = 'Address';
 const aiServerAddressHint = 'http://192.168.1.20:11434/v1';
@@ -60,6 +27,16 @@ const aiServerUnsavedDropsToken =
     'Not saved yet. "Test connection" saves it, and removes the saved token '
     'and your consent, because they belong to the address before. '
     '$aiServerKeepBoth';
+
+/// The same for every address, at home or on the internet (D25).
+const aiServerWhoReads =
+    'Whoever runs the AI there can read what it gets. On a computer of your '
+    'own, that is you. A paid service may charge you for it.';
+
+/// Under the field for the address.
+const aiServerAddressNote =
+    'Golpo sends the text, and the token if you enter one, to this address. '
+    '$aiServerWhoReads';
 
 /// The warning beside an `http` address (D17).
 const aiServerPlainHttpWarning =
@@ -105,9 +82,7 @@ const aiServerContextExplanation =
     'one only when your server is set to it as well: a server set to less '
     'cuts the text off without saying so, and the summary misses the rest. '
     'In Ollama the setting is OLLAMA_CONTEXT_LENGTH, in LM Studio it is the '
-    'context length of the model. The models of a company read much more, '
-    'so with one you may choose a larger size; it only costs more for each '
-    'request.';
+    'context length of the model.';
 
 /// "4,096 tokens".
 String aiServerContextSize(int tokens) => '${_grouped(tokens)} tokens';
@@ -126,14 +101,8 @@ const aiServerConsentMissing =
     'Golpo asks before it sends text to this server for the first time.';
 String aiServerConsentGiven(AiServerAddress address) =>
     'You agreed that Golpo sends text of your books to '
-    '${aiServerRecipient(address)}.';
+    '${address.origin}.';
 
-/// Who gets the text: the company with its address, or the address alone.
-String aiServerRecipient(AiServerAddress address) =>
-    switch (AiCompany.forAddress(address)) {
-      final company? => '${company.name} (${address.origin})',
-      null => address.origin,
-    };
 const aiServerConsentStuck =
     'You withdrew your consent, and Golpo sends no text to this server. The '
     'consent could not be deleted from this device yet. Unlock the device and '
@@ -142,24 +111,15 @@ const aiServerConsentShow = 'See what is sent';
 const aiServerConsentWithdraw = 'Withdraw consent';
 
 // The question itself.
-const aiConsentTitle = 'Send text to your server?';
-String aiConsentTitleFor(AiServerAddress address) =>
-    switch (AiCompany.forAddress(address)) {
-      final company? => 'Send text to ${company.name}?',
-      null => aiConsentTitle,
-    };
-const aiConsentCompany =
-    'This is a company, not a computer of yours. The text leaves your '
-    'devices and goes over the internet to it. Its own terms and privacy '
-    'policy apply to the text, and Golpo cannot see or limit what the company '
-    'does with it. Your account with the company may be charged for the '
-    'requests.';
+const aiConsentTitle = 'Send text to this address?';
 const aiConsentSent =
     'To write summaries and to find the people and places, Golpo sends parts '
     'of the text of your books. A chapter is sent once for its summary and '
     'once more for its names. Golpo also sends the names it found with a line '
     'about each, the name you ask about, and the instruction what to do with '
     'them. All of this goes to';
+const aiConsentWhoReads =
+    'The token goes there too, if you have saved one. $aiServerWhoReads';
 const aiConsentNotSent =
     'Only text up to where you have listened. Not the title, the author, '
     'file names, your library or your position.';
@@ -206,14 +166,11 @@ String _permission(TargetPlatform platform) =>
 // Summaries ahead of time (D11).
 const aiAheadHeading = 'Ahead of time';
 const aiAheadTitle = 'Prepare while charging';
-String aiAheadExplanation(AiCompany? company) =>
-    'Golpo sends the chapters you have finished to '
-    '${company?.name ?? 'this server'} and keeps their summaries and the people '
-    'and places in them, so that a recap is ready sooner. Only while this device charges '
-    'on a network without a data limit, and only for books you have begun and '
-    'not finished.'
-    '${company == null ? '' : ' The company may charge your account for every '
-              'chapter.'}';
+const aiAheadExplanation =
+    'Golpo sends the chapters you have finished to this server and keeps their '
+    'summaries and the people and places in them, so that a recap is ready '
+    'sooner. Only while this device charges on a network without a data limit, '
+    'and only for books you have begun and not finished.';
 
 /// What to expect of it: nothing runs once the app is closed.
 String aiAheadLimits(TargetPlatform platform) => platform == TargetPlatform.iOS
@@ -244,7 +201,7 @@ const aiServerRemoved = 'The server is removed.';
 
 // Several sources, one in use (D22).
 const aiSourcesIntro =
-    'All books use the source you choose here. Each source keeps its own key, '
+    'All books use the source you choose here. Each source keeps its own token, '
     'model and consent. Summaries you already have stay when you choose '
     'another one.';
 const aiSourcesNoneInUse =
@@ -256,8 +213,8 @@ const aiSourceNoModel = 'No model chosen yet';
 const aiSourceAdd = 'Add a source';
 const aiSourceAddAnother = 'Add another source';
 const aiSourceAddWhy =
-    'For example an AI company besides your own server. You then choose which '
-    'one your books use.';
+    'For example a second computer, or another model on the same one. You then '
+    'choose which one your books use.';
 String aiSourceOpen(String name) => 'Settings of $name';
 const aiSourceNameLabel = 'Name';
 const aiSourceNameTitle = 'Name of this source';
@@ -275,7 +232,7 @@ const aiSourceGone = 'This source is not there any more.';
 const aiSourceRemove = 'Remove this source';
 const aiSourceRemoveTitle = 'Remove this source?';
 const aiSourceRemoveBody =
-    'This removes its address, key, model and your consent from this device. '
+    'This removes its address, token, model and your consent from this device. '
     'A summary that it is making is stopped. Summaries you already have stay.';
 const aiSourceRemoveInUse =
     'Your books use this source. Afterwards none is in use until you choose '
@@ -292,11 +249,10 @@ const aiServerTryAgain = 'Try again';
 
 /// What to tell the user about [error], and what to do about it. Fixed text:
 /// nothing the server, the system or the user wrote is in it.
-String aiServerErrorText(Object error, {AiCompany? company}) => switch (error) {
+String aiServerErrorText(Object error) => switch (error) {
   AiServerException(:final failure, :final statusCode) => aiServerFailureText(
     failure,
     statusCode: statusCode,
-    company: company,
   ),
   SecureStoreException() => aiServerStorageFailed,
   _ => 'Something went wrong. Try again.',
@@ -305,62 +261,7 @@ String aiServerErrorText(Object error, {AiCompany? company}) => switch (error) {
 String aiServerFailureText(
   AiServerFailure failure, {
   int? statusCode,
-  AiCompany? company,
-}) => company == null
-    ? _ownServerText(failure, statusCode)
-    : _companyText(failure, statusCode, company);
-
-/// For a company, without the advice about a home network, Ollama or a path
-/// ending in /v1. A refusal says what may be behind it, never the response.
-String _companyText(
-  AiServerFailure failure,
-  int? statusCode,
-  AiCompany company,
-) => switch (failure) {
-  AiServerFailure.notFound || AiServerFailure.cannotConnect =>
-    'Golpo could not reach ${company.name}. Check that this device is online, '
-        'and try again later: the company may be having trouble.',
-  AiServerFailure.tokenRefused =>
-    '${company.name} did not accept the request. Check the API key. A 403 '
-        'can also mean that the company does not serve your country, or that '
-        'your billing or the project of the key does not allow it.',
-  // The answer came and says that the model will not do it.
-  AiServerFailure.refused when statusCode == null =>
-    '${company.name} declined to write about this text. Try again, or choose '
-        'another model under Model.',
-  AiServerFailure.refused when statusCode == 413 =>
-    'The text was too long for ${company.name}. Choose a smaller size under '
-        '"$aiServerContextLabel".',
-  AiServerFailure.refused when (statusCode ?? 0) >= 500 =>
-    '${company.name} has trouble or is overloaded at the moment. Try again '
-        'later.',
-  AiServerFailure.refused =>
-    '${company.name} refused the request. Check the API key and the name of '
-        'the model, and your account with its spending limit. '
-        '${aiServerKeyAdvice(company) ?? 'Some companies answer a wrong key as '
-                'a bad request.'}',
-  AiServerFailure.answerCutOff =>
-    '${company.name} stopped before its answer was complete. Try again. If it '
-        'happens again, choose another model under Model: this one may not '
-        'have room for such a long text.',
-  AiServerFailure.invalidAnswer || AiServerFailure.tooLarge =>
-    '${company.name} answered with something Golpo does not understand. Try '
-        'again later.',
-  AiServerFailure.timeout =>
-    '${company.name} took too long to answer. Try again.',
-  AiServerFailure.certificate =>
-    'The secure connection to ${company.name} failed. Check the date and '
-        'the network of this device.',
-  AiServerFailure.redirected =>
-    '${company.name} pointed to another address, and Golpo does not follow '
-        'it.',
-  _ => _ownServerText(failure, null),
-};
-
-String _ownServerText(
-  AiServerFailure failure,
-  int? statusCode,
-) => switch (failure) {
+}) => switch (failure) {
   AiServerFailure.invalidAddress =>
     'This is not a valid address. Enter one like $aiServerAddressHint, with '
         'http or https in front.',
@@ -391,11 +292,11 @@ String _ownServerText(
         'something else, and try again.',
   AiServerFailure.tokenRefused =>
     'The server did not accept the token. Enter the token of this server, or '
-        'make a new one there. For a company it is the API key.',
+        'make a new one there.',
   AiServerFailure.limited =>
     'The server says there were too many requests, or that no credit is '
-        'left. Wait a little and try again, and check the credit of your '
-        'account with the company.',
+        'left. Wait a little and try again. If you pay for this AI, check '
+        'your credit there.',
   AiServerFailure.redirected =>
     'The server points to another address, and Golpo does not follow it. '
         'Enter that address here instead.',

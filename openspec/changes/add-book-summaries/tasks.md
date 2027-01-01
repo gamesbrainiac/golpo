@@ -29,10 +29,10 @@
 
 ## 5. AI companies
 
-- [x] 5.1 Presets for OpenAI and other companies with a compatible API: only a key and a model, HTTPS only (verify: `cd app && fvm flutter test test/features/settings`; model: sonnet; depends: 3.5)
-- [x] 5.2 Anthropic with an API key through its own Messages API (verify: `cd packages/golpo_core && fvm dart test -x fuzz test/summaries`; model: opus; depends: 3.5)
-- [x] 5.3 DROPPED (owner, 2026-12-30: "Forget about ChatGPT then"; what was read is in D18): no "Sign in with ChatGPT". Summaries with a ChatGPT plan are not built; an own OpenAI key is 5.1 (verify: D18 in design.md; model: opus; depends: none)
-- [x] 5.4 Left over from the reviews of 4.1 and 5.1: errors in the Recap tab give advice that fits the company in use, not a home server; headphones pulled out between "Stop reading" and the end of the pause of the book never let the book go on (verify: `cd app && fvm flutter test test/features/player`; `cd packages/golpo_core && fvm dart test -x fuzz test/summaries`; model: sonnet; depends: 4.1, 5.1)
+- [x] 5.1 Presets for OpenAI and other companies with a compatible API: only a key and a model, HTTPS only. Taken back by D25, see 7.8 (verify: `cd app && fvm flutter test test/features/settings`; model: sonnet; depends: 3.5)
+- [x] 5.2 Anthropic with an API key through its own Messages API. Taken back by D25, see 7.8 (verify: `cd packages/golpo_core && fvm dart test -x fuzz test/summaries`; model: opus; depends: 3.5)
+- [x] 5.3 DROPPED (owner, 2026-12-30: "Forget about ChatGPT then"; what was read is in D18): no "Sign in with ChatGPT". Summaries with a ChatGPT plan are not built; an own OpenAI key is 5.1; taken back by D25 as well, see 7.8 (verify: D18 in design.md; model: opus; depends: none)
+- [x] 5.4 Left over from the reviews of 4.1 and 5.1: errors in the Recap tab give advice that fits the company in use, not a home server; headphones pulled out between "Stop reading" and the end of the pause of the book never let the book go on. The part about companies is taken back by D25, see 7.8; the part about headphones stays (verify: `cd app && fvm flutter test test/features/player`; `cd packages/golpo_core && fvm dart test -x fuzz test/summaries`; model: sonnet; depends: 4.1, 5.1)
 
 ## 6. A model on the device
 

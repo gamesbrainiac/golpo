@@ -215,7 +215,7 @@ describe("the landing page", () => {
     expect(text).not.toContain("off until you switch it on");
     // The summaries: who makes them, that it asks, and that they can be wrong.
     expect(text).toContain("an AI server of your own");
-    expect(text).toContain("an AI company with your own key");
+    expect(text).not.toMatch(/\bAI compan(y|ies)\b/);
     expect(text).toContain("Golpo never switches by itself");
     expect(text).toContain("It needs an https address");
     expect(text).toContain("they can be wrong");

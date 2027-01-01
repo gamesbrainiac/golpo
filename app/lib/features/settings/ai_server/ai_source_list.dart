@@ -236,10 +236,10 @@ final class AiServerRecord {
   }
 }
 
-/// The name Golpo makes up for a source at [address]: the company, or the host
-/// of a server of the user's own, with a number when it is among [taken].
+/// The name Golpo makes up for a source at [address]: its host, with a number
+/// when it is among [taken].
 String aiSourceNameFor(AiServerAddress address, Iterable<String> taken) {
-  final name = _plainName(address);
+  final name = address.host;
   if (!taken.contains(name)) return name;
   var number = 2;
   while (taken.contains('$name ($number)')) {
@@ -250,11 +250,8 @@ String aiSourceNameFor(AiServerAddress address, Iterable<String> taken) {
 
 /// Whether [name] is one that Golpo made up for [address], and not the user.
 bool isMadeUpAiSourceName(String name, AiServerAddress address) {
-  final plain = _plainName(address);
+  final plain = address.host;
   return name == plain ||
       name.startsWith(plain) &&
           RegExp(r'^ \(\d+\)$').hasMatch(name.substring(plain.length));
 }
-
-String _plainName(AiServerAddress address) =>
-    AiCompany.forAddress(address)?.name ?? address.host;

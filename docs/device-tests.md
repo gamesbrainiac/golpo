@@ -400,7 +400,7 @@ with an IP address.** The book is one long file with a linked text, and the part
 - Worked: the consent question, the story so far (125 s for everything, while the computer was busy with other work), a question
   about a person, about a place and about a name that does not occur, stopping a request, a server that is off, and reading
   stored summaries after a restart.
-- Not tried: iPhone, a refused permission, a `.local` name, a proxy, leaving the app during the question, a company, and
+- Not tried: iPhone, a refused permission, a `.local` name, a proxy, leaving the app during the question, and
   everything added later (names found by Golpo, several sources, reading aloud, preparing while charging).
 
 ## If something goes wrong

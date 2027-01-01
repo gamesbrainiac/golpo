@@ -17,3 +17,7 @@ Feature: Several AI sources
   Scenario: The server set up before is kept
     When Golpo is updated with a server already set up
     Then it is the source in use, with its key, model, context size and consent
+
+  Scenario: A new source gets nothing of another
+    When the user adds a source at another address beside one with a token
+    Then the token and the consent stay with the first source and the new one receives neither

@@ -385,15 +385,14 @@ class AiServerController extends AsyncNotifier<AiServerSetup> {
     final connect = ref.read(aiServerConnectorProvider);
     final connection = connect(address, await settings.token());
     final either = _either(source, cancel);
-    final names = await _reasoned(
+    final models = await _reasoned(
       address,
       () => connection.models(cancel: either),
       either,
       retry: true,
     );
     unawaited(_noteReached(id, address));
-    // A company's list also holds models that cannot chat.
-    return AiCompany.forAddress(address)?.chatModels(names) ?? names;
+    return models;
   }
 
   /// [ask], with a refusal of the system told from a server that is not there.

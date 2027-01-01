@@ -475,32 +475,33 @@ void main() {
   });
 
   group('names', () {
+    const secure = 'https://ai.example/v1';
+
     test('are made up, with a number for doubles', () async {
       await open();
       final c = controller();
-      final openAi = AiCompany.openAi.baseAddress;
       for (final address in [
-        openAi,
+        secure,
         homeAddress,
-        openAi,
+        secure,
         '$homeOrigin/other',
-        openAi,
+        secure,
       ]) {
         await c.saveServer(null, address);
       }
       List<String> names() => [for (final s in setup().sources) s.name];
       expect(names(), [
-        'OpenAI',
+        'ai.example',
         '192.168.1.20',
-        'OpenAI (2)',
+        'ai.example (2)',
         '192.168.1.20 (2)',
-        'OpenAI (3)',
+        'ai.example (3)',
       ]);
       // They do not move up when one goes.
       await c.remove(setup().sources.first.id);
-      expect(names()[1], 'OpenAI (2)');
-      await c.saveServer(null, openAi);
-      expect(names().last, 'OpenAI');
+      expect(names()[1], 'ai.example (2)');
+      await c.saveServer(null, secure);
+      expect(names().last, 'ai.example');
     });
 
     test('follow the address until the user gives one', () async {
@@ -518,14 +519,14 @@ void main() {
 
   test('a name that Golpo made up fits the address, wherever a change '
       'breaks off', () async {
-    final openAi = AiCompany.openAi.baseAddress;
-    final groq = AiCompany.groq.baseAddress;
+    const before = 'https://ai.example/v1';
+    const after = 'https://nas.example/v1';
     var breaks = 0;
     for (final chosen in [null, 'My account']) {
       for (var writes = 0; ; writes++) {
         lab.store.items.keys.toList().forEach(lab.store.delete);
         lab.settings.values.clear();
-        await seed('a', address: openAi, inUse: true);
+        await seed('a', address: before, inUse: true);
         await open();
         if (chosen != null) await controller().rename('a', chosen);
         var left = writes;
@@ -536,7 +537,7 @@ void main() {
         };
         var isDone = true;
         try {
-          await controller().saveServer('a', groq, token: 'gsk');
+          await controller().saveServer('a', after, token: 'sk');
         } on SecureStoreException {
           isDone = false;
           breaks++;
@@ -548,12 +549,12 @@ void main() {
         await open();
         void expectFits() => expect(
           source('a').name,
-          chosen ?? AiCompany.forAddress(source('a').address)!.name,
+          chosen ?? source('a').address!.host,
           reason: 'after $writes writes',
         );
         expectFits();
-        await controller().saveServer('a', groq, token: 'gsk');
-        expect(source('a').address, AiCompany.groq.address);
+        await controller().saveServer('a', after, token: 'sk');
+        expect(source('a').address, AiServerAddress.parse(after));
         expectFits();
         container.dispose();
         if (isDone) break;

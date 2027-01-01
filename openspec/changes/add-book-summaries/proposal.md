@@ -8,11 +8,10 @@ Small models that run on a phone were tried the same day and make too many mista
 
 ## What Changes
 
-- **Your own AI server**: in Settings the user enters an address, an optional token and a model. It works with every server that speaks the OpenAI-compatible chat API, such as Ollama and LM Studio, on the home network or behind HTTPS.
+- **Your own AI server**: in Settings the user enters an address, an optional token and a model. It works with every server that speaks the OpenAI-compatible chat API, such as Ollama and LM Studio, on the home network or behind HTTPS. Golpo offers no AI company by name: the owner had those removed again on 2027-01-01 (design D25).
 - **Four summaries** in a Recap tab beside Cover and Text: this chapter, the story so far, a character, a place. They use only the text up to where the user has listened.
 - **Read aloud** with the voices of the device. No voice is shipped.
 - **Ahead of time**, if the user switches it on: finished chapters are summarised while the device charges, so that a recap is ready after a long break.
-- **AI companies** with the user's own key come next, on the same base.
 - **A model on the device** comes last, and only if a trial shows that it is good enough.
 
 Nothing of this is on until the user sets it up.
@@ -26,7 +25,7 @@ Nothing of this is on until the user sets it up.
 ## Out of scope
 
 - An AI service run or paid for by Golpo.
-- Signing in with a Claude subscription: Anthropic does not allow it in other apps. Signing in with a ChatGPT plan was looked at and dropped by the owner (design D18).
+- A list of AI companies to choose from, their own protocols, and signing in with a subscription (design D18 and D25).
 - Books without an attached text, and making a text from the audio.
 - A free conversation about the book.
 - AI access for plugins.

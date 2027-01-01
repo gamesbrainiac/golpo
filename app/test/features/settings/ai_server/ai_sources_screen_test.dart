@@ -11,21 +11,22 @@ import 'package:golpo/features/settings/ai_server/ai_server_consent.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_controller.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_pickers.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_screen.dart';
+import 'package:golpo/features/settings/ai_server/ai_server_store.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_text.dart';
 import 'package:golpo/features/settings/ai_server/ai_source_list.dart';
 import 'package:golpo/features/settings/ai_server/ai_sources_view.dart';
-import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../support/ai_company_harness.dart';
 import '../../../support/ai_server_harness.dart';
 import '../../../support/device_fixtures.dart';
+import '../../../support/fake_ai_connector.dart';
 import '../../../support/player_ui_harness.dart' show appContainer;
 import '../../../support/real_font_harness.dart';
 import '../../../support/shell_harness.dart';
 
 const _secondAddress = 'https://nas.example/v1';
+const _otherAddress = 'https://ai.example/v1';
 
 void main() {
   setUpAll(useRealFonts);
@@ -40,8 +41,8 @@ void main() {
     return found.evaluate().isEmpty ? null : tester.widget<Text>(found).data;
   }
 
-  /// `home`, in use, and two accounts with the same company, one of which
-  /// lacks a model and the consent.
+  /// `home`, in use, and two accounts at the same address, one of which lacks a
+  /// model and the consent.
   Future<void> seedThree() async {
     Future<void> seed(
       String id,
@@ -60,10 +61,9 @@ void main() {
       inUse: inUse,
       consent: consent,
     );
-    final company = AiCompany.openAi.baseAddress;
     await seed('home', homeAddress, '192.168.1.20', 'gemma4:12b', inUse: true);
-    await seed('work', company, 'OpenAI', 'gpt-5-mini');
-    await seed('mine', company, 'OpenAI (2)', null, consent: false);
+    await seed('work', _otherAddress, 'ai.example', 'qwen3.5:27b');
+    await seed('mine', _otherAddress, 'ai.example (2)', null, consent: false);
   }
 
   testWidgets('one source is the whole page, with a way to add another', (
@@ -89,16 +89,15 @@ void main() {
   testWidgets('adding a second one: the page becomes a list, and one tap '
       'chooses', (tester) async {
     await seedAiServer(lab.store);
-    lab.connectorOverride = FakeCompany(['gpt-5-mini']).connect;
+    lab.connectorOverride = FakeAiConnector(['qwen3.5:27b']).connect;
     await openAiServerScreen(tester, lab);
     await tapAi(tester, aiSourceAddKey);
     expect(find.text(aiSourceAdd), findsOneWidget);
-    await tapAi(tester, aiServerProviderKey(AiCompany.openAi));
-    await testAiConnection(tester, token: 'sk-other');
-    await tapAi(tester, aiModelOptionKey('gpt-5-mini'));
+    await testAiConnection(tester, address: _otherAddress, token: 'sk-other');
+    await tapAi(tester, aiModelOptionKey('qwen3.5:27b'));
     // Its page has its name now, and says that it is not the one in use.
     expect(find.text(aiSourceNotInUse), findsOneWidget);
-    expect(find.text('OpenAI'), findsWidgets);
+    expect(find.text('ai.example'), findsWidgets);
     expect(setup(tester).inUse!.id, firstAiSourceId);
     await tapAi(tester, aiServerBackKey);
     expect(find.byType(AiSourcesView), findsOneWidget);
@@ -116,7 +115,7 @@ void main() {
     await seedThree();
     await openAiServerScreen(tester, lab);
     await tapAi(tester, aiSourceOpenKey('mine'));
-    expect(find.text('OpenAI (2)'), findsWidgets);
+    expect(find.text('ai.example (2)'), findsWidgets);
     expect(find.text(aiServerModelNone), findsOneWidget);
     expect(find.text(aiAheadOnlyInUse), findsOneWidget);
     await tapAi(tester, aiServerContextKey);
@@ -124,7 +123,7 @@ void main() {
     await tapAi(tester, aiAheadSwitchKey);
     // The question says which of the two it is about.
     await tapAi(tester, aiServerConsentShowKey);
-    expect(find.text(aiConsentSource('OpenAI (2)')), findsOneWidget);
+    expect(find.text(aiConsentSource('ai.example (2)')), findsOneWidget);
     await tapAi(tester, aiConsentYesKey);
     final now = setup(tester);
     final mine = now.sourceOf('mine')!;
@@ -151,7 +150,7 @@ void main() {
       await tapAi(tester, aiSourceNameSaveKey);
     }
 
-    await type('OpenAI');
+    await type('ai.example');
     expect(find.text(aiSourceNameTaken), findsOneWidget);
     for (final bad in ['a' * 61, 'a\u202eb']) {
       await type(bad);
@@ -162,7 +161,7 @@ void main() {
     expect(setup(tester).sourceOf('mine')!.name, 'Private account');
     await tapAi(tester, aiSourceNameRowKey);
     await type('');
-    expect(setup(tester).sourceOf('mine')!.name, 'OpenAI (2)');
+    expect(setup(tester).sourceOf('mine')!.name, 'ai.example (2)');
   });
 
   testWidgets('removing the one in use leaves none, until one is chosen', (
@@ -232,6 +231,51 @@ void main() {
     expect(setup(tester).inUse!.id, 'work');
   });
 
+  // What an earlier version stored for an address of its own list: a name
+  // that is not the host, and a consent in another form.
+  testWidgets('a source stored by an earlier version is one like any other', (
+    tester,
+  ) async {
+    const address = 'https://api.cloudwriter.example/v1';
+    await seedAiSource(
+      lab.store,
+      lab.settings,
+      'old',
+      address: address,
+      name: 'Cloudwriter',
+      model: 'writer-1',
+      contextTokens: 131072,
+      inUse: true,
+    );
+    await SecureAiServerStore(
+      lab.store,
+      'old',
+    ).writeConsent('https://api.cloudwriter.example:443#company=cloudwriter');
+    final connector = FakeAiConnector(['writer-1']);
+    lab.connectorOverride = connector.connect;
+    await openAiServerScreen(tester, lab);
+    expect(
+      tester.widget<TextField>(find.byKey(aiServerAddressKey)).controller!.text,
+      address,
+    );
+    expect(find.text(aiServerTokenSaved), findsOneWidget);
+    expect(find.text('writer-1'), findsOneWidget);
+    expect(find.text('131,072 tokens'), findsOneWidget);
+    expect(setup(tester).inUse!.name, 'Cloudwriter');
+    // That question had other words: it is asked again before any text goes.
+    expect(setup(tester).model, isNull);
+    expect(find.text(aiServerConsentMissing), findsOneWidget);
+    await tapAi(tester, aiServerConsentShowKey);
+    await tapAi(tester, aiConsentYesKey);
+    expect(setup(tester).model!.name, 'writer-1');
+    await testAiConnection(tester);
+    expect(connector.calls.single.authorization, 'Bearer $secretToken');
+    await tapAi(tester, aiServerRemoveKey);
+    await tapAi(tester, aiServerRemoveYesKey);
+    expect(setup(tester).sources, isEmpty);
+    expect(lab.store.items, isEmpty);
+  });
+
   testWidgets('the page of a source that is gone says so', (tester) async {
     await pumpGolpoApp(
       tester,
@@ -256,8 +300,8 @@ void main() {
     expect(home.flagsCollection.isChecked, CheckedState.isTrue);
     expect(of('work').flagsCollection.isChecked, CheckedState.isFalse);
     expect(of('work').hasAction(SemanticsAction.tap), isTrue);
-    expect(of('mine').label, 'OpenAI (2)\n$aiSourceNoModel');
-    for (final name in ['192.168.1.20', 'OpenAI', 'OpenAI (2)']) {
+    expect(of('mine').label, 'ai.example (2)\n$aiSourceNoModel');
+    for (final name in ['192.168.1.20', 'ai.example', 'ai.example (2)']) {
       expect(find.byTooltip(aiSourceOpen(name)), findsOneWidget);
     }
     await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));

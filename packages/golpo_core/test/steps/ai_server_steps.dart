@@ -2,9 +2,9 @@
 /// without a screen.
 library;
 
-import 'dart:async' show FutureOr, unawaited;
+import 'dart:async' show unawaited;
 import 'dart:convert' show jsonDecode;
-import 'dart:io' show HttpResponse, InternetAddress;
+import 'dart:io' show InternetAddress;
 
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/summaries_io.dart';
@@ -15,7 +15,6 @@ import '../support/secure_transfer_fakes.dart' show firstPublic;
 import 'registry.dart';
 
 const _token = 'sk-only-for-the-first-host';
-const _companyKey = 'sk-company-key-4711';
 
 /// A server at home and the stored settings, with the network led to loopback.
 final class _World {
@@ -31,28 +30,6 @@ final class _World {
           as _World;
 
   final answers = <SummaryAnswer>[];
-
-  /// Asks for a summary in Anthropic's protocol, at an address led to loopback.
-  Future<void> askAnthropic() async {
-    final address = AiServerAddress.parse('http://192.168.1.20:11434/v1');
-    final client = AiServerClient(
-      address,
-      token: AiServerToken.parse(_companyKey, address),
-      refusals: ReasoningRefusals(),
-      protocol: AiCompanyProtocol.anthropicMessages,
-    );
-    try {
-      answers.add(
-        await rig.connections.run(
-          () => client
-              .model('claude-a', consent: AiServerConsent.givenFor(address))
-              .answer(instruction: 'Summarise.', text: 'The text heard.'),
-        ),
-      );
-    } on AiServerException catch (e) {
-      failures.add(e);
-    }
-  }
 
   /// What the server saw of a question that is streamed or not.
   final streamed = <Object?>[];
@@ -93,24 +70,6 @@ final class _World {
     }
   }
 }
-
-/// Anthropic's API: the model it is asked about, and an answer that ended for
-/// [reason].
-FutureOr<void> Function(HttpResponse) _anthropic(
-  _World world, {
-  required String reason,
-}) =>
-    (response) => json(
-      world.rig.server.seen.last.method == 'GET'
-          ? {'type': 'model', 'id': 'claude-a'}
-          : {
-              'content': [
-                {'type': 'text', 'text': 'He left.'},
-              ],
-              'stop_reason': reason,
-              'usage': {'input_tokens': 42},
-            },
-    )(response);
 
 /// Registers the steps of the user's own AI server.
 void registerAiServerSteps(StepRegistry registry) {
@@ -154,74 +113,29 @@ void registerAiServerSteps(StepRegistry registry) {
       final world = await _World.of(ctx);
       await world.enter('http://other.local:11434/v1');
     })
-    ..define('the company answers that there were too many requests or no '
+    ..define('the server answers that there were too many requests or no '
         'credit is left', (ctx, args) async {
       final world = await _World.of(ctx);
-      // As companies do, it repeats the key in its answer.
+      // Some servers repeat the token in their answer.
       world.rig.server.answer = raw(
-        '{"error":{"message":"quota for $_companyKey used up"}}',
+        '{"error":{"message":"quota for $_token used up"}}',
         status: 429,
       );
       await world.settings.setAddress('http://192.168.1.20:11434/v1');
-      await world.settings.setToken(_companyKey);
+      await world.settings.setToken(_token);
       await world.enter('http://192.168.1.20:11434/v1');
     })
     ..define('the user is told so in plain words and the message contains '
-        'neither the key nor the answer', (ctx, args) async {
+        'neither the token nor the answer', (ctx, args) async {
       final world = await _World.of(ctx);
       final failure = world.failures.single;
       expect(failure.failure, AiServerFailure.limited);
       expect(failure.statusCode, 429);
       for (final text in [failure.failure.message, '$failure']) {
         expect(text, contains(RegExp('too many requests|429')));
-        expect(text, isNot(contains(_companyKey)));
+        expect(text, isNot(contains(_token)));
         expect(text, isNot(contains('quota')));
       }
-    })
-    ..define('Anthropic is set up with a key and a model', (ctx, args) async {
-      final world = await _World.of(ctx);
-      expect(AiCompany.anthropic.protocol, AiCompanyProtocol.anthropicMessages);
-      world.rig.server.answer = _anthropic(world, reason: 'end_turn');
-    })
-    ..define('a summary is asked for', (ctx, args) async {
-      await (await _World.of(ctx)).askAnthropic();
-    })
-    ..define('the instruction and the text go to its Messages API with the '
-        'key, and the text of the answer is the summary', (ctx, args) async {
-      final world = await _World.of(ctx);
-      final question = world.rig.server.seen.last;
-      expect((question.method, question.path), ('POST', '/v1/messages'));
-      expect(question.headers['authorization'], '[Bearer $_companyKey]');
-      expect(jsonDecode(question.body), {
-        'model': 'claude-a',
-        'max_tokens': greaterThan(0),
-        'stream': true,
-        'system': 'Summarise.',
-        'messages': [
-          {'role': 'user', 'content': 'The text heard.'},
-        ],
-      });
-      expect(world.answers.single.text, 'He left.');
-      expect(world.answers.single.readTokens, 42);
-    })
-    ..define('Anthropic declines to answer or stops at the limit', (
-      ctx,
-      args,
-    ) async {
-      final world = await _World.of(ctx);
-      for (final reason in ['refusal', 'max_tokens']) {
-        world.rig.server.answer = _anthropic(world, reason: reason);
-        await world.askAnthropic();
-      }
-    })
-    ..define('there is no summary and the user is told which of the two it '
-        'was', (ctx, args) async {
-      final world = await _World.of(ctx);
-      expect(world.answers, isEmpty);
-      expect(world.failures.map((e) => e.failure), [
-        AiServerFailure.refused,
-        AiServerFailure.answerCutOff,
-      ]);
     })
     ..define('a part of the answer has come and then nothing more arrives', (
       ctx,
@@ -261,11 +175,7 @@ void registerAiServerSteps(StepRegistry registry) {
         Duration(milliseconds: 300),
       ]) {
         await world.askAtHome(
-          limits: AiServerLimits(
-            answer: answer,
-            silence: short,
-            companySilence: short,
-          ),
+          limits: AiServerLimits(answer: answer, silence: short),
         );
       }
     })
