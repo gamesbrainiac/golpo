@@ -59,6 +59,32 @@ void main() {
     );
   });
 
+  test('the same for the people and places, without a word of a summary', () {
+    for (final company in [null, AiCompany.openAi]) {
+      for (final why in <Object>[
+        for (final failure in AiServerFailure.values)
+          SummaryServerFailed(failure),
+        const SummaryTextCutOff(),
+        const SummaryStorageFailed(),
+        const SummaryFailed(),
+        const SummaryStopped(),
+        const SummaryNeedsConsent(),
+      ]) {
+        final (:text, :steps) = recapNamesEndedMessage(
+          RecapEnded(why, company: company),
+          hasText: true,
+        );
+        expect(text, isNot(contains('this summary')), reason: '$why');
+        expect(text, isNot(contains('The summary')), reason: '$why');
+        expect(steps, contains(RecapStep.tryAgain), reason: '$why');
+        if (company != null && why is SummaryTextCutOff) {
+          expect(text, contains(company.name));
+          expect(text, isNot(contains('on the server')));
+        }
+      }
+    }
+  });
+
   test('a refusal of the system leads to its settings', () {
     expect(
       of(const SummaryServerFailed(AiServerFailure.localNetworkRefused))
