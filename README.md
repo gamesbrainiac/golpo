@@ -10,6 +10,7 @@ Golpo is an audiobook player for Android 8+ and iOS 16.1+, built with Flutter. I
 - **Player.** Chapters, speed, sleep timer, bookmarks, a play queue, lock-screen and notification controls.
 - **Search and downloads.** Search every installed plugin at once and download in the background, with pause, resume, and Wi-Fi-only rules.
 - **Companion texts.** Link an EPUB, MOBI or plain-text copy of a book and read along; the reader estimates where the audio is in the text. On iPhone, and on Android 13 and later, the phone's own speech recognition can listen to a few seconds of the book to find the place, if you say yes when Golpo asks; the audio never leaves the device ([how it works](docs/chapter-matching.md)).
+- **Recap.** A Recap tab in the player tells you the story so far, the chapters and the people and places of what you have heard, with an AI server at home or a company and your own key; nothing is sent until you agree ([guide](docs/book-summaries.md)).
 - **Plugins.** Catalogues and stores are plugins: JavaScript bundles that run in a sandbox with declared permissions, an allowlist of hosts, and signed packages.
 
 ### Plugins in this repository
