@@ -391,10 +391,15 @@ void main() {
 
         void expectUnderAndClear(WidgetTester tester, Finder last) {
           final mini = tester.getRect(_mini);
-          expect(
-            tester.getRect(_page.hitTestable()).bottom,
-            greaterThan(mini.top),
-          );
+          // On a wide window Settings has two: the overview and the page.
+          final pages = _page.hitTestable();
+          expect(pages, findsWidgets);
+          for (final page in pages.evaluate()) {
+            expect(
+              tester.getRect(find.byWidget(page.widget)).bottom,
+              greaterThan(mini.top),
+            );
+          }
           final end = tester.getRect(last);
           expect(end.bottom, lessThanOrEqualTo(mini.top + 0.5));
           expect(tester.takeException(), isNull);

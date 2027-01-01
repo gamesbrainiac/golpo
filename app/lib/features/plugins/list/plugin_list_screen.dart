@@ -11,6 +11,7 @@ import 'package:golpo/features/plugins/providers/plugin_models.dart';
 import 'package:golpo/features/plugins/providers/plugin_providers.dart';
 import 'package:golpo/features/plugins/update/link_update_port.dart';
 import 'package:golpo/features/plugins/update/link_update_providers.dart';
+import 'package:golpo/features/settings/overview/settings_panes.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
 import 'package:golpo/theme/golpo_palette.dart';
@@ -72,11 +73,14 @@ class PluginListScreen extends ConsumerWidget {
     ref.watch(pluginUpdateCheckOnOpenProvider);
     return PlaceholderScreen(
       title: 'Plugins',
-      leading: IconButton(
-        key: pluginsBackKey,
-        tooltip: 'Back',
-        icon: const Icon(Icons.arrow_back),
-        onPressed: () => _back(context),
+      leading: SettingsPanes.back(
+        context,
+        IconButton(
+          key: pluginsBackKey,
+          tooltip: 'Back',
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => _back(context),
+        ),
       ),
       children: [
         Expanded(

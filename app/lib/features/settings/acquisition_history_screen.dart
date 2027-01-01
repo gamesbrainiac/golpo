@@ -8,6 +8,7 @@ import 'package:golpo/features/plugins/detail/plugin_acquisition_history.dart';
 import 'package:golpo/features/plugins/detail/plugin_detail_text.dart';
 import 'package:golpo/features/plugins/providers/plugin_providers.dart';
 import 'package:golpo/features/settings/acquisition_clear_text.dart';
+import 'package:golpo/features/settings/overview/settings_panes.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
 import 'package:golpo/theme/golpo_palette.dart';
@@ -63,11 +64,14 @@ class AcquisitionHistoryScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return PlaceholderScreen(
       title: acquisitionHeading,
-      leading: IconButton(
-        key: acquisitionHistoryBackKey,
-        tooltip: 'Back',
-        icon: const Icon(Icons.arrow_back),
-        onPressed: () => _back(context),
+      leading: SettingsPanes.back(
+        context,
+        IconButton(
+          key: acquisitionHistoryBackKey,
+          tooltip: 'Back',
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => _back(context),
+        ),
       ),
       children: [const Expanded(child: _Body())],
     );

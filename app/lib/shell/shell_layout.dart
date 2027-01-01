@@ -1,3 +1,4 @@
+import 'package:golpo/shell/golpo_navigation_rail.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -31,6 +32,16 @@ abstract final class ShellLayout {
   /// - A narrow multi-window pane (taller than wide): bar.
   static bool useRail(Size size) =>
       isLandscape(size) || size.width >= wideWindowWidth;
+
+  /// The width the screens have between the system's insets, and beside the
+  /// rail when the window shows it.
+  static double contentWidth(MediaQueryData media) =>
+      media.size.width -
+      media.padding.horizontal -
+      (useRail(media.size)
+          ? GolpoNavigationRail.widthFor(media.textScaler) +
+                GolpoNavigationRail.borderWidth
+          : 0);
 
   /// Whether a window of [size] is landscape (wider than it is tall). The
   /// full-screen player uses it to put the cover left and the controls right.

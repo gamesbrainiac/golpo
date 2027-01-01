@@ -19,6 +19,7 @@ import 'package:golpo/features/settings/ai_server/ai_server_local_network.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_pickers.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_text.dart';
 import 'package:golpo/features/settings/ai_server/ai_sources_view.dart';
+import 'package:golpo/features/settings/overview/settings_panes.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
 import 'package:golpo/theme/golpo_palette.dart';
@@ -140,13 +141,15 @@ class _Page extends ConsumerWidget {
     return PlaceholderScreen(
       title: title(setup.value),
       titleMaxLines: 3,
-      leading: IconButton(
-        key: aiServerBackKey,
-        tooltip: 'Back',
-        constraints: BoxConstraints.tight(_minTarget),
-        icon: const Icon(Icons.arrow_back),
-        onPressed: () => _leave(context, back),
-      ),
+      leading: back == AppRoutes.settings && SettingsPanes.isBeside(context)
+          ? null
+          : IconButton(
+              key: aiServerBackKey,
+              tooltip: 'Back',
+              constraints: BoxConstraints.tight(_minTarget),
+              icon: const Icon(Icons.arrow_back),
+              onPressed: () => _leave(context, back),
+            ),
       children: [
         Expanded(
           child: Material(

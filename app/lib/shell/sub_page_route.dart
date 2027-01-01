@@ -14,9 +14,26 @@ class SubPageRoute extends GoRoute {
     required super.name,
     required GoRouterWidgetBuilder builder,
     super.routes,
+    Page<void> Function(
+      BuildContext context,
+      GoRouterState state,
+      Widget child,
+    )?
+    pageBuilder,
   }) : super(
          builder: (context, state) =>
              SubPageBackground(child: builder(context, state)),
+         pageBuilder: pageBuilder == null
+             ? null
+             : (context, state) => pageBuilder(
+                 context,
+                 state,
+                 SubPageBackground(
+                   child: Builder(
+                     builder: (context) => builder(context, state),
+                   ),
+                 ),
+               ),
        );
 }
 

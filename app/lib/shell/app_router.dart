@@ -29,10 +29,11 @@ import 'package:golpo/features/settings/downloads_section.dart';
 import 'package:golpo/features/settings/listening_attempts_screen.dart';
 import 'package:golpo/features/settings/listening_section.dart';
 import 'package:golpo/features/settings/notifications_section.dart';
+import 'package:golpo/features/settings/overview/settings_panes.dart';
 import 'package:golpo/features/settings/overview/settings_section_page.dart';
 import 'package:golpo/features/settings/overview/settings_sections.dart';
 import 'package:golpo/features/settings/search_history_section.dart';
-import 'package:golpo/features/settings/settings_screen.dart';
+import 'package:golpo/features/settings/settings_home.dart';
 import 'package:golpo/features/settings/unlinked_texts_screen.dart';
 import 'package:golpo/features/settings/watched_folder_section.dart';
 import 'package:golpo/shell/app_shell.dart';
@@ -70,7 +71,8 @@ GoRouter buildRouter({
           disableAnimations: MediaQuery.disableAnimationsOf(context),
         ),
       ),
-      StatefulShellRoute.indexedStack(
+      StatefulShellRoute(
+        navigatorContainerBuilder: _tabs,
         builder: (context, state, navigationShell) =>
             AppShell(navigationShell: navigationShell),
         branches: [
@@ -139,14 +141,14 @@ GoRouter buildRouter({
           _branch(
             'settings',
             AppRoutes.settings,
-            const SettingsScreen(),
+            const SettingsHome(),
             routes: [
-              SubPageRoute(
+              SettingsSectionRoute(
                 path: playbackSettingsRoutePath,
                 name: playbackSettingsRouteName,
                 builder: (context, state) => const PlaybackSettingsScreen(),
               ),
-              SubPageRoute(
+              SettingsSectionRoute(
                 path: unlinkedTextsRoutePath,
                 name: unlinkedTextsRouteName,
                 builder: (context, state) => const UnlinkedTextsScreen(),
@@ -182,7 +184,7 @@ GoRouter buildRouter({
                 const SearchHistorySection(),
               ),
               _section(SettingsSection.about, const AboutSection()),
-              SubPageRoute(
+              SettingsSectionRoute(
                 path: aiServerRoutePath,
                 name: aiServerRouteName,
                 builder: (context, state) => const AiServerScreen(),
@@ -200,12 +202,12 @@ GoRouter buildRouter({
                   ),
                 ],
               ),
-              SubPageRoute(
+              SettingsSectionRoute(
                 path: acquisitionHistoryRoutePath,
                 name: acquisitionHistoryRouteName,
                 builder: (context, state) => const AcquisitionHistoryScreen(),
               ),
-              SubPageRoute(
+              SettingsSectionRoute(
                 path: pluginsRoutePath,
                 name: pluginsRouteName,
                 builder: (context, state) => const PluginListScreen(),
@@ -241,12 +243,34 @@ GoRouter buildRouter({
   );
 }
 
+/// The tabs on top of each other, the open one showing, as with
+/// `StatefulShellRoute.indexedStack`; Settings has its overview beside it.
+Widget _tabs(
+  BuildContext context,
+  StatefulNavigationShell shell,
+  List<Widget> children,
+) => IndexedStack(
+  index: shell.currentIndex,
+  children: [
+    for (final (index, child) in children.indexed)
+      Offstage(
+        offstage: index != shell.currentIndex,
+        child: TickerMode(
+          enabled: index == shell.currentIndex,
+          child: primaryDestinations[index].path == AppRoutes.settings
+              ? SettingsPanes(child: child)
+              : child,
+        ),
+      ),
+  ],
+);
+
 /// The page of a [section] of Settings that is not a screen of its own.
-SubPageRoute _section(
+SettingsSectionRoute _section(
   SettingsSection section,
   Widget child, {
   List<RouteBase> routes = const [],
-}) => SubPageRoute(
+}) => SettingsSectionRoute(
   path: section.path,
   name: section.routeName,
   builder: (context, state) =>

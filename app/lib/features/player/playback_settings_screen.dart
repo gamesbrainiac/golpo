@@ -7,6 +7,7 @@ import 'package:golpo/features/player/playback_settings_controller.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/player/sleep_timer_providers.dart';
 import 'package:golpo/features/player/sleep_timer_text.dart';
+import 'package:golpo/features/settings/overview/settings_panes.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
 import 'package:golpo/theme/golpo_palette.dart';
@@ -82,11 +83,14 @@ class PlaybackSettingsScreen extends ConsumerWidget {
     final controller = ref.read(playbackSettingsProvider.notifier);
     return PlaceholderScreen(
       title: 'Playback',
-      leading: IconButton(
-        key: playbackSettingsBackKey,
-        tooltip: 'Back',
-        icon: const Icon(Icons.arrow_back),
-        onPressed: () => _back(context),
+      leading: SettingsPanes.back(
+        context,
+        IconButton(
+          key: playbackSettingsBackKey,
+          tooltip: 'Back',
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => _back(context),
+        ),
       ),
       children: [
         Expanded(
