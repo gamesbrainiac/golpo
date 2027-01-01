@@ -81,8 +81,8 @@ screens in the dark theme with the bundled fonts, with public-domain books and o
 (`app/test/landing/covers/`, made by `make.py` there), and with LibriVox read from `plugins/org.golpo.librivox/manifest.json`.
 
 **When a screen on the landing page changes** (any screen in the pictures: library, player, text page, reading settings,
-sleep timer, bookmarks, search, the install prompt, downloads), the normal check fails in
-`app/test/landing/landing_pictures_test.dart` until you renew the pictures:
+Recap tab, the question before text is sent, sleep timer, bookmarks, search, the install prompt, downloads), the normal
+check fails in `app/test/landing/landing_pictures_test.dart` until you renew the pictures:
 
 1. Run `make landing-shots` (it needs a Mac; it renews exactly those pictures and nothing else).
 2. Look at every changed picture in `app/test/landing/goldens/`.
@@ -90,9 +90,11 @@ sleep timer, bookmarks, search, the install prompt, downloads), the normal check
    what is no longer true. The page must claim nothing the app does not do, nothing unreleased and nothing untested.
 4. Run `make docs-site`.
 
-**Waiting for a release:** the sentence "Golpo Open also offers Audnexus" must not go live before a released Golpo Open really
-offers the plugin. Take it out of `landing.ts` before an earlier publish. When it is released, delete this paragraph and the
-comment beside the sentence.
+**Waiting for a release:** this sentence is not on the page: "Golpo Open also offers Audnexus, for narrators and series."
+The page must claim nothing unreleased, and no released Golpo Open offers the plugin yet. With the first release that does,
+put the sentence back into `landing.ts`, in the lead of "Plugins go looking." after the sentence about LibriVox and Open
+Library. In the same change, take `/Audnexus/i` out of the kept-out words in
+`packages/plugin_sdk/test/docs-landing.test.ts`, and delete this paragraph and the comment beside that lead.
 
 A new screen or feature that the page should show is a change to the test and to `landing.ts` together.
 

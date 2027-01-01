@@ -213,6 +213,13 @@ describe("the landing page", () => {
     expect(text).toContain("Android 13 or later");
     expect(text).toContain("Golpo asks you once before it starts");
     expect(text).not.toContain("off until you switch it on");
+    // The summaries: who makes them, that it asks, and that they can be wrong.
+    expect(text).toContain("an AI server of your own");
+    expect(text).toContain("an AI company with your own key");
+    expect(text).toContain("Golpo never switches by itself");
+    expect(text).toContain("It needs an https address");
+    expect(text).toContain("they can be wrong");
+    expect(text).toContain("Nothing goes out until you agree");
     for (const word of [
       /Mock Store/i,
       /Example Author/i,
@@ -225,6 +232,8 @@ describe("the landing page", () => {
       /chromecast/i,
       /\bcast(?:ing)?\b/i,
       /Gutenberg/i,
+      // Waits for a release of Golpo Open that offers it (docs/publishing-the-docs-site.md).
+      /Audnexus/i,
       /\bREF-\d/,
     ])
       expect(text, String(word)).not.toMatch(word);
@@ -257,7 +266,7 @@ describe("the landing page", () => {
 
   it("works without JavaScript: galleries scroll by keyboard, the switch shows both pages, questions are details", () => {
     const html = landing();
-    expect([...html.matchAll(/<ul class="gallery"[^>]*>/g)]).toHaveLength(3);
+    expect([...html.matchAll(/<ul class="gallery"[^>]*>/g)]).toHaveLength(4);
     for (const g of html.matchAll(/<ul class="gallery"[^>]*>/g))
       expect(g[0]).toMatch(
         /tabindex="0"[^>]*aria-label="[^"]+"|aria-label="[^"]+"[^>]*tabindex="0"/,
@@ -268,7 +277,7 @@ describe("the landing page", () => {
     expect(html).toContain(".js .pane-label { display: none; }");
     expect(html).toContain('id="pane-text"');
     expect(html).toContain('id="pane-cover"');
-    expect(html.match(/<details>/g)).toHaveLength(5);
+    expect(html.match(/<details>/g)).toHaveLength(6);
     expect(html).toContain("prefers-reduced-motion: reduce");
     expect(html).toContain(":focus-visible");
   });
