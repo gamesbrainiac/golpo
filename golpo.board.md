@@ -909,6 +909,8 @@ agents:
   map-102: { model: opus, role: builder }
   map-103: { model: opus, role: builder }
   map-201: { model: opus, role: builder }
+  map-203: { model: opus, role: builder }
+  map-301: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -23105,12 +23107,11 @@ Log:
 - 2027-01-01T17:52:30Z sum-708: done
 
 ### MAP-101 TinyASR in the build for Android and iOS, behind a small interface
-status: doing
+status: review
 agent: map-101
-lease: 2027-01-01T21:59:13Z
 group: follow-the-audio
 priority: high
-updated: 2027-01-01T21:14:13Z
+updated: 2027-01-01T22:15:10Z
 
 Log:
 - 2027-01-01T20:04:41Z lead: added by lead
@@ -23119,6 +23120,12 @@ Log:
 - 2027-01-01T20:58:28Z map-101: heartbeat
 - 2027-01-01T21:05:14Z map-101: heartbeat
 - 2027-01-01T21:14:13Z map-101: heartbeat
+- 2027-01-01T21:29:19Z map-101: heartbeat
+- 2027-01-01T21:38:20Z map-101: heartbeat
+- 2027-01-01T21:53:18Z map-101: heartbeat
+- 2027-01-01T22:05:18Z map-101: heartbeat
+- 2027-01-01T22:15:10Z map-101: TinyASR built by a hook for Android arm64, iPhone and simulator; gate: format, analyze, bdd, trace PASS, test failed once on the ci toolchain script (own change), fixed, that script passes alone; +0.92 MB APK, +0.93 MB iOS
+- 2027-01-01T22:15:10Z map-101: sent to review
 
 ### MAP-102 From heard words to a map: comparison, gaps, refusal, look-up
 status: done
@@ -23135,11 +23142,11 @@ Log:
 - 2027-01-01T21:25:22Z map-102: done
 
 ### MAP-103 Speech data: question, download, check, removal
-status: review
+status: done
 agent: map-103
 group: follow-the-audio
 priority: high
-updated: 2027-01-01T21:19:39Z
+updated: 2027-01-01T22:26:25Z
 
 Log:
 - 2027-01-01T20:04:41Z lead: added by lead
@@ -23148,6 +23155,9 @@ Log:
 - 2027-01-01T21:19:38Z map-103: claimed
 - 2027-01-01T21:19:38Z map-103: 3a73d224 on worktree-agent-a32156683a6779667: speech data fetched, checked, unpacked, removed, and the question; gate 5 PASS, 2025 passed
 - 2027-01-01T21:19:39Z map-103: sent to review
+- 2027-01-01T21:30:54Z map-103: working on the four review findings
+- 2027-01-01T22:24:00Z map-103: a0f021d4: the four review findings are fixed; gate green but for companion_text_faults_journey (sound timing), which passes alone
+- 2027-01-01T22:26:25Z map-103: done
 
 ### MAP-104 Decode and recognise whole audio files natively
 status: ready
@@ -23160,14 +23170,21 @@ Log:
 - 2027-01-01T20:05:30Z lead: added by lead
 
 ### MAP-201 Table audio_text_maps (schema 13) and its life
-status: ready
+status: done
+agent: map-201
 depends: MAP-102
 group: follow-the-audio
 priority: high
-updated: 2027-01-01T20:05:31Z
+updated: 2027-01-01T23:06:57Z
 
 Log:
 - 2027-01-01T20:05:31Z lead: added by lead
+- 2027-01-01T21:26:29Z map-201: claimed
+- 2027-01-01T21:39:05Z map-201: heartbeat
+- 2027-01-01T21:41:28Z map-201: heartbeat
+- 2027-01-01T23:06:56Z map-201: heartbeat
+- 2027-01-01T23:06:57Z map-201: schema v13, AudioTextMapStore with fake; commit 011649ca, merge 7c37669d, make check passed
+- 2027-01-01T23:06:57Z map-201: done
 
 ### MAP-202 The worker: while charging and on request
 status: ready
@@ -23228,4 +23245,14 @@ updated: 2027-01-01T20:05:32Z
 
 Log:
 - 2027-01-01T20:05:32Z lead: added by lead
+
+### MAP-203 Words heard in files outside the device's backup, not in the database
+status: ready
+depends: MAP-201
+group: follow-the-audio
+priority: high
+updated: 2027-01-01T23:07:27Z
+
+Log:
+- 2027-01-01T23:07:27Z lead: added by lead
 

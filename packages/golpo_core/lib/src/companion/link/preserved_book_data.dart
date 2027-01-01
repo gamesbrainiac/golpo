@@ -19,7 +19,9 @@
 /// Places found by listening (`text_heard_points`) are never preserved: they
 /// can be found again, so any unlink removes them. Neither are the summaries
 /// (`book_summaries`) and the names found in the text (`chapter_names`,
-/// `joined_names`): they can be made again.
+/// `joined_names`), nor the maps between audio and text with the words heard
+/// for them (`audio_text_map_books` and what hangs on it): they can be made
+/// again.
 ///
 /// Readers of the three tables (group 3 of the change) MUST go through the
 /// book's link: a book without a linked text has no matches to show even
@@ -60,6 +62,11 @@ extension PreservedBookData on LibraryDatabase {
     await (delete(joinedNameRows)..where((t) => t.bookId.equals(bookId))).go();
   }
 
+  /// Removes the maps between audio and text of [bookId] and the words heard
+  /// for them; the tables below go by their cascades.
+  Future<void> dropAudioTextMaps(String bookId) =>
+      (delete(audioTextMapBooks)..where((t) => t.bookId.equals(bookId))).go();
+
   /// Records that the rows of [bookId] now belong to the unlinked [textId].
   Future<void> markPreserved(String bookId, String textId) => into(settings)
       .insertOnConflictUpdate(
@@ -74,8 +81,8 @@ extension PreservedBookData on LibraryDatabase {
     settings,
   )..where((t) => t.key.equals(preservedMarkerKey(bookId)))).go();
 
-  /// Removes the matches, reading position, correction points (both kinds)
-  /// and summaries of [bookId] and its marker.
+  /// Removes the matches, reading position, correction points (both kinds),
+  /// summaries and audio maps of [bookId] and its marker.
   Future<void> dropBookDerivedData(String bookId) async {
     await (delete(
       textChapterMatches,
@@ -88,6 +95,7 @@ extension PreservedBookData on LibraryDatabase {
     )..where((t) => t.bookId.equals(bookId))).go();
     await dropHeardPoints(bookId);
     await dropSummaries(bookId);
+    await dropAudioTextMaps(bookId);
     await (delete(
       settings,
     )..where((t) => t.key.equals('companion.readingFree.$bookId'))).go();

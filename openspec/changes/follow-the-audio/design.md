@@ -35,7 +35,7 @@ As built (task 1.1):
 - **Not in the dev container on an Apple silicon Mac:** podman's emulation crashes on rustc, so the image there is made without it and Android builds in it stop with the sentence above (they had failed on such a Mac before). An Intel Linux computer, like the hosted build, is not affected.
 
 ### D2. Speech data is downloaded, not shipped
-`models/en-ru-uk.tzf.gz` (33.4 MB) and the voice detector `silero_vad.onnx.gz` (1.9 MB, MIT), if the library needs it, come from the model repository at revision `688bb321efd4609a4ff1378647faba0a6ce4e48e`, over HTTPS, with size and SHA-256 fixed in the app; anything else is deleted unopened. The request carries nothing about the listener, the book or the device. Golpo asks first and names the size and the host. It follows "Download over Wi-Fi only". The data can be removed in Settings. Unpacking has a size limit. The reader of the data is native code that reads a downloaded file: the hash is checked before it is opened, every time it is installed.
+`models/en-ru-uk.tzf.gz` (33.4 MB) and the voice detector `silero_vad.onnx.gz` (1.9 MB, MIT), if the library needs it, come from the model repository at revision `688bb321efd4609a4ff1378647faba0a6ce4e48e`, over HTTPS, with size and SHA-256 fixed in the app; anything else is deleted unopened. The request carries nothing about the listener, the book or the device. Golpo asks first and names the size and the host. It follows "Download over Wi-Fi only". The data can be removed in Settings. Unpacking has a size limit. The reader of the data is native code that reads a downloaded file: the hash is checked before it is opened, every time it is installed. At a start of the app only the sizes are looked at; the hashes of the installed files are checked once more before the native code first opens them in that run, and a wrong file is deleted and the listener told.
 
 Alternative: in the app's package. Every user would carry 33 MB for one language.
 
@@ -49,6 +49,8 @@ The comparison of the trial (`core/heard.inc` in the trial app) is written anew 
 
 ### D4. Keeping it
 Table `audio_text_maps` (schema 13): book, audio file, text, fingerprint of both, version, blob, and the words heard so far of an unfinished file, which are deleted when its map is done. Deleted with the book, the link or the text; out of date when either file changes. Not in the library backup, never logged.
+
+As built (2.1): three tables. `audio_text_map_books` has the text, its fingerprint (SHA-256 and converter version), the listener's stop and a refusal; `audio_text_maps` one row for each audio file with its fingerprint (length and size) and its map; `heard_pieces` one row for each piece heard, so that keeping a minute writes that minute. Cascades remove all of it with the book, the text and the audio file. A finished map is not changed any more; the map of a later run gives up the words its finished neighbours have. Measured with a recorded chapter: 22 kB of map and 95 kB of words for an hour. Open: the device's own backup (Google, iCloud) copies the whole database file, so also words heard of a map that is half done.
 
 ### D5. When
 - **By itself:** charging, no battery saver, not hot, the book is complete on the device, has a linked text in a language with speech data, and was played in the last 30 days or is the current one. Current book first, from the listener's place on, then from the start.

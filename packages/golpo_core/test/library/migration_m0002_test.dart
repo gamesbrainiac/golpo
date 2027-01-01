@@ -33,9 +33,9 @@ void main() {
       final opened = outcome as LibraryOpened;
       expect(
         (opened.fromVersion, opened.toVersion, opened.migrated),
-        (1, 12, true),
+        (1, 13, true),
       );
-      expect(userVersionOf(path), 12);
+      expect(userVersionOf(path), 13);
       expect(hashOf(LibraryDbFiles.backup(path)), before);
 
       final fresh = '${dir.path}/fresh.sqlite';

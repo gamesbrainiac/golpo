@@ -907,3 +907,122 @@ class JoinedNameRows extends Table {
   @override
   Set<Column<Object>> get primaryKey => {bookId};
 }
+
+/// The books whose audio is laid beside their text by listening
+/// (follow-the-audio design D4, schema v13): one row from the first work on,
+/// gone with the book, with any unlink and with the text. Written and read
+/// through `DriftAudioTextMapStore` only, like the two tables below it. Not
+/// part of a library backup.
+@DataClassName('AudioTextMapBookRow')
+class AudioTextMapBooks extends Table {
+  /// The book.
+  TextColumn get bookId =>
+      text().references(Items, #id, onDelete: KeyAction.cascade)();
+
+  /// Its text. Follows when the same text gets its file again under a new id.
+  TextColumn get textId => text().references(
+    CompanionTexts,
+    #id,
+    onUpdate: KeyAction.cascade,
+    onDelete: KeyAction.cascade,
+  )();
+
+  /// Fingerprint of the text the work is for.
+  TextColumn get textPrint => text()();
+
+  /// Whether the listener stopped the work.
+  BoolColumn get stopped => boolean().withDefault(const Constant(false))();
+
+  /// Why text and audio do not fit: the name of a `MapRefusal`, or null.
+  TextColumn get refusal => text().nullable()();
+
+  /// Fingerprint of all audio files the refusal is about.
+  TextColumn get refusedAudio => text().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {bookId};
+
+  @override
+  List<String> get customConstraints => [
+    'CHECK (("refusal" IS NULL) = ("refused_audio" IS NULL))',
+  ];
+}
+
+/// The map between one audio file and the text (follow-the-audio design D4,
+/// schema v13), or how far the work on it is. Gone with the file's row in
+/// [BookParts], so also when the audio of a book is replaced.
+@DataClassName('AudioTextMapRow')
+class AudioTextMaps extends Table {
+  /// The audio file.
+  TextColumn get partId =>
+      text().references(BookParts, #id, onDelete: KeyAction.cascade)();
+
+  /// Its book.
+  TextColumn get bookId => text().references(
+    AudioTextMapBooks,
+    #bookId,
+    onDelete: KeyAction.cascade,
+  )();
+
+  /// Fingerprint of the audio file.
+  TextColumn get audioPrint => text()();
+
+  /// Whether all of the file was listened to and [body] is final. The words
+  /// heard are gone then.
+  BoolColumn get done => boolean().withDefault(const Constant(false))();
+
+  /// How often the work began since it last ended in order.
+  IntColumn get starts => integer()
+      .withDefault(const Constant(0))
+      .check(const CustomExpression<bool>('"starts" >= 0'))();
+
+  /// Whether the file is left out because it brought the app down.
+  BoolColumn get leftOut => boolean().withDefault(const Constant(false))();
+
+  /// The `audioTextMapVersion` of [body]; null without one.
+  IntColumn get version => integer().nullable()();
+
+  /// The map, as `encodeAudioTextMap` writes it: times and numbers of words,
+  /// never words.
+  BlobColumn get body => blob().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {partId};
+
+  @override
+  List<String> get customConstraints => [
+    'CHECK (("version" IS NULL) = ("body" IS NULL))',
+    'CHECK ("done" = 0 OR "body" IS NOT NULL)',
+  ];
+}
+
+/// The words heard so far in an audio file whose map is not done
+/// (follow-the-audio design D4, schema v13), one row for each piece listened
+/// to, so that keeping a minute of work writes that minute only. Content of
+/// the book: never logged and never in a library backup, and deleted when the
+/// map is done.
+@DataClassName('HeardPieceRow')
+class HeardPieceRows extends Table {
+  @override
+  String get tableName => 'heard_pieces';
+
+  /// The audio file.
+  TextColumn get partId =>
+      text().references(AudioTextMaps, #partId, onDelete: KeyAction.cascade)();
+
+  /// Where the piece starts in the file.
+  IntColumn get fromMs =>
+      integer().check(const CustomExpression<bool>('"from_ms" >= 0'))();
+
+  /// Where it ends.
+  IntColumn get toMs => integer()();
+
+  /// The words with their times, as `encodeHeardPiece` writes them.
+  BlobColumn get body => blob()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {partId, fromMs};
+
+  @override
+  List<String> get customConstraints => ['CHECK ("to_ms" > "from_ms")'];
+}
