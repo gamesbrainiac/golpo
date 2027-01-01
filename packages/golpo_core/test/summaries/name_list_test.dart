@@ -174,16 +174,21 @@ void main() {
     test(
       'places are left out first, then whoever was there once, long ago',
       () {
-        var entries = _list({
+        final entries = _list({
           0: ['Syme', 'Gregory', '@Park'],
           1: ['Syme', 'Bull', '@Leicester Square'],
           2: ['Syme', '@Park'],
         });
         final gone = <String>[];
-        while (entries.length > 1) {
-          final less = withoutLeast(entries, _order);
-          gone.add(entries.firstWhere((e) => !less.contains(e)).names.first);
-          entries = less;
+        var before = entries;
+        for (var n = entries.length - 1; n > 0; n--) {
+          final less = withoutLeast(
+            entries,
+            _order,
+            fits: (count, _) => count <= n,
+          );
+          gone.add(before.firstWhere((e) => !less.contains(e)).names.first);
+          before = less;
         }
         expect(gone, ['Leicester Square', 'Park', 'Gregory', 'Bull']);
       },
@@ -316,5 +321,23 @@ void main() {
       expect(_names(more), contains('Mr. Harker; Jonathan'));
       expect(more.first.line, 'a prisoner');
     });
+  });
+
+  test('a thousand people are joined in no time', () {
+    final chapters = [
+      for (var c = 0; c < 40; c++)
+        _chapter(c, [
+          [
+            for (var i = 0; i < 25; i++)
+              'Anna$c-$i Vale$c-$i; Anna$c-$i | a nurse',
+            'Vale$c-1',
+          ],
+        ]),
+    ];
+    final watch = Stopwatch()..start();
+    final all = addChapters(const [], chapters, _order);
+    withoutLeast(all, _order, fits: (count, cost) => cost < 2000);
+    expect(watch.elapsedMilliseconds, lessThan(1000));
+    expect(all.length, greaterThanOrEqualTo(1000));
   });
 }

@@ -20,6 +20,11 @@ List<List<Object?>>? _read(String answer, [List<String> text = _text]) =>
       text,
     )?.map((n) => [n.kind.name, n.names, n.line]).toList();
 
+String? _written(String name, List<String> text) =>
+    NameChecker(text).nameOf(name);
+
+bool _isName(String name, List<String> text) => _written(name, text) != null;
+
 void main() {
   group('reading', () {
     test('a person and a place', () {
@@ -194,20 +199,20 @@ void main() {
       ('?', false),
     ]) {
       test('"$name" ${stays ? 'stays' : 'goes'}', () {
-        expect(isNameIn(name, _text), stays);
+        expect(_isName(name, _text), stays);
       });
     }
 
     test('without the heading the driver is no name', () {
-      expect(isNameIn('the driver', _text.skip(1).toList()), isFalse);
+      expect(_isName('the driver', _text.skip(1).toList()), isFalse);
     });
 
     test('a full stop inside a name begins no sentence', () {
-      expect(isNameIn('Dr. Bull', ['Dr. Bull came.']), isTrue);
+      expect(_isName('Dr. Bull', ['Dr. Bull came.']), isTrue);
     });
 
     test('a name is not put together from two paragraphs', () {
-      expect(isNameIn('Anna Vale', ['I saw Anna', 'Vale was there']), isFalse);
+      expect(_isName('Anna Vale', ['I saw Anna', 'Vale was there']), isFalse);
     });
 
     test('scripts without capitals', () {
@@ -217,9 +222,100 @@ void main() {
         ('نينا', 'كتبت نينا رسالة.'),
         ('ნინო', 'წერილი ნინო დაწერა.'),
       ]) {
-        expect(isNameIn(name, [text]), isTrue, reason: name);
+        expect(_isName(name, [text]), isTrue, reason: name);
       }
-      expect(isNameIn('ع', ['ع و']), isFalse);
+      expect(_isName('ع', ['ع و']), isFalse);
     });
+  });
+
+  group('a name is stored as the book writes it', () {
+    for (final (name, written) in [
+      ('JONATHAN', 'Jonathan'),
+      ('the colonel', 'the Colonel'),
+      ('The Colonel', 'the Colonel'),
+      ('mr harker', 'Mr. Harker'),
+      ('van  helsing', 'Van Helsing'),
+      ('M\u0131na', 'Mina'),
+    ]) {
+      test('"$name"', () => expect(_written(name, _text), written));
+    }
+
+    test('not as in a heading in capitals, unless that is all', () {
+      const heading = 'CHAPTER TWO. MR. HARKER';
+      expect(_written('Mr. Harker', [heading]), 'MR. HARKER');
+      expect(
+        _written('mr. harker', [heading, 'Mr. Harker came.']),
+        'Mr. Harker',
+      );
+    });
+
+    test('in one line and without hidden characters', () {
+      expect(
+        _written('Dr Bull', ['Then Dr.\n\u202EBu\u00ADll\u202C came.']),
+        anyOf('Dr. Bull', isNull),
+      );
+      expect(_written('Dr Bull', ['Then Dr.\nBu\u00ADll came.']), 'Dr. Bull');
+    });
+
+    test('nothing of what the model added is left', () {
+      expect(
+        _read('PERSON | \u202Emina\u0007 | she'),
+        anyOf(isEmpty, [
+          [
+            'character',
+            ['Mina'],
+            'she',
+          ],
+        ]),
+      );
+    });
+  });
+
+  group('a line', () {
+    test('has no control, format or direction characters', () {
+      expect(
+        trimLine(
+          'a\u0000 \u202Efriend\u202C\u2066 of\u2028Mina\u200B\u001B[1m',
+        ),
+        'a friend of Mina [1m',
+      );
+      expect(trimLine('\u202E\u0007'), isNull);
+      // Persian and the scripts of India need these two.
+      expect(trimLine('می\u200Cرود'), 'می\u200Cرود');
+    });
+
+    test('is not longer than 200 characters, cut at a word', () {
+      final line = trimLine('word ' * 1000)!;
+      expect(line.length, lessThanOrEqualTo(200));
+      expect(line, endsWith('word…'));
+      final solid = trimLine('\u{20000}' * 1000)!;
+      expect(solid.length, lessThanOrEqualTo(200));
+      expect(solid.runes.where((r) => r >= 0xD800 && r <= 0xDFFF), isEmpty);
+    });
+  });
+
+  group('an answer that lost its way is read in no time:', () {
+    final chapter = [
+      for (var i = 0; i < 400; i++)
+        'Then Mina and Jonathan went on to $i. ' * 4,
+    ];
+    for (final (what, answer) in [
+      ('spaces', 'PERSON | Mina${' ' * 20000}x | a${' ' * 20000}b'),
+      ('quotes', 'PERSON | ${'"' * 20000}Mina${'* ' * 20000}x | she'),
+      (
+        'lines',
+        [for (var i = 0; i < 20000; i++) 'PERSON | Name$i | he'].join('\n'),
+      ),
+      (
+        'names',
+        'PERSON | ${[for (var i = 0; i < 20000; i++) 'Name$i'].join('; ')} | he',
+      ),
+    ]) {
+      test(what, () {
+        final watch = Stopwatch()..start();
+        readNames(answer, chapter);
+        expect(watch.elapsedMilliseconds, lessThan(1000));
+      });
+    }
   });
 }

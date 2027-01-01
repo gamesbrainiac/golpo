@@ -11,6 +11,7 @@ import 'dart:math' show max;
 import 'name_answers.dart';
 import 'name_query.dart';
 import 'summary_store.dart' show SummaryKind, SummaryPlace;
+import 'token_estimate.dart';
 
 /// Where a model read of a person or place, and what it said. A chapter that
 /// did not fit one request was read in parts, and who read one part saw as
@@ -41,7 +42,17 @@ final class NameEntry {
     required this.names,
     required this.mentions,
     this.joinedLine,
-  });
+  }) : _keys = [for (final n in names) NameQuery(n).key];
+
+  /// With the [_keys] that are known already: to fold a name takes long, and a
+  /// list of a long book compares its names very often.
+  NameEntry._(
+    this.kind,
+    this.names,
+    this._keys,
+    this.mentions,
+    this.joinedLine,
+  );
 
   /// What [found] says about one in a part of a chapter.
   NameEntry.found(FoundName found, int textChapter, int part)
@@ -65,9 +76,12 @@ final class NameEntry {
   final String? joinedLine;
 
   /// The names as they are compared.
-  late final Set<String> keys = {for (final n in names) NameQuery(n).key};
+  late final Set<String> keys = _keys.toSet();
 
-  String get _first => NameQuery(names.first).key;
+  /// The key of each name.
+  final List<String> _keys;
+
+  String get _first => _keys.first;
 
   /// The last word of each name.
   late final Set<String> _lastWords = {for (final k in keys) _lastWordOf(k)};
@@ -109,27 +123,33 @@ final class NameEntry {
   /// This and [other] as one, with the names of this first. Keeps no joined
   /// line.
   NameEntry merge(NameEntry other) {
-    final known = {...keys};
-    return NameEntry(
-      kind: kind,
-      names: [
-        ...names,
-        for (final n in other.names)
-          if (known.add(NameQuery(n).key)) n,
-      ],
-      mentions: [...mentions, ...other.mentions],
+    final added = [
+      for (final (i, key) in other._keys.indexed)
+        if (!keys.contains(key)) i,
+    ];
+    return NameEntry._(
+      kind,
+      [...names, for (final i in added) other.names[i]],
+      [..._keys, for (final i in added) other._keys[i]],
+      [...mentions, ...other.mentions],
+      null,
     );
   }
 
   NameEntry _withLine(String? line) =>
-      NameEntry(kind: kind, names: names, mentions: mentions, joinedLine: line);
+      NameEntry._(kind, names, _keys, mentions, line);
+
+  NameEntry _withMentions(List<NameMention> mentions) =>
+      NameEntry._(kind, names, _keys, mentions, joinedLine);
 }
 
 String _lastWordOf(String key) => key.split(RegExp(r'[ \n]')).last;
 
+final _letter = RegExp(r'\p{L}', unicode: true);
+
 int _capitalWordsOf(String name) =>
     name.trim().split(RegExp(r'\s+')).where((word) {
-      final letter = RegExp(r'\p{L}', unicode: true).firstMatch(word)?[0];
+      final letter = _letter.firstMatch(word)?[0];
       return letter != null && letter.toLowerCase() != letter;
     }).length;
 
@@ -195,12 +215,7 @@ List<NameEntry> addChapters(
               if (!anew.contains(m.textChapter)) m,
           ]
           case final kept when kept.isNotEmpty)
-        NameEntry(
-          kind: e.kind,
-          names: e.names,
-          mentions: kept,
-          joinedLine: e.joinedLine,
-        ),
+        e._withMentions(kept),
   ];
   for (final chapter in chapters) {
     for (final (part, found) in chapter.parts.indexed) {
@@ -218,16 +233,20 @@ void _add(List<NameEntry> all, NameEntry entry) {
   var best = 0;
   var at = -1;
   for (final (i, old) in all.indexed) {
-    if (old.kind != entry.kind || old._isReadWith(entry)) continue;
-    final common = [
-      for (final n in entry.names)
-        if (old.keys.contains(NameQuery(n).key)) n,
-    ];
-    final strength = common.length >= 2
+    if (old.kind != entry.kind) continue;
+    var common = 0;
+    var isFull = false;
+    for (final (n, key) in entry._keys.indexed) {
+      if (!old.keys.contains(key)) continue;
+      common++;
+      isFull |= _capitalWordsOf(entry.names[n]) >= 2;
+    }
+    if (common == 0 || old._isReadWith(entry)) continue;
+    final strength = common >= 2
         ? 3
         : old._first == entry._first
         ? 2
-        : common.any((n) => _capitalWordsOf(n) >= 2)
+        : isFull
         ? 1
         : 0;
     if (strength > best) (best, at) = (strength, i);
@@ -242,28 +261,59 @@ void _add(List<NameEntry> all, NameEntry entry) {
 /// "Gregory" goes into "Lucian Gregory; Gregory", unless someone else could be
 /// meant.
 void _joinShorter(List<NameEntry> all) {
-  for (var i = 0; i < all.length; i++) {
-    final entry = all[i];
-    final others = [
-      for (final e in all)
-        if (e != entry && e.kind == entry.kind) e,
-    ];
-    final hosts = [
-      for (final e in others)
-        if (e.keys.contains(entry._first)) e,
-    ];
-    if (hosts.length != 1) continue;
-    final host = hosts.single;
-    final last = _lastWordOf(entry._first);
-    if (host._isReadWith(entry) ||
-        others.any((e) => e != host && e._lastWords.contains(last))) {
-      continue;
+  // Who has a name, and a last word. An entry that has gone is null.
+  final now = <NameEntry?>[...all];
+  final having = <(SummaryKind, String), Set<int>>{};
+  final ending = <(SummaryKind, String), Set<int>>{};
+  void note(int i) {
+    final e = now[i]!;
+    for (final k in e.keys) {
+      (having[(e.kind, k)] ??= {}).add(i);
     }
-    all[all.indexOf(host)] = host.merge(entry);
-    all.removeAt(i);
-    // One less can settle what was open before.
-    i = -1;
+    for (final w in e._lastWords) {
+      (ending[(e.kind, w)] ??= {}).add(i);
+    }
   }
+
+  void forget(int i) {
+    final e = now[i]!;
+    for (final k in e.keys) {
+      having[(e.kind, k)]!.remove(i);
+    }
+    for (final w in e._lastWords) {
+      ending[(e.kind, w)]!.remove(i);
+    }
+  }
+
+  for (var i = 0; i < now.length; i++) {
+    note(i);
+  }
+  // One less can settle what was open before.
+  for (var again = true; again;) {
+    again = false;
+    for (var i = 0; i < now.length; i++) {
+      final entry = now[i];
+      if (entry == null) continue;
+      final hosts = having[(entry.kind, entry._first)]!;
+      // Itself and one other.
+      if (hosts.length != 2) continue;
+      final at = hosts.firstWhere((h) => h != i);
+      final host = now[at]!;
+      final last = ending[(entry.kind, _lastWordOf(entry._first))]!;
+      if (last.any((e) => e != i && e != at) || host._isReadWith(entry)) {
+        continue;
+      }
+      forget(i);
+      forget(at);
+      now[i] = null;
+      now[at] = host.merge(entry);
+      note(at);
+      again = true;
+    }
+  }
+  all
+    ..clear()
+    ..addAll(now.nonNulls);
 }
 
 List<NameEntry> _inOrder(List<NameEntry> all, List<int> order) {
@@ -275,15 +325,7 @@ List<NameEntry> _inOrder(List<NameEntry> all, List<int> order) {
 
   final sorted = [
     for (final (i, e) in all.indexed)
-      (
-        i,
-        NameEntry(
-          kind: e.kind,
-          names: e.names,
-          mentions: [...e.mentions]..sort(compare),
-          joinedLine: e.joinedLine,
-        ),
-      ),
+      (i, e._withMentions([...e.mentions]..sort(compare))),
   ];
   sorted.sort((a, b) {
     final c = compare(a.$2.mentions.first, b.$2.mentions.first);
@@ -294,37 +336,67 @@ List<NameEntry> _inOrder(List<NameEntry> all, List<int> order) {
 
 /// What the last request is asked about: each of [entries] with its number,
 /// from 1. [order] has every text chapter, in the order of the book.
-String listFor(List<NameEntry> entries, List<int> order) => [
-  for (final (i, e) in entries.indexed)
-    [
-      '${i + 1}',
-      if (e.kind == SummaryKind.place) 'PLACE' else 'PERSON',
-      e.names.join('; '),
-      if (e.toldLines case final told when told.isNotEmpty)
-        [
-          for (final (chapter, line) in told)
-            'Chapter ${order.indexOf(chapter) + 1}: $line'
-                '${RegExp(r'[.!?…。！？]$').hasMatch(line) ? '' : '.'}',
-        ].join(' '),
-    ].join(' | '),
-].join('\n');
+String listFor(List<NameEntry> entries, List<int> order) =>
+    [for (final (i, e) in entries.indexed) _lineFor(i + 1, e, order)]
+        .join('\n');
 
-/// [entries] with the one that can best be left out of the last request moved
-/// away: places first, then those with the fewest chapters, the oldest first.
-/// [order] has every text chapter, in the order of the book.
-List<NameEntry> withoutLeast(List<NameEntry> entries, List<int> order) {
-  List<int> weight(NameEntry e) => [
-    if (e.kind == SummaryKind.place) 0 else 1,
-    e.textChapters.length,
-    order.indexOf(e.textChapters.last),
+String _lineFor(int number, NameEntry e, List<int> order) => [
+  '$number',
+  if (e.kind == SummaryKind.place) 'PLACE' else 'PERSON',
+  e.names.join('; '),
+  if (e.toldLines case final told when told.isNotEmpty)
+    [
+      for (final (chapter, line) in told)
+        'Chapter ${order.indexOf(chapter) + 1}: $line'
+            '${_sentenceEnd.hasMatch(line) ? '' : '.'}',
+    ].join(' '),
+].join(' | ');
+
+final _sentenceEnd = RegExp(r'[.!?…。！？]$');
+
+/// As many of [entries] as the last request can hold, where [fits] says whether
+/// so many entries of this cost do. Places are left out first, then those with
+/// the fewest chapters, the oldest first. [order] has every text chapter, in
+/// the order of the book.
+List<NameEntry> withoutLeast(
+  List<NameEntry> entries,
+  List<int> order, {
+  required bool Function(int count, int cost) fits,
+}) {
+  // No number gets longer when others are left out.
+  final costs = [
+    for (final (i, e) in entries.indexed) tokenCost(_lineFor(i + 1, e, order)),
   ];
-  var least = 0;
-  for (var i = 1; i < entries.length; i++) {
-    final (a, b) = (weight(entries[i]), weight(entries[least]));
-    final differs = [0, 1, 2].where((k) => a[k] != b[k]).firstOrNull;
-    if (differs != null && a[differs] < b[differs]) least = i;
+  final weights = [
+    for (final e in entries)
+      (
+        e.kind == SummaryKind.place ? 0 : 1,
+        e.textChapters.length,
+        order.indexOf(e.textChapters.last),
+      ),
+  ];
+  final least = [for (var i = 0; i < entries.length; i++) i]
+    ..sort((a, b) {
+      final (x, y) = (weights[a], weights[b]);
+      return x.$1 != y.$1
+          ? x.$1 - y.$1
+          : x.$2 != y.$2
+          ? x.$2 - y.$2
+          : x.$3 != y.$3
+          ? x.$3 - y.$3
+          : a - b;
+    });
+  var cost = costs.fold(0, (a, b) => a + b);
+  final out = <int>{};
+  for (final i in least) {
+    if (fits(entries.length - out.length, cost)) break;
+    out.add(i);
+    cost -= costs[i];
   }
-  return [...entries]..removeAt(least);
+  return [
+    for (final (i, e) in entries.indexed)
+      if (!out.contains(i)) e,
+  ];
 }
 
 final _answerLine = RegExp(
@@ -346,7 +418,8 @@ List<NameEntry>? joinByAnswer(
   /// By the first of the entries it was made from.
   final joined = <NameEntry, NameEntry>{};
   var isReadable = false;
-  for (final text in answer.split(RegExp(r'[\r\n]+'))) {
+  // More come only from a model that lost its way.
+  for (final text in linesOf(answer).take(2 * asked.length + 100)) {
     final match = _answerLine.firstMatch(text);
     if (match == null) continue;
     isReadable = true;
