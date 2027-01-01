@@ -22589,11 +22589,11 @@ Log:
 ### SUM-402 Summaries ahead of time while charging
 status: review
 agent: sum-402
-lease: 2027-01-01T01:48:54Z
+lease: 2027-01-01T01:52:21Z
 depends: SUM-305
 group: add-book-summaries
 priority: medium
-updated: 2027-01-01T01:03:54Z
+updated: 2027-01-01T01:07:21Z
 
 Log:
 - 2026-12-29T19:20:25Z lead: added by lead
@@ -22612,6 +22612,7 @@ Log:
 - 2026-12-31T22:32:48Z sum-402: heartbeat
 - 2026-12-31T23:05:57Z sum-402: stopped: review fixes committed (dd9a7030); gate 4 stopped; needs gate and second review
 - 2027-01-01T01:03:54Z sum-402: heartbeat
+- 2027-01-01T01:07:21Z sum-402: heartbeat
 
 ### SUM-403 Guide: Ollama and LM Studio, what is sent
 status: backlog
@@ -22644,11 +22645,11 @@ Log:
 ### SUM-502 Anthropic with an API key
 status: doing
 agent: sum-502
-lease: 2027-01-01T01:48:54Z
+lease: 2027-01-01T01:50:20Z
 depends: SUM-305
 group: add-book-summaries
 priority: low
-updated: 2027-01-01T01:03:54Z
+updated: 2027-01-01T01:05:20Z
 
 Log:
 - 2026-12-29T19:20:26Z lead: added by lead
@@ -22659,6 +22660,7 @@ Log:
 - 2026-12-31T23:05:56Z sum-502: stopped by the lead (owner ends all tasks): built and committed (9f1839f3); gate stopped; needs gate and security review
 - 2026-12-31T23:05:56Z sum-502: released
 - 2027-01-01T01:03:54Z sum-502: claimed
+- 2027-01-01T01:05:20Z sum-502: heartbeat
 
 ### SUM-503 Lead: can a phone app use Sign in with ChatGPT?
 status: done
@@ -22816,11 +22818,11 @@ Log:
 ### SUM-404 Landing page: a section about the Recap tab
 status: doing
 agent: sum-404
-lease: 2027-01-01T01:48:56Z
+lease: 2027-01-01T01:51:29Z
 depends: SUM-305
 group: add-book-summaries
 priority: high
-updated: 2027-01-01T01:04:45Z
+updated: 2027-01-01T01:06:29Z
 
 Log:
 - 2026-12-31T20:59:39Z lead: added by lead
@@ -22831,15 +22833,15 @@ Log:
 - 2026-12-31T23:05:56Z sum-404: released
 - 2027-01-01T01:03:56Z sum-404: claimed
 - 2027-01-01T01:04:45Z sum-404: main merged; Read aloud button changes 3 landing pictures, AI companies make page words incomplete; waiting for a decision before goldens and final gate
+- 2027-01-01T01:06:29Z sum-404: heartbeat
 
 ### SUM-504 Recap: advice that fits the company; headphones out while the reading stops
-status: doing
+status: done
 agent: sum-504
-lease: 2027-01-01T01:49:35Z
 depends: SUM-401,SUM-501
 group: add-book-summaries
 priority: medium
-updated: 2027-01-01T01:04:35Z
+updated: 2027-01-01T02:02:23Z
 
 Log:
 - 2026-12-31T22:29:27Z lead: added by lead
@@ -22850,18 +22852,23 @@ Log:
 - 2027-01-01T01:03:50Z sum-504: claimed
 - 2027-01-01T01:04:05Z sum-504: heartbeat
 - 2027-01-01T01:04:35Z sum-504: heartbeat
+- 2027-01-01T02:02:22Z sum-504: recap words per company; BecomingNoisy clears goingOn; gate green (audnexus flake rerun ok)
+- 2027-01-01T02:02:23Z sum-504: done
 
 ### SUM-701 Trial: find people and places with the chapter summary
 status: doing
 agent: sum-701
-lease: 2027-01-01T01:49:05Z
+lease: 2027-01-01T02:46:37Z
 group: add-book-summaries
 priority: high
-updated: 2027-01-01T01:04:05Z
+updated: 2027-01-01T02:01:37Z
 
 Log:
 - 2027-01-01T01:02:44Z lead: added by lead
 - 2027-01-01T01:04:05Z sum-701: claimed
+- 2027-01-01T01:31:20Z sum-701: heartbeat
+- 2027-01-01T01:48:26Z sum-701: heartbeat
+- 2027-01-01T02:01:37Z sum-701: heartbeat
 
 ### SUM-702 People and places found, checked, joined and stored
 status: backlog
