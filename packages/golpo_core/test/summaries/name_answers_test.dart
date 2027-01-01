@@ -4,6 +4,7 @@
 library;
 
 import 'package:golpo_core/src/summaries/name_answers.dart';
+import 'package:golpo_core/src/summaries/name_query.dart';
 import 'package:test/test.dart';
 
 const _text = [
@@ -255,6 +256,22 @@ void main() {
         anyOf('Dr. Bull', isNull),
       );
       expect(_written('Dr Bull', ['Then Dr.\nBu\u00ADll came.']), 'Dr. Bull');
+    });
+
+    test('with the joiners that Persian and Indian names need', () {
+      for (final (name, text) in [
+        ('علی\u200Cرضا', 'سپس علی\u200Cرضا آمد.'),
+        ('র\u200D্যাচেল', 'তারপর র\u200D্যাচেল এল।'),
+      ]) {
+        // Also when the model leaves the joiner out.
+        for (final said in [
+          name,
+          name.replaceAll(RegExp('[\u200C\u200D]'), ''),
+        ]) {
+          expect(_written(said, [text]), name);
+        }
+        expect(NameQuery(name).occursIn(text), isTrue);
+      }
     });
 
     test('nothing of what the model added is left', () {

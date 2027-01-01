@@ -24,8 +24,8 @@ import '../companion/listening/folded_words.dart' show foldedUnitsOf;
 import '../companion/position/word_index.dart' show forEachWordRun;
 
 /// Where a text has a name: from [start] up to [end] in [runes], which are the
-/// text without soft hyphens and zero-width characters. A possessive ending is
-/// not part of it.
+/// text as it is, with its soft hyphens and zero-width characters. A possessive
+/// ending is not part of it.
 typedef NamePlace = ({List<int> runes, int start, int end});
 
 /// A text made ready for looking for many names with [NameQuery.placesIn].
@@ -34,11 +34,13 @@ final class FoldedText {
   factory FoldedText(String text) {
     final origins = <int>[];
     final folded = _fold(text, origins);
-    return FoldedText._(
-      folded,
-      origins,
-      text.replaceAll(_invisible, '').runes.toList(growable: false),
-    );
+    final runes = text.runes.toList(growable: false);
+    // Folding leaves these out, and counts without them.
+    final visible = [
+      for (final (i, r) in runes.indexed)
+        if (!_isInvisible(r)) i,
+    ];
+    return FoldedText._(folded, [for (final o in origins) visible[o]], runes);
   }
 
   FoldedText._(this._folded, this._origins, this._runes);
@@ -171,6 +173,12 @@ const _apostrophe = 0x27;
 
 /// Soft hyphens and zero-width characters, which split no word.
 final RegExp _invisible = RegExp('[\u00AD\u200B-\u200D\u2060\uFEFF]');
+
+bool _isInvisible(int rune) =>
+    rune == 0xAD ||
+    (rune >= 0x200B && rune <= 0x200D) ||
+    rune == 0x2060 ||
+    rune == 0xFEFF;
 
 /// What may stand between the words of one name.
 bool _isSoft(int rune) =>
