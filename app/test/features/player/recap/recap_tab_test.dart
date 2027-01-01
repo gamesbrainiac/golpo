@@ -578,6 +578,29 @@ void main() {
     });
   });
 
+  for (final (what, status, words) in [
+    ('the request', 400, ['Anthropic refused', 'Use a key for one workspace']),
+    ('to write about the text', null, ['Anthropic declined', 'another model']),
+  ]) {
+    testWidgets('Anthropic refuses $what: the tab says so and what to do', (
+      tester,
+    ) async {
+      recapWorld.reply = (_) =>
+          throw AiServerException(AiServerFailure.refused, statusCode: status);
+      await openRecapPlayer(tester, address: AiCompany.anthropic.baseAddress);
+      await openRecapTab(tester);
+      await tapRecap(tester, recapChapterKey(1));
+      final message = recapWords(tester, recapMessageKey);
+      for (final part in words) {
+        expect(message, contains(part));
+      }
+      expect(find.byKey(recapTextKey), findsNothing);
+      await tapRecap(tester, recapStepKey(RecapStep.aiSettings));
+      await tester.pumpAndSettle();
+      expect(find.byType(AiServerScreen), findsOneWidget);
+    });
+  }
+
   testWidgets('the way to the settings, and the player opens again after it', (
     tester,
   ) async {

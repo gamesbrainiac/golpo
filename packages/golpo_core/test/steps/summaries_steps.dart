@@ -1,4 +1,5 @@
-/// Steps of `features/book-summaries/summaries-of-what-was-heard.feature`.
+/// Steps of `features/book-summaries/summaries-of-what-was-heard.feature` and
+/// `models-with-a-large-context.feature`.
 library;
 
 import 'package:golpo_core/golpo_core.dart';
@@ -71,6 +72,29 @@ void registerSummariesSteps(StepRegistry registry) {
       final world = await _World.of(ctx);
       expect(world.outcome, isA<SummaryNameNotHeard>());
       expect(world.asked, isEmpty);
+    })
+    ..define('the user chose 1,000,000 tokens and a chapter fits', (
+      ctx,
+      args,
+    ) async {
+      final world = await _World.of(ctx);
+      world.rig
+        ..model!.contextTokens = 1000000
+        ..chapters = [
+          // About 900,000 tokens as Golpo counts them.
+          [for (var p = 1; p <= 900; p++) markedParagraph(1, p, words: 500)],
+        ]
+        ..chapterMs = 900 * 500 * 400
+        ..playChapters(1);
+      world.outcome = await world.rig.get(SummarySubject.chapter(0));
+    })
+    ..define('the chapter is sent in one request and is not cut into parts', (
+      ctx,
+      args,
+    ) async {
+      final world = await _World.of(ctx);
+      expect(world.outcome, isA<SummaryReady>());
+      expect(world.asked.single.text, world.rig.chapters.single.join('\n\n'));
     })
     ..define('a chapter that does not fit the context size', (ctx, args) async {
       final world = await _World.of(ctx);
