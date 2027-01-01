@@ -97,7 +97,7 @@ void main() {
     String at(NamePlace p) =>
         String.fromCharCodes(p.runes.sublist(p.start, p.end));
     List<String> places(String name, String text) => [
-      for (final p in NameQuery(name).placesIn(text)) at(p),
+      for (final p in NameQuery(name).placesIn(FoldedText(text))) at(p),
     ];
     expect(places('dr bull', '😀 Dr. Bull’s dog, DR. BULL!'), [
       'Dr. Bull',

@@ -38,7 +38,17 @@ final class RecordingModel implements SummaryModel {
     final request = (instruction: instruction, text: text);
     asked.add(request);
     final number = asked.length;
-    final answer = await reply?.call(request) ?? 'Summary $number.';
+    final answering = Future.sync(
+      () async => await reply?.call(request) ?? 'Summary $number.',
+    );
+    // A request that was stopped ends at once, as that of the app does.
+    final answer = await Future.any([
+      answering,
+      if (cancel != null)
+        cancel.whenCancelled.then<String>(
+          (_) => throw const AiServerException(AiServerFailure.cancelled),
+        ),
+    ]);
     return SummaryAnswer(answer, readTokens: readTokens?.call(request));
   }
 

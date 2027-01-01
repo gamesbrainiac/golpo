@@ -186,9 +186,11 @@ As built (SUM-401): "Read aloud" stands beside "Read all" and on every open summ
   - Not tried: models other than these two, and a whole novel.
 
   *As built (SUM-702).* `SummaryService.findNames` is a job of its own that the Recap tab starts after a story so far; it makes what is missing and ends at once when nothing is. The list is part of `recap` (`BookNames`). Where the text above was silent:
-  - *Turns.* A names job begins no chapter while a summary is asked for. Names are made for the chapters that the story has a summary of: no preface, none with fewer than 100 words.
+  - *Turns.* A names job begins no chapter while a summary is asked for, and a summary the user asks for stops its running request at once. That is no failed try; the job asks again by itself when no summary is asked for any more. Names are made for the chapters that the story has a summary of: no preface, none with fewer than 100 words.
   - *Lost chapters.* A timeout, a refusal, a cut-off or an unreadable answer costs one chapter; two in a row, or any other failure, end the job. The next job tries the chapters that failed least first.
   - *Parts.* The instruction for names is longer than that of a summary, so with a small context its parts are smaller. A part counts as a chapter for the rules of joining, because who read one part did not see the others. A model that lists one name twice in an answer gives one entry.
+  - *Names and lines as stored.* A name is stored as the book writes it, not as the model did. A line loses control, format and direction characters (the two joiners of Persian and Indian scripts stay) and is cut at a word after 200 characters.
+  - *Long lists.* For the last request entries are left out until the list and the room for its answer fit; only when not even two fit, it ends with the advice to raise the context.
   - *Lines.* The line of the last request is shown until a later chapter says something about the entry. An entry joined by the model is shown under its fullest name.
   - *Spoilers.* A joined list is used only when every chapter it is from still counts as heard; otherwise the names of the single chapters are shown until it is made again.
   - *A person's summary* looks for all names of the entry. The instruction keeps its words; in the place of the name stands "Mr. Harker, also called Jonathan", which was not tried with a model. The names are not part of the fingerprint, so a stored summary stays valid until the listener goes on.

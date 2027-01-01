@@ -484,26 +484,87 @@ void main() {
       });
     }
 
-    test('a story goes first, with all its chapters', () async {
-      rig.playChapters(3);
-      final gate = Completer<void>();
+    /// The first request with [instruction] never ends by itself.
+    Future<void> hang([String instruction = NameInstructions.chapter]) {
       final started = Completer<void>();
       final reply = model().reply!;
-      model().reply = (a) async {
-        if (!started.isCompleted) started.complete();
-        await gate.future;
-        return reply(a);
+      model().reply = (a) {
+        if (started.isCompleted || a.instruction != instruction) {
+          return reply(a);
+        }
+        started.complete();
+        return Completer<String>().future;
+      };
+      return started.future;
+    }
+
+    test('a story stops the running request and goes first, with all its '
+        'chapters; the names go on after it', () async {
+      rig.playChapters(3);
+      final started = hang();
+      final job = rig.service.findNames(rig.bookId);
+      await started;
+      expect(await rig.get(_story), isA<SummaryReady>());
+      // The one that was stopped, three chapters and the story.
+      expect(
+        [for (final a in model().asked.take(5)) a.instruction],
+        [
+          NameInstructions.chapter,
+          for (var i = 0; i < 3; i++) SummaryInstructions.chapter,
+          SummaryInstructions.storySoFar,
+        ],
+      );
+      expect(await job.outcome, isNull);
+      expect(model().asked, hasLength(9));
+      expect((await names()).isComplete, isTrue);
+    });
+
+    test('so does one chapter for the request that joins them', () async {
+      rig.playChapters(2);
+      final started = hang(NameInstructions.join);
+      final job = rig.service.findNames(rig.bookId);
+      await started;
+      expect(await rig.get(SummarySubject.chapter(0)), isA<SummaryReady>());
+      expect(await job.outcome, isNull);
+      expect(askedWith(NameInstructions.join), hasLength(2));
+      expect(askedWith(NameInstructions.chapter), hasLength(2));
+    });
+
+    test('a stored summary stops nothing', () async {
+      rig.playChapters(3);
+      await rig.get(_story);
+      final gate = Completer<String>();
+      final started = Completer<void>();
+      final reply = model().reply!;
+      model().reply = (a) {
+        if (started.isCompleted) return reply(a);
+        started.complete();
+        return gate.future;
       };
       final job = rig.service.findNames(rig.bookId);
       await started.future;
-      final story = rig.get(_story);
-      await pumpEventQueue();
-      gate.complete();
-      expect(await story, isA<SummaryReady>());
-      expect(model().asked, hasLength(5));
-      expect(askedWith(NameInstructions.chapter), hasLength(1));
+      expect(await rig.get(_story), isA<SummaryReady>());
+      gate.complete('-');
       expect(await job.outcome, isNull);
-      expect(model().asked, hasLength(8));
+      expect(askedWith(NameInstructions.chapter), hasLength(3));
+    });
+
+    test('to be stopped for a summary is no failed try', () async {
+      rig.playChapters(3);
+      final started = hang();
+      final job = rig.service.findNames(rig.bookId);
+      await started;
+      final summary = rig.get(SummarySubject.chapter(0));
+      await summary;
+      job.stop();
+      expect(await job.outcome, isA<SummaryStopped>());
+      model().asked.clear();
+      await find();
+      // It would come last if it counted.
+      expect(
+        askedWith(NameInstructions.chapter).first.text,
+        contains('Here Jonathan'),
+      );
     });
 
     test('it can be stopped while it waits for a story', () async {
@@ -632,6 +693,39 @@ void main() {
       expect(all.last.line, startsWith('a harbour who'));
       expect((await names()).isComplete, isTrue);
     });
+
+    for (final each in [3, 4, 5]) {
+      test('${40 * each} entries and the smallest context: as many are joined '
+          'as fit', () async {
+        rig.chapters = [
+          for (var c = 1; c <= 40; c++)
+            [
+              [for (var i = 1; i <= each; i++) 'So Anna${c}x$i went.']
+                  .join(' '),
+              for (var p = 1; p <= 4; p++) markedParagraph(c, p),
+            ],
+        ];
+        rig.playChapters(40);
+        model().reply = (a) {
+          if (a.instruction == NameInstructions.join) return '1 | the first';
+          final c = RegExp(r'Anna(\d+)x').firstMatch(a.text)![1];
+          return [
+            for (var i = 1; i <= each; i++) 'PERSON | Anna${c}x$i | a nurse',
+          ].join('\n');
+        };
+        expect(await find(), isNull);
+        final list = model().asked.last;
+        expect(list.instruction, NameInstructions.join);
+        final count = list.text.split('\n').length;
+        expect(count, greaterThan(20));
+        expect(
+          tokenCost(list.instruction) + tokenCost(list.text) + count * 20,
+          lessThanOrEqualTo(4096),
+        );
+        expect((await names()).entries, hasLength(40 * each));
+        expect((await names()).isComplete, isTrue);
+      });
+    }
 
     test('a context too small to work in', () async {
       rig.playChapters(1);

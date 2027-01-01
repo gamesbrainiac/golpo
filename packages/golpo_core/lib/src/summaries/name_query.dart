@@ -28,6 +28,28 @@ import '../companion/position/word_index.dart' show forEachWordRun;
 /// not part of it.
 typedef NamePlace = ({List<int> runes, int start, int end});
 
+/// A text made ready for looking for many names with [NameQuery.placesIn].
+final class FoldedText {
+  /// Prepares [text].
+  factory FoldedText(String text) {
+    final origins = <int>[];
+    final folded = _fold(text, origins);
+    return FoldedText._(
+      folded,
+      origins,
+      text.replaceAll(_invisible, '').runes.toList(growable: false),
+    );
+  }
+
+  FoldedText._(this._folded, this._origins, this._runes);
+
+  final String _folded;
+
+  /// For each unit of [_folded] the rune it comes from.
+  final List<int> _origins;
+  final List<int> _runes;
+}
+
 /// A name to look for.
 final class NameQuery {
   /// Prepares [name].
@@ -72,16 +94,15 @@ final class NameQuery {
   }
 
   /// Every place where [text] has the name.
-  List<NamePlace> placesIn(String text) {
-    if (isEmpty || text.isEmpty) return const [];
-    final origins = <int>[];
-    final folded = _fold(text, origins);
-    final runes = text.replaceAll(_invisible, '').runes.toList(growable: false);
-    return [
-      for (final (start, end) in _matchesIn(folded))
-        (runes: runes, start: origins[start], end: origins[end - 1] + 1),
-    ];
-  }
+  Iterable<NamePlace> placesIn(FoldedText text) => isEmpty
+      ? const []
+      : _matchesIn(text._folded).map(
+          (at) => (
+            runes: text._runes,
+            start: text._origins[at.$1],
+            end: text._origins[at.$2 - 1] + 1,
+          ),
+        );
 
   Iterable<(int, int)> _matchesIn(String folded) sync* {
     for (
