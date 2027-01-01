@@ -899,6 +899,7 @@ agents:
   sum-706: { model: opus, role: builder }
   sum-707: { model: opus, role: builder }
   sum-403: { model: sonnet, role: builder }
+  txt-333: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -22963,15 +22964,16 @@ Log:
 ### SUM-707 Answers as a stream, so that a broken connection is noticed early
 status: doing
 agent: sum-707
-lease: 2027-01-01T12:39:27Z
+lease: 2027-01-01T12:52:08Z
 depends: SUM-704,SUM-705
 group: add-book-summaries
 priority: medium
-updated: 2027-01-01T11:54:27Z
+updated: 2027-01-01T12:07:08Z
 
 Log:
 - 2027-01-01T03:51:02Z lead: added by lead
 - 2027-01-01T11:54:27Z sum-707: claimed
+- 2027-01-01T12:07:08Z sum-707: heartbeat
 
 ### TST-101 Flaky: mock_store journeys fail now and then with 'Bad state: No element' (scrollTo)
 status: done
@@ -22986,4 +22988,14 @@ Log:
 - 2027-01-01T05:21:01Z tst-101: heartbeat
 - 2027-01-01T06:15:57Z tst-101: cause: scrollTo ran while Add plugin still showed its spinner; fixed in b1252601, gate green
 - 2027-01-01T06:15:57Z tst-101: done
+
+### TXT-333 Library card: a symbol at the top right when the book has a text (mockup A)
+status: ready
+group: add-companion-texts
+priority: high
+updated: 2027-01-01T12:19:40Z
+
+Log:
+- 2027-01-01T12:19:40Z lead: added by lead
+- 2027-01-01T12:19:40Z lead: owner chose mockup A (dark disc), 2027-01-01; tasks.md 3.33
 
