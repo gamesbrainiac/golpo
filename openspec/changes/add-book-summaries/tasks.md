@@ -22,17 +22,26 @@
 
 ## 4. Aloud and ahead of time
 
-- [ ] 4.1 Read a summary aloud with the voice of the system on Android and iOS after D10 (verify: `cd app && fvm flutter test test/features/player`; `make build-check`; model: opus; depends: 3.5)
+- [x] 4.1 Read a summary aloud with the voice of the system on Android and iOS after D10 (verify: `cd app && fvm flutter test test/features/player`; `make build-check`; model: opus; depends: 3.5)
 - [ ] 4.2 Summaries ahead of time after D11 (verify: `cd app && fvm flutter test test/features/player`; model: opus; depends: 3.5)
 - [ ] 4.3 User guide: setting up Ollama and LM Studio, what is sent, which models we recommend; the landing page if the owner wants it (verify: `make check-docs`; model: sonnet; depends: 3.6)
 - [ ] 4.4 Show the Recap tab on the landing page (owner, 2026-12-31: "The landing page does not seem to be updated."): a section with real pictures of the tab, honest words about what is sent and where, and a question in the FAQ; the guide stays with 4.3 (verify: `make docs-site`; `cd app && fvm flutter test test/landing`, pictures looked at; publishing needs the owner; model: opus; depends: 3.5)
 
 ## 5. AI companies
 
-- [ ] 5.1 Presets for OpenAI and other companies with a compatible API: only a key and a model, HTTPS only (verify: `cd app && fvm flutter test test/features/settings`; model: sonnet; depends: 3.5)
+- [x] 5.1 Presets for OpenAI and other companies with a compatible API: only a key and a model, HTTPS only (verify: `cd app && fvm flutter test test/features/settings`; model: sonnet; depends: 3.5)
 - [ ] 5.2 Anthropic with an API key through its own Messages API (verify: `cd packages/golpo_core && fvm dart test -x fuzz test/summaries`; model: opus; depends: 3.5)
 - [x] 5.3 DROPPED (owner, 2026-12-30: "Forget about ChatGPT then"; what was read is in D18): no "Sign in with ChatGPT". Summaries with a ChatGPT plan are not built; an own OpenAI key is 5.1 (verify: D18 in design.md; model: opus; depends: none)
+- [ ] 5.4 Left over from the reviews of 4.1 and 5.1: errors in the Recap tab give advice that fits the company in use, not a home server; headphones pulled out between "Stop reading" and the end of the pause of the book never let the book go on (verify: `cd app && fvm flutter test test/features/player`; `cd packages/golpo_core && fvm dart test -x fuzz test/summaries`; model: sonnet; depends: 4.1, 5.1)
 
 ## 6. A model on the device
 
 - [ ] 6.1 Lead: measure Gemma 4 on the tablet and the iPhone (quality against the bar, speed, memory, heat) and ask the owner whether to build it (verify: the result is in design.md; model: opus; depends: 1.1, 3.6)
+
+## 7. Names without typing, large contexts, several sources (owner, 2027-01-01)
+
+- [ ] 7.1 Trial for D20 with Gemma 4 26B and one smaller model on two public-domain novels: names in the same request as the chapter summary or in a second one, the words of the instructions, the joining of several names, and the bar (no one from later in the book, main people of each chapter found, no wrong joins); a summary must not get worse (verify: the result and the final instructions are in design.md; model: opus; depends: none)
+- [ ] 7.2 Find, check, join and store the people and places after D20, with a migration to schema version 12 (verify: `cd packages/golpo_core && fvm dart test -x fuzz test/summaries test/library`; model: opus; depends: 7.1, 4.2)
+- [ ] 7.3 The Recap tab lists the people and places, with "Someone missing?" in place of the open field, and large text on a small phone (verify: `cd app && fvm flutter test test/features/player`, goldens looked at; model: opus; depends: 7.2)
+- [ ] 7.4 Context sizes up to 1,000,000 tokens after D21 (verify: `cd packages/golpo_core && fvm dart test -x fuzz test/summaries`; `cd app && fvm flutter test test/features/settings`; model: sonnet; depends: 5.2)
+- [ ] 7.5 Security: several AI sources after D22, with the move of the server set up before; the spec and scenario of 5.1 about switching change with it (verify: `cd app && fvm flutter test test/features/settings test/features/player`, goldens looked at; security review; model: opus; depends: 4.2, 5.2, 5.4, 7.4)

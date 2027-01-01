@@ -10,6 +10,7 @@ import 'package:golpo/features/player/full_screen_player.dart';
 import 'package:golpo/features/player/recap/recap_tab.dart';
 import 'package:golpo/features/player/recap/recap_text.dart';
 import 'package:golpo/features/player/text/cover_text_switch.dart';
+import 'package:golpo_core/golpo_core.dart' show VoiceOutcome;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../support/keyboard_harness.dart';
@@ -91,8 +92,14 @@ void main() {
               findsOneWidget,
             );
             await tapRecap(tester, recapWriteKey);
+            await reach(tester, recapReadAloudKey, 'read aloud');
             await tapRecap(tester, recapReadAllKey);
             await reach(tester, recapBackKey, 'back');
+            await tapRecap(tester, recapReadAloudKey);
+            await reach(tester, recapReadAloudKey, 'stop reading');
+            recapWorld.voice.end(VoiceOutcome.noVoice);
+            await settleRecap(tester);
+            await reach(tester, recapReadAloudKey, 'after a problem');
             await reach(tester, recapAgainKey, 'again');
           });
         });
@@ -219,6 +226,11 @@ void main() {
         await openFull(tester, phone, brightness: brightness);
         await tapRecap(tester, recapReadAllKey);
         await shoot(tester, 'page_$mode');
+        await tapRecap(tester, recapReadAloudKey);
+        await shoot(tester, 'reading_$mode');
+        recapWorld.voice.end(VoiceOutcome.noVoice);
+        await settleRecap(tester);
+        await shoot(tester, 'no_voice_$mode');
       });
 
       testWidgets('tablet landscape, $mode', tags: ['golden'], (tester) async {

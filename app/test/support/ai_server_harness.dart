@@ -79,6 +79,10 @@ final class AiServerLab {
   /// Set it to keep every answer back until it is completed.
   Completer<void>? hold;
 
+  /// Instead of the real client led to this server, for a test of a company
+  /// whose address is HTTPS and must not be reached.
+  AiServerConnector? connectorOverride;
+
   /// Whether nothing answers at the address.
   bool down = false;
 
@@ -101,7 +105,8 @@ final class AiServerLab {
     localNetworkAccessProvider.overrideWithValue(network),
     aiServerResolverProvider.overrideWithValue(resolver),
     aiServerConnectorProvider.overrideWithValue(
-      (address, token) => _Led(connectToAiServer(address, token), this),
+      connectorOverride ??
+          (address, token) => _Led(connectToAiServer(address, token), this),
     ),
   ];
 

@@ -8,6 +8,7 @@ import 'package:golpo/features/audio_output/output_route_providers.dart';
 import 'package:golpo/features/downloads/downloads_options.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/player/library_first_book_source.dart';
+import 'package:golpo/features/player/recap/recap_reading.dart';
 import 'package:golpo/features/player/sleep_timer_providers.dart';
 import 'package:golpo/platform/audio/audio_player_port.dart';
 import 'package:golpo/platform/audio/audio_service_setup.dart';
@@ -226,6 +227,10 @@ final mediaSessionProvider = FutureProvider<GolpoAudioHandler?>((ref) async {
     await notices.nothingToResume();
   };
   handler?.shareArtwork = ref.read(systemNoticesProvider).shareArtwork;
+  // SUM-401: a pause while a summary is read aloud means silence.
+  handler?.silenceVoice = () =>
+      ref.read(recapReadingProvider.exists) &&
+      ref.read(recapReadingProvider.notifier).silence();
   // Task 4.7: the sleep timer runs beside the engine with no UI.
   // It never holds the session back: the timer attaches when it exists.
   if (handler != null) {
@@ -260,6 +265,7 @@ final mediaSessionProvider = FutureProvider<GolpoAudioHandler?>((ref) async {
     handler?.addBookmark = null;
     handler?.onWakePlayFailed = null;
     handler?.shareArtwork = null;
+    handler?.silenceVoice = null;
     handler?.sleepTimer = null;
     handler?.playedSpeed = null;
     unawaited(handler?.detach());

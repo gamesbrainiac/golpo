@@ -888,6 +888,9 @@ agents:
   sum-402: { model: opus, role: builder }
   sum-401: { model: opus, role: builder }
   txt-236: { model: sonnet, role: builder }
+  sum-404: { model: opus, role: builder }
+  sum-504: { model: sonnet, role: builder }
+  sum-502: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -22562,13 +22565,12 @@ Log:
 - 2026-12-29T19:20:24Z lead: added by lead
 
 ### SUM-401 Read a summary aloud with the system voice
-status: review
+status: done
 agent: sum-401
-lease: 2026-12-31T21:26:25Z
 depends: SUM-305
 group: add-book-summaries
 priority: medium
-updated: 2026-12-31T20:41:25Z
+updated: 2026-12-31T22:12:28Z
 
 Log:
 - 2026-12-29T19:20:25Z lead: added by lead
@@ -22580,15 +22582,17 @@ Log:
 - 2026-12-31T18:24:55Z sum-401: Read aloud on Android and iOS: branch worktree-agent-a6a30439e18a49f5d, commit 3a21f5fb; make check 5 PASS, build-check PASS; not tried on a device
 - 2026-12-31T18:24:55Z sum-401: sent to review
 - 2026-12-31T20:41:25Z sum-401: heartbeat
+- 2026-12-31T22:08:42Z sum-401: Review points 1 to 5 fixed in fc063018, main merged in 7b56a3f8; see report
+- 2026-12-31T22:12:28Z sum-401: done
 
 ### SUM-402 Summaries ahead of time while charging
-status: doing
+status: review
 agent: sum-402
-lease: 2026-12-31T19:02:39Z
+lease: 2026-12-31T23:17:48Z
 depends: SUM-305
 group: add-book-summaries
 priority: medium
-updated: 2026-12-31T18:17:39Z
+updated: 2026-12-31T23:05:57Z
 
 Log:
 - 2026-12-29T19:20:25Z lead: added by lead
@@ -22599,6 +22603,13 @@ Log:
 - 2026-12-31T16:11:45Z sum-402: heartbeat
 - 2026-12-31T16:36:58Z sum-402: heartbeat
 - 2026-12-31T18:17:39Z sum-402: heartbeat
+- 2026-12-31T21:24:05Z sum-402: heartbeat
+- 2026-12-31T22:06:58Z sum-402: Prepare while charging built; works only while the app is alive; merge branch worktree-agent-ac4749307f508776c at bcdf4488; test step rerun green after a run starved by load
+- 2026-12-31T22:06:59Z sum-402: sent to review
+- 2026-12-31T22:11:47Z sum-402: heartbeat
+- 2026-12-31T22:15:50Z sum-402: heartbeat
+- 2026-12-31T22:32:48Z sum-402: heartbeat
+- 2026-12-31T23:05:57Z sum-402: stopped: review fixes committed (dd9a7030); gate 4 stopped; needs gate and second review
 
 ### SUM-403 Guide: Ollama and LM Studio, what is sent
 status: backlog
@@ -22611,13 +22622,12 @@ Log:
 - 2026-12-29T19:20:25Z lead: added by lead
 
 ### SUM-501 Presets for AI companies with an own key
-status: review
+status: done
 agent: sum-501
-lease: 2026-12-31T18:20:38Z
 depends: SUM-305
 group: add-book-summaries
 priority: low
-updated: 2026-12-31T17:35:38Z
+updated: 2026-12-31T22:28:50Z
 
 Log:
 - 2026-12-29T19:20:26Z lead: added by lead
@@ -22627,16 +22637,23 @@ Log:
 - 2026-12-31T17:28:57Z sum-501: OpenAI, Gemini, Groq presets; gate: 2 e2e flakes and my goldens (fixed); reruns green
 - 2026-12-31T17:28:57Z sum-501: sent to review
 - 2026-12-31T17:35:38Z sum-501: heartbeat
+- 2026-12-31T22:28:50Z sum-501: done
 
 ### SUM-502 Anthropic with an API key
-status: backlog
+status: ready
 depends: SUM-305
 group: add-book-summaries
 priority: low
-updated: 2026-12-29T19:20:26Z
+updated: 2026-12-31T23:05:56Z
 
 Log:
 - 2026-12-29T19:20:26Z lead: added by lead
+- 2026-12-31T22:29:27Z lead: moved to ready
+- 2026-12-31T22:29:47Z sum-502: claimed
+- 2026-12-31T22:35:46Z sum-502: heartbeat
+- 2026-12-31T22:38:05Z sum-502: heartbeat
+- 2026-12-31T23:05:56Z sum-502: stopped by the lead (owner ends all tasks): built and committed (9f1839f3); gate stopped; needs gate and security review
+- 2026-12-31T23:05:56Z sum-502: released
 
 ### SUM-503 Lead: can a phone app use Sign in with ChatGPT?
 status: done
@@ -22796,8 +22813,76 @@ status: ready
 depends: SUM-305
 group: add-book-summaries
 priority: high
-updated: 2026-12-31T20:59:39Z
+updated: 2026-12-31T23:05:56Z
 
 Log:
 - 2026-12-31T20:59:39Z lead: added by lead
+- 2026-12-31T20:59:56Z sum-404: claimed
+- 2026-12-31T21:04:02Z sum-404: heartbeat
+- 2026-12-31T21:27:56Z sum-404: heartbeat
+- 2026-12-31T23:05:55Z sum-404: stopped by the lead (owner ends all tasks): finished and committed (6bd249ed); final gate stopped before its end
+- 2026-12-31T23:05:56Z sum-404: released
+
+### SUM-504 Recap: advice that fits the company; headphones out while the reading stops
+status: ready
+depends: SUM-401,SUM-501
+group: add-book-summaries
+priority: medium
+updated: 2026-12-31T23:05:57Z
+
+Log:
+- 2026-12-31T22:29:27Z lead: added by lead
+- 2026-12-31T22:29:38Z sum-504: claimed
+- 2026-12-31T22:32:44Z sum-504: heartbeat
+- 2026-12-31T23:05:57Z sum-504: stopped by the lead (owner ends all tasks): committed (5f50da8d); gate stopped; needs gate
+- 2026-12-31T23:05:57Z sum-504: released
+
+### SUM-701 Trial: find people and places with the chapter summary
+status: backlog
+group: add-book-summaries
+priority: high
+updated: 2027-01-01T01:02:44Z
+
+Log:
+- 2027-01-01T01:02:44Z lead: added by lead
+
+### SUM-702 People and places found, checked, joined and stored
+status: backlog
+depends: SUM-701,SUM-402
+group: add-book-summaries
+priority: high
+updated: 2027-01-01T01:02:44Z
+
+Log:
+- 2027-01-01T01:02:44Z lead: added by lead
+
+### SUM-703 Recap tab lists people and places without typing
+status: backlog
+depends: SUM-702
+group: add-book-summaries
+priority: high
+updated: 2027-01-01T01:02:44Z
+
+Log:
+- 2027-01-01T01:02:44Z lead: added by lead
+
+### SUM-704 Context sizes up to 1,000,000 tokens
+status: backlog
+depends: SUM-502
+group: add-book-summaries
+priority: high
+updated: 2027-01-01T01:02:44Z
+
+Log:
+- 2027-01-01T01:02:44Z lead: added by lead
+
+### SUM-705 Several AI sources, one in use for all books
+status: backlog
+depends: SUM-402,SUM-502,SUM-504,SUM-704
+group: add-book-summaries
+priority: high
+updated: 2027-01-01T01:02:45Z
+
+Log:
+- 2027-01-01T01:02:45Z lead: added by lead
 

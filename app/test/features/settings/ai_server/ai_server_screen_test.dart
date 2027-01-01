@@ -10,12 +10,14 @@ import 'package:golpo/features/settings/ai_server/ai_server_consent.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_controller.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_pickers.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_screen.dart';
+import 'package:golpo/features/settings/ai_server/ai_server_store.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_text.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../support/ai_company_harness.dart';
 import '../../../support/ai_server_harness.dart';
 import '../../../support/device_fixtures.dart';
 import '../../../support/player_ui_harness.dart' show appContainer;
@@ -129,6 +131,213 @@ void main() {
     expect(message(tester), aiServerTokenRemoved);
     expect(setup(tester).hasToken, isFalse);
     expect(find.byKey(aiServerTokenKey), findsOneWidget);
+  });
+
+  group('a company', () {
+    const key = 'sk-company-key-4711';
+    late FakeCompany company;
+    setUp(() => company = FakeCompany(['gpt-5-mini', 'whisper-1']));
+
+    Future<void> open(WidgetTester tester) {
+      lab.connectorOverride = company.connect;
+      return openAiServerScreen(tester, lab);
+    }
+
+    testWidgets('has no address field, and is kept over a restart', (
+      tester,
+    ) async {
+      await open(tester);
+      await tapAi(tester, aiServerProviderKey(AiCompany.openAi));
+      expect(find.byKey(aiServerAddressKey), findsNothing);
+      expect(find.byKey(aiServerPlainHttpKey), findsNothing);
+      expect(find.text(aiServerKeyLabel), findsOneWidget);
+      await testAiConnection(tester, token: key);
+      expect(company.calls.single.authorization, 'Bearer $key');
+      expect(
+        setup(tester).address,
+        AiCompany.forAddress(setup(tester).address)!.address,
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+      await open(tester);
+      expect(find.byKey(aiServerAddressKey), findsNothing);
+      expect(find.text(aiServerKeyHeading), findsOneWidget);
+      expect(find.text(aiServerTokenSaved), findsOneWidget);
+    });
+
+    testWidgets('needs a key before it connects', (tester) async {
+      await open(tester);
+      await tapAi(tester, aiServerProviderKey(AiCompany.groq));
+      await tapAi(tester, aiServerTestKey);
+      expect(message(tester), aiServerKeyNeeded);
+      expect(company.calls, isEmpty);
+      expect(lab.store.items, isEmpty);
+    });
+
+    testWidgets('switching the provider takes the key and the consent', (
+      tester,
+    ) async {
+      await seedAiServer(
+        lab.store,
+        address: AiCompany.openAi.baseAddress,
+        token: key,
+      );
+      await open(tester);
+      await tester.pumpAndSettle();
+      expect(find.text(aiServerTokenSaved), findsOneWidget);
+      await tapAi(tester, aiServerProviderKey(AiCompany.groq));
+      // The saved key is not the one of the company shown.
+      expect(find.text(aiServerTokenSaved), findsNothing);
+      await testAiConnection(tester, token: 'gsk-other-key');
+      expect(company.calls.single.authorization, 'Bearer gsk-other-key');
+      expect(company.calls.single.address, AiCompany.groq.address);
+      expect(setup(tester).hasConsent, isFalse);
+      // To a server of one's own: its address is typed.
+      await tapAi(tester, aiServerProviderKey(null));
+      expect(typed(tester), isEmpty);
+      expect(find.byKey(aiServerTokenKey), findsOneWidget);
+    });
+
+    testWidgets('says that the pick is not saved until it is tested', (
+      tester,
+    ) async {
+      await seedAiServer(lab.store);
+      await open(tester);
+      await tester.pumpAndSettle();
+      Text? unsaved() {
+        final found = find.byKey(aiServerUnsavedKey);
+        return found.evaluate().isEmpty ? null : tester.widget<Text>(found);
+      }
+
+      await tapAi(tester, aiServerProviderKey(AiCompany.openAi));
+      expect(
+        unsaved()?.data,
+        aiServerCompanyUnsaved(AiCompany.openAi, drops: true),
+      );
+      expect(unsaved()!.data, contains('OpenAI'));
+      // Back to the saved server: nothing to save, and its address is back.
+      await tapAi(tester, aiServerProviderKey(null));
+      expect(typed(tester), homeAddress);
+      expect(unsaved(), isNull);
+      expect(find.text(aiServerTokenSaved), findsOneWidget);
+      await tapAi(tester, aiServerProviderKey(AiCompany.groq));
+      await testAiConnection(tester, token: 'gsk-key');
+      expect(unsaved(), isNull);
+    });
+
+    testWidgets('an address of the company with another path is shown as '
+        'the company and saved again with the right one', (tester) async {
+      await seedAiServer(
+        lab.store,
+        address: 'https://api.openai.com/wrong/path',
+        token: key,
+      );
+      await open(tester);
+      await tester.pumpAndSettle();
+      expect(find.byKey(aiServerAddressKey), findsNothing);
+      expect(find.byKey(aiServerUnsavedKey), findsOneWidget);
+      await testAiConnection(tester);
+      expect(setup(tester).address, AiCompany.openAi.address);
+      expect(find.byKey(aiServerUnsavedKey), findsNothing);
+      // The token and the consent stayed: it is the same origin.
+      expect(company.calls.single.authorization, 'Bearer $key');
+    });
+
+    testWidgets('the same company with another path keeps token and consent', (
+      tester,
+    ) async {
+      await seedAiServer(
+        lab.store,
+        address: 'https://api.openai.com/wrong/path',
+        token: key,
+        consent: false,
+      );
+      // What the first version stored: the origin alone.
+      await SecureAiServerStore(lab.store)
+          .writeConsent('https://api.openai.com:443');
+      await open(tester);
+      await tester.pumpAndSettle();
+      final note = tester.widget<Text>(find.byKey(aiServerUnsavedKey)).data!;
+      expect(note, aiServerCompanyUnsaved(AiCompany.openAi, drops: false));
+      expect(note, isNot(contains('removes')));
+      // Which is true: the token stays, and the old consent does not count.
+      expect(setup(tester).hasToken, isTrue);
+      expect(setup(tester).hasConsent, isFalse);
+    });
+
+    testWidgets('a company address typed as an own server becomes the '
+        'company after saving', (tester) async {
+      await open(tester);
+      await tester.pumpAndSettle();
+      await testAiConnection(
+        tester,
+        address: 'https://api.openai.com/v1/x',
+        token: key,
+      );
+      expect(find.byKey(aiServerAddressKey), findsNothing);
+      expect(setup(tester).address, AiCompany.openAi.address);
+      await tapAi(tester, aiModelOptionKey('gpt-5-mini'));
+      await tapAi(tester, aiServerConsentShowKey);
+      expect(find.text('Send text to OpenAI?'), findsOneWidget);
+    });
+
+    testWidgets('the consent of an address of the company names it', (
+      tester,
+    ) async {
+      await seedAiServer(
+        lab.store,
+        address: 'https://api.openai.com/x',
+        consent: false,
+      );
+      await open(tester);
+      await tester.pumpAndSettle();
+      await tapAi(tester, aiServerConsentShowKey);
+      expect(find.text('Send text to OpenAI?'), findsOneWidget);
+    });
+
+    testWidgets('the error of the company has plain words', (tester) async {
+      for (final failure in [
+        AiServerFailure.notFound,
+        AiServerFailure.cannotConnect,
+        AiServerFailure.certificate,
+        AiServerFailure.timeout,
+        AiServerFailure.tokenRefused,
+        AiServerFailure.limited,
+        AiServerFailure.redirected,
+        AiServerFailure.refused,
+        AiServerFailure.tooLarge,
+        AiServerFailure.invalidAnswer,
+      ]) {
+        final text = aiServerFailureText(failure, company: AiCompany.openAi);
+        expect(text, isNot(contains('OLLAMA')), reason: '$failure');
+        expect(text, isNot(contains('home network')), reason: '$failure');
+        expect(text, isNot(contains(key)));
+        expect(text.length, greaterThan(20));
+      }
+      final cut = aiServerFailureText(
+        AiServerFailure.answerCutOff,
+        company: AiCompany.openAi,
+      );
+      expect(cut, isNot(contains('context size of the server')));
+      expect(cut, contains('model'));
+      final forbidden = aiServerFailureText(
+        AiServerFailure.tokenRefused,
+        statusCode: 403,
+        company: AiCompany.openAi,
+      );
+      expect(forbidden, contains('country'));
+      expect(forbidden, contains('billing'));
+      final refused = aiServerFailureText(
+        AiServerFailure.refused,
+        statusCode: 400,
+        company: AiCompany.gemini,
+      );
+      expect(refused, contains('key'));
+      expect(refused, contains('model'));
+      expect(
+        aiServerFailureText(AiServerFailure.limited, company: AiCompany.groq),
+        contains('credit'),
+      );
+    });
   });
 
   testWidgets('an http address is warned about, an https one is not', (
@@ -453,6 +662,21 @@ void main() {
       await openAiServerScreen(tester, lab);
       await testAiConnection(tester, address: 'http://8.8.8.8/v1');
       await shoot(tester, 'refused');
+    });
+
+    testWidgets('goldens, company, $mode', tags: ['golden'], (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = brightness;
+      useDevice(tester, phone, size: const Size(390, 1100));
+      lab.connectorOverride = FakeCompany(['gpt-5-mini']).connect;
+      await seedAiServer(
+        lab.store,
+        address: AiCompany.openAi.baseAddress,
+        model: 'gpt-5-mini',
+        consent: false,
+      );
+      await openAiServerScreen(tester, lab);
+      await tester.pumpAndSettle();
+      await shoot(tester, 'company');
     });
 
     testWidgets('goldens, tablet, $mode', tags: ['golden'], (tester) async {

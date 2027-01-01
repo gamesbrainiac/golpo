@@ -435,6 +435,8 @@ final class AiServerClient {
       throw AiServerException(switch (status) {
         HttpStatus.unauthorized ||
         HttpStatus.forbidden => AiServerFailure.tokenRefused,
+        HttpStatus.paymentRequired ||
+        HttpStatus.tooManyRequests => AiServerFailure.limited,
         >= 300 && < 400 => AiServerFailure.redirected,
         _ => AiServerFailure.refused,
       }, statusCode: status);
