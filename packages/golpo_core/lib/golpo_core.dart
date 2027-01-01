@@ -153,6 +153,7 @@ export 'src/companion/link/link.dart';
 export 'src/companion/listening/fake_speech_window_recogniser.dart';
 export 'src/companion/listening/listening.dart';
 export 'src/companion/listening/speech_window_recogniser.dart';
+export 'src/companion/map/map.dart';
 export 'src/companion/matching/matching.dart';
 export 'src/companion/mobi/mobi.dart';
 export 'src/companion/model/model.dart';
