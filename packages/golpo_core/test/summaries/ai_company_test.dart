@@ -71,6 +71,10 @@ void main() {
       ]),
       ['gpt-5-mini', 'gpt-4o'],
     );
+    expect(AiCompany.anthropic.chatModels(['claude-a', 'claude-b']), [
+      'claude-a',
+      'claude-b',
+    ]);
     expect(
       AiCompany.gemini.chatModels([
         'models/gemini-2.5-flash',
@@ -93,9 +97,14 @@ void main() {
     );
   });
 
-  test('every company speaks the OpenAI-compatible protocol today', () {
+  test('only Anthropic speaks a protocol of its own', () {
     for (final company in AiCompany.all) {
-      expect(company.protocol, AiCompanyProtocol.openAiCompatible);
+      expect(
+        company.protocol,
+        company == AiCompany.anthropic
+            ? AiCompanyProtocol.anthropicMessages
+            : AiCompanyProtocol.openAiCompatible,
+      );
     }
   });
 }

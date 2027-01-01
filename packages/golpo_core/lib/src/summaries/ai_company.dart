@@ -5,19 +5,24 @@ library;
 
 import 'ai_server_address.dart';
 
-/// Which client speaks to a company. Today every preset is OpenAI-compatible:
-/// `GET {base}/models` and `POST {base}/chat/completions` with a bearer key,
-/// which is what `AiServerClient` does. A company with its own API (task 5.2,
-/// Anthropic) adds a value here and a `SummaryModel` of its own, and nothing
-/// in the summaries changes.
-enum AiCompanyProtocol { openAiCompatible }
+/// The language a company speaks. `AiServerClient` picks it by the address, so
+/// the rules for the connection, the key and the consent are the same for all.
+enum AiCompanyProtocol {
+  /// `GET {base}/models` and `POST {base}/chat/completions`, also what a server
+  /// of the user's own speaks.
+  openAiCompatible,
+
+  /// Anthropic's Messages API, see `anthropic_messages.dart` (task 5.2).
+  anthropicMessages,
+}
 
 /// A company, its fixed HTTPS address and what to leave out of its model list.
 ///
 /// What the documentation of each company says (read 2026-12-31) and what Golpo
 /// does about it:
 ///
-/// * Golpo sends neither `max_tokens` nor `max_completion_tokens`, so the
+/// * To an OpenAI-compatible company Golpo sends neither `max_tokens` nor
+///   `max_completion_tokens`, so the
 ///   difference between them (OpenAI and Groq deprecate `max_tokens`, o-series
 ///   models refuse it) never matters. The answer ends when the model ends it,
 ///   and a `finish_reason` of `length` is an error.
@@ -32,7 +37,13 @@ enum AiCompanyProtocol { openAiCompatible }
 /// * The context size stays the cautious default of D7. The models are larger,
 ///   but a company does not cut text off, so the user may raise it.
 final class AiCompany {
-  AiCompany._(this.id, this.name, this._base, this._notChat);
+  AiCompany._(
+    this.id,
+    this.name,
+    this._base,
+    this._notChat, {
+    this.protocol = AiCompanyProtocol.openAiCompatible,
+  });
 
   /// OpenAI. Base address and bearer key:
   /// https://developers.openai.com/api/reference/resources/chat (2026-12-31).
@@ -71,8 +82,18 @@ final class AiCompany {
     RegExp(r'whisper|tts|playai|orpheus|guard|safeguard', caseSensitive: false),
   );
 
+  /// Anthropic (Claude) through its own API; `anthropic_messages.dart` has the
+  /// links. Every model of its list can chat.
+  static final anthropic = AiCompany._(
+    'anthropic',
+    'Anthropic',
+    'https://api.anthropic.com/v1',
+    RegExp('(?!)'),
+    protocol: AiCompanyProtocol.anthropicMessages,
+  );
+
   /// In the order of the screen.
-  static final all = [openAi, gemini, groq];
+  static final all = [openAi, anthropic, gemini, groq];
 
   /// The company with [id], or null.
   static AiCompany? byId(String id) =>
@@ -94,7 +115,7 @@ final class AiCompany {
   /// For the screen and for the consent: the company the text goes to.
   final String name;
 
-  final protocol = AiCompanyProtocol.openAiCompatible;
+  final AiCompanyProtocol protocol;
 
   final String _base;
   final RegExp _notChat;

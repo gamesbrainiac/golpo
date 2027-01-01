@@ -4,6 +4,7 @@
 @Timeout(Duration(seconds: 30))
 library;
 
+import 'dart:convert' show jsonDecode, utf8;
 import 'dart:io';
 
 import 'package:golpo_core/golpo_core.dart';
@@ -72,6 +73,70 @@ void main() {
     );
     await expectLater(client.models(), throwsA(_badCertificate));
     expect(harness.requests, isEmpty);
+  });
+
+  test('Anthropic is spoken to in its own protocol at its own address', () async {
+    final company = AiCompany.anthropic;
+    final harness = await HttpsHarness.start();
+    addTearDown(harness.close);
+    const base = 'https://api.anthropic.com/v1';
+    harness
+      ..ok(
+        '$base/models',
+        '{"data":[{"id":"claude-a"}],"has_more":false,"last_id":"claude-a"}',
+      )
+      ..ok('$base/models/claude-a', '{"id":"claude-a"}')
+      ..ok(
+        '$base/messages',
+        '{"content":[{"type":"text","text":"He left."}],'
+            '"stop_reason":"end_turn","usage":{"input_tokens":7}}',
+      );
+    AiServerClient clientWith(AiServerToken token) => AiServerClient(
+      company.address,
+      token: token,
+      resolver: harness.resolver,
+      connector: harness.connector,
+      refusals: ReasoningRefusals(),
+    );
+    final client = clientWith(
+      AiServerToken.parse('sk-secret', company.address),
+    );
+    expect(await client.models(), ['claude-a']);
+
+    // The origin alone, as for a server of one's own, does not name Anthropic.
+    for (final other in [
+      AiServerConsent.consentFromStored(company.address.origin),
+      AiServerConsent.givenFor(AiCompany.openAi.address),
+    ]) {
+      expect(
+        () => client.model('claude-a', consent: other),
+        throwsA(isA<AiServerException>()),
+      );
+    }
+    final answer = await client
+        .model('claude-a', consent: AiServerConsent.givenFor(company.address))
+        .answer(instruction: 'Summarise.', text: 'the text');
+    expect((answer.text, answer.readTokens), ('He left.', 7));
+
+    final requests = harness.requestsTo('api.anthropic.com');
+    expect(requests, hasLength(3));
+    for (final request in requests) {
+      expect(request.header('authorization'), 'Bearer sk-secret');
+      expect(request.header('anthropic-version'), isNotNull);
+    }
+    expect(
+      (jsonDecode(utf8.decode(requests.last.body)) as Map)['system'],
+      'Summarise.',
+    );
+    expect(harness.relay.sniNames.toSet(), {'api.anthropic.com'});
+
+    // The key of another company is not sent here.
+    await clientWith(AiServerToken.parse('sk-other', AiCompany.openAi.address))
+        .models();
+    expect(
+      harness.requestsTo('api.anthropic.com').last.header('authorization'),
+      isNull,
+    );
   });
 }
 

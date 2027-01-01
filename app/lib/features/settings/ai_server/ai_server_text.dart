@@ -238,12 +238,13 @@ String aiServerFailureText(
   AiCompany? company,
 }) => company == null
     ? _ownServerText(failure, statusCode)
-    : _companyText(failure, company);
+    : _companyText(failure, statusCode, company);
 
 /// For a company, without the advice about a home network, Ollama or a path
 /// ending in /v1. A refusal says what may be behind it, never the response.
 String _companyText(
   AiServerFailure failure,
+  int? statusCode,
   AiCompany company,
 ) => switch (failure) {
   AiServerFailure.notFound || AiServerFailure.cannotConnect =>
@@ -253,10 +254,20 @@ String _companyText(
     '${company.name} did not accept the request. Check the API key. A 403 '
         'can also mean that the company does not serve your country, or that '
         'your billing or the project of the key does not allow it.',
+  // The answer came and says that the model will not do it.
+  AiServerFailure.refused when statusCode == null =>
+    '${company.name} declined to write about this text. Try again, or choose '
+        'another model under Model.',
+  AiServerFailure.refused when statusCode == 413 =>
+    'The text was too long for ${company.name}. Choose a smaller size under '
+        '"$aiServerContextLabel".',
+  AiServerFailure.refused when (statusCode ?? 0) >= 500 =>
+    '${company.name} has trouble or is overloaded at the moment. Try again '
+        'later.',
   AiServerFailure.refused =>
     '${company.name} refused the request. Check the API key and the name of '
-        'the model, and your account. Some companies answer a wrong key as '
-        'a bad request.',
+        'the model, and your account with its spending limit. Some companies '
+        'answer a wrong key as a bad request.',
   AiServerFailure.answerCutOff =>
     '${company.name} stopped before its answer was complete. Try again. If it '
         'happens again, choose another model under Model: this one may not '

@@ -891,6 +891,9 @@ agents:
   sum-404: { model: opus, role: builder }
   sum-504: { model: sonnet, role: builder }
   sum-502: { model: opus, role: builder }
+  sum-701: { model: opus, role: builder }
+  sum-704: { model: opus, role: builder }
+  sum-702: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -22588,11 +22591,11 @@ Log:
 ### SUM-402 Summaries ahead of time while charging
 status: review
 agent: sum-402
-lease: 2026-12-31T23:17:48Z
+lease: 2027-01-01T01:52:21Z
 depends: SUM-305
 group: add-book-summaries
 priority: medium
-updated: 2026-12-31T23:05:57Z
+updated: 2027-01-01T01:07:21Z
 
 Log:
 - 2026-12-29T19:20:25Z lead: added by lead
@@ -22610,6 +22613,8 @@ Log:
 - 2026-12-31T22:15:50Z sum-402: heartbeat
 - 2026-12-31T22:32:48Z sum-402: heartbeat
 - 2026-12-31T23:05:57Z sum-402: stopped: review fixes committed (dd9a7030); gate 4 stopped; needs gate and second review
+- 2027-01-01T01:03:54Z sum-402: heartbeat
+- 2027-01-01T01:07:21Z sum-402: heartbeat
 
 ### SUM-403 Guide: Ollama and LM Studio, what is sent
 status: backlog
@@ -22640,11 +22645,12 @@ Log:
 - 2026-12-31T22:28:50Z sum-501: done
 
 ### SUM-502 Anthropic with an API key
-status: ready
+status: done
+agent: sum-502
 depends: SUM-305
 group: add-book-summaries
 priority: low
-updated: 2026-12-31T23:05:56Z
+updated: 2027-01-01T02:11:49Z
 
 Log:
 - 2026-12-29T19:20:26Z lead: added by lead
@@ -22654,6 +22660,13 @@ Log:
 - 2026-12-31T22:38:05Z sum-502: heartbeat
 - 2026-12-31T23:05:56Z sum-502: stopped by the lead (owner ends all tasks): built and committed (9f1839f3); gate stopped; needs gate and security review
 - 2026-12-31T23:05:56Z sum-502: released
+- 2027-01-01T01:03:54Z sum-502: claimed
+- 2027-01-01T01:05:20Z sum-502: heartbeat
+- 2027-01-01T02:06:19Z sum-502: heartbeat
+- 2027-01-01T02:06:23Z sum-502: 1b6af399: Anthropic through its Messages API; gate 5x PASS, 2062 scenarios: 1984 passed, 3 skipped, 30 deferred, 45 owner-run; security review needed
+- 2027-01-01T02:06:23Z sum-502: sent to review
+- 2027-01-01T02:11:49Z lead: security review APPROVED at 1b6af399 by a separate opus reviewer; merged; small points go to SUM-704
+- 2027-01-01T02:11:49Z sum-502: done
 
 ### SUM-503 Lead: can a phone app use Sign in with ChatGPT?
 status: done
@@ -22813,7 +22826,7 @@ status: ready
 depends: SUM-305
 group: add-book-summaries
 priority: high
-updated: 2026-12-31T23:05:56Z
+updated: 2027-01-01T02:59:47Z
 
 Log:
 - 2026-12-31T20:59:39Z lead: added by lead
@@ -22822,13 +22835,20 @@ Log:
 - 2026-12-31T21:27:56Z sum-404: heartbeat
 - 2026-12-31T23:05:55Z sum-404: stopped by the lead (owner ends all tasks): finished and committed (6bd249ed); final gate stopped before its end
 - 2026-12-31T23:05:56Z sum-404: released
+- 2027-01-01T01:03:56Z sum-404: claimed
+- 2027-01-01T01:04:45Z sum-404: main merged; Read aloud button changes 3 landing pictures, AI companies make page words incomplete; waiting for a decision before goldens and final gate
+- 2027-01-01T01:06:29Z sum-404: heartbeat
+- 2027-01-01T02:57:45Z sum-404: gate on 6bd249ed: bdd 1977 passed; one test-step failure (mock_store_slow_journey_test), see report; not merged, not published
+- 2027-01-01T02:59:47Z sum-404: published 6bd249ed to gh-pages (f80db6ec) 2027-01-01 on the owner's yes; NOT merged: branch sum-404-next must renew pictures and words with SUM-703 and SUM-705, then merge
+- 2027-01-01T02:59:47Z sum-404: released
 
 ### SUM-504 Recap: advice that fits the company; headphones out while the reading stops
-status: ready
+status: done
+agent: sum-504
 depends: SUM-401,SUM-501
 group: add-book-summaries
 priority: medium
-updated: 2026-12-31T23:05:57Z
+updated: 2027-01-01T02:02:23Z
 
 Log:
 - 2026-12-31T22:29:27Z lead: added by lead
@@ -22836,15 +22856,28 @@ Log:
 - 2026-12-31T22:32:44Z sum-504: heartbeat
 - 2026-12-31T23:05:57Z sum-504: stopped by the lead (owner ends all tasks): committed (5f50da8d); gate stopped; needs gate
 - 2026-12-31T23:05:57Z sum-504: released
+- 2027-01-01T01:03:50Z sum-504: claimed
+- 2027-01-01T01:04:05Z sum-504: heartbeat
+- 2027-01-01T01:04:35Z sum-504: heartbeat
+- 2027-01-01T02:02:22Z sum-504: recap words per company; BecomingNoisy clears goingOn; gate green (audnexus flake rerun ok)
+- 2027-01-01T02:02:23Z sum-504: done
 
 ### SUM-701 Trial: find people and places with the chapter summary
-status: backlog
+status: done
+agent: sum-701
 group: add-book-summaries
 priority: high
-updated: 2027-01-01T01:02:44Z
+updated: 2027-01-01T02:29:22Z
 
 Log:
 - 2027-01-01T01:02:44Z lead: added by lead
+- 2027-01-01T01:04:05Z sum-701: claimed
+- 2027-01-01T01:31:20Z sum-701: heartbeat
+- 2027-01-01T01:48:26Z sum-701: heartbeat
+- 2027-01-01T02:01:37Z sum-701: heartbeat
+- 2027-01-01T02:18:32Z sum-701: heartbeat
+- 2027-01-01T02:29:21Z sum-701: Decision in design.md D20: second request over the chapter text plus a numbered join request; 75 of 75 main people with Gemma 4 26B, no wrong join accepted
+- 2027-01-01T02:29:22Z sum-701: done
 
 ### SUM-702 People and places found, checked, joined and stored
 status: backlog
@@ -22867,14 +22900,18 @@ Log:
 - 2027-01-01T01:02:44Z lead: added by lead
 
 ### SUM-704 Context sizes up to 1,000,000 tokens
-status: backlog
+status: doing
+agent: sum-704
+lease: 2027-01-01T03:11:42Z
 depends: SUM-502
 group: add-book-summaries
 priority: high
-updated: 2027-01-01T01:02:44Z
+updated: 2027-01-01T02:26:42Z
 
 Log:
 - 2027-01-01T01:02:44Z lead: added by lead
+- 2027-01-01T02:13:50Z sum-704: claimed
+- 2027-01-01T02:26:42Z sum-704: heartbeat
 
 ### SUM-705 Several AI sources, one in use for all books
 status: backlog
@@ -22885,4 +22922,14 @@ updated: 2027-01-01T01:02:45Z
 
 Log:
 - 2027-01-01T01:02:45Z lead: added by lead
+
+### SUM-706 Option: story so far from the whole text heard, off by default
+status: backlog
+depends: SUM-702,SUM-705
+group: add-book-summaries
+priority: medium
+updated: 2027-01-01T01:05:06Z
+
+Log:
+- 2027-01-01T01:05:06Z lead: added by lead
 

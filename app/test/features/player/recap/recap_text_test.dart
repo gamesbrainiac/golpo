@@ -17,9 +17,10 @@ void main() {
     SummarySubject subject = story,
     bool hasText = true,
     bool maybe = false,
+    AiCompany? company,
   }) => recapEndedMessage(
     subject,
-    RecapEnded(why, mayHideRefusal: maybe),
+    RecapEnded(why, mayHideRefusal: maybe, company: company),
     hasText: hasText,
   );
 
@@ -34,6 +35,28 @@ void main() {
     );
     expect(gone.text, contains('does not know the model'));
     expect(gone.steps.first, RecapStep.aiSettings);
+  });
+
+  test('with a company, no word fits only a server of the user\'s own', () {
+    for (final company in AiCompany.all) {
+      for (final failure in AiServerFailure.values) {
+        final text = of(SummaryServerFailed(failure), company: company).text;
+        for (final own in ['OLLAMA_HOST', 'same network', "server's context"]) {
+          expect(text, isNot(contains(own)), reason: '${company.id} $failure');
+        }
+      }
+      final cut = of(const SummaryTextCutOff(), company: company);
+      expect(cut.text, contains(company.name));
+      expect(cut.text, isNot(contains('on the server')));
+      expect(cut.steps, contains(RecapStep.aiSettings));
+    }
+    expect(
+      of(
+        const AiServerException(AiServerFailure.cannotConnect),
+        company: AiCompany.openAi,
+      ).text,
+      contains('OpenAI'),
+    );
   });
 
   test('a refusal of the system leads to its settings', () {
