@@ -22997,14 +22997,16 @@ Log:
 - 2027-01-01T06:15:57Z tst-101: done
 
 ### TXT-333 Library card: a symbol at the top right when the book has a text (mockup A)
-status: ready
+status: done
 group: add-companion-texts
 priority: high
-updated: 2027-01-01T12:19:40Z
+updated: 2027-01-01T14:01:21Z
 
 Log:
 - 2027-01-01T12:19:40Z lead: added by lead
 - 2027-01-01T12:19:40Z lead: owner chose mockup A (dark disc), 2027-01-01; tasks.md 3.33
+- 2027-01-01T14:01:21Z lead: moved to done
+- 2027-01-01T14:01:21Z lead: merged (f14d47fe), gate green, pictures looked at
 
 ### LIB-326 Library header: 10 points of room under the + button (mockup A)
 status: ready
@@ -23020,14 +23022,15 @@ Log:
 ### SET-101 Settings: an overview with an icon and the state per section, and a page for each (mockup B)
 status: doing
 agent: set-101
-lease: 2027-01-01T13:41:50Z
+lease: 2027-01-01T14:10:50Z
 group: settings-overview
 priority: high
-updated: 2027-01-01T12:56:50Z
+updated: 2027-01-01T13:25:50Z
 
 Log:
 - 2027-01-01T12:56:25Z lead: added by lead
 - 2027-01-01T12:56:50Z set-101: claimed
+- 2027-01-01T13:25:50Z set-101: heartbeat
 
 ### SET-102 Settings: overview and page side by side on a wide window
 status: ready
