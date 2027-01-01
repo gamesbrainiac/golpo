@@ -10152,6 +10152,931 @@ class BookSummariesCompanion extends UpdateCompanion<BookSummaryRow> {
   }
 }
 
+class $ChapterNameRowsTable extends ChapterNameRows
+    with TableInfo<$ChapterNameRowsTable, ChapterNamesRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ChapterNameRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _bookIdMeta = const VerificationMeta('bookId');
+  @override
+  late final GeneratedColumn<String> bookId = GeneratedColumn<String>(
+    'book_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES items (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _textChapterMeta = const VerificationMeta(
+    'textChapter',
+  );
+  @override
+  late final GeneratedColumn<int> textChapter = GeneratedColumn<int>(
+    'text_chapter',
+    aliasedName,
+    false,
+    check: () => const CustomExpression<bool>('"text_chapter" >= 0'),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _audioChapterMeta = const VerificationMeta(
+    'audioChapter',
+  );
+  @override
+  late final GeneratedColumn<int> audioChapter = GeneratedColumn<int>(
+    'audio_chapter',
+    aliasedName,
+    false,
+    check: () => const CustomExpression<bool>('"audio_chapter" >= 0'),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _blockEndMeta = const VerificationMeta(
+    'blockEnd',
+  );
+  @override
+  late final GeneratedColumn<int> blockEnd = GeneratedColumn<int>(
+    'block_end',
+    aliasedName,
+    false,
+    check: () => const CustomExpression<bool>('"block_end" >= 0'),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _modelMeta = const VerificationMeta('model');
+  @override
+  late final GeneratedColumn<String> model = GeneratedColumn<String>(
+    'model',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fingerprintMeta = const VerificationMeta(
+    'fingerprint',
+  );
+  @override
+  late final GeneratedColumn<String> fingerprint = GeneratedColumn<String>(
+    'fingerprint',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bodyMeta = const VerificationMeta('body');
+  @override
+  late final GeneratedColumn<String> body = GeneratedColumn<String>(
+    'body',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    bookId,
+    textChapter,
+    audioChapter,
+    blockEnd,
+    model,
+    fingerprint,
+    body,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'chapter_names';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ChapterNamesRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('book_id')) {
+      context.handle(
+        _bookIdMeta,
+        bookId.isAcceptableOrUnknown(data['book_id']!, _bookIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bookIdMeta);
+    }
+    if (data.containsKey('text_chapter')) {
+      context.handle(
+        _textChapterMeta,
+        textChapter.isAcceptableOrUnknown(
+          data['text_chapter']!,
+          _textChapterMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_textChapterMeta);
+    }
+    if (data.containsKey('audio_chapter')) {
+      context.handle(
+        _audioChapterMeta,
+        audioChapter.isAcceptableOrUnknown(
+          data['audio_chapter']!,
+          _audioChapterMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_audioChapterMeta);
+    }
+    if (data.containsKey('block_end')) {
+      context.handle(
+        _blockEndMeta,
+        blockEnd.isAcceptableOrUnknown(data['block_end']!, _blockEndMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_blockEndMeta);
+    }
+    if (data.containsKey('model')) {
+      context.handle(
+        _modelMeta,
+        model.isAcceptableOrUnknown(data['model']!, _modelMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_modelMeta);
+    }
+    if (data.containsKey('fingerprint')) {
+      context.handle(
+        _fingerprintMeta,
+        fingerprint.isAcceptableOrUnknown(
+          data['fingerprint']!,
+          _fingerprintMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_fingerprintMeta);
+    }
+    if (data.containsKey('body')) {
+      context.handle(
+        _bodyMeta,
+        body.isAcceptableOrUnknown(data['body']!, _bodyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bodyMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {bookId, textChapter};
+  @override
+  ChapterNamesRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ChapterNamesRow(
+      bookId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}book_id'],
+      )!,
+      textChapter: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}text_chapter'],
+      )!,
+      audioChapter: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}audio_chapter'],
+      )!,
+      blockEnd: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}block_end'],
+      )!,
+      model: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}model'],
+      )!,
+      fingerprint: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fingerprint'],
+      )!,
+      body: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}body'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ChapterNameRowsTable createAlias(String alias) {
+    return $ChapterNameRowsTable(attachedDatabase, alias);
+  }
+}
+
+class ChapterNamesRow extends DataClass implements Insertable<ChapterNamesRow> {
+  /// The book.
+  final String bookId;
+
+  /// The text chapter's index.
+  final int textChapter;
+
+  /// How far the text reached: the audio chapter ...
+  final int audioChapter;
+
+  /// ... and the first block of the text chapter that was not part of it.
+  final int blockEnd;
+
+  /// The model that was asked.
+  final String model;
+
+  /// Fingerprint of the text and the instruction.
+  final String fingerprint;
+
+  /// The names as JSON.
+  final String body;
+
+  /// When they were found.
+  final DateTime createdAt;
+  const ChapterNamesRow({
+    required this.bookId,
+    required this.textChapter,
+    required this.audioChapter,
+    required this.blockEnd,
+    required this.model,
+    required this.fingerprint,
+    required this.body,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['book_id'] = Variable<String>(bookId);
+    map['text_chapter'] = Variable<int>(textChapter);
+    map['audio_chapter'] = Variable<int>(audioChapter);
+    map['block_end'] = Variable<int>(blockEnd);
+    map['model'] = Variable<String>(model);
+    map['fingerprint'] = Variable<String>(fingerprint);
+    map['body'] = Variable<String>(body);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  ChapterNameRowsCompanion toCompanion(bool nullToAbsent) {
+    return ChapterNameRowsCompanion(
+      bookId: Value(bookId),
+      textChapter: Value(textChapter),
+      audioChapter: Value(audioChapter),
+      blockEnd: Value(blockEnd),
+      model: Value(model),
+      fingerprint: Value(fingerprint),
+      body: Value(body),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory ChapterNamesRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ChapterNamesRow(
+      bookId: serializer.fromJson<String>(json['bookId']),
+      textChapter: serializer.fromJson<int>(json['textChapter']),
+      audioChapter: serializer.fromJson<int>(json['audioChapter']),
+      blockEnd: serializer.fromJson<int>(json['blockEnd']),
+      model: serializer.fromJson<String>(json['model']),
+      fingerprint: serializer.fromJson<String>(json['fingerprint']),
+      body: serializer.fromJson<String>(json['body']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'bookId': serializer.toJson<String>(bookId),
+      'textChapter': serializer.toJson<int>(textChapter),
+      'audioChapter': serializer.toJson<int>(audioChapter),
+      'blockEnd': serializer.toJson<int>(blockEnd),
+      'model': serializer.toJson<String>(model),
+      'fingerprint': serializer.toJson<String>(fingerprint),
+      'body': serializer.toJson<String>(body),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  ChapterNamesRow copyWith({
+    String? bookId,
+    int? textChapter,
+    int? audioChapter,
+    int? blockEnd,
+    String? model,
+    String? fingerprint,
+    String? body,
+    DateTime? createdAt,
+  }) => ChapterNamesRow(
+    bookId: bookId ?? this.bookId,
+    textChapter: textChapter ?? this.textChapter,
+    audioChapter: audioChapter ?? this.audioChapter,
+    blockEnd: blockEnd ?? this.blockEnd,
+    model: model ?? this.model,
+    fingerprint: fingerprint ?? this.fingerprint,
+    body: body ?? this.body,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  ChapterNamesRow copyWithCompanion(ChapterNameRowsCompanion data) {
+    return ChapterNamesRow(
+      bookId: data.bookId.present ? data.bookId.value : this.bookId,
+      textChapter: data.textChapter.present
+          ? data.textChapter.value
+          : this.textChapter,
+      audioChapter: data.audioChapter.present
+          ? data.audioChapter.value
+          : this.audioChapter,
+      blockEnd: data.blockEnd.present ? data.blockEnd.value : this.blockEnd,
+      model: data.model.present ? data.model.value : this.model,
+      fingerprint: data.fingerprint.present
+          ? data.fingerprint.value
+          : this.fingerprint,
+      body: data.body.present ? data.body.value : this.body,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ChapterNamesRow(')
+          ..write('bookId: $bookId, ')
+          ..write('textChapter: $textChapter, ')
+          ..write('audioChapter: $audioChapter, ')
+          ..write('blockEnd: $blockEnd, ')
+          ..write('model: $model, ')
+          ..write('fingerprint: $fingerprint, ')
+          ..write('body: $body, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    bookId,
+    textChapter,
+    audioChapter,
+    blockEnd,
+    model,
+    fingerprint,
+    body,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ChapterNamesRow &&
+          other.bookId == this.bookId &&
+          other.textChapter == this.textChapter &&
+          other.audioChapter == this.audioChapter &&
+          other.blockEnd == this.blockEnd &&
+          other.model == this.model &&
+          other.fingerprint == this.fingerprint &&
+          other.body == this.body &&
+          other.createdAt == this.createdAt);
+}
+
+class ChapterNameRowsCompanion extends UpdateCompanion<ChapterNamesRow> {
+  final Value<String> bookId;
+  final Value<int> textChapter;
+  final Value<int> audioChapter;
+  final Value<int> blockEnd;
+  final Value<String> model;
+  final Value<String> fingerprint;
+  final Value<String> body;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const ChapterNameRowsCompanion({
+    this.bookId = const Value.absent(),
+    this.textChapter = const Value.absent(),
+    this.audioChapter = const Value.absent(),
+    this.blockEnd = const Value.absent(),
+    this.model = const Value.absent(),
+    this.fingerprint = const Value.absent(),
+    this.body = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ChapterNameRowsCompanion.insert({
+    required String bookId,
+    required int textChapter,
+    required int audioChapter,
+    required int blockEnd,
+    required String model,
+    required String fingerprint,
+    required String body,
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : bookId = Value(bookId),
+       textChapter = Value(textChapter),
+       audioChapter = Value(audioChapter),
+       blockEnd = Value(blockEnd),
+       model = Value(model),
+       fingerprint = Value(fingerprint),
+       body = Value(body),
+       createdAt = Value(createdAt);
+  static Insertable<ChapterNamesRow> custom({
+    Expression<String>? bookId,
+    Expression<int>? textChapter,
+    Expression<int>? audioChapter,
+    Expression<int>? blockEnd,
+    Expression<String>? model,
+    Expression<String>? fingerprint,
+    Expression<String>? body,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (bookId != null) 'book_id': bookId,
+      if (textChapter != null) 'text_chapter': textChapter,
+      if (audioChapter != null) 'audio_chapter': audioChapter,
+      if (blockEnd != null) 'block_end': blockEnd,
+      if (model != null) 'model': model,
+      if (fingerprint != null) 'fingerprint': fingerprint,
+      if (body != null) 'body': body,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ChapterNameRowsCompanion copyWith({
+    Value<String>? bookId,
+    Value<int>? textChapter,
+    Value<int>? audioChapter,
+    Value<int>? blockEnd,
+    Value<String>? model,
+    Value<String>? fingerprint,
+    Value<String>? body,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return ChapterNameRowsCompanion(
+      bookId: bookId ?? this.bookId,
+      textChapter: textChapter ?? this.textChapter,
+      audioChapter: audioChapter ?? this.audioChapter,
+      blockEnd: blockEnd ?? this.blockEnd,
+      model: model ?? this.model,
+      fingerprint: fingerprint ?? this.fingerprint,
+      body: body ?? this.body,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (bookId.present) {
+      map['book_id'] = Variable<String>(bookId.value);
+    }
+    if (textChapter.present) {
+      map['text_chapter'] = Variable<int>(textChapter.value);
+    }
+    if (audioChapter.present) {
+      map['audio_chapter'] = Variable<int>(audioChapter.value);
+    }
+    if (blockEnd.present) {
+      map['block_end'] = Variable<int>(blockEnd.value);
+    }
+    if (model.present) {
+      map['model'] = Variable<String>(model.value);
+    }
+    if (fingerprint.present) {
+      map['fingerprint'] = Variable<String>(fingerprint.value);
+    }
+    if (body.present) {
+      map['body'] = Variable<String>(body.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ChapterNameRowsCompanion(')
+          ..write('bookId: $bookId, ')
+          ..write('textChapter: $textChapter, ')
+          ..write('audioChapter: $audioChapter, ')
+          ..write('blockEnd: $blockEnd, ')
+          ..write('model: $model, ')
+          ..write('fingerprint: $fingerprint, ')
+          ..write('body: $body, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $JoinedNameRowsTable extends JoinedNameRows
+    with TableInfo<$JoinedNameRowsTable, JoinedNamesRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $JoinedNameRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _bookIdMeta = const VerificationMeta('bookId');
+  @override
+  late final GeneratedColumn<String> bookId = GeneratedColumn<String>(
+    'book_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES items (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _modelMeta = const VerificationMeta('model');
+  @override
+  late final GeneratedColumn<String> model = GeneratedColumn<String>(
+    'model',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fingerprintMeta = const VerificationMeta(
+    'fingerprint',
+  );
+  @override
+  late final GeneratedColumn<String> fingerprint = GeneratedColumn<String>(
+    'fingerprint',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bodyMeta = const VerificationMeta('body');
+  @override
+  late final GeneratedColumn<String> body = GeneratedColumn<String>(
+    'body',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    bookId,
+    model,
+    fingerprint,
+    body,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'joined_names';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<JoinedNamesRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('book_id')) {
+      context.handle(
+        _bookIdMeta,
+        bookId.isAcceptableOrUnknown(data['book_id']!, _bookIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bookIdMeta);
+    }
+    if (data.containsKey('model')) {
+      context.handle(
+        _modelMeta,
+        model.isAcceptableOrUnknown(data['model']!, _modelMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_modelMeta);
+    }
+    if (data.containsKey('fingerprint')) {
+      context.handle(
+        _fingerprintMeta,
+        fingerprint.isAcceptableOrUnknown(
+          data['fingerprint']!,
+          _fingerprintMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_fingerprintMeta);
+    }
+    if (data.containsKey('body')) {
+      context.handle(
+        _bodyMeta,
+        body.isAcceptableOrUnknown(data['body']!, _bodyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bodyMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {bookId};
+  @override
+  JoinedNamesRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return JoinedNamesRow(
+      bookId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}book_id'],
+      )!,
+      model: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}model'],
+      )!,
+      fingerprint: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fingerprint'],
+      )!,
+      body: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}body'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $JoinedNameRowsTable createAlias(String alias) {
+    return $JoinedNameRowsTable(attachedDatabase, alias);
+  }
+}
+
+class JoinedNamesRow extends DataClass implements Insertable<JoinedNamesRow> {
+  /// The book.
+  final String bookId;
+
+  /// The model that joined them.
+  final String model;
+
+  /// Fingerprint of the chapters they are from and the instruction.
+  final String fingerprint;
+
+  /// The chapters and the joined names as JSON.
+  final String body;
+
+  /// When they were joined.
+  final DateTime createdAt;
+  const JoinedNamesRow({
+    required this.bookId,
+    required this.model,
+    required this.fingerprint,
+    required this.body,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['book_id'] = Variable<String>(bookId);
+    map['model'] = Variable<String>(model);
+    map['fingerprint'] = Variable<String>(fingerprint);
+    map['body'] = Variable<String>(body);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  JoinedNameRowsCompanion toCompanion(bool nullToAbsent) {
+    return JoinedNameRowsCompanion(
+      bookId: Value(bookId),
+      model: Value(model),
+      fingerprint: Value(fingerprint),
+      body: Value(body),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory JoinedNamesRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return JoinedNamesRow(
+      bookId: serializer.fromJson<String>(json['bookId']),
+      model: serializer.fromJson<String>(json['model']),
+      fingerprint: serializer.fromJson<String>(json['fingerprint']),
+      body: serializer.fromJson<String>(json['body']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'bookId': serializer.toJson<String>(bookId),
+      'model': serializer.toJson<String>(model),
+      'fingerprint': serializer.toJson<String>(fingerprint),
+      'body': serializer.toJson<String>(body),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  JoinedNamesRow copyWith({
+    String? bookId,
+    String? model,
+    String? fingerprint,
+    String? body,
+    DateTime? createdAt,
+  }) => JoinedNamesRow(
+    bookId: bookId ?? this.bookId,
+    model: model ?? this.model,
+    fingerprint: fingerprint ?? this.fingerprint,
+    body: body ?? this.body,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  JoinedNamesRow copyWithCompanion(JoinedNameRowsCompanion data) {
+    return JoinedNamesRow(
+      bookId: data.bookId.present ? data.bookId.value : this.bookId,
+      model: data.model.present ? data.model.value : this.model,
+      fingerprint: data.fingerprint.present
+          ? data.fingerprint.value
+          : this.fingerprint,
+      body: data.body.present ? data.body.value : this.body,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('JoinedNamesRow(')
+          ..write('bookId: $bookId, ')
+          ..write('model: $model, ')
+          ..write('fingerprint: $fingerprint, ')
+          ..write('body: $body, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(bookId, model, fingerprint, body, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is JoinedNamesRow &&
+          other.bookId == this.bookId &&
+          other.model == this.model &&
+          other.fingerprint == this.fingerprint &&
+          other.body == this.body &&
+          other.createdAt == this.createdAt);
+}
+
+class JoinedNameRowsCompanion extends UpdateCompanion<JoinedNamesRow> {
+  final Value<String> bookId;
+  final Value<String> model;
+  final Value<String> fingerprint;
+  final Value<String> body;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const JoinedNameRowsCompanion({
+    this.bookId = const Value.absent(),
+    this.model = const Value.absent(),
+    this.fingerprint = const Value.absent(),
+    this.body = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  JoinedNameRowsCompanion.insert({
+    required String bookId,
+    required String model,
+    required String fingerprint,
+    required String body,
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : bookId = Value(bookId),
+       model = Value(model),
+       fingerprint = Value(fingerprint),
+       body = Value(body),
+       createdAt = Value(createdAt);
+  static Insertable<JoinedNamesRow> custom({
+    Expression<String>? bookId,
+    Expression<String>? model,
+    Expression<String>? fingerprint,
+    Expression<String>? body,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (bookId != null) 'book_id': bookId,
+      if (model != null) 'model': model,
+      if (fingerprint != null) 'fingerprint': fingerprint,
+      if (body != null) 'body': body,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  JoinedNameRowsCompanion copyWith({
+    Value<String>? bookId,
+    Value<String>? model,
+    Value<String>? fingerprint,
+    Value<String>? body,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return JoinedNameRowsCompanion(
+      bookId: bookId ?? this.bookId,
+      model: model ?? this.model,
+      fingerprint: fingerprint ?? this.fingerprint,
+      body: body ?? this.body,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (bookId.present) {
+      map['book_id'] = Variable<String>(bookId.value);
+    }
+    if (model.present) {
+      map['model'] = Variable<String>(model.value);
+    }
+    if (fingerprint.present) {
+      map['fingerprint'] = Variable<String>(fingerprint.value);
+    }
+    if (body.present) {
+      map['body'] = Variable<String>(body.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('JoinedNameRowsCompanion(')
+          ..write('bookId: $bookId, ')
+          ..write('model: $model, ')
+          ..write('fingerprint: $fingerprint, ')
+          ..write('body: $body, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LibraryDatabase extends GeneratedDatabase {
   _$LibraryDatabase(QueryExecutor e) : super(e);
   $LibraryDatabaseManager get managers => $LibraryDatabaseManager(this);
@@ -10186,6 +11111,10 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
   late final $HeardBeforeAnswersTable heardBeforeAnswers =
       $HeardBeforeAnswersTable(this);
   late final $BookSummariesTable bookSummaries = $BookSummariesTable(this);
+  late final $ChapterNameRowsTable chapterNameRows = $ChapterNameRowsTable(
+    this,
+  );
+  late final $JoinedNameRowsTable joinedNameRows = $JoinedNameRowsTable(this);
   late final Index itemsParentOrder = Index(
     'items_parent_order',
     'CREATE INDEX items_parent_order ON items (parent_id, sort_order)',
@@ -10263,6 +11192,8 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
     playedStretches,
     heardBeforeAnswers,
     bookSummaries,
+    chapterNameRows,
+    joinedNameRows,
     itemsParentOrder,
     itemsTitleNormalized,
     itemsContentHash,
@@ -10390,6 +11321,20 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('book_summaries', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'items',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('chapter_names', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'items',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('joined_names', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -10734,6 +11679,46 @@ final class $$ItemsTableReferences
     ).filter((f) => f.bookId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_bookSummariesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$ChapterNameRowsTable, List<ChapterNamesRow>>
+  _chapterNameRowsRefsTable(_$LibraryDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.chapterNameRows,
+        aliasName: 'items__id__chapter_names__book_id',
+      );
+
+  $$ChapterNameRowsTableProcessedTableManager get chapterNameRowsRefs {
+    final manager = $$ChapterNameRowsTableTableManager(
+      $_db,
+      $_db.chapterNameRows,
+    ).filter((f) => f.bookId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _chapterNameRowsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$JoinedNameRowsTable, List<JoinedNamesRow>>
+  _joinedNameRowsRefsTable(_$LibraryDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.joinedNameRows,
+        aliasName: 'items__id__joined_names__book_id',
+      );
+
+  $$JoinedNameRowsTableProcessedTableManager get joinedNameRowsRefs {
+    final manager = $$JoinedNameRowsTableTableManager(
+      $_db,
+      $_db.joinedNameRows,
+    ).filter((f) => f.bookId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_joinedNameRowsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -11174,6 +12159,56 @@ class $$ItemsTableFilterComposer
           }) => $$BookSummariesTableFilterComposer(
             $db: $db,
             $table: $db.bookSummaries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> chapterNameRowsRefs(
+    Expression<bool> Function($$ChapterNameRowsTableFilterComposer f) f,
+  ) {
+    final $$ChapterNameRowsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.chapterNameRows,
+      getReferencedColumn: (t) => t.bookId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ChapterNameRowsTableFilterComposer(
+            $db: $db,
+            $table: $db.chapterNameRows,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> joinedNameRowsRefs(
+    Expression<bool> Function($$JoinedNameRowsTableFilterComposer f) f,
+  ) {
+    final $$JoinedNameRowsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.joinedNameRows,
+      getReferencedColumn: (t) => t.bookId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$JoinedNameRowsTableFilterComposer(
+            $db: $db,
+            $table: $db.joinedNameRows,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -11704,6 +12739,56 @@ class $$ItemsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> chapterNameRowsRefs<T extends Object>(
+    Expression<T> Function($$ChapterNameRowsTableAnnotationComposer a) f,
+  ) {
+    final $$ChapterNameRowsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.chapterNameRows,
+      getReferencedColumn: (t) => t.bookId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ChapterNameRowsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.chapterNameRows,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> joinedNameRowsRefs<T extends Object>(
+    Expression<T> Function($$JoinedNameRowsTableAnnotationComposer a) f,
+  ) {
+    final $$JoinedNameRowsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.joinedNameRows,
+      getReferencedColumn: (t) => t.bookId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$JoinedNameRowsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.joinedNameRows,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ItemsTableTableManager
@@ -11735,6 +12820,8 @@ class $$ItemsTableTableManager
             bool playedStretchesRefs,
             bool heardBeforeAnswersRefs,
             bool bookSummariesRefs,
+            bool chapterNameRowsRefs,
+            bool joinedNameRowsRefs,
           })
         > {
   $$ItemsTableTableManager(_$LibraryDatabase db, $ItemsTable table)
@@ -11837,6 +12924,8 @@ class $$ItemsTableTableManager
                 playedStretchesRefs = false,
                 heardBeforeAnswersRefs = false,
                 bookSummariesRefs = false,
+                chapterNameRowsRefs = false,
+                joinedNameRowsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -11855,6 +12944,8 @@ class $$ItemsTableTableManager
                     if (playedStretchesRefs) db.playedStretches,
                     if (heardBeforeAnswersRefs) db.heardBeforeAnswers,
                     if (bookSummariesRefs) db.bookSummaries,
+                    if (chapterNameRowsRefs) db.chapterNameRows,
+                    if (joinedNameRowsRefs) db.joinedNameRows,
                   ],
                   addJoins:
                       <
@@ -12168,6 +13259,46 @@ class $$ItemsTableTableManager
                           referencedColumn: 'book_id',
                           typedResults: items,
                         ),
+                      if (chapterNameRowsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Item,
+                          $ItemsTable,
+                          ChapterNamesRow,
+                          $ChapterNameRowsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ItemsTableReferences
+                              ._chapterNameRowsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ItemsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).chapterNameRowsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'book_id',
+                          typedResults: items,
+                        ),
+                      if (joinedNameRowsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Item,
+                          $ItemsTable,
+                          JoinedNamesRow,
+                          $JoinedNameRowsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ItemsTableReferences
+                              ._joinedNameRowsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ItemsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).joinedNameRowsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'book_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -12204,6 +13335,8 @@ typedef $$ItemsTableProcessedTableManager =
         bool playedStretchesRefs,
         bool heardBeforeAnswersRefs,
         bool bookSummariesRefs,
+        bool chapterNameRowsRefs,
+        bool joinedNameRowsRefs,
       })
     >;
 typedef $$BookPartsTableCreateCompanionBuilder = BookPartsCompanion Function({
@@ -18838,6 +19971,723 @@ typedef $$BookSummariesTableProcessedTableManager =
       BookSummaryRow,
       PrefetchHooks Function({bool bookId})
     >;
+typedef $$ChapterNameRowsTableCreateCompanionBuilder =
+    ChapterNameRowsCompanion Function({
+      required String bookId,
+      required int textChapter,
+      required int audioChapter,
+      required int blockEnd,
+      required String model,
+      required String fingerprint,
+      required String body,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$ChapterNameRowsTableUpdateCompanionBuilder =
+    ChapterNameRowsCompanion Function({
+      Value<String> bookId,
+      Value<int> textChapter,
+      Value<int> audioChapter,
+      Value<int> blockEnd,
+      Value<String> model,
+      Value<String> fingerprint,
+      Value<String> body,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$ChapterNameRowsTableReferences
+    extends
+        BaseReferences<
+          _$LibraryDatabase,
+          $ChapterNameRowsTable,
+          ChapterNamesRow
+        > {
+  $$ChapterNameRowsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ItemsTable _bookIdTable(_$LibraryDatabase db) =>
+      db.items.createAlias('chapter_names__book_id__items__id');
+
+  $$ItemsTableProcessedTableManager get bookId {
+    final $_column = $_itemColumn<String>('book_id')!;
+
+    final manager = $$ItemsTableTableManager(
+      $_db,
+      $_db.items,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_bookIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ChapterNameRowsTableFilterComposer
+    extends Composer<_$LibraryDatabase, $ChapterNameRowsTable> {
+  $$ChapterNameRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get textChapter => $composableBuilder(
+    column: $table.textChapter,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get audioChapter => $composableBuilder(
+    column: $table.audioChapter,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get blockEnd => $composableBuilder(
+    column: $table.blockEnd,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get model => $composableBuilder(
+    column: $table.model,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fingerprint => $composableBuilder(
+    column: $table.fingerprint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ItemsTableFilterComposer get bookId {
+    final $$ItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.items,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.items,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ChapterNameRowsTableOrderingComposer
+    extends Composer<_$LibraryDatabase, $ChapterNameRowsTable> {
+  $$ChapterNameRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get textChapter => $composableBuilder(
+    column: $table.textChapter,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get audioChapter => $composableBuilder(
+    column: $table.audioChapter,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get blockEnd => $composableBuilder(
+    column: $table.blockEnd,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get model => $composableBuilder(
+    column: $table.model,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fingerprint => $composableBuilder(
+    column: $table.fingerprint,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ItemsTableOrderingComposer get bookId {
+    final $$ItemsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.items,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemsTableOrderingComposer(
+            $db: $db,
+            $table: $db.items,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ChapterNameRowsTableAnnotationComposer
+    extends Composer<_$LibraryDatabase, $ChapterNameRowsTable> {
+  $$ChapterNameRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get textChapter => $composableBuilder(
+    column: $table.textChapter,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get audioChapter => $composableBuilder(
+    column: $table.audioChapter,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get blockEnd =>
+      $composableBuilder(column: $table.blockEnd, builder: (column) => column);
+
+  GeneratedColumn<String> get model =>
+      $composableBuilder(column: $table.model, builder: (column) => column);
+
+  GeneratedColumn<String> get fingerprint => $composableBuilder(
+    column: $table.fingerprint,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get body =>
+      $composableBuilder(column: $table.body, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$ItemsTableAnnotationComposer get bookId {
+    final $$ItemsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.items,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.items,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ChapterNameRowsTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $ChapterNameRowsTable,
+          ChapterNamesRow,
+          $$ChapterNameRowsTableFilterComposer,
+          $$ChapterNameRowsTableOrderingComposer,
+          $$ChapterNameRowsTableAnnotationComposer,
+          $$ChapterNameRowsTableCreateCompanionBuilder,
+          $$ChapterNameRowsTableUpdateCompanionBuilder,
+          (ChapterNamesRow, $$ChapterNameRowsTableReferences),
+          ChapterNamesRow,
+          PrefetchHooks Function({bool bookId})
+        > {
+  $$ChapterNameRowsTableTableManager(
+    _$LibraryDatabase db,
+    $ChapterNameRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ChapterNameRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ChapterNameRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ChapterNameRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> bookId = const Value.absent(),
+                Value<int> textChapter = const Value.absent(),
+                Value<int> audioChapter = const Value.absent(),
+                Value<int> blockEnd = const Value.absent(),
+                Value<String> model = const Value.absent(),
+                Value<String> fingerprint = const Value.absent(),
+                Value<String> body = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ChapterNameRowsCompanion(
+                bookId: bookId,
+                textChapter: textChapter,
+                audioChapter: audioChapter,
+                blockEnd: blockEnd,
+                model: model,
+                fingerprint: fingerprint,
+                body: body,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String bookId,
+                required int textChapter,
+                required int audioChapter,
+                required int blockEnd,
+                required String model,
+                required String fingerprint,
+                required String body,
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ChapterNameRowsCompanion.insert(
+                bookId: bookId,
+                textChapter: textChapter,
+                audioChapter: audioChapter,
+                blockEnd: blockEnd,
+                model: model,
+                fingerprint: fingerprint,
+                body: body,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ChapterNameRowsTable, ChapterNamesRow>(table),
+                  $$ChapterNameRowsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({bookId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (bookId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.bookId,
+                        referencedTable: $$ChapterNameRowsTableReferences
+                            ._bookIdTable(db),
+                        referencedColumn: $$ChapterNameRowsTableReferences
+                            ._bookIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ChapterNameRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $ChapterNameRowsTable,
+      ChapterNamesRow,
+      $$ChapterNameRowsTableFilterComposer,
+      $$ChapterNameRowsTableOrderingComposer,
+      $$ChapterNameRowsTableAnnotationComposer,
+      $$ChapterNameRowsTableCreateCompanionBuilder,
+      $$ChapterNameRowsTableUpdateCompanionBuilder,
+      (ChapterNamesRow, $$ChapterNameRowsTableReferences),
+      ChapterNamesRow,
+      PrefetchHooks Function({bool bookId})
+    >;
+typedef $$JoinedNameRowsTableCreateCompanionBuilder =
+    JoinedNameRowsCompanion Function({
+      required String bookId,
+      required String model,
+      required String fingerprint,
+      required String body,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$JoinedNameRowsTableUpdateCompanionBuilder =
+    JoinedNameRowsCompanion Function({
+      Value<String> bookId,
+      Value<String> model,
+      Value<String> fingerprint,
+      Value<String> body,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$JoinedNameRowsTableReferences
+    extends
+        BaseReferences<
+          _$LibraryDatabase,
+          $JoinedNameRowsTable,
+          JoinedNamesRow
+        > {
+  $$JoinedNameRowsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ItemsTable _bookIdTable(_$LibraryDatabase db) =>
+      db.items.createAlias('joined_names__book_id__items__id');
+
+  $$ItemsTableProcessedTableManager get bookId {
+    final $_column = $_itemColumn<String>('book_id')!;
+
+    final manager = $$ItemsTableTableManager(
+      $_db,
+      $_db.items,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_bookIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$JoinedNameRowsTableFilterComposer
+    extends Composer<_$LibraryDatabase, $JoinedNameRowsTable> {
+  $$JoinedNameRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get model => $composableBuilder(
+    column: $table.model,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fingerprint => $composableBuilder(
+    column: $table.fingerprint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ItemsTableFilterComposer get bookId {
+    final $$ItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.items,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.items,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$JoinedNameRowsTableOrderingComposer
+    extends Composer<_$LibraryDatabase, $JoinedNameRowsTable> {
+  $$JoinedNameRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get model => $composableBuilder(
+    column: $table.model,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fingerprint => $composableBuilder(
+    column: $table.fingerprint,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ItemsTableOrderingComposer get bookId {
+    final $$ItemsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.items,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemsTableOrderingComposer(
+            $db: $db,
+            $table: $db.items,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$JoinedNameRowsTableAnnotationComposer
+    extends Composer<_$LibraryDatabase, $JoinedNameRowsTable> {
+  $$JoinedNameRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get model =>
+      $composableBuilder(column: $table.model, builder: (column) => column);
+
+  GeneratedColumn<String> get fingerprint => $composableBuilder(
+    column: $table.fingerprint,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get body =>
+      $composableBuilder(column: $table.body, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$ItemsTableAnnotationComposer get bookId {
+    final $$ItemsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.items,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.items,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$JoinedNameRowsTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $JoinedNameRowsTable,
+          JoinedNamesRow,
+          $$JoinedNameRowsTableFilterComposer,
+          $$JoinedNameRowsTableOrderingComposer,
+          $$JoinedNameRowsTableAnnotationComposer,
+          $$JoinedNameRowsTableCreateCompanionBuilder,
+          $$JoinedNameRowsTableUpdateCompanionBuilder,
+          (JoinedNamesRow, $$JoinedNameRowsTableReferences),
+          JoinedNamesRow,
+          PrefetchHooks Function({bool bookId})
+        > {
+  $$JoinedNameRowsTableTableManager(
+    _$LibraryDatabase db,
+    $JoinedNameRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$JoinedNameRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$JoinedNameRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$JoinedNameRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> bookId = const Value.absent(),
+                Value<String> model = const Value.absent(),
+                Value<String> fingerprint = const Value.absent(),
+                Value<String> body = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => JoinedNameRowsCompanion(
+                bookId: bookId,
+                model: model,
+                fingerprint: fingerprint,
+                body: body,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String bookId,
+                required String model,
+                required String fingerprint,
+                required String body,
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => JoinedNameRowsCompanion.insert(
+                bookId: bookId,
+                model: model,
+                fingerprint: fingerprint,
+                body: body,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$JoinedNameRowsTable, JoinedNamesRow>(table),
+                  $$JoinedNameRowsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({bookId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (bookId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.bookId,
+                        referencedTable: $$JoinedNameRowsTableReferences
+                            ._bookIdTable(db),
+                        referencedColumn: $$JoinedNameRowsTableReferences
+                            ._bookIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$JoinedNameRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $JoinedNameRowsTable,
+      JoinedNamesRow,
+      $$JoinedNameRowsTableFilterComposer,
+      $$JoinedNameRowsTableOrderingComposer,
+      $$JoinedNameRowsTableAnnotationComposer,
+      $$JoinedNameRowsTableCreateCompanionBuilder,
+      $$JoinedNameRowsTableUpdateCompanionBuilder,
+      (JoinedNamesRow, $$JoinedNameRowsTableReferences),
+      JoinedNamesRow,
+      PrefetchHooks Function({bool bookId})
+    >;
 
 class $LibraryDatabaseManager {
   final _$LibraryDatabase _db;
@@ -18882,4 +20732,8 @@ class $LibraryDatabaseManager {
       $$HeardBeforeAnswersTableTableManager(_db, _db.heardBeforeAnswers);
   $$BookSummariesTableTableManager get bookSummaries =>
       $$BookSummariesTableTableManager(_db, _db.bookSummaries);
+  $$ChapterNameRowsTableTableManager get chapterNameRows =>
+      $$ChapterNameRowsTableTableManager(_db, _db.chapterNameRows);
+  $$JoinedNameRowsTableTableManager get joinedNameRows =>
+      $$JoinedNameRowsTableTableManager(_db, _db.joinedNameRows);
 }

@@ -64,6 +64,8 @@ const Set<String> coreLibraryTableNames = {
   'played_stretches',
   'heard_before_answers',
   'book_summaries',
+  'chapter_names',
+  'joined_names',
   'book_parts',
   'linked_grants',
   'chapters',

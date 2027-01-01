@@ -23,6 +23,11 @@ library;
 import '../companion/listening/folded_words.dart' show foldedUnitsOf;
 import '../companion/position/word_index.dart' show forEachWordRun;
 
+/// Where a text has a name: from [start] up to [end] in [runes], which are the
+/// text without soft hyphens and zero-width characters. A possessive ending is
+/// not part of it.
+typedef NamePlace = ({List<int> runes, int start, int end});
+
 /// A name to look for.
 final class NameQuery {
   /// Prepares [name].
@@ -54,21 +59,39 @@ final class NameQuery {
   /// Whether the name has no letter or digit: it occurs nowhere.
   bool get isEmpty => _name.isEmpty;
 
+  /// Whether the name is long enough to look for by itself: two letters, or
+  /// one of a script without spaces.
+  bool get isLongEnough =>
+      _name.codeUnits.any(_isSpaceless) ||
+      _letter.allMatches(_name).length >= 2;
+
   /// Whether the name occurs in [text].
   bool occursIn(String text) {
     if (isEmpty || text.isEmpty) return false;
-    final folded = _fold(text);
+    return _matchesIn(_fold(text)).isNotEmpty;
+  }
+
+  /// Every place where [text] has the name.
+  List<NamePlace> placesIn(String text) {
+    if (isEmpty || text.isEmpty) return const [];
+    final origins = <int>[];
+    final folded = _fold(text, origins);
+    final runes = text.replaceAll(_invisible, '').runes.toList(growable: false);
+    return [
+      for (final (start, end) in _matchesIn(folded))
+        (runes: runes, start: origins[start], end: origins[end - 1] + 1),
+    ];
+  }
+
+  Iterable<(int, int)> _matchesIn(String folded) sync* {
     for (
       var i = folded.indexOf(_pattern);
       i >= 0;
       i = folded.indexOf(_pattern, i + 1)
     ) {
-      if (_startsAt(folded, i) &&
-          _endsAt(folded, _pattern.matchAsPrefix(folded, i)!.end)) {
-        return true;
-      }
+      final end = _pattern.matchAsPrefix(folded, i)!.end;
+      if (_startsAt(folded, i) && _endsAt(folded, end)) yield (i, end);
     }
-    return false;
   }
 
   bool _startsAt(String folded, int at) {
@@ -118,6 +141,8 @@ Pattern _patternOf(String name) {
   }
   return RegExp(out.toString());
 }
+
+final _letter = RegExp(r'\p{L}', unicode: true);
 
 const _space = 0x20;
 const _break = 0x0A;
@@ -175,10 +200,18 @@ List<int> _unitsOf(int rune) {
 
 /// The words of [text], folded: one space between words that may belong to
 /// one name, a line feed where a name cannot go on, and an apostrophe where one
-/// is inside a word.
-String _fold(String text) {
+/// is inside a word. [origins] gets, for each unit of the result, the rune it
+/// comes from.
+String _fold(String text, [List<int>? origins]) {
   final out = StringBuffer();
   var end = 0;
+  void note(int rune) {
+    if (origins == null) return;
+    while (origins.length < out.length) {
+      origins.add(rune);
+    }
+  }
+
   forEachWordRun(text.replaceAll(_invisible, ''), (runes, from, to, _, _) {
     if (end > 0 && from > end) {
       var soft = true;
@@ -186,6 +219,7 @@ String _fold(String text) {
         soft = _isSoft(runes[i]);
       }
       out.writeCharCode(soft ? _space : _break);
+      note(end);
     }
     for (var i = from; i < to; i++) {
       final r = runes[i];
@@ -202,6 +236,7 @@ String _fold(String text) {
       } else {
         _unitsOf(r).forEach(out.writeCharCode);
       }
+      note(i);
     }
     end = to;
   });

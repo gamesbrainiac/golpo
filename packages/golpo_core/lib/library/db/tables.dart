@@ -837,3 +837,73 @@ class BookSummaries extends Table {
   @override
   Set<Column<Object>> get primaryKey => {bookId, kind, subject};
 }
+
+/// The people and places a model found in the chapters of a book
+/// (add-book-summaries design D20, schema v12), one row for each chapter it
+/// was asked about, also when it found none. Rows go with the book and with
+/// its text, and are never part of a backup. Written and read through
+/// `SummaryStore` only.
+@DataClassName('ChapterNamesRow')
+class ChapterNameRows extends Table {
+  /// The book.
+  TextColumn get bookId =>
+      text().references(Items, #id, onDelete: KeyAction.cascade)();
+
+  /// The text chapter's index.
+  IntColumn get textChapter =>
+      integer().check(const CustomExpression<bool>('"text_chapter" >= 0'))();
+
+  /// How far the text reached: the audio chapter ...
+  IntColumn get audioChapter =>
+      integer().check(const CustomExpression<bool>('"audio_chapter" >= 0'))();
+
+  /// ... and the first block of the text chapter that was not part of it.
+  IntColumn get blockEnd =>
+      integer().check(const CustomExpression<bool>('"block_end" >= 0'))();
+
+  /// The model that was asked.
+  TextColumn get model => text()();
+
+  /// Fingerprint of the text and the instruction.
+  TextColumn get fingerprint => text()();
+
+  /// The names as JSON.
+  TextColumn get body => text()();
+
+  /// When they were found.
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  String get tableName => 'chapter_names';
+
+  @override
+  Set<Column<Object>> get primaryKey => {bookId, textChapter};
+}
+
+/// The same people and places joined over the chapters heard, one row for a
+/// book (add-book-summaries design D20, schema v12). Everything said about
+/// [ChapterNameRows] holds here too.
+@DataClassName('JoinedNamesRow')
+class JoinedNameRows extends Table {
+  /// The book.
+  TextColumn get bookId =>
+      text().references(Items, #id, onDelete: KeyAction.cascade)();
+
+  /// The model that joined them.
+  TextColumn get model => text()();
+
+  /// Fingerprint of the chapters they are from and the instruction.
+  TextColumn get fingerprint => text()();
+
+  /// The chapters and the joined names as JSON.
+  TextColumn get body => text()();
+
+  /// When they were joined.
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  String get tableName => 'joined_names';
+
+  @override
+  Set<Column<Object>> get primaryKey => {bookId};
+}

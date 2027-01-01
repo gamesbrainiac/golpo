@@ -92,4 +92,21 @@ void main() {
       expect(NameQuery(name).occursIn('What?! A name.'), isFalse);
     }
   });
+
+  test('places: the letters of the name, without what follows', () {
+    String at(NamePlace p) =>
+        String.fromCharCodes(p.runes.sublist(p.start, p.end));
+    List<String> places(String name, String text) => [
+      for (final p in NameQuery(name).placesIn(text)) at(p),
+    ];
+    expect(places('dr bull', '😀 Dr. Bull’s dog, DR. BULL!'), [
+      'Dr. Bull',
+      'DR. BULL',
+    ]);
+    expect(places('Emma', "L'Emma; d\u2019E\u00ADmma"), ['Emma', 'Emma']);
+    expect(places('Ægir', 'Then Ægir, and ÆGIR.'), ['Ægir', 'ÆGIR']);
+    expect(places('森', '森の森'), ['森', '森']);
+    expect(places('Ann', 'Anna'), isEmpty);
+    expect(places('', 'Anna'), isEmpty);
+  });
 }

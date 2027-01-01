@@ -84,9 +84,9 @@ void main() {
     final opened = outcome as LibraryOpened;
     expect(
       (opened.fromVersion, opened.toVersion, opened.migrated),
-      (7, 11, true),
+      (7, 12, true),
     );
-    expect(userVersionOf(path), 11);
+    expect(userVersionOf(path), 12);
 
     final db = sqlite3.open(path);
     try {
@@ -129,11 +129,11 @@ void main() {
     File(v1FixturePath).copySync(path);
     await testRunner(migrations: coreLibraryMigrations()).prepare(path);
     final raw = sqlite3.open(path);
-    raw.execute('PRAGMA user_version = 12');
+    raw.execute('PRAGMA user_version = 13');
     raw.close();
     final outcome = await testRunner(migrations: coreLibraryMigrations())
         .prepare(path);
     expect(outcome, isA<LibraryNewerSchema>());
-    expect(userVersionOf(path), 12);
+    expect(userVersionOf(path), 13);
   });
 }

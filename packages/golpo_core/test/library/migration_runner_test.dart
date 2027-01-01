@@ -13,6 +13,7 @@ import 'package:golpo_core/library/db/migrations/m0008_play_queue.dart';
 import 'package:golpo_core/library/db/migrations/m0009_heard_points.dart';
 import 'package:golpo_core/library/db/migrations/m0010_book_details.dart';
 import 'package:golpo_core/library/db/migrations/m0011_listening_history.dart';
+import 'package:golpo_core/library/db/migrations/m0012_names.dart';
 import 'package:golpo_core/library_db_io.dart';
 import 'package:sqlite3/sqlite3.dart';
 import 'package:test/test.dart';
@@ -76,7 +77,7 @@ void main() {
       File(v0FixturePath).copySync(path);
       final before = hashOf(path);
       final migrations = LibraryMigrations(
-        targetVersion: 11,
+        targetVersion: 12,
         steps: [
           v0ToV1Step,
           m0002LinkedFiles,
@@ -89,6 +90,7 @@ void main() {
           m0009HeardPoints,
           m0010BookDetails,
           m0011ListeningHistory,
+          m0012Names,
         ],
       );
 
@@ -98,9 +100,9 @@ void main() {
       final opened = outcome as LibraryOpened;
       expect(
         (opened.fromVersion, opened.toVersion, opened.migrated),
-        (0, 11, true),
+        (0, 12, true),
       );
-      expect(userVersionOf(path), 11);
+      expect(userVersionOf(path), 12);
       // The pre-migration copy is the untouched fixture.
       expect(hashOf(LibraryDbFiles.backup(path)), before);
       expect(File(LibraryDbFiles.marker(path)).existsSync(), isFalse);
@@ -207,7 +209,7 @@ void main() {
       await createV1(path, wal: true);
       final writer = sqlite3.open(path);
       writer.execute('PRAGMA wal_autocheckpoint = 0');
-      writer.execute('PRAGMA user_version = 12');
+      writer.execute('PRAGMA user_version = 13');
       final crashed = snapshot(dir);
       writer.close();
       addTearDown(() => crashed.deleteSync(recursive: true));
@@ -217,7 +219,7 @@ void main() {
       final outcome = await testRunner().prepare(crashedPath);
 
       expect(outcome, isA<LibraryNewerSchema>());
-      expect((outcome as LibraryNewerSchema).foundVersion, 12);
+      expect((outcome as LibraryNewerSchema).foundVersion, 13);
       expect(hashOf(crashedPath), before);
     });
 
@@ -749,7 +751,7 @@ void main() {
     test('queries fail with the outcome when it cannot open', () async {
       await createV1(path);
       final raw = sqlite3.open(path);
-      raw.execute('PRAGMA user_version = 12');
+      raw.execute('PRAGMA user_version = 13');
       raw.close();
       final db = openLibraryDatabase(path, executor: NativeDatabase.new);
       try {
@@ -766,7 +768,7 @@ void main() {
       } finally {
         await db.close();
       }
-      expect(userVersionOf(path), 12);
+      expect(userVersionOf(path), 13);
     });
   });
 

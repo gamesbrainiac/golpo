@@ -18,7 +18,8 @@
 ///
 /// Places found by listening (`text_heard_points`) are never preserved: they
 /// can be found again, so any unlink removes them. Neither are the summaries
-/// (`book_summaries`): they can be made again.
+/// (`book_summaries`) and the names found in the text (`chapter_names`,
+/// `joined_names`): they can be made again.
 ///
 /// Readers of the three tables (group 3 of the change) MUST go through the
 /// book's link: a book without a linked text has no matches to show even
@@ -51,9 +52,15 @@ extension PreservedBookData on LibraryDatabase {
   Future<void> dropHeardPoints(String bookId) =>
       (delete(textHeardPoints)..where((t) => t.bookId.equals(bookId))).go();
 
-  /// Removes the summaries of [bookId], which go with its text.
-  Future<void> dropSummaries(String bookId) =>
-      (delete(bookSummaries)..where((t) => t.bookId.equals(bookId))).go();
+  /// Removes the summaries of [bookId] and its people and places, which go
+  /// with its text.
+  Future<void> dropSummaries(String bookId) async {
+    await (delete(bookSummaries)..where((t) => t.bookId.equals(bookId))).go();
+    await (delete(
+      chapterNameRows,
+    )..where((t) => t.bookId.equals(bookId))).go();
+    await (delete(joinedNameRows)..where((t) => t.bookId.equals(bookId))).go();
+  }
 
   /// Records that the rows of [bookId] now belong to the unlinked [textId].
   Future<void> markPreserved(String bookId, String textId) => into(settings)

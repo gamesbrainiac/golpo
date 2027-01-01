@@ -4,7 +4,7 @@ import 'tables.dart';
 
 part 'library_database.g.dart';
 
-/// The library database, schema version 11.
+/// The library database, schema version 12.
 ///
 /// The core package only defines the schema; the caller supplies the
 /// [QueryExecutor] (a file on device, in memory in tests).
@@ -30,6 +30,8 @@ part 'library_database.g.dart';
     PlayedStretches,
     HeardBeforeAnswers,
     BookSummaries,
+    ChapterNameRows,
+    JoinedNameRows,
   ],
 )
 class LibraryDatabase extends _$LibraryDatabase {
@@ -37,7 +39,7 @@ class LibraryDatabase extends _$LibraryDatabase {
   LibraryDatabase(super.executor);
 
   /// Current schema version.
-  static const int currentSchemaVersion = 11;
+  static const int currentSchemaVersion = 12;
 
   @override
   int get schemaVersion => currentSchemaVersion;

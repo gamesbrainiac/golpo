@@ -62,8 +62,8 @@ void main() {
       expect(sql, isNot(contains("'preparing'")));
       expect(
         db.schemaVersion,
-        11,
-        reason: 'preparing added no version (8 to 11 are other tables)',
+        12,
+        reason: 'preparing added no version (8 to 12 are other tables)',
       );
     });
 

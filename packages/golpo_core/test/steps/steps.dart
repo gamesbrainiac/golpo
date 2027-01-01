@@ -31,6 +31,7 @@ import 'library_organization_steps.dart';
 import 'library_persistence_steps.dart';
 import 'locate_by_listening_service_steps.dart';
 import 'locate_by_listening_steps.dart';
+import 'people_and_places_steps.dart';
 import 'playback_background_steps.dart';
 import 'playback_engine_steps.dart';
 import 'read_aloud_steps.dart';
@@ -45,6 +46,7 @@ import 'unified_search_steps.dart';
 StepRegistry buildDomainRegistry() {
   final registry = StepRegistry();
   registerPlaybackBackgroundSteps(registry);
+  registerPeopleAndPlacesSteps(registry);
   registerAiServerSteps(registry);
   registerSummariesSteps(registry);
   registerReadAloudSteps(registry);
