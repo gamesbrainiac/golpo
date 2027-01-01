@@ -894,6 +894,8 @@ agents:
   sum-701: { model: opus, role: builder }
   sum-704: { model: opus, role: builder }
   sum-702: { model: opus, role: builder }
+  sum-705: { model: opus, role: builder }
+  tst-101: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -22589,13 +22591,12 @@ Log:
 - 2026-12-31T22:12:28Z sum-401: done
 
 ### SUM-402 Summaries ahead of time while charging
-status: review
+status: done
 agent: sum-402
-lease: 2027-01-01T03:55:45Z
 depends: SUM-305
 group: add-book-summaries
 priority: medium
-updated: 2027-01-01T03:10:45Z
+updated: 2027-01-01T04:50:36Z
 
 Log:
 - 2026-12-29T19:20:25Z lead: added by lead
@@ -22617,6 +22618,8 @@ Log:
 - 2027-01-01T01:07:21Z sum-402: heartbeat
 - 2027-01-01T03:04:51Z sum-402: heartbeat
 - 2027-01-01T03:10:45Z sum-402: heartbeat
+- 2027-01-01T04:12:56Z lead: APPROVED at a8fc427d, gate five PASS; lands on main together with 702/703 (conflicts with 704 are resolved in 2034d820)
+- 2027-01-01T04:50:36Z sum-402: done
 
 ### SUM-403 Guide: Ollama and LM Studio, what is sent
 status: backlog
@@ -22882,24 +22885,32 @@ Log:
 - 2027-01-01T02:29:22Z sum-701: done
 
 ### SUM-702 People and places found, checked, joined and stored
-status: backlog
+status: done
+agent: sum-702
 depends: SUM-701,SUM-402
 group: add-book-summaries
 priority: high
-updated: 2027-01-01T01:02:44Z
+updated: 2027-01-01T04:50:37Z
 
 Log:
 - 2027-01-01T01:02:44Z lead: added by lead
+- 2027-01-01T04:50:36Z lead: gate: analyze, test, bdd, trace PASS; format fixed and rerun; reviewed (702 by a separate opus reviewer); merged
+- 2027-01-01T04:50:37Z sum-702: claimed
+- 2027-01-01T04:50:37Z sum-702: done
 
 ### SUM-703 Recap tab lists people and places without typing
-status: backlog
+status: done
+agent: sum-703
 depends: SUM-702
 group: add-book-summaries
 priority: high
-updated: 2027-01-01T01:02:44Z
+updated: 2027-01-01T04:50:38Z
 
 Log:
 - 2027-01-01T01:02:44Z lead: added by lead
+- 2027-01-01T04:50:37Z lead: gate: analyze, test, bdd, trace PASS; format fixed and rerun; reviewed (702 by a separate opus reviewer); merged
+- 2027-01-01T04:50:38Z sum-703: claimed
+- 2027-01-01T04:50:38Z sum-703: done
 
 ### SUM-704 Context sizes up to 1,000,000 tokens
 status: done
@@ -22918,14 +22929,15 @@ Log:
 - 2027-01-01T03:50:38Z sum-704: done
 
 ### SUM-705 Several AI sources, one in use for all books
-status: backlog
+status: review
 depends: SUM-402,SUM-502,SUM-504,SUM-704
 group: add-book-summaries
 priority: high
-updated: 2027-01-01T01:02:45Z
+updated: 2027-01-01T04:23:29Z
 
 Log:
 - 2027-01-01T01:02:45Z lead: added by lead
+- 2027-01-01T04:23:29Z sum-705: sent to review
 
 ### SUM-706 Option: story so far from the whole text heard, off by default
 status: backlog
@@ -22946,4 +22958,15 @@ updated: 2027-01-01T03:51:02Z
 
 Log:
 - 2027-01-01T03:51:02Z lead: added by lead
+
+### TST-101 Flaky: mock_store journeys fail now and then with 'Bad state: No element' (scrollTo)
+status: doing
+agent: tst-101
+lease: 2027-01-01T04:58:09Z
+priority: medium
+updated: 2027-01-01T04:13:09Z
+
+Log:
+- 2027-01-01T04:12:57Z lead: added by lead
+- 2027-01-01T04:13:09Z tst-101: claimed
 
