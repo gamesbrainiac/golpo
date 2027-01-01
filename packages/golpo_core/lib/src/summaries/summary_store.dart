@@ -17,6 +17,7 @@ import '../search/cancel_token.dart';
 import 'ai_server_failure.dart';
 import 'heard_plan.dart';
 import 'name_query.dart';
+import 'pace.dart';
 
 /// The kinds of summary. The names are stored.
 enum SummaryKind {
@@ -145,19 +146,41 @@ final class SummaryBasis {
   /// the fingerprints of the chapters for the story so far. It changes with
   /// the text, with its matching and with every paragraph heard since.
   static String fingerprintOf(Iterable<String> parts) {
-    late final Digest digest;
-    final sink = sha256.startChunkedConversion(
-      ChunkedConversionSink.withCallback((d) => digest = d.single),
-    );
+    final hash = _Fingerprint();
+    parts.forEach(hash.add);
+    return hash.end();
+  }
+
+  /// The same as [fingerprintOf], for the paragraphs of a chapter of any
+  /// length, without holding up the screen.
+  static Future<String> fingerprintOfText(Iterable<String> parts) async {
+    final hash = _Fingerprint();
+    final pace = Pace();
     for (final part in parts) {
-      final bytes = utf8.encode(part);
-      // With its length, so that paragraphs cannot run into each other.
-      sink
-        ..add(utf8.encode('${bytes.length}:'))
-        ..add(bytes);
+      hash.add(part);
+      await pace.giveWay();
     }
-    sink.close();
-    return digest.toString();
+    return hash.end();
+  }
+}
+
+final class _Fingerprint {
+  late final Digest _digest;
+  late final ByteConversionSink _sink = sha256.startChunkedConversion(
+    ChunkedConversionSink.withCallback((d) => _digest = d.single),
+  );
+
+  void add(String part) {
+    final bytes = utf8.encode(part);
+    // With its length, so that paragraphs cannot run into each other.
+    _sink
+      ..add(utf8.encode('${bytes.length}:'))
+      ..add(bytes);
+  }
+
+  String end() {
+    _sink.close();
+    return _digest.toString();
   }
 }
 

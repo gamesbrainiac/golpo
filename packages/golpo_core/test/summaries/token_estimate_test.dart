@@ -29,8 +29,16 @@ void main() {
       expect(e.most, lessThanOrEqualTo(utf8.encode(text).length));
     });
 
-    test('$name: pieces fit and nothing is lost', () {
-      final pieces = cutToFit(text, 300);
+    test('$name: a long text has the same estimate', () async {
+      // Moved by one, so that the slices also meet inside a character.
+      for (final long in [text * 3, 'a${text * 3}']) {
+        expect(await estimateLongText(long), estimateTokens(long));
+        expect(await longTextCost(long), tokenCost(long));
+      }
+    });
+
+    test('$name: pieces fit and nothing is lost', () async {
+      final pieces = await cutToFit(text, 300);
       expect(pieces.join(), text);
       expect(pieces.length, greaterThan(1));
       for (final p in pieces) {
@@ -64,15 +72,15 @@ void main() {
     }
   });
 
-  test('a cut falls between two sentences where there are any', () {
-    for (final p in cutToFit(_texts['English']! * 100, 300)) {
+  test('a cut falls between two sentences where there are any', () async {
+    for (final p in await cutToFit(_texts['English']! * 100, 300)) {
       expect(p.trim(), endsWith('.'));
     }
   });
 
-  test('groups keep the order, fit and are about equally full', () {
+  test('groups keep the order, fit and are about equally full', () async {
     final pieces = [for (var i = 0; i < 40; i++) '$i ${'word ' * (i % 7 + 3)}'];
-    final groups = packToFit(pieces, 120, (p) => p);
+    final groups = await packToFit(pieces, 120, (p) => p);
     expect([for (final g in groups) ...g], pieces);
     final costs = [
       for (final g in groups) g.fold(0, (sum, p) => sum + tokenCost(p)),

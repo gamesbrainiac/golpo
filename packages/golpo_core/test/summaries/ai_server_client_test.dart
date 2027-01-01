@@ -585,6 +585,55 @@ void main() {
   });
 
   group('time', () {
+    test('a longer text has more of it, up to an end', () {
+      const limits = AiServerLimits();
+      expect(limits.answerFor(0), const Duration(minutes: 15));
+      expect(limits.answerFor(6000), const Duration(minutes: 16));
+      expect(limits.answerFor(900000), const Duration(minutes: 165));
+      expect(limits.answerFor(1000000), const Duration(hours: 3));
+      expect(limits.answerFor(50000000), const Duration(hours: 3));
+    });
+
+    test('the text that is sent decides', () async {
+      const limits = AiServerLimits(
+        answer: Duration(milliseconds: 100),
+        forEachToken: Duration(milliseconds: 1),
+      );
+      rig.server.answer = (response) async {
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+        await json({
+          'choices': [
+            {
+              'message': {'content': 'He left.'},
+            },
+          ],
+        })(response);
+      };
+      await expectLater(
+        ask(limits: limits),
+        throwsA(failsWith(AiServerFailure.timeout)),
+      );
+      final answer = await ask(limits: limits, text: 'word ' * 5000);
+      expect(answer.text, 'He left.');
+    });
+
+    test('a text of a million tokens arrives whole', () async {
+      rig.server.answer = json({
+        'choices': [
+          {
+            'message': {'content': 'He left.'},
+          },
+        ],
+      });
+      final text = 'He said "no" and left.\n' * 110000;
+      await ask(text: text);
+      final body = jsonDecode(rig.server.seen.single.body) as Map;
+      expect((body['messages'] as List).last, {
+        'role': 'user',
+        'content': text,
+      });
+    });
+
     const limits = AiServerLimits(
       connect: Duration(milliseconds: 200),
       models: Duration(milliseconds: 400),

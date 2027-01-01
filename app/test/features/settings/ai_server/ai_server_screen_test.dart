@@ -356,6 +356,7 @@ void main() {
         expect(text(status), isNot(contains('key')), reason: '$status');
       }
       expect(text(400), contains('spending limit'));
+      expect(text(400), contains('Use a key for one workspace'));
       expect(text(404), contains('name of the model'));
     });
 
@@ -365,6 +366,12 @@ void main() {
       await tapAi(tester, aiServerProviderKey(AiCompany.anthropic));
       expect(find.byKey(aiServerAddressKey), findsNothing);
       expect(find.byKey(aiServerUnsavedKey), findsOneWidget);
+      // Said where the key goes, and for this company only.
+      final advice = find.textContaining('Use a key for one workspace');
+      expect(advice, findsOneWidget);
+      await tapAi(tester, aiServerProviderKey(AiCompany.openAi));
+      expect(advice, findsNothing);
+      await tapAi(tester, aiServerProviderKey(AiCompany.anthropic));
       await testAiConnection(tester, token: key);
       expect(company.calls.single.address, AiCompany.anthropic.address);
       expect(company.calls.single.authorization, 'Bearer $key');
@@ -664,7 +671,8 @@ void main() {
             await tapAi(tester, aiServerModelKey);
             await tapAi(tester, aiModelOptionKey('qwen3.5:4b'));
             await tapAi(tester, aiServerContextKey);
-            await tapAi(tester, aiContextOptionKey(131072));
+            await tapAi(tester, aiContextOptionKey(1000000));
+            expect(setup(tester).contextTokens, 1000000);
             await tapAi(tester, aiServerConsentShowKey);
             await tapAi(tester, aiConsentYesKey);
             await tapAi(tester, aiServerRemoveKey);
@@ -727,6 +735,34 @@ void main() {
       await tapAi(tester, aiServerContextKey);
       await shoot(tester, 'tablet_context');
     });
+
+    testWidgets(
+      'goldens, sizes on a small phone at 200%, $mode',
+      tags: ['golden'],
+      (tester) async {
+        tester.platformDispatcher.platformBrightnessTestValue = brightness;
+        useDevice(tester, phone, size: const Size(320, 568), textScale: 2);
+        await seedAiServer(lab.store);
+        await SecureAiServerStore(lab.store).writeContextTokens(1000000);
+        await openAiServerScreen(tester, lab);
+        await tapAi(tester, aiServerContextKey);
+        await tester.ensureVisible(find.byKey(aiContextOptionKey(1000000)));
+        await tester.pumpAndSettle();
+        await shoot(tester, 'small_phone_context');
+      },
+    );
+
+    testWidgets(
+      'goldens, Anthropic, 320 points at 200%, $mode',
+      tags: ['golden'],
+      (tester) async {
+        tester.platformDispatcher.platformBrightnessTestValue = brightness;
+        useDevice(tester, phone, size: const Size(320, 2700), textScale: 2);
+        await openAiServerScreen(tester, lab);
+        await tapAi(tester, aiServerProviderKey(AiCompany.anthropic));
+        await shoot(tester, 'anthropic_key');
+      },
+    );
 
     testWidgets('goldens, 320 points at 200%, $mode', tags: ['golden'], (
       tester,

@@ -122,7 +122,8 @@ final class AiServerRecord {
 }
 
 /// The context sizes to choose from: Golpo's cautious default (D7) and the
-/// usual steps above it.
+/// usual steps above it. The last one is a little under what models "with 1M"
+/// take (D21).
 const aiServerContextSizes = [
   defaultContextTokens,
   8192,
@@ -130,4 +131,7 @@ const aiServerContextSizes = [
   32768,
   65536,
   131072,
+  262144,
+  524288,
+  1000000,
 ];

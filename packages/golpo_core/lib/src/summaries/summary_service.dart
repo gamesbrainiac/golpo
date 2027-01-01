@@ -29,6 +29,7 @@ import 'heard_before.dart';
 import 'heard_plan.dart';
 import 'heard_text.dart';
 import 'name_query.dart';
+import 'pace.dart';
 import 'summary_instructions.dart';
 import 'summary_model.dart';
 import 'summary_outcome.dart';
@@ -44,6 +45,13 @@ const _frameTokens = 64;
 
 /// With less room than this for text the context is too small to be useful.
 const _leastTextTokens = 256;
+
+/// A question about a person or a place uses no more of the context than this,
+/// however much the model reads (D21). In a context of a million tokens the
+/// passages for a main character are most of a long book, and a company
+/// charges for each of them, for an answer of 80 words. Up to this size, the
+/// largest there was before, the request is as large as the context allows.
+const _mostContextForName = 131072;
 
 /// A chapter with fewer words ("Part Two", the first lines of one just begun)
 /// goes into the story as it is. A summary of 100 words would be longer, and
@@ -252,7 +260,7 @@ final class SummaryService {
   static Future<String> _fingerprint(
     HeardText text,
     HeardSection section,
-  ) async => SummaryBasis.fingerprintOf([
+  ) async => SummaryBasis.fingerprintOfText([
     ...SummaryInstructions.usedFor(SummaryKind.chapter),
     ...await _paragraphs(text, section),
   ]);
@@ -464,16 +472,19 @@ final class _Work {
       (writer) async {
         final paragraphs = await _paragraphs(_heard.text, section);
         final whole = paragraphs.join('\n\n');
-        if (tokenCost(whole) <= writer.room(SummaryInstructions.chapter)) {
+        final needs = await longTextCost(whole);
+        if (needs <= writer.room(SummaryInstructions.chapter)) {
           tell(0, 1);
           return writer.ask(SummaryInstructions.chapter, whole);
         }
         final room = writer.room(SummaryInstructions.chapterPart(9999, 9999));
-        final parts = packToFit(
-          [for (final p in paragraphs) ...cutToFit(p, room)],
-          room,
-          (p) => p,
-        );
+        final pace = Pace();
+        final pieces = <String>[];
+        for (final p in paragraphs) {
+          pieces.addAll(await cutToFit(p, room));
+          await pace.giveWay();
+        }
+        final parts = await packToFit(pieces, room, (p) => p);
         final answers = <_Piece>[];
         for (final (at, part) in parts.indexed) {
           tell(at, parts.length + 1);
@@ -564,7 +575,10 @@ final class _Work {
     final instruction = subject.kind == SummaryKind.character
         ? SummaryInstructions.character(name)
         : SummaryInstructions.place(name);
-    final room = max(0, writer.free(instruction) - _headingTokens);
+    final room = max(
+      0,
+      writer.free(instruction, atMost: _mostContextForName) - _headingTokens,
+    );
     // At least half is for the passages, which are to be trusted more.
     final (chosen, used) = _byTurns(summaries, room ~/ 2);
     final search = await _heard.text.passagesFor(
@@ -612,10 +626,10 @@ final class _Work {
 
     var now = pieces;
     while (true) {
-      final groups = packToFit(
+      final groups = await packToFit(
         [
           for (final p in now)
-            for (final text in cutToFit(p.text, room - _headingTokens))
+            for (final text in await cutToFit(p.text, room - _headingTokens))
               (first: p.first, last: p.last, text: text),
         ],
         room,
@@ -688,12 +702,15 @@ final class _Writer {
 
   String get modelName => _first?.name ?? '';
 
-  /// Tokens left for text beside [instruction] and the answer.
-  int free(String instruction) =>
-      (_first?.contextTokens ?? defaultContextTokens) -
-      _answerTokens -
-      _frameTokens -
-      tokenCost(instruction);
+  /// Tokens left for text beside [instruction] and the answer, in a context
+  /// of which [atMost] are used.
+  int free(String instruction, {int? atMost}) {
+    final context = _first?.contextTokens ?? defaultContextTokens;
+    return min(context, atMost ?? context) -
+        _answerTokens -
+        _frameTokens -
+        tokenCost(instruction);
+  }
 
   /// The same, when it is enough to work with.
   int room(String instruction) {
@@ -726,8 +743,8 @@ final class _Writer {
       cancel: job._cancel,
     );
     job._checkStopped();
-    final expected =
-        estimateTokens(instruction).expected + estimateTokens(text).expected;
+    final sent = await estimateLongText(text);
+    final expected = estimateTokens(instruction).expected + sent.expected;
     // Zero is how some servers say nothing (D14: then it is not judged).
     if (answer.readTokens case final read? when read > 0) {
       if (read * 2 < expected) throw const _Ended(SummaryTextCutOff());
