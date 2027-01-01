@@ -12,6 +12,7 @@ class PlaceholderScreen extends StatelessWidget {
     this.trailing,
     this.titleMaxLines,
     this.showTitle = true,
+    this.titleGap = 0,
   });
 
   final String title;
@@ -29,6 +30,12 @@ class PlaceholderScreen extends StatelessWidget {
   /// Whether the title row shows; a screen that needs the room (search with
   /// the on-screen keyboard up) turns it off.
   final bool showTitle;
+
+  /// Extra room under the title row, above the first child; the screens with
+  /// a round control in the row take 8, so that 10 points (not 2) stay
+  /// between the control and the edge where the body scrolls away. Nothing
+  /// when the title row is off.
+  final double titleGap;
   final List<Widget> children;
 
   /// The least height, at 100 percent text, that the header and the fixed
@@ -65,7 +72,10 @@ class PlaceholderScreen extends StatelessWidget {
             data: MediaQuery.of(context)
                 .copyWith(padding: EdgeInsets.only(bottom: inset)),
             child: ShortWindowScroll(
-              minHeight: media.textScaler.scale(minHeight) + inset,
+              minHeight:
+                  media.textScaler.scale(minHeight) +
+                  (showTitle ? titleGap : 0) +
+                  inset,
               covered: inset,
               child: _column(context),
             ),
@@ -102,6 +112,7 @@ class PlaceholderScreen extends StatelessWidget {
               ?trailing,
             ],
           ),
+        if (showTitle && titleGap > 0) SizedBox(height: titleGap),
         ...children,
       ],
     );

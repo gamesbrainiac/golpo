@@ -68,6 +68,11 @@ void _focusAfterFrame(FocusNode? node) {
     ..ensureVisualUpdate();
 }
 
+/// The room added under the Library header's title row (48 high, round "+"
+/// 44), so that 10 points stay between the "+" and the edge where the books
+/// scroll away.
+const double libraryAddButtonGap = 8;
+
 /// The round amber "+" of the Library header.
 class ImportAddButton extends ConsumerWidget {
   const ImportAddButton({super.key, this.parentId, required this.focusNode});

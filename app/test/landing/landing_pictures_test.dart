@@ -133,6 +133,8 @@ void main() {
             durationMs: 36000000,
           );
         }
+        // The books whose text the page's other pictures show.
+        await linkTextTo('Dracula');
         // One book plays: its tile stands first in its own colour, and the
         // mini player is under the shelf. The test player's files are an hour
         // long.

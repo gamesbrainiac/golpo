@@ -77,6 +77,7 @@ class _LibraryFolderScreenState extends ConsumerState<LibraryFolderScreen> {
     final missing = data?.missing ?? false;
     return ImportFeedbackListener(
       child: PlaceholderScreen(
+        titleGap: libraryAddButtonGap,
         titleMaxLines: 2,
         title: missing ? 'Folder' : (data?.pathTitle ?? 'Folder'),
         leading: IconButton(

@@ -426,3 +426,15 @@ Future<RecapWorld> openDraculaRecap(
   await openRecapTab(tester);
   return world;
 }
+
+/// A linked text for the book [title] of the test library (its row in
+/// `companion_texts`), so that its card in the library shows the text symbol.
+Future<void> linkTextTo(String title, {String? id}) async {
+  await testLibrary.db.customStatement(
+    'INSERT INTO companion_texts '
+    '(id, book_id, format, title, source_kind, size, sha256, '
+    'converted_version, imported_at) '
+    "VALUES (?, ?, 'txt', ?, 'device', 1, 'x', 1, 0)",
+    [id ?? 'text-of-$title', testLibrary.bookIds[title], title],
+  );
+}
