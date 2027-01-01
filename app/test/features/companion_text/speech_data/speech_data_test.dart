@@ -1,0 +1,360 @@
+@Tags(['security'])
+@Timeout(Duration(seconds: 30))
+library;
+
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/companion_text/speech_data/speech_data.dart';
+import 'package:golpo/features/companion_text/speech_data/speech_data_catalog.dart';
+import 'package:golpo/features/companion_text/speech_data/speech_data_state.dart';
+import 'package:golpo/features/companion_text/speech_data/speech_data_transfer_policy.dart';
+import 'package:golpo_core/golpo_core.dart';
+import 'package:path/path.dart' as p;
+
+import '../../../support/range_file_server.dart';
+import '../../../support/speech_data_harness.dart';
+
+const _finished = {'en-1/words', 'en-1/voice'};
+
+void main() {
+  late SpeechDataRig rig;
+  setUp(() async => rig = await speechDataRig());
+
+  Matcher failed(SpeechDataFailure reason) =>
+      isA<SpeechDataFailed>().having((s) => s.reason, 'reason', reason);
+
+  /// Downloads the right files.
+  Future<SpeechData> ready() async {
+    final data = await rig.open();
+    await data.agree();
+    expect(await speechDataEnds(data), isA<SpeechDataReady>());
+    return data;
+  }
+
+  test('nothing is requested before the yes, and nothing after a no', () async {
+    final data = await rig.open();
+    expect(data.state, isA<SpeechDataMissing>());
+    expect(data.ask(), isTrue);
+    expect(data.state, isA<SpeechDataAsking>());
+    expect(data.ask(), isFalse, reason: 'it is being asked');
+    data.decline();
+    expect(data.state, isA<SpeechDataMissing>());
+    await pumpEventQueue();
+    expect(rig.headers, isEmpty);
+    expect(rig.onDisk, isEmpty);
+  });
+
+  test('a yes downloads, checks, unpacks and keeps both files', () async {
+    final data = await rig.open();
+    final seen = <SpeechDataState>[];
+    data.states.listen(seen.add);
+    await data.agree();
+    final end = await speechDataEnds(data) as SpeechDataReady;
+
+    expect(rig.onDisk, _finished);
+    expect(File(end.paths.recogniser).readAsBytesSync(), rig.words);
+    expect(File(end.paths.voiceDetector).readAsBytesSync(), rig.voice);
+    expect(end.bytes, rig.words.length + rig.voice.length);
+
+    final loading = seen.whereType<SpeechDataLoading>().toList();
+    expect(loading.first.doneBytes, 0);
+    expect(loading.last.fraction, 1);
+    expect(loading.any((s) => s.preparing), isTrue);
+    for (var i = 1; i < loading.length; i++) {
+      expect(
+        loading[i].doneBytes,
+        greaterThanOrEqualTo(loading[i - 1].doneBytes),
+      );
+    }
+    // There after a restart, without another request.
+    final requests = rig.headers.length;
+    expect((await rig.open()).state, isA<SpeechDataReady>());
+    expect(rig.headers, hasLength(requests));
+  });
+
+  test('the requests tell nothing, and no cookie is sent on', () async {
+    await ready();
+    expect(rig.asked.map((url) => url.host), [
+      speechDataHost,
+      speechDataFileHost,
+      speechDataHost,
+      speechDataFileHost,
+    ]);
+    for (final headers in rig.headers) {
+      expect(headers.keys.toSet(), {'host', 'accept-encoding'});
+      expect(headers['accept-encoding'], 'identity');
+    }
+  });
+
+  group('a file that is not the expected one is deleted unopened', () {
+    Future<void> isRefused(SpeechData data) async {
+      await data.agree();
+      expect(await speechDataEnds(data), failed(SpeechDataFailure.changed));
+      expect(rig.onDisk, isEmpty);
+    }
+
+    test('other bytes of the same size; the next try can work', () async {
+      final wrong = Uint8List.fromList(rig.servedWords.bytes);
+      wrong[wrong.length ~/ 2] ^= 1;
+      rig.files.files[SpeechDataRig.wordsName] = ServedFile(wrong);
+      final data = await rig.open();
+      await isRefused(data);
+      // Not tried again by itself after a restart.
+      expect((await rig.open()).state, isA<SpeechDataMissing>());
+
+      rig.serve();
+      await data.agree();
+      expect(await speechDataEnds(data), isA<SpeechDataReady>());
+    });
+
+    test('more bytes than expected', () async {
+      rig.files.files[SpeechDataRig.wordsName] = ServedFile(
+        Uint8List.fromList([...rig.servedWords.bytes, 0]),
+      );
+      await isRefused(await rig.open());
+    });
+
+    test('the right download that unpacks to something else', () async {
+      await isRefused(await rig.open(rig.packWith(wordsSha256: '0' * 64)));
+    });
+
+    test('the right download that unpacks to more than expected', () async {
+      await isRefused(await rig.open(rig.packWith(wordsBytes: 1000)));
+    });
+  });
+
+  test('fewer bytes than expected never become speech data', () async {
+    rig.files.files[SpeechDataRig.wordsName] = ServedFile(
+      Uint8List.sublistView(rig.servedWords.bytes, 0, 1000),
+    );
+    final data = await rig.open();
+    await data.agree();
+    expect(await speechDataEnds(data), isA<SpeechDataFailed>());
+    expect(rig.onDisk.intersection(_finished), isEmpty);
+  });
+
+  group('unpacking', () {
+    late String from;
+    late String to;
+    setUp(() {
+      from = p.join(rig.root.path, 'packed');
+      to = p.join(rig.root.path, 'unpacked');
+    });
+
+    test('stops at the limit and writes no byte past it', () async {
+      // 20 MB of zeros in about 20 KB.
+      File(from).writeAsBytesSync(gzip.encode(Uint8List(20000000)));
+      expect(
+        await unpackSpeechData(from: from, to: to, maxBytes: 100000),
+        isFalse,
+      );
+      expect(File(to).lengthSync(), lessThanOrEqualTo(100000));
+    });
+
+    test('refuses what is not packed', () async {
+      File(from).writeAsBytesSync(rig.voice);
+      expect(
+        await unpackSpeechData(from: from, to: to, maxBytes: 100000),
+        isFalse,
+      );
+    });
+  });
+
+  group('a break', () {
+    test('the app ends: the next start goes on, from the same byte', () async {
+      const half = 30000;
+      rig.servedWords.holdAfter = half;
+      final data = await rig.open();
+      await data.agree();
+      await data.states.firstWhere(
+        (s) => s is SpeechDataLoading && s.doneBytes == half,
+      );
+      await data.dispose();
+      expect(rig.onDisk, contains('en-1.part/words.gz.part'));
+      expect(rig.onDisk.intersection(_finished), isEmpty);
+      rig.servedWords.release();
+
+      expect(await speechDataEnds(await rig.open()), isA<SpeechDataReady>());
+      expect(rig.files.requests.map((r) => r.range), [
+        null,
+        'bytes=$half-',
+        null,
+      ]);
+    });
+
+    test('a crash while unpacking: what is half done is not trusted', () async {
+      rig.file('en-1.part/agreed').createSync(recursive: true);
+      rig.file('en-1.part/words').writeAsBytesSync(Uint8List(rig.words.length));
+      rig.file('en-1.part/words.new').writeAsBytesSync(Uint8List(10));
+      final data = await rig.open();
+      final end = await speechDataEnds(data) as SpeechDataReady;
+      expect(File(end.paths.recogniser).readAsBytesSync(), rig.words);
+      expect(rig.onDisk, _finished);
+    });
+
+    test('a directory with a file missing or too short is not ready', () async {
+      rig.file('en-1/words').createSync(recursive: true);
+      rig.file('en-1/words').writeAsBytesSync(Uint8List(10));
+      rig.file('en-1/voice').writeAsBytesSync(rig.voice);
+      expect((await rig.open()).state, isA<SpeechDataMissing>());
+      expect(rig.onDisk, isEmpty);
+    });
+
+    test('the data of another version goes, other languages stay', () async {
+      rig.file('en-0/words').createSync(recursive: true);
+      rig.file('xx-1/words').createSync(recursive: true);
+      await ready();
+      expect((await rig.open()).state, isA<SpeechDataReady>());
+      expect(rig.onDisk, {..._finished, 'xx-1/words'});
+    });
+
+    test('a connection that keeps failing: failed, and a new start goes on by '
+        'itself', () async {
+      rig.servedWords
+        ..refuseWith = HttpStatus.ok
+        ..refusals = 1000;
+      final data = await rig.open();
+      await data.agree();
+      expect(await speechDataEnds(data), failed(SpeechDataFailure.network));
+      rig.serve();
+      expect(await speechDataEnds(await rig.open()), isA<SpeechDataReady>());
+    });
+  });
+
+  test('a cancel deletes what has arrived, for good', () async {
+    rig.servedWords.holdAfter = 30000;
+    final data = await rig.open();
+    await data.agree();
+    await rig.files.holding(SpeechDataRig.wordsName);
+    await data.cancel();
+    expect(data.state, isA<SpeechDataMissing>());
+    expect(rig.onDisk, isEmpty);
+    expect((await rig.open()).state, isA<SpeechDataMissing>());
+    // And it can be had after all.
+    rig.servedWords.release();
+    await data.agree();
+    expect(await speechDataEnds(data), isA<SpeechDataReady>());
+  });
+
+  test('removing deletes the data; a cancel does not', () async {
+    final data = await ready();
+    await data.cancel();
+    expect(data.state, isA<SpeechDataReady>());
+    await data.remove();
+    expect(data.state, isA<SpeechDataMissing>());
+    expect(rig.onDisk, isEmpty);
+    expect((await rig.open()).state, isA<SpeechDataMissing>());
+  });
+
+  group('"Download over Wi-Fi only"', () {
+    test('waits on mobile data, and begins with Wi-Fi', () async {
+      rig.network.kind = NetworkKind.cellular;
+      final data = await rig.open();
+      await data.agree();
+      final waiting = await speechDataComesTo<SpeechDataWaiting>(data);
+      expect(waiting.forWifi, isTrue);
+      await pumpEventQueue();
+      expect(rig.headers, isEmpty);
+      rig.network.kind = NetworkKind.wifi;
+      expect(await speechDataEnds(data), isA<SpeechDataReady>());
+    });
+
+    test('switched off while it waits: begins on mobile data', () async {
+      rig.network.kind = NetworkKind.metered;
+      final data = await rig.open();
+      await data.agree();
+      await speechDataComesTo<SpeechDataWaiting>(data);
+      await rig.settings.setWifiOnly(false);
+      expect(await speechDataEnds(data), isA<SpeechDataReady>());
+    });
+
+    test('Wi-Fi goes away in the middle: stops, and goes on later', () async {
+      rig.servedWords.holdAfter = 30000;
+      final data = await rig.open();
+      await data.agree();
+      await data.states.firstWhere(
+        (s) => s is SpeechDataLoading && s.doneBytes == 30000,
+      );
+      rig.network.kind = NetworkKind.cellular;
+      await speechDataComesTo<SpeechDataWaiting>(data);
+      rig.servedWords.release();
+      rig.network.kind = NetworkKind.wifi;
+      expect(await speechDataEnds(data), isA<SpeechDataReady>());
+      expect(rig.files.requests[1].range, 'bytes=30000-');
+    });
+
+    test('offline it waits for a connection; a cancel ends that', () async {
+      rig.network.kind = NetworkKind.offline;
+      final data = await rig.open();
+      await data.agree();
+      final waiting = await speechDataComesTo<SpeechDataWaiting>(data);
+      expect(waiting.forWifi, isFalse);
+      await data.cancel();
+      expect(data.state, isA<SpeechDataMissing>());
+      expect(rig.headers, isEmpty);
+    });
+  });
+
+  group('a full disk', () {
+    test('too little free space: nothing is requested', () async {
+      rig.freeBytes = 1000;
+      final data = await rig.open();
+      await data.agree();
+      expect(await speechDataEnds(data), failed(SpeechDataFailure.storageFull));
+      expect(rig.headers, isEmpty);
+    });
+
+    test('full in the middle: no speech data', () async {
+      rig.disk.left = 20000;
+      final data = await rig.open();
+      await data.agree();
+      expect(await speechDataEnds(data), failed(SpeechDataFailure.storageFull));
+      expect(rig.onDisk.intersection(_finished), isEmpty);
+      expect((await rig.open()).state, isA<SpeechDataMissing>());
+      expect(rig.onDisk, isEmpty);
+    });
+  });
+
+  group('where the server leads', () {
+    for (final (what, target) in [
+      ('an unencrypted address', 'http://files.example.net/words.gz'),
+      ('an address without a name', 'https://10.0.0.1/words.gz'),
+      ('this device', 'https://localhost/words.gz'),
+      ('credentials', 'https://you:secret@files.example.net/words.gz'),
+      ('another port', 'https://files.example.net:8443/words.gz'),
+    ]) {
+      test('$what is refused, not asked', () async {
+        rig.redirectTo = target;
+        final data = await rig.open();
+        await data.agree();
+        expect(await speechDataEnds(data), failed(SpeechDataFailure.source));
+        expect(rig.asked.map((url) => url.host), [speechDataHost]);
+      });
+    }
+
+    test('a file that is gone', () async {
+      rig.files.files.clear();
+      final data = await rig.open();
+      await data.agree();
+      expect(await speechDataEnds(data), failed(SpeechDataFailure.source));
+    });
+
+    test('the first address must be the one of the table', () async {
+      final decision = await const SpeechDataTransferPolicy().check(
+        TransferRequest(
+          entryId: 'e',
+          ordinal: 0,
+          url: Uri.parse('https://example.org/x'),
+          partFile: '',
+          expectedBytes: 1,
+          allowlist: DomainAllowlist.parse([speechDataHost]),
+        ),
+        Uri.parse('https://example.org/x'),
+        hop: 0,
+      );
+      expect(decision, isA<ConnectionRefused>());
+    });
+  });
+}

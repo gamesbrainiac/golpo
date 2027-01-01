@@ -1,13 +1,14 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:golpo/features/companion_text/speech_data/speech_data_catalog.dart';
 import 'package:golpo/features/downloads/downloads_options.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:path/path.dart' as p;
 
 /// The directories under the storage root that the platforms' own device
 /// backups leave out (add-library design decision 16, task 1.19): imported
-/// audio, covers, companion texts, downloads (including partial files) and
-/// the delete markers. Each is large or can be obtained again.
+/// audio, covers, companion texts, downloads (including partial files),
+/// the delete markers and the speech data of follow-the-audio. Each is large or can be obtained again.
 ///
 /// Derived from the constants the code writes with, so a rename moves the
 /// platform rules' test with it. `android/app/src/main/res/xml/backup_rules.xml`
@@ -21,6 +22,7 @@ const backupExcludedDirectories = <String>[
   TextIngestLayout.textsDirectory,
   downloadsDirectoryName,
   LibraryDeleter.pendingDirectory,
+  speechDataDirectoryName,
 ];
 
 /// Marks directories as excluded from the platform's backup.
