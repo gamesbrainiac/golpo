@@ -76,7 +76,10 @@ class AppShell extends StatelessWidget {
                       OutputChangeAnnouncer(child: MiniPlayer()),
                     ],
                   ),
-                  child: navigationShell,
+                  child: ShellContentWidth(
+                    width: ShellLayout.contentWidth(MediaQuery.of(context)),
+                    child: navigationShell,
+                  ),
                 ),
               ),
             ),
@@ -94,6 +97,24 @@ class AppShell extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The width of the window beside the rail, for the screens of the shell: the
+/// insets under the rail are gone from their [MediaQuery].
+class ShellContentWidth extends InheritedWidget {
+  const ShellContentWidth({
+    required this.width,
+    required super.child,
+    super.key,
+  });
+
+  final double width;
+
+  static double of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ShellContentWidth>()!.width;
+
+  @override
+  bool updateShouldNotify(ShellContentWidth old) => width != old.width;
 }
 
 /// [child] with [over] lying on its lower edge. The height of [over] is the

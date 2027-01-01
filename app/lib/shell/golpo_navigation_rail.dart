@@ -25,6 +25,9 @@ class GolpoNavigationRail extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
 
+  /// The line between the rail and the screen, beside [widthFor].
+  static const double borderWidth = 1;
+
   /// Height of one destination at the default text scale.
   static const double itemHeight = 88;
 
@@ -49,7 +52,7 @@ class GolpoNavigationRail extends StatelessWidget {
         border: BorderDirectional(end: BorderSide(color: p.navBorder)),
       ),
       child: SizedBox(
-        width: width + leadingInset + 1,
+        width: width + leadingInset + borderWidth,
         child: SingleChildScrollView(
           padding: EdgeInsetsDirectional.only(
             start: leadingInset,

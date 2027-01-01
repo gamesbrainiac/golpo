@@ -15,12 +15,12 @@ void main() {
     testWidgets('''A tap changes the page beside the list''', (tester) async {
       await theWindowIsWideAndTheListenerTapsPlugins(tester);
       await thePluginsPageShowsBesideTheListAndItsRowIsMarkedAsSelected(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Turning the device keeps the page''', (tester) async {
       await theDownloadsPageIsOpenBesideTheListAndTheWindowBecomesNarrow(
         tester,
       );
       await theDownloadsPageIsOpenAloneAndGoingBackShowsTheOverview(tester);
-    }, tags: ['wip']);
+    });
   });
 }

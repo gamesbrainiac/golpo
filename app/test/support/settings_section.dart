@@ -2,18 +2,39 @@
 // overview, by the row of its section, to its page (settings-overview).
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/settings/overview/settings_panes.dart';
 import 'package:golpo/features/settings/overview/settings_sections.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The open page of [section]. The Downloads tab has the same name, but no
-/// way back.
-Finder settingsPage(SettingsSection section) => find.byWidgetPredicate(
-  (w) =>
-      w is PlaceholderScreen && w.title == section.title && w.leading != null,
-  description: 'the page of ${section.title}',
-);
+/// The open page of [section], over the overview or beside it. The Downloads
+/// tab has the same name, but no way back and no overview.
+Finder settingsPage(SettingsSection section) => find.byElementPredicate((e) {
+  final w = e.widget;
+  return w is PlaceholderScreen &&
+      w.title == section.title &&
+      (w.leading != null || SettingsPanes.isBeside(e));
+}, description: 'the page of ${section.title}');
+
+/// The sections whose row is marked as the open one.
+List<SettingsSection> openSettingsRows(WidgetTester tester) => [
+  for (final section in SettingsSection.values)
+    if (settingsRow(section).evaluate().isNotEmpty &&
+        tester
+                .widget<Semantics>(
+                  find
+                      .descendant(
+                        of: settingsRow(section),
+                        matching: find.byType(Semantics),
+                      )
+                      .first,
+                )
+                .properties
+                .selected ==
+            true)
+      section,
+];
 
 /// The row of [section] in the overview.
 Finder settingsRow(SettingsSection section) => find.byKey(section.rowKey);

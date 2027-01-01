@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import 'package:golpo/features/settings/overview/settings_panes.dart';
 import 'package:golpo/features/settings/overview/settings_sections.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
@@ -24,13 +25,16 @@ class SettingsSectionPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PlaceholderScreen(
     title: section.title,
-    leading: IconButton(
-      key: settingsSectionBackKey,
-      tooltip: 'Back',
-      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-      icon: const Icon(Icons.arrow_back),
-      onPressed: () =>
-          context.canPop() ? context.pop() : context.go(AppRoutes.settings),
+    leading: SettingsPanes.back(
+      context,
+      IconButton(
+        key: settingsSectionBackKey,
+        tooltip: 'Back',
+        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        icon: const Icon(Icons.arrow_back),
+        onPressed: () =>
+            context.canPop() ? context.pop() : context.go(AppRoutes.settings),
+      ),
     ),
     children: [
       Expanded(

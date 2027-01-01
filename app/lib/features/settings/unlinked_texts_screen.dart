@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:golpo/features/companion_text/unlinked/unlinked_texts_port.dart';
 import 'package:golpo/features/player/player_announcer.dart';
+import 'package:golpo/features/settings/overview/settings_panes.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
 import 'package:golpo/widgets/covered_scroll.dart';
@@ -48,12 +49,15 @@ class UnlinkedTextsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return PlaceholderScreen(
       title: unlinkedTextsRowLabel,
-      leading: IconButton(
-        key: unlinkedTextsBackKey,
-        tooltip: 'Back',
-        icon: const Icon(Icons.arrow_back),
-        onPressed: () =>
-            context.canPop() ? context.pop() : context.go(AppRoutes.settings),
+      leading: SettingsPanes.back(
+        context,
+        IconButton(
+          key: unlinkedTextsBackKey,
+          tooltip: 'Back',
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () =>
+              context.canPop() ? context.pop() : context.go(AppRoutes.settings),
+        ),
       ),
       children: const [Expanded(child: _UnlinkedBody())],
     );

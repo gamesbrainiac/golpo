@@ -8,7 +8,8 @@ import 'package:material_ui/material_ui.dart';
 /// than [minHeight] gives the child [minHeight] instead and lets the user
 /// scroll the child inside the room (a drag, the mouse wheel, the
 /// accessibility scroll actions, the keyboard's focus, and a child asking to
-/// be shown).
+/// be shown). A list in the child that is dragged past its end moves it on, so
+/// that what is last in the list comes out from under the mini player.
 ///
 /// The child keeps a bounded height either way, so a list inside it (an
 /// `Expanded` in a `Column`) stays lazy and scrolls by itself. In a window
@@ -20,12 +21,12 @@ import 'package:material_ui/material_ui.dart';
 /// the frame (a builder would build it during layout, a frame later in what
 /// the first-frame tests see) and the tree has the same shape in every
 /// window.
-class ShortWindowScroll extends SingleChildRenderObjectWidget {
+class ShortWindowScroll extends StatelessWidget {
   const ShortWindowScroll({
     super.key,
     required this.minHeight,
     this.covered = 0,
-    required Widget super.child,
+    required this.child,
   });
 
   /// The height the child gets at least.
@@ -33,6 +34,50 @@ class ShortWindowScroll extends SingleChildRenderObjectWidget {
 
   /// The height at the lower end that lies under the mini player: a child that
   /// asks to be shown is brought above it.
+  final double covered;
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => _ShortWindowScroll(
+    minHeight: minHeight,
+    covered: covered,
+    child: NotificationListener<ScrollNotification>(
+      onNotification: (notification) {
+        final box = context.findRenderObject();
+        if (box is RenderShortWindowScroll &&
+            notification.depth == 0 &&
+            notification.metrics.axis == Axis.vertical) {
+          box._scrollBy(_pastTheEnd(notification));
+        }
+        return false;
+      },
+      child: child,
+    ),
+  );
+
+  /// How far [notification] is a list dragged past one of its ends. Android's
+  /// list stands still then and says by how much; the one of iOS gives way.
+  static double _pastTheEnd(ScrollNotification notification) {
+    if (notification is OverscrollNotification) return notification.overscroll;
+    if (notification is! ScrollUpdateNotification) return 0;
+    final dragged = -(notification.dragDetails?.primaryDelta ?? 0);
+    final metrics = notification.metrics;
+    final isPast = dragged > 0
+        ? metrics.pixels > metrics.maxScrollExtent
+        : metrics.pixels < metrics.minScrollExtent;
+    return isPast ? dragged : 0;
+  }
+}
+
+class _ShortWindowScroll extends SingleChildRenderObjectWidget {
+  const _ShortWindowScroll({
+    required this.minHeight,
+    required this.covered,
+    required Widget super.child,
+  });
+
+  final double minHeight;
   final double covered;
 
   @override
