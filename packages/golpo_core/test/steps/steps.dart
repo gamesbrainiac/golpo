@@ -23,6 +23,7 @@ import 'downloads_debrid_steps.dart';
 import 'downloads_playback_steps.dart';
 import 'downloads_preparing_entry_steps.dart';
 import 'downloads_steps.dart';
+import 'follow_the_audio_steps.dart';
 import 'library_import_steps.dart';
 import 'library_link_folder_steps.dart';
 import 'library_link_import_steps.dart';
@@ -74,6 +75,7 @@ StepRegistry buildDomainRegistry() {
   registerDownloadsDebridSteps(registry);
   registerDownloadsPlaybackSteps(registry);
   registerDownloadsPreparingEntrySteps(registry);
+  registerFollowTheAudioSteps(registry);
   registerTextReaderSteps(registry);
   registerSearchToListenSteps(registry);
   registerLocateByListeningServiceSteps(registry);
