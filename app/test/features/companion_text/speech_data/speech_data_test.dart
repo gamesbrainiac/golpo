@@ -18,6 +18,18 @@ import '../../../support/speech_data_harness.dart';
 
 const _finished = {'en-1/words', 'en-1/voice'};
 
+/// Cannot read any file, or cannot even begin to.
+final class _Verifier implements FileVerifier {
+  const _Verifier() : _throws = false;
+  const _Verifier.throwing() : _throws = true;
+
+  final bool _throws;
+
+  @override
+  Future<VerifyOutcome> check(VerifyJob job, {Future<void>? stop}) async =>
+      _throws ? throw StateError('no isolate') : VerifyOutcome.unreadable;
+}
+
 void main() {
   late SpeechDataRig rig;
   setUp(() async => rig = await speechDataRig());
@@ -351,6 +363,29 @@ void main() {
       await data.agree();
       expect(await speechDataEnds(data), isA<SpeechDataReady>());
       expect(await data.checkedPaths(), isNotNull);
+    });
+
+    test('a check that cannot run: failed, and removing still works', () async {
+      await ready();
+      final data = await rig.open(null, const _Verifier.throwing());
+      expect(await data.checkedPaths(), isNull);
+      expect(data.state, failed(SpeechDataFailure.device));
+      expect(rig.onDisk, _finished, reason: 'nothing says they are wrong');
+      await data.remove();
+      expect(data.state, isA<SpeechDataMissing>());
+      expect(rig.onDisk, isEmpty);
+    });
+
+    test('files that cannot be read, then a no: they are gone too', () async {
+      await ready();
+      final data = await rig.open(null, const _Verifier());
+      expect(await data.checkedPaths(), isNull);
+      expect(data.state, failed(SpeechDataFailure.device));
+      expect(data.ask(), isTrue);
+      await data.decline();
+      expect(data.state, isA<SpeechDataMissing>());
+      expect(rig.onDisk, isEmpty);
+      expect((await rig.open()).state, isA<SpeechDataMissing>());
     });
 
     test('once per start', () async {

@@ -158,11 +158,12 @@ final class SpeechData {
     });
   }
 
-  /// Stops the download and deletes what has arrived. Finished data stays.
+  /// Stops the download and deletes what has arrived. Data that is ready
+  /// stays; finished files that could not be checked go as well.
   Future<void> cancel() => _inTurn(() async {
     await _stop();
     if (_disposed || _state is SpeechDataReady) return;
-    _setGone(_deleteWork());
+    _setGone(_deleteAll());
   });
 
   /// Deletes the data. [states] says so first, so that nothing opens it any
@@ -185,13 +186,7 @@ final class SpeechData {
       if (_disposed || _state is! SpeechDataReady) return;
       if (!_checked) {
         for (final file in pack.files) {
-          final outcome = await _verifier.check(
-            VerifyJob(
-              path: p.join(_ready.path, file.name),
-              sizeBytes: file.bytes,
-              sha256: file.sha256,
-            ),
-          );
+          final outcome = await _checkFinished(file);
           if (outcome == VerifyOutcome.match) continue;
           if (!outcome.isMismatch) {
             return _set(const SpeechDataFailed(SpeechDataFailure.device));
@@ -225,10 +220,29 @@ final class SpeechData {
     await _states.close();
   }
 
+  /// A check that cannot run at all counts as a file that cannot be read.
+  Future<VerifyOutcome> _checkFinished(SpeechDataFile file) async {
+    try {
+      return await _verifier.check(
+        VerifyJob(
+          path: p.join(_ready.path, file.name),
+          sizeBytes: file.bytes,
+          sha256: file.sha256,
+        ),
+      );
+    } on Object {
+      return VerifyOutcome.unreadable;
+    }
+  }
+
   // ------------------------------------------------------------------ work
 
-  Future<void> _inTurn(Future<void> Function() action) =>
-      _last = _last.then((_) => action());
+  /// Runs [action] after all earlier ones, whether or not they failed.
+  Future<void> _inTurn(Future<void> Function() action) {
+    final done = _last.then((_) => action());
+    _last = done.then((_) {}, onError: (Object _) {});
+    return done;
+  }
 
   void _set(SpeechDataState state) {
     if (_disposed) return;

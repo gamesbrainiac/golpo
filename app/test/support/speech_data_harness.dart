@@ -247,7 +247,10 @@ final class SpeechDataRig {
   );
 
   /// The speech data, opened, as after a start of the app.
-  Future<SpeechData> open([SpeechDataPack? other]) async {
+  Future<SpeechData> open([
+    SpeechDataPack? other,
+    FileVerifier verifier = const IsolateFileVerifier(),
+  ]) async {
     final moving = engine();
     final data = SpeechData(
       pack: other ?? pack,
@@ -256,6 +259,7 @@ final class SpeechDataRig {
       connectivity: network,
       settings: settings,
       freeBytes: () async => freeBytes,
+      verifier: verifier,
     );
     _open.add(() async {
       await data.dispose();
