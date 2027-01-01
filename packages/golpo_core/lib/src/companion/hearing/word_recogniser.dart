@@ -36,10 +36,10 @@ abstract interface class HearingRecording {
   /// Hears [samples] (one channel, [samplesPerSecond], from -1 to 1) and gives the words that are clear now. The last words of
   /// the sound come with a later call, when their sentence has ended. About 30 seconds at a time are usual; a [stop] waits for
   /// at most one sentence. Wait for the answer before the next call.
-  Future<List<HeardWord>> push(Float32List samples);
+  Future<List<TimedWord>> push(Float32List samples);
 
   /// Says that the recording is over, and gives the last words. Nothing can be pushed after it.
-  Future<List<HeardWord>> finish();
+  Future<List<TimedWord>> finish();
 
   /// Ends the recording at once, in the middle of a [push] too: that call, and every later one, fails with
   /// [HearingFailureKind.stopped]. Harmless after [finish].
@@ -66,10 +66,11 @@ final class SpeechDataFiles {
   String toString() => 'SpeechDataFiles';
 }
 
-/// One word that was heard.
-final class HeardWord {
+/// One word that was heard, on the clock of the recording. A `HeardWord`, which a map is made from, is on the clock of the audio
+/// file: whoever cuts the sound out of the file knows where the recording began.
+final class TimedWord {
   /// A word with its time.
-  const HeardWord(
+  const TimedWord(
     this.text, {
     required this.start,
     required this.end,
@@ -91,7 +92,7 @@ final class HeardWord {
 
   /// Without the word (see [text]).
   @override
-  String toString() => 'HeardWord($start to $end)';
+  String toString() => 'TimedWord($start to $end)';
 }
 
 /// Why hearing failed.

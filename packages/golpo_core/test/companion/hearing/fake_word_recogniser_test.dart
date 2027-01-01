@@ -12,7 +12,7 @@ const _files = SpeechDataFiles(
   voiceDetector: '/private/listener/vad.onnx',
 );
 
-HeardWord _word(String text, int start, int end) => HeardWord(
+TimedWord _word(String text, int start, int end) => TimedWord(
   text,
   start: Duration(seconds: start),
   end: Duration(seconds: end),

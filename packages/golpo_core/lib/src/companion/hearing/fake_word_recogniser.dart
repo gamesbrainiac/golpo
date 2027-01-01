@@ -15,7 +15,7 @@ final class FakeWordRecogniser implements WordRecogniser {
   });
 
   /// What is heard in every recording, with times from its first sample.
-  List<HeardWord> words;
+  List<TimedWord> words;
 
   @override
   bool isSupported;
@@ -110,12 +110,12 @@ final class _FakeRecording implements HearingRecording {
   bool _asked = false;
 
   @override
-  Future<List<HeardWord>> push(Float32List samples) => _answer(samples.length);
+  Future<List<TimedWord>> push(Float32List samples) => _answer(samples.length);
 
   @override
-  Future<List<HeardWord>> finish() => _answer(0, last: true);
+  Future<List<TimedWord>> finish() => _answer(0, last: true);
 
-  Future<List<HeardWord>> _answer(int samples, {bool last = false}) async {
+  Future<List<TimedWord>> _answer(int samples, {bool last = false}) async {
     if (_over) throw const HearingFailure(HearingFailureKind.stopped);
     if (_asked) throw const HearingFailure(HearingFailureKind.busy);
     _asked = true;

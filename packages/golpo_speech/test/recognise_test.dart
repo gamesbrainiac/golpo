@@ -60,7 +60,7 @@ void main() {
       Future<List<(String, Duration)>> hear(int samples) async {
         final recording = await engine.start(language: 'en-GB');
         final sound = sentence();
-        final words = <HeardWord>[];
+        final words = <TimedWord>[];
         for (var at = 0; at < sound.length; at += samples) {
           final end = at + samples;
           words.addAll(

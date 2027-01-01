@@ -82,13 +82,13 @@ final class _Close extends _Request {
 
 typedef _Answer = ({
   int id,
-  List<HeardWord> words,
+  List<TimedWord> words,
   HearingFailureKind? failure,
 });
 
 final class _Engine implements HearingEngine {
   final _inbox = RawReceivePort();
-  final _waiting = <int, Completer<List<HeardWord>>>{};
+  final _waiting = <int, Completer<List<TimedWord>>>{};
   final _ready = Completer<void>();
   SendPort? _worker;
   int _lastId = 0;
@@ -141,12 +141,12 @@ final class _Engine implements HearingEngine {
     _waiting.clear();
   }
 
-  Future<List<HeardWord>> _ask(_Request request) {
+  Future<List<TimedWord>> _ask(_Request request) {
     final worker = _worker;
     if (_closed || worker == null) {
       return Future.error(const HearingFailure(HearingFailureKind.stopped));
     }
-    final asked = _waiting[++_lastId] = Completer<List<HeardWord>>();
+    final asked = _waiting[++_lastId] = Completer<List<TimedWord>>();
     worker.send((_lastId, request));
     return asked.future;
   }
@@ -201,16 +201,16 @@ final class _Recording implements HearingRecording {
   bool _asked = false;
 
   @override
-  Future<List<HeardWord>> push(Float32List samples) => _hear(_Push(samples));
+  Future<List<TimedWord>> push(Float32List samples) => _hear(_Push(samples));
 
   @override
-  Future<List<HeardWord>> finish() async {
+  Future<List<TimedWord>> finish() async {
     final words = await _hear(const _Finish());
     _over = true;
     return words;
   }
 
-  Future<List<HeardWord>> _hear(_Request request) async {
+  Future<List<TimedWord>> _hear(_Request request) async {
     if (_over) throw const HearingFailure(HearingFailureKind.stopped);
     if (_asked) throw const HearingFailure(HearingFailureKind.busy);
     _asked = true;
@@ -242,7 +242,7 @@ void _work(SendPort outbox) {
   final worker = _Worker();
   inbox.handler = (Object? message) async {
     final (id, request) = message! as (int, _Request);
-    var words = const <HeardWord>[];
+    var words = const <TimedWord>[];
     HearingFailureKind? failure;
     try {
       words = await worker.answer(request);
@@ -264,10 +264,10 @@ final class _Worker {
 
   Pointer<Speech> _speech = nullptr;
   Pointer<SpeechRecording> _recording = nullptr;
-  Future<List<HeardWord>>? _hearing;
+  Future<List<TimedWord>>? _hearing;
   bool _stopped = false;
 
-  Future<List<HeardWord>> answer(_Request request) async {
+  Future<List<TimedWord>> answer(_Request request) async {
     switch (request) {
       case _Open(:final files, :final threads):
         _open(files, threads);
@@ -311,16 +311,16 @@ final class _Worker {
     _stopped = false;
   });
 
-  Future<List<HeardWord>> _hear(Float32List samples, {required bool last}) {
+  Future<List<TimedWord>> _hear(Float32List samples, {required bool last}) {
     final hearing = _hearing = _pieces(samples, last: last);
     return hearing.whenComplete(() => _hearing = null);
   }
 
-  Future<List<HeardWord>> _pieces(
+  Future<List<TimedWord>> _pieces(
     Float32List samples, {
     required bool last,
   }) async {
-    final words = <HeardWord>[];
+    final words = <TimedWord>[];
     try {
       for (var at = 0; at < samples.length; at += _atOnce) {
         final end = at + _atOnce;
@@ -351,7 +351,7 @@ final class _Worker {
     _check(speechPush(_recording, copy, samples.length));
   });
 
-  Future<void> _drain(List<HeardWord> words) async {
+  Future<void> _drain(List<TimedWord> words) async {
     while (true) {
       // A piece can take a second. Between two of them a stop is heard.
       await Future<void>.delayed(Duration.zero);
@@ -360,7 +360,7 @@ final class _Worker {
     }
   }
 
-  bool _next(List<HeardWord> words) => using((arena) {
+  bool _next(List<TimedWord> words) => using((arena) {
     final found = arena<Pointer<SpeechWord>>();
     final count = arena<Size>();
     final code = speechNext(_recording, found, count);
@@ -368,7 +368,7 @@ final class _Worker {
     for (var i = 0; i < count.value; i++) {
       final word = (found.value + i).ref;
       words.add(
-        HeardWord(
+        TimedWord(
           word.text.toDartString(length: word.textLength),
           start: Duration(milliseconds: word.startMs),
           end: Duration(milliseconds: word.endMs),
