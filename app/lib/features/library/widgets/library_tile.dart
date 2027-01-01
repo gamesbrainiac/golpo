@@ -31,6 +31,18 @@ const libraryTileHighlightKey = ValueKey('library-tile-highlight');
 /// The height of the progress bar of a tile.
 const libraryTileBarHeight = 4.0;
 
+/// Key of the symbol that says a book has a companion text.
+const libraryTileTextSymbolKey = ValueKey('library-tile-text-symbol');
+
+/// The side of the disc of the text symbol, and its distance from the top and
+/// the end edge of the cover. Logical pixels: they do not grow with the text.
+const libraryTileTextSymbolSize = 32.0;
+const libraryTileTextSymbolInset = 8.0;
+
+/// The disc of the text symbol: the same dark in both themes, because it
+/// stands on a cover and not on the page.
+const _textSymbolDisc = Color(0xC710131A);
+
 /// One tile of the library shelf: a square cover as wide as the tile, a line
 /// with the progress bar and the status, the title and the author and source,
 /// and the actions menu beside the title.
@@ -56,6 +68,7 @@ class LibraryTile extends StatefulWidget {
     this.onLongPress,
     this.selected,
     this.highlighted = false,
+    this.hasText = false,
     this.customActions = const {},
   });
 
@@ -76,6 +89,11 @@ class LibraryTile extends StatefulWidget {
 
   /// Whether the tile stands on the highlight colour.
   final bool highlighted;
+
+  /// Whether the book has a companion text: a symbol sits on the cover's top
+  /// end corner. Decoration only, no control and not in the semantics (the
+  /// [semanticLabel] says it).
+  final bool hasText;
   final Map<CustomSemanticsAction, VoidCallback> customActions;
 
   @override
@@ -170,6 +188,12 @@ class _LibraryTileState extends State<LibraryTile> {
                                                 ),
                                               ),
                                             ),
+                                          ),
+                                        if (w.hasText)
+                                          const PositionedDirectional(
+                                            top: libraryTileTextSymbolInset,
+                                            end: libraryTileTextSymbolInset,
+                                            child: _TextSymbol(),
                                           ),
                                         if (scope?.checkbox
                                             case final checkbox?)
@@ -289,6 +313,38 @@ class _LibraryTileState extends State<LibraryTile> {
                 ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A white open book on a dark, slightly see-through disc. Not a control, not
+/// read by a screen reader, and a fixed size whatever the text size.
+class _TextSymbol extends StatelessWidget {
+  const _TextSymbol();
+
+  @override
+  Widget build(BuildContext context) {
+    return const ExcludeSemantics(
+      child: IgnorePointer(
+        child: SizedBox(
+          key: libraryTileTextSymbolKey,
+          width: libraryTileTextSymbolSize,
+          height: libraryTileTextSymbolSize,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: _textSymbolDisc,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.menu_book,
+              size: 20,
+              color: Color(0xFFFFFFFF),
+              // The disc is fixed, so the glyph must not scale with the text.
+              applyTextScaling: false,
+            ),
+          ),
         ),
       ),
     );

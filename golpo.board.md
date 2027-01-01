@@ -22973,7 +22973,7 @@ agent: sum-707
 depends: SUM-704,SUM-705
 group: add-book-summaries
 priority: medium
-updated: 2027-01-01T13:08:36Z
+updated: 2027-01-01T14:19:18Z
 
 Log:
 - 2027-01-01T03:51:02Z lead: added by lead
@@ -22981,6 +22981,8 @@ Log:
 - 2027-01-01T12:07:08Z sum-707: heartbeat
 - 2027-01-01T13:08:36Z sum-707: make check: 5 PASS on e0fc4ce2; feature commit bd244265; for security review
 - 2027-01-01T13:08:36Z sum-707: sent to review
+- 2027-01-01T14:19:05Z sum-707: review findings 1 to 6 addressed, head 23e1d8da; second make check read; for the same reviewer
+- 2027-01-01T14:19:18Z sum-707: correction: second make check FAILED in test, only tools/board parse.test.mjs (add-library/tasks.md:91 and settings-overview prefix, both unchanged from main); format, analyze, bdd, trace PASS
 
 ### TST-101 Flaky: mock_store journeys fail now and then with 'Bad state: No element' (scrollTo)
 status: done
@@ -22997,14 +22999,16 @@ Log:
 - 2027-01-01T06:15:57Z tst-101: done
 
 ### TXT-333 Library card: a symbol at the top right when the book has a text (mockup A)
-status: ready
+status: done
 group: add-companion-texts
 priority: high
-updated: 2027-01-01T12:19:40Z
+updated: 2027-01-01T14:01:21Z
 
 Log:
 - 2027-01-01T12:19:40Z lead: added by lead
 - 2027-01-01T12:19:40Z lead: owner chose mockup A (dark disc), 2027-01-01; tasks.md 3.33
+- 2027-01-01T14:01:21Z lead: moved to done
+- 2027-01-01T14:01:21Z lead: merged (f14d47fe), gate green, pictures looked at
 
 ### LIB-326 Library header: 10 points of room under the + button (mockup A)
 status: ready
@@ -23020,14 +23024,15 @@ Log:
 ### SET-101 Settings: an overview with an icon and the state per section, and a page for each (mockup B)
 status: doing
 agent: set-101
-lease: 2027-01-01T13:41:50Z
+lease: 2027-01-01T14:10:50Z
 group: settings-overview
 priority: high
-updated: 2027-01-01T12:56:50Z
+updated: 2027-01-01T13:25:50Z
 
 Log:
 - 2027-01-01T12:56:25Z lead: added by lead
 - 2027-01-01T12:56:50Z set-101: claimed
+- 2027-01-01T13:25:50Z set-101: heartbeat
 
 ### SET-102 Settings: overview and page side by side on a wide window
 status: ready

@@ -56,6 +56,7 @@ class BookRow extends StatelessWidget {
     this.onLongPress,
     this.selected,
     this.highlight,
+    this.hasText = false,
     this.customActions = const {},
   });
 
@@ -85,6 +86,10 @@ class BookRow extends StatelessWidget {
   /// How the book is highlighted, or null for a book that is not.
   final BookHighlight? highlight;
 
+  /// Whether the book has a linked companion text: a symbol on the cover and
+  /// "has a text" in the spoken label.
+  final bool hasText;
+
   /// Screen reader actions of the row (move and reorder).
   final Map<CustomSemanticsAction, VoidCallback> customActions;
 
@@ -101,11 +106,13 @@ class BookRow extends StatelessWidget {
         ?(noticeSpoken ?? notice),
         ?author,
         ?source,
+        if (hasText) 'has a text',
         bookStatusSpoken(progress, state, availability),
         if (selected != null) selected! ? 'selected' : 'not selected',
       ].join(', '),
       selected: selected,
       highlighted: highlight != null,
+      hasText: hasText,
       onTap: onTap,
       onLongPress: onLongPress,
       customActions: customActions,
