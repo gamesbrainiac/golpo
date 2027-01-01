@@ -14,5 +14,6 @@
   "NRL": "log-plugin-requests",
   "MET": "complete-book-details",
   "SUM": "add-book-summaries",
-  "SET": "settings-overview"
+  "SET": "settings-overview",
+  "MAP": "follow-the-audio"
 }

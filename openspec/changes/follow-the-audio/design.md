@@ -1,0 +1,60 @@
+# Design
+
+## The trial (2027-01-01, Galaxy Tab S8 class, Android 16, seven chapters, two narrators)
+
+| | TinyASR | Spectra of the system voice | 15 s of system recognition every 2 min |
+| --- | --- | --- | --- |
+| Error, median per chapter | 0.12 s | 0.5 to 0.9 s | 1.0 to 1.7 s |
+| 90 % of places within | 0.5 to 0.8 s | 1.6 to 3.0 s | 2.8 to 4.4 s |
+| Right sentence | 91 to 96 % | 80 to 92 % | not measured |
+| An 8 hour book | 12.7 min | 17 to 20 min | 21 to 22 min |
+| Missing text | 28 of 28 cuts, nearly all from 12 words on | often missed under a minute | only over about 100 s |
+| Permission | none | none | microphone on Android |
+
+Memory of the app at most 490 MB, of the map about 2 KB a chapter. Six chapters in one file of three hours: every start within 1.7 s. 4 threads 37 times, 2 threads 29 times, 1 thread 22 times as fast as listening. The spectral way took 3.3 % of the battery for an 8 hour book; TinyASR's battery use, all iPhone figures and other languages and books are NOT measured yet.
+
+## Decisions
+
+### D1. TinyASR, from a pinned source
+The library is `dkaraush/tinyasr` at commit `82df8aaa266baacd80f54f80459028dd24e55b31`, or a later one that was read first. Never one before `ded454fb88`: until then the licence was GPL. No dependencies, no build script. It is built from source, in the repository or fetched by commit and checked by hash, for Android arm64 and for iPhone and its simulator. No binary is committed without a script that makes it again. The toolchain version is pinned like Flutter's. An Android device or emulator without arm64 has no maps; the app still builds and runs there.
+
+One small C interface stands between the app and the library: open speech data, give it 16 kHz sound, take words with times, stop. The rest of the app does not know TinyASR.
+
+### D2. Speech data is downloaded, not shipped
+`models/en-ru-uk.tzf.gz` (33.4 MB) and the voice detector `silero_vad.onnx.gz` (1.9 MB, MIT), if the library needs it, come from the model repository at revision `688bb321efd4609a4ff1378647faba0a6ce4e48e`, over HTTPS, with size and SHA-256 fixed in the app; anything else is deleted unopened. The request carries nothing about the listener, the book or the device. Golpo asks first and names the size and the host. It follows "Download over Wi-Fi only". The data can be removed in Settings. Unpacking has a size limit. The reader of the data is native code that reads a downloaded file: the hash is checked before it is opened, every time it is installed.
+
+Alternative: in the app's package. Every user would carry 33 MB for one language.
+
+### D3. From words to a map
+The comparison of the trial (`core/heard.inc` in the trial app) is written anew in Dart in `golpo_core`, in an isolate: runs of words that stand once on each side first, the rest exactly in between. So it can be tested without a device and serves both platforms. Words of the text are counted as in `WordIndex`.
+
+- **Refused** when under 60 % of the text's words are heard: wrong text, other edition or other language. Golpo keeps the estimate.
+- **Gaps** of 8 words or more are kept in the map: sound without text, text without sound.
+- **The whole book is compared, not a chapter with a chapter.** The chapter match of `chapter-matching` is a hint where to begin. So a book in one long file and a chapter that ends elsewhere need nothing special.
+- **Form:** per audio file, points of time (ms) and word of the text, rising on both sides, thinned so that no word is off by more than 50 ms, with the gaps, a version number and a check sum. Target: under 1 MB for a book.
+
+### D4. Keeping it
+Table `audio_text_maps` (schema 13): book, audio file, text, fingerprint of both, version, blob, and the words heard so far of an unfinished file, which are deleted when its map is done. Deleted with the book, the link or the text; out of date when either file changes. Not in the library backup, never logged.
+
+### D5. When
+- **By itself:** charging, no battery saver, not hot, the book is complete on the device, has a linked text in a language with speech data, and was played in the last 30 days or is the current one. Current book first, from the listener's place on, then from the start.
+- **On request:** "Follow the audio" in the Text tab starts at once, also on battery, from the listener's place on, so that following begins after about a minute.
+- **One file at a time, in pieces of about 30 seconds**, and the words are kept after each minute of work. A pause, a closed app or a crash loses at most that.
+- **Playing goes first:** with playback running at most 2 threads, otherwise 4 on the fast cores. Stops when the system says memory is short or the device is hot. A device with under 4 GB of memory makes maps only on request, after a hint.
+- **While the app lives:** in this version the work runs while the app is open or kept alive, as with "Prepare while charging" of `add-book-summaries`; the same scheduler decides. Jobs of the system come later (task 4.2).
+
+### D6. In the Text tab
+With a map the sentence being read is marked while following, and the page moves when the sentence leaves the middle part of the screen, not with every sentence. Golpo looks up the next change and sets one timer; it does not poll. "Listen from about here" becomes exact. In sound without text nothing is marked and a quiet line says that this part is not in the text. Listening with the system's recogniser is not started and no permission is asked for in a part with a map. The listener's own correction points are kept, and count again when the map goes away. Reduced motion, screen readers (no announcement for each sentence) and speeds up to the fastest work as today.
+
+### D7. Words on the screen
+Settings, "Finding your place": one switch "Follow the audio" with one sentence, the state of the speech data and "Remove". In the Text tab one offer, once per book, and the progress in minutes of audio done. No percent of certainty, no technical words.
+
+### D8. Privacy and honesty
+Everything happens on the device. Words heard are content of the book: never in logs, crash reports or backups. The privacy declarations do not change, apart from naming the host of the speech data. Licences of TinyASR, its data (trained on YODAS v3, CC BY 3.0) and Silero go to the About page.
+
+## Risks
+
+- **Young library** (public for a few weeks, native code): pinned, read before each update, fed only with our own decoded sound and checked data; a crash must not repeat: a file that brought the app down is left out until the listener asks again.
+- **Four other people sent changes before the licence changed**; whether they agreed is not written down. Small; named to the owner.
+- **The model names three languages in one file**, only English was tried.
+- **Figures of one book.** Task 4.1 tries others before the switch is on by default.

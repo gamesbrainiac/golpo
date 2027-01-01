@@ -905,6 +905,9 @@ agents:
   set-102: { model: opus, role: builder }
   set-103: { model: opus, role: builder }
   sum-708: { model: opus, role: builder }
+  map-101: { model: opus, role: builder }
+  map-102: { model: opus, role: builder }
+  map-103: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -23099,4 +23102,31 @@ Log:
 - 2027-01-01T17:48:25Z sum-708: AI companies removed; gate run on the merged tree; for security review
 - 2027-01-01T17:48:25Z sum-708: sent to review
 - 2027-01-01T17:52:30Z sum-708: done
+
+### MAP-101 TinyASR in the build for Android and iOS, behind a small interface
+status: ready
+group: follow-the-audio
+priority: high
+updated: 2027-01-01T20:04:41Z
+
+Log:
+- 2027-01-01T20:04:41Z lead: added by lead
+
+### MAP-102 From heard words to a map: comparison, gaps, refusal, look-up
+status: ready
+group: follow-the-audio
+priority: high
+updated: 2027-01-01T20:04:41Z
+
+Log:
+- 2027-01-01T20:04:41Z lead: added by lead
+
+### MAP-103 Speech data: question, download, check, removal
+status: ready
+group: follow-the-audio
+priority: high
+updated: 2027-01-01T20:04:41Z
+
+Log:
+- 2027-01-01T20:04:41Z lead: added by lead
 
