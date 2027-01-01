@@ -22929,15 +22929,17 @@ Log:
 - 2027-01-01T03:50:38Z sum-704: done
 
 ### SUM-705 Several AI sources, one in use for all books
-status: review
+status: done
 depends: SUM-402,SUM-502,SUM-504,SUM-704
 group: add-book-summaries
 priority: high
-updated: 2027-01-01T04:23:29Z
+updated: 2027-01-01T05:26:47Z
 
 Log:
 - 2027-01-01T01:02:45Z lead: added by lead
 - 2027-01-01T04:23:29Z sum-705: sent to review
+- 2027-01-01T05:26:46Z lead: security review APPROVED (d6480fe5), two low findings fixed (270376f4); gate green with the known flake; merged
+- 2027-01-01T05:26:47Z lead: moved to done
 
 ### SUM-706 Option: story so far from the whole text heard, off by default
 status: backlog
@@ -22962,11 +22964,13 @@ Log:
 ### TST-101 Flaky: mock_store journeys fail now and then with 'Bad state: No element' (scrollTo)
 status: doing
 agent: tst-101
-lease: 2027-01-01T04:58:09Z
+lease: 2027-01-01T06:06:01Z
 priority: medium
-updated: 2027-01-01T04:13:09Z
+updated: 2027-01-01T05:21:01Z
 
 Log:
 - 2027-01-01T04:12:57Z lead: added by lead
 - 2027-01-01T04:13:09Z tst-101: claimed
+- 2027-01-01T05:13:00Z tst-101: heartbeat
+- 2027-01-01T05:21:01Z tst-101: heartbeat
 
