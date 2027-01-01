@@ -360,6 +360,90 @@ void main() {
     });
   });
 
+  group('in the background', () {
+    /// A week, looked at every five minutes as the app does.
+    Future<void> week() async {
+      for (var i = 0; i < 7 * 24 * 12; i++) {
+        device.clock.advance(const Duration(minutes: 5));
+        await ahead().look();
+      }
+    }
+
+    int asksFor(int chapter) =>
+        asked().where((a) => a.text.contains('c${chapter}p1 ')).length;
+
+    for (final failure in [
+      AiServerFailure.timeout,
+      AiServerFailure.cannotConnect,
+    ]) {
+      test('a chapter that always fails (${failure.name}) does not keep the '
+          'others from it', () async {
+        await device.listen(4);
+        rig.model!.reply = (request) => request.text.contains('c1p1 ')
+            ? throw AiServerException(failure)
+            : 'A summary.';
+        ahead().leave();
+        await ahead().switchOn();
+        await week();
+        expect(await device.stored, [1, 2, 3]);
+        // The last try is kept for the return.
+        expect(asksFor(1), SummariesAhead.mostTries - 1);
+        expect(asked(), hasLength(3 + SummariesAhead.mostTries - 1));
+        await ahead().comeBack();
+        await week();
+        expect(asksFor(1), SummariesAhead.mostTries);
+        // And no return gives it another one.
+        for (var i = 0; i < 5; i++) {
+          ahead().leave();
+          await week();
+          await ahead().comeBack();
+        }
+        expect(asked(), hasLength(3 + SummariesAhead.mostTries));
+      });
+    }
+
+    test('a server that is off the whole time leaves every chapter a try '
+        'for the return', () async {
+      await device.listen(4);
+      rig.model!.reply = (_) =>
+          throw const AiServerException(AiServerFailure.cannotConnect);
+      ahead().leave();
+      await ahead().switchOn();
+      await week();
+      expect(asked(), hasLength(4 * (SummariesAhead.mostTries - 1)));
+      rig.model!.reply = null;
+      // At once: the pause is over with the return.
+      await ahead().comeBack();
+      expect(await device.stored, [0, 1, 2, 3]);
+      expect(asked(), hasLength(4 * SummariesAhead.mostTries));
+    });
+
+    for (final failsAway in [true, false]) {
+      test('only the request that leaving cut off is given back, told '
+          '${failsAway ? 'before' : 'after'} the return', () async {
+        await device.listen(1);
+        final cut = Completer<String>();
+        rig.model!.reply = (_) => asked().length == 1
+            ? cut.future
+            : throw const AiServerException(AiServerFailure.timeout);
+        final work = ahead().switchOn();
+        await until(() => asked().isNotEmpty);
+        ahead().leave();
+        Future<void> lose() async {
+          cut.completeError(const AiServerException(AiServerFailure.timeout));
+          await work;
+        }
+
+        if (failsAway) await lose();
+        await ahead().comeBack();
+        if (!failsAway) await lose();
+        await week();
+        // The one that was cut off, and three that count.
+        expect(asked(), hasLength(1 + SummariesAhead.mostTries));
+      });
+    }
+  });
+
   test(
     'a library that cannot be read is no error, and is tried later',
     () async {

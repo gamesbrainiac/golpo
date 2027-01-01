@@ -9,10 +9,12 @@
 ///   is allowed.
 /// - After a failure there is a pause that doubles, up to [longestPause].
 ///   Nothing but a changed server or the switch ends it early.
-/// - A request that was lost because the charger or the network went, or
-///   because the user left the app, is no failure of the server.
+/// - A request that was lost because the charger or the network went, or that
+///   was cut off when the user left the app, is no failure of the server.
 /// - No chapter is tried more than [mostTries] times for one text, whatever
-///   came of it, until the app starts again or the server changes.
+///   came of it, until the app starts again or the server changes. In the
+///   background the last try is kept: when the server was off all night, every
+///   chapter still has one when the user comes back.
 ///
 /// Nothing here logs.
 library;
@@ -143,6 +145,10 @@ final class SummariesAhead {
   var _isAway = false;
   var _wasAway = false;
 
+  /// The chapter whose request was running when the app was left.
+  (String, int)? _running;
+  (String, int)? _cutOff;
+
   /// [_failures] and [_pausedUntil] as they were before the first failure in
   /// the background; null when there was none.
   (int, DateTime?)? _beforeAway;
@@ -180,12 +186,21 @@ final class SummariesAhead {
 
   /// The app is no longer on the screen. The system may cut a request off now
   /// or stop the app, so a failure from here on says little about the server.
-  void leave() => _isAway = _wasAway = true;
+  void leave() {
+    if (_isAway) return;
+    _isAway = _wasAway = true;
+    _cutOff = _running;
+  }
 
   /// The app is on the screen again, and looks. The pause after failures in
-  /// the background is over.
+  /// the background is over, and the one request that leaving the app cut off
+  /// is not counted. Any other try in the background is.
   Future<void> comeBack() {
     _isAway = false;
+    if (_cutOff case final key?) {
+      _giveBack(key);
+      _cutOff = null;
+    }
     if (_beforeAway case (final failures, final until)) {
       _failures = failures;
       _pausedUntil = until;
@@ -264,39 +279,47 @@ final class SummariesAhead {
     final key = (book.textId, textChapter);
     _tries.update(key, (n) => n + 1, ifAbsent: () => 1);
     _wasAway = _isAway;
+    _running = key;
     final outcome = await _make(service, book, textChapter);
-    // Not the fault of the chapter.
-    void takeBack() => _tries.update(key, (n) => n - 1, ifAbsent: () => 0);
     switch (outcome) {
       case SummaryReady():
+        if (_cutOff == key) _cutOff = null;
         _failures = 0;
         _beforeAway = null;
         _onMade?.call(book.id);
         return true;
       case SummaryStopped() || SummaryNeedsConsent():
-        takeBack();
+        _takeBack(key);
         return false;
       case SummaryServerFailed(:final failure) when _mayBeCutOff(failure):
         if (!await _isStillAllowed()) {
-          takeBack();
-        } else if (!_wasAway) {
+          _takeBack(key);
+        } else if (_isAway) {
+          // The server may be off for the whole night.
+          _beforeAway ??= (_failures, _pausedUntil);
           _pause();
+        } else if (_wasAway) {
+          // It came back meanwhile, and [comeBack] has seen to the try.
+          _lookAgain = true;
         } else {
-          takeBack();
-          if (_isAway) {
-            // Paused all the same: the server may be off for the whole night.
-            _beforeAway ??= (_failures, _pausedUntil);
-            _pause();
-          } else {
-            // It came back meanwhile.
-            _lookAgain = true;
-          }
+          _pause();
         }
         return false;
       default:
+        // An answer of the server: nothing was cut off.
+        if (_cutOff == key) _cutOff = null;
         _pause();
         return false;
     }
+  }
+
+  void _giveBack((String, int) key) =>
+      _tries.update(key, (n) => n > 0 ? n - 1 : 0, ifAbsent: () => 0);
+
+  /// For a request that says nothing about the chapter.
+  void _takeBack((String, int) key) {
+    _giveBack(key);
+    if (_cutOff == key) _cutOff = null;
   }
 
   /// Whether [failure] is what a lost connection looks like. Anything else is
@@ -325,6 +348,7 @@ final class SummariesAhead {
       return await job.outcome;
     } finally {
       _now = null;
+      _running = null;
       unwatch();
     }
   }
@@ -342,7 +366,8 @@ final class SummariesAhead {
   /// that was tried before only when there is no other.
   Future<(StartedBook, int)?> _next() async {
     (StartedBook, int)? later;
-    var leastTries = mostTries;
+    final limit = _isAway ? mostTries - 1 : mostTries;
+    var leastTries = limit;
     for (final book in await _books()) {
       if (_settled[book.id] == book.mark) continue;
       if (!_isFree) return null;
@@ -352,7 +377,7 @@ final class SummariesAhead {
       for (final textChapter in missing) {
         final tries = _tries[(book.textId, textChapter)] ?? 0;
         if (tries == 0) return (book, textChapter);
-        if (tries < mostTries) isSettled = false;
+        if (tries < limit) isSettled = false;
         if (tries < leastTries) {
           leastTries = tries;
           later = (book, textChapter);
