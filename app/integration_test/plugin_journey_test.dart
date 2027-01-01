@@ -331,10 +331,14 @@ void main() {
     /// Scrolls the list in [screen] from its top until [key] is there.
     Future<void> scrollTo(Key key, Finder screen) async {
       await shown('the page with $key', screen);
+      final lists = find.descendant(
+        of: screen,
+        matching: find.byType(Scrollable),
+      );
+      // A page that still loads shows a spinner and has no list yet.
+      await shown('the list with $key', lists);
       await rest();
-      final scrollable = find
-          .descendant(of: screen, matching: find.byType(Scrollable))
-          .first;
+      final scrollable = lists.first;
       await tester.drag(scrollable, const Offset(0, 5000));
       await rest();
       await tester.scrollUntilVisible(

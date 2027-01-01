@@ -99,9 +99,13 @@ final class MockStoreJourney {
   /// Scrolls the page [screen], from its top, until [key] is there.
   Future<void> scrollTo(Key key, Finder screen) async {
     await shown('the page with $key', screen);
-    final page = find
-        .descendant(of: screen, matching: find.byType(Scrollable))
-        .first;
+    final lists = find.descendant(
+      of: screen,
+      matching: find.byType(Scrollable),
+    );
+    // A page that still loads shows a spinner and has no list yet.
+    await shown('the list with $key', lists);
+    final page = lists.first;
     await tester.drag(page, const Offset(0, 5000));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.scrollUntilVisible(find.byKey(key), 200, scrollable: page);
