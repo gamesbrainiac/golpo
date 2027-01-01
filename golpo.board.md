@@ -897,6 +897,8 @@ agents:
   sum-705: { model: opus, role: builder }
   tst-101: { model: opus, role: builder }
   sum-706: { model: opus, role: builder }
+  sum-707: { model: opus, role: builder }
+  sum-403: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -22627,10 +22629,11 @@ status: backlog
 depends: SUM-306
 group: add-book-summaries
 priority: medium
-updated: 2026-12-29T19:20:25Z
+updated: 2027-01-01T11:54:11Z
 
 Log:
 - 2026-12-29T19:20:25Z lead: added by lead
+- 2027-01-01T11:54:11Z lead: lead: the guide is written now; what 3.6 has not tried on devices is marked in the report, not claimed in the guide
 
 ### SUM-501 Presets for AI companies with an own key
 status: done
