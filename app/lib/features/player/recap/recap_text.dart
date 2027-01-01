@@ -90,6 +90,7 @@ const recapRunningHint =
     'This can take a few minutes. It goes on when you leave this page or the '
     'player.';
 const recapStop = 'Stop';
+const recapNamesWaiting = 'The people and places come after the summary.';
 
 /// How far a request is, in words. Without a [subject] it is the one for the
 /// people and places.

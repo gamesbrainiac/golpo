@@ -180,6 +180,56 @@ void main() {
     expect(rows(tester), hasLength(5));
   });
 
+  testWidgets('a summary the user asks for goes first, and they go on by '
+      'themselves', (tester) async {
+    await open(tester);
+    final names = recapWorld.replyNames;
+    var isHeld = true;
+    recapWorld.replyNames = (request) =>
+        isHeld ? Completer<String>().future : names(request);
+    await tapRecap(tester, recapWriteKey);
+    expect(find.byKey(recapNamesStopKey), findsOneWidget);
+    final answer = Completer<String>();
+    recapWorld.reply = (_) => answer.future;
+    await askRecapName(tester, 'word');
+    expect(recapWorld.askedNames, hasLength(1));
+    await tapRecap(tester, recapBackKey);
+    expect(find.text(recapNamesWaiting), findsOneWidget);
+    expect(find.byKey(recapNamesMessageKey), findsNothing);
+    isHeld = false;
+    answer.complete('About a word.');
+    await settleRecap(tester);
+    expect(find.byKey(recapNamesMessageKey), findsNothing);
+    expect(find.byKey(recapNamesProgressKey), findsNothing);
+    expect(rows(tester), hasLength(5));
+  });
+
+  testWidgets('a story made while they are looked for is followed by those of '
+      'what was heard since', (tester) async {
+    await open(tester);
+    final names = recapWorld.replyNames;
+    var isHeld = true;
+    recapWorld.replyNames = (request) =>
+        isHeld ? Completer<String>().future : names(request);
+    await tapRecap(tester, recapWriteKey);
+    await tapRecap(tester, playerTabCoverKey);
+    await recapWorld.play(4.5);
+    await openRecapTab(tester);
+    isHeld = false;
+    await tapRecap(tester, recapUpdateKey);
+    await settleRecap(tester);
+    await settleRecap(tester);
+    expect(
+      recapWorld.askedNames.any((a) => a.text.startsWith('c5p1 ')),
+      isTrue,
+    );
+    expect(find.byKey(recapFindNamesKey), findsNothing);
+    expect(
+      recapWords(tester, recapNamesLabelKey),
+      contains(recapChapterTitles[4]),
+    );
+  });
+
   testWidgets('a story that is stopped is followed by no look for names', (
     tester,
   ) async {

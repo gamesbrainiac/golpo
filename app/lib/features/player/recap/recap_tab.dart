@@ -467,7 +467,13 @@ class _RecapTabState extends ConsumerState<RecapTab> {
         _Progress(
           key: recapNamesProgressKey,
           stopKey: recapNamesStopKey,
-          text: recapProgressText(null, progress),
+          // A summary goes first.
+          text:
+              work.entries.any(
+                (w) => w.key.$2 != null && w.value is RecapRunning,
+              )
+              ? recapNamesWaiting
+              : recapProgressText(null, progress),
           fraction: progress?.fraction ?? 0,
           onStop: () => _jobs.stop((_bookId, null)),
         ),

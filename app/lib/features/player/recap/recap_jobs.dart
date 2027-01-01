@@ -60,6 +60,10 @@ final recapJobsProvider = NotifierProvider<RecapJobs, Map<RecapKey, RecapWork>>(
 final class _Run {
   void Function()? stopJob;
   bool isStopped = false;
+
+  /// For names: a story was made meanwhile, perhaps of more than was heard when
+  /// this began.
+  bool looksAgain = false;
   AiCompany? company;
 
   void stop() {
@@ -133,13 +137,15 @@ class RecapJobs extends Notifier<Map<RecapKey, RecapWork>> {
       // of them before the request is over, so that nothing flickers.
       final view = ref.mounted ? await _renew(container, bookId) : null;
       _runs.remove(key);
-      if (subject?.kind == SummaryKind.storySoFar &&
+      if ((subject?.kind == SummaryKind.storySoFar || run.looksAgain) &&
           ended == null &&
           !run.isStopped &&
           ref.mounted &&
           view != null &&
           !view.names.isComplete) {
-        unawaited(_start((bookId, null), _lookForNames));
+        final names = (bookId, null);
+        _runs[names]?.looksAgain = true;
+        unawaited(_start(names, _lookForNames));
       }
       _set(key, ended);
     }
