@@ -900,6 +900,7 @@ agents:
   sum-707: { model: opus, role: builder }
   sum-403: { model: sonnet, role: builder }
   txt-333: { model: sonnet, role: builder }
+  lib-326: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -22998,4 +22999,15 @@ updated: 2027-01-01T12:19:40Z
 Log:
 - 2027-01-01T12:19:40Z lead: added by lead
 - 2027-01-01T12:19:40Z lead: owner chose mockup A (dark disc), 2027-01-01; tasks.md 3.33
+
+### LIB-326 Library header: 10 points of room under the + button (mockup A)
+status: ready
+depends: TXT-333
+group: add-library
+priority: high
+updated: 2027-01-01T12:40:26Z
+
+Log:
+- 2027-01-01T12:40:25Z lead: added by lead
+- 2027-01-01T12:40:26Z lead: owner chose mockup A, 2027-01-01; starts after TXT-333 is merged (same goldens); also renews app/test/landing library picture after SUM-404
 
