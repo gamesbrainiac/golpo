@@ -673,6 +673,26 @@ void main() {
           final still = _position(tester).pixels;
           await tester.pump(const Duration(milliseconds: 200));
           expect(_position(tester).pixels, still);
+          // Dropped on the middle of the tile nearest the finger, not in a
+          // gap between two rows, whatever the header above the shelf takes.
+          final finger = Offset(x, mini - 110);
+          String? nearest;
+          var least = double.infinity;
+          for (final title in [
+            'Dune',
+            'Emma',
+            for (var i = 1; i <= 30; i++) 'Book $i',
+          ]) {
+            final tile = tileFinder(title);
+            if (tile.evaluate().isEmpty) continue;
+            final far = (tester.getRect(tile).center - finger).distance;
+            if (far < least) {
+              least = far;
+              nearest = title;
+            }
+          }
+          await moveFinger(tester, middleOf(tester, nearest!));
+          await tester.pump(const Duration(milliseconds: 200));
         }
         await letGo(tester);
 
