@@ -893,6 +893,7 @@ agents:
   sum-502: { model: opus, role: builder }
   sum-701: { model: opus, role: builder }
   sum-704: { model: opus, role: builder }
+  sum-702: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -22821,13 +22822,11 @@ Log:
 - 2026-12-31T17:34:48Z txt-236: done
 
 ### SUM-404 Landing page: a section about the Recap tab
-status: doing
-agent: sum-404
-lease: 2027-01-01T01:51:29Z
+status: ready
 depends: SUM-305
 group: add-book-summaries
 priority: high
-updated: 2027-01-01T01:06:29Z
+updated: 2027-01-01T02:59:47Z
 
 Log:
 - 2026-12-31T20:59:39Z lead: added by lead
@@ -22839,6 +22838,9 @@ Log:
 - 2027-01-01T01:03:56Z sum-404: claimed
 - 2027-01-01T01:04:45Z sum-404: main merged; Read aloud button changes 3 landing pictures, AI companies make page words incomplete; waiting for a decision before goldens and final gate
 - 2027-01-01T01:06:29Z sum-404: heartbeat
+- 2027-01-01T02:57:45Z sum-404: gate on 6bd249ed: bdd 1977 passed; one test-step failure (mock_store_slow_journey_test), see report; not merged, not published
+- 2027-01-01T02:59:47Z sum-404: published 6bd249ed to gh-pages (f80db6ec) 2027-01-01 on the owner's yes; NOT merged: branch sum-404-next must renew pictures and words with SUM-703 and SUM-705, then merge
+- 2027-01-01T02:59:47Z sum-404: released
 
 ### SUM-504 Recap: advice that fits the company; headphones out while the reading stops
 status: done
