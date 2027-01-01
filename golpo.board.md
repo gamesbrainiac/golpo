@@ -909,6 +909,8 @@ agents:
   map-102: { model: opus, role: builder }
   map-103: { model: opus, role: builder }
   map-201: { model: opus, role: builder }
+  map-203: { model: opus, role: builder }
+  map-301: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -23168,19 +23170,21 @@ Log:
 - 2027-01-01T20:05:30Z lead: added by lead
 
 ### MAP-201 Table audio_text_maps (schema 13) and its life
-status: doing
+status: done
 agent: map-201
-lease: 2027-01-01T22:26:28Z
 depends: MAP-102
 group: follow-the-audio
 priority: high
-updated: 2027-01-01T21:41:28Z
+updated: 2027-01-01T23:06:57Z
 
 Log:
 - 2027-01-01T20:05:31Z lead: added by lead
 - 2027-01-01T21:26:29Z map-201: claimed
 - 2027-01-01T21:39:05Z map-201: heartbeat
 - 2027-01-01T21:41:28Z map-201: heartbeat
+- 2027-01-01T23:06:56Z map-201: heartbeat
+- 2027-01-01T23:06:57Z map-201: schema v13, AudioTextMapStore with fake; commit 011649ca, merge 7c37669d, make check passed
+- 2027-01-01T23:06:57Z map-201: done
 
 ### MAP-202 The worker: while charging and on request
 status: ready
@@ -23241,4 +23245,14 @@ updated: 2027-01-01T20:05:32Z
 
 Log:
 - 2027-01-01T20:05:32Z lead: added by lead
+
+### MAP-203 Words heard in files outside the device's backup, not in the database
+status: ready
+depends: MAP-201
+group: follow-the-audio
+priority: high
+updated: 2027-01-01T23:07:27Z
+
+Log:
+- 2027-01-01T23:07:27Z lead: added by lead
 

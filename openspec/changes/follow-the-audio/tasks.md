@@ -9,8 +9,9 @@
 
 ## 2. Making maps
 
-- [ ] 2.1 Table `audio_text_maps`, schema 13, and its life after D4 (verify: migration and store tests, `make test`; model: sonnet; depends: 1.2)
+- [x] 2.1 Table `audio_text_maps`, schema 13, and its life after D4 (verify: migration and store tests, `make test`; model: sonnet; depends: 1.2)
 - [ ] 2.2 The worker after D5: order, charging, heat, battery, memory, playing, going on after a stop or a crash (verify: tests with fake clock, power and recogniser for every scenario of "Maps are made while charging" and "A map on request"; model: opus; depends: 1.3, 1.4, 2.1)
+- [ ] 2.3 Words heard leave the database: the device's own backup (Google, iCloud) copies the library database, so the words of an unfinished map are kept in files in a folder that is held back from it, next to the speech data or the texts; the table `heard_pieces` goes away again inside schema 13, which no build has carried yet; same interface, same guarantees after a crash (verify: the store's contract tests, the backup exclusion tests of both platforms, `make test`; model: opus; depends: 2.1)
 
 ## 3. What the listener sees
 
