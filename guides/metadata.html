@@ -135,6 +135,32 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <p>The host shows the candidates for the user to choose from. It may also pick one itself when the confidence is high. The host decides where that line is, so do not tune your numbers to it. Give an honest confidence.</p>
 <p><code>metadata</code> only describes books. It does not search a store and it gives no file. To list titles for the user to find, use the <code>search</code> capability, described in <a href="search.html">Search guide</a>. A plugin can declare both.</p>
 <p>The cover is part of a candidate. There is no separate entry point for covers: you return the address of the cover image in the field <code>coverUrl</code>.</p>
+<h3 id="the-metadata-plugins-from-golpo">The metadata plugins from Golpo</h3>
+<p>Golpo has two metadata plugins of its own. Look at them before you write one, because yours may not be needed.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Plugin</th>
+<th>Where its data comes from</th>
+<th>Which edition has it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Open Library</td>
+<td>The open catalogue of Open Library, covers included.</td>
+<td>Both.</td>
+</tr>
+<tr>
+<td>Audnexus</td>
+<td>The public Audnexus service, which takes its data from Audible's catalogue. Covers load from an Amazon server, <code>m.media-amazon.com</code>.</td>
+<td>Golpo Open, on Android and iPhone.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Audnexus knows audiobooks: it also gives narrators, series and the length. It needs no account. Golpo Open offers it under Settings, Plugins, Add plugin, and never installs it by itself. The consent screen names both websites before the user installs it.</p>
+<p>A lookup sends the title and the first author of the book to the service. When the app then loads a cover, Amazon's server sees the address of the device, as any website does.</p>
 <h2 id="entry-point-contract">Entry-point contract</h2>
 <p><code>lookupMetadata</code> is an exported async function. The host calls one entry point at a time for your plugin. A call has 30 seconds of wall-clock time and 2 seconds of CPU time. See <a href="../reference/limits.html">Limits, permissions and trust levels</a> for the rest.</p>
 <h3 id="lookupmetadataquery"><code>lookupMetadata(query)</code></h3>

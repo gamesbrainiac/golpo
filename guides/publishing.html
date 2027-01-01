@@ -261,7 +261,7 @@ golpo-plugin pack --sign --key publisher.key</code></pre>
 <p>A plugin that a user opened from a file has no update source. Updates must be installed by hand.</p>
 <h3 id="which-edition-your-listeners-need">Which edition your listeners need</h3>
 <p>Either one. Both editions install your plugin from a repository address, a link or a file. The consent screen, the warning for an unverified plugin and the update checks are the same.</p>
-<p>The editions differ in the plugins they start with. The store edition starts without plugins and offers LibriVox and Open Library in Settings. Golpo Open has these two installed from the start. Golpo lists no plugins by other authors, so listeners need your address in both.</p>
+<p>The editions differ in the plugins they start with. The store edition starts without plugins and offers LibriVox and Open Library in Settings. Golpo Open has these two installed from the start. It also offers Audnexus, which the store edition does not have. Golpo lists no plugins by other authors, so listeners need your address in both.</p>
 <p>A plugin with the <code>account</code> <a href="glossary.html#capability">capability</a> has one thing more to do. Each edition has its own callback address, and the store must know both. See <a href="account.html#the-callback-address">the callback address</a>.</p>
 <h2 id="publishing-as-two-plain-files">Publishing as two plain files</h2>
 <p>You can skip the <code>.golpo</code> archive. Publish <code>manifest.json</code> and the bundle as two plain files in the same web directory, or attach both to one release. The app fetches the bundle from beside the manifest.</p>
