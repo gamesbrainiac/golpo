@@ -8,14 +8,19 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/settings/ai_server/ai_server_store.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/player/text/reader_fixtures.dart';
+import '../support/ai_server_harness.dart';
 import '../support/device_fixtures.dart';
 import '../support/library_harness.dart';
+import '../support/player_text_harness.dart';
 import '../support/player_ui_harness.dart';
+import '../support/recap_harness.dart';
+import '../support/shell_harness.dart';
 
 /// Pixels per point of a phone picture.
 const double phonePixelRatio = 2.5;
@@ -169,3 +174,123 @@ ConsentRequest openLibraryConsent() => ConsentRequest.of(
   signer: null,
   source: BundledOpenLibrarySource(),
 );
+
+/// The first six chapters of Dracula, as the Recap pictures name them.
+const List<String> recapDraculaTitles = [
+  '1. Jonathan Harker’s Journal',
+  '2. Jonathan Harker’s Journal',
+  '3. Jonathan Harker’s Journal',
+  '4. Jonathan Harker’s Journal',
+  '5. Letters',
+  '6. Mina Murray’s Journal',
+];
+
+/// Where the player stands in the Recap pictures: the last seconds of chapter
+/// 6. All six chapters were heard, and every summary below ends with them.
+const Duration recapDraculaPlace = Duration(minutes: 59, seconds: 48);
+
+/// The names that occur in each chapter, for the text the service searches.
+const List<String> _recapDraculaNames = [
+  'Count Dracula',
+  'Count Dracula',
+  'Count Dracula',
+  'Count Dracula',
+  'Lucy Westenra Renfield',
+  'Whitby Lucy Westenra Renfield',
+];
+
+/// The model that wrote the two texts below; the label in the pictures names
+/// it.
+const String recapDraculaModel = 'gemma4:26b';
+
+/// The story so far up to the end of chapter 6. Real output, word for word:
+/// written by gemma4:26b on 2026-12-31 through Golpo's own summary service and
+/// client, from chapters 1 to 6 of Project Gutenberg's ebook 345 (public
+/// domain). Never edit it by hand: a picture that says "Written by an AI" must
+/// show what the AI wrote. For another text, ask the model again.
+const String recapDraculaStory =
+    'Jonathan Harker travels through the Carpathian mountains to meet Count '
+    'Dracula. During his journey, he encounters fearful locals and '
+    'experiences a terrifying night trip through the mountains. Upon '
+    'arriving at the castle, Harker meets the Count, who displays strange '
+    'physical traits and immense strength. Harker soon realizes he is a '
+    'prisoner. He observes that the Count has no reflection, and after a '
+    "frightening incident involving a cut on Harker's face, the Count throws "
+    'a shaving glass out of the window. Harker discovers the castle is a '
+    'prison where all exits are locked. \n\n'
+    "The Count monitors Harker's correspondence and Harker witnesses the "
+    'Count crawling down a wall like a lizard. After a terrifying encounter '
+    'with three young women, Harker remains trapped. The Count eventually '
+    'departs with the Szgany, leaving Harker alone in the castle to attempt '
+    'a perilous escape.\n\n'
+    'In England, Mina Murray writes to Lucy Westenra about her work and her '
+    'fiancé, Jonathan. Lucy shares news of various marriage proposals, '
+    'including those from Dr. John Seward and Quincey Morris, before '
+    'mentioning a third proposal. As Mina waits anxiously for news from '
+    'Jonathan, she notes that Lucy has begun sleepwalking. Meanwhile, Dr. '
+    'Seward observes the bizarre behavior of his patient, Renfield. As a '
+    'storm approaches the coast, a Russian ship is seen navigating strangely '
+    'at sea.';
+
+/// About Renfield as a person; made in the same way, on the same day, from the
+/// same six chapters.
+const String recapDraculaRenfield =
+    'Renfield is a fifty-nine-year-old patient of Dr. Seward. Described as a '
+    'sanguine, strong, and morbidly excitable man, he exhibits selfishness '
+    'and secrecy. He follows a settled scheme to absorb life forces by '
+    'consuming various animals, such as flies, spiders, and birds. Dr. '
+    'Seward classifies him as a zoöphagous maniac. While Renfield appears to '
+    'have a love for animals, his behavior is seen as abnormally cruel or '
+    'bizarre, leading the doctor to observe him closely.';
+
+/// Opens the Recap tab over Dracula, heard up to [recapDraculaPlace], with an
+/// AI server that is only an object. The address is in the domain reserved
+/// for home networks, so it is nobody's.
+Future<RecapWorld> openDraculaRecap(
+  WidgetTester tester, {
+  bool consent = true,
+}) async {
+  final world = recapWorld
+    ..chapters = [
+      for (final names in _recapDraculaNames)
+        [
+          for (var p = 0; p < 20; p++)
+            '$names ${List.filled(46, 'word').join(' ')} end.',
+        ],
+    ]
+    ..reply = (request) => request.instruction == SummaryInstructions.storySoFar
+        ? recapDraculaStory
+        : request.instruction == SummaryInstructions.character('Renfield')
+        ? recapDraculaRenfield
+        : 'No picture shows this one.';
+  useDraculaPlayer();
+  playerScenario
+    ..chapterCount = recapDraculaTitles.length
+    ..chapterTitles = recapDraculaTitles;
+  await testLibrary.ready;
+  await seedAiServer(
+    world.secure,
+    address: 'https://ai.home.arpa/v1',
+    token: null,
+    model: recapDraculaModel,
+    consent: consent,
+  );
+  await AiServerRecord(DriftSettingsStore(testLibrary.db)).markKept();
+  await pumpGolpoApp(tester, overrides: world.overrides);
+  await ensureBookLoaded(tester);
+  world.bookId = appEngine(tester).state.bookId!;
+  await appEngine(tester).pause();
+  await testLibrary.db.customStatement(
+    'INSERT INTO companion_texts '
+    '(id, book_id, format, title, source_kind, size, sha256, '
+    'converted_version, imported_at) '
+    "VALUES (?, ?, 'txt', 'Dracula', 'device', 1, 'x', 1, 0)",
+    [recapTextId, world.bookId],
+  );
+  await appEngine(tester).seek(recapDraculaPlace);
+  await settlePlayer(tester);
+  await world.play(recapDraculaTitles.length.toDouble());
+  await openPlayerWithText(tester);
+  await openRecapTab(tester);
+  return world;
+}
