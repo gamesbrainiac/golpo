@@ -233,7 +233,10 @@ void main() {
           // Signs of life do not make the wait longer.
           final drip = Timer.periodic(_short ~/ 4, (_) => socket.write(':\n'));
           addTearDown(drip.cancel);
-          addTearDown(socket.close);
+          // Golpo has hung up on it, which the last write finds out.
+          addTearDown(
+            () => socket.close().then<void>((_) {}, onError: (Object _) {}),
+          );
           socket.done.ignore();
         };
         final spent = Stopwatch()..start();
