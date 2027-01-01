@@ -57,6 +57,9 @@ abstract base class AiAnswerStream {
   var _kind = _Kind.unknown;
   var _hasData = false;
 
+  /// Whether the event that is being read is called an error.
+  var _isError = false;
+
   /// Whether an event was read, so that it is a stream.
   bool get hasEvents => _hasEvents;
   var _hasEvents = false;
@@ -68,8 +71,11 @@ abstract base class AiAnswerStream {
 
   /// Whether a piece of the answer itself has come, or of the thinking before
   /// it, and not only a sign of life.
-  bool get hasBegun => _hasBegun;
-  var _hasBegun = false;
+  bool get hasBegun => _pieces > 0;
+
+  /// How many of those pieces have come.
+  int get pieces => _pieces;
+  var _pieces = 0;
 
   /// Whether the answer came to its end.
   bool get isComplete;
@@ -92,7 +98,7 @@ abstract base class AiAnswerStream {
     _content.write(text);
   }
 
-  void noteBegun() => _hasBegun = true;
+  void noteBegun() => _pieces++;
 
   void noteOver() => _isOver = true;
 
@@ -137,9 +143,13 @@ abstract base class AiAnswerStream {
   void _readLine(String line) {
     if (line.isEmpty) return _endEvent();
     final colon = line.indexOf(':');
-    // Comments begin with the colon. Other fields than the data say nothing
-    // that the data does not say.
-    if ((colon < 0 ? line : line.substring(0, colon)) != 'data') return;
+    final field = colon < 0 ? line : line.substring(0, colon);
+    if (field == 'event') {
+      _isError = colon >= 0 && line.substring(colon + 1).trim() == 'error';
+    }
+    // Comments begin with the colon. Other names and fields say nothing that
+    // the data does not say.
+    if (field != 'data') return;
     if (_hasData) _data.write('\n');
     _hasData = true;
     if (colon < 0) return;
@@ -151,11 +161,17 @@ abstract base class AiAnswerStream {
     final data = _data.toString().trim();
     _data.clear();
     _hasData = false;
+    final isError = _isError;
+    _isError = false;
+    if (isError) throw _errorInStream(_errorIn(data));
     if (data.isEmpty) return;
     if (isEndMark(data)) return noteOver();
     final event = _object(data);
     _hasEvents = true;
     if (event['error'] case final error?) throw _errorInStream(error);
+    if (event['object'] == 'error' || event['type'] == 'error') {
+      throw _errorInStream(event);
+    }
     read(event);
   }
 
@@ -200,6 +216,17 @@ String _text(List<int> bytes) {
     return utf8.decode(bytes);
   } on FormatException {
     throw const AiServerException(AiServerFailure.invalidAnswer);
+  }
+}
+
+/// What the [data] of an event called `error` says about it: it may hold the
+/// error, be it, or be no JSON at all.
+Object _errorIn(String data) {
+  try {
+    final event = _object(data);
+    return event['error'] ?? event;
+  } on AiServerException {
+    return data;
   }
 }
 

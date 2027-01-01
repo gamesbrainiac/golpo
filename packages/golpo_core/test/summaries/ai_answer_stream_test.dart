@@ -305,6 +305,80 @@ void main() {
       }
     });
 
+    test('an error that only its name or its kind tells', () async {
+      for (final (error, failure, status) in [
+        (
+          'event: error\ndata: {"message":"oom","code":500}\n\n',
+          AiServerFailure.refused,
+          500,
+        ),
+        (
+          'event:error\ndata: {"type":"rate_limit_error"}\n\n',
+          AiServerFailure.limited,
+          429,
+        ),
+        ('data: oom\nevent: error\n\n', AiServerFailure.refused, 500),
+        ('event: error\n\n', AiServerFailure.refused, 500),
+        (
+          'data: {"object":"error","message":"oom","code":503}\n\n',
+          AiServerFailure.refused,
+          503,
+        ),
+        (
+          'data: {"type":"error","message":"oom"}\n\n',
+          AiServerFailure.refused,
+          500,
+        ),
+      ]) {
+        rig.server
+          ..seen.clear()
+          ..answer = inChunks([
+            utf8.encode(eventOf(chatPiece('He left and'))),
+            utf8.encode(error),
+            utf8.encode(eventOf('[DONE]')),
+          ]);
+        await expectLater(ask(), throwsA(failsWith(failure, status: status)));
+        expect(rig.server.seen, hasLength(1));
+      }
+      // The name holds for its own event only, and others say nothing.
+      rig.server.answer = inChunks([
+        utf8.encode('event: message\n${eventOf(chatPiece('He left.'))}'),
+        utf8.encode(eventOf('[DONE]')),
+      ]);
+      expect((await ask()).text, 'He left.');
+    });
+
+    test(
+      'a reason in every piece does not cut off the words after it',
+      () async {
+        for (final name in ['content', 'reasoning']) {
+          rig.server.answer = (response) async {
+            startEventStream(response);
+            for (var i = 0; i < 20; i++) {
+              response.write(
+                eventOf(chatPiece('', finish: 'stop', more: {name: 'word '})),
+              );
+              await response.flush();
+              await Future<void>.delayed(const Duration(milliseconds: 50));
+            }
+            await endEventStream(response, [
+              chatPiece('end.', finish: 'stop'),
+              '[DONE]',
+            ]);
+          };
+          final answer = await ask(
+            limits: const AiServerLimits(
+              afterAnswer: Duration(milliseconds: 400),
+            ),
+          );
+          expect(
+            answer.text,
+            name == 'content' ? '${'word ' * 20}end.' : 'end.',
+          );
+        }
+      },
+    );
+
     test('what is no stream of answers is not understood', () async {
       for (final body in [
         'data: {"choices": [\n\n',

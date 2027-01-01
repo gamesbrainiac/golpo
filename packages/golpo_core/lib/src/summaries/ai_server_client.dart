@@ -633,7 +633,7 @@ final class AiServerClient {
         }
         quiet.heard();
         if (stream == null) return plain.add(chunk);
-        final hadBegun = stream.hasBegun;
+        final before = stream.pieces;
         try {
           stream.add(chunk);
         } on Object catch (e) {
@@ -642,10 +642,13 @@ final class AiServerClient {
         if (stream.isOver) return read.complete();
         if (stream.isComplete) {
           // Only the count of what was read can still come. Not [quiet.heard]:
-          // a sign of life does not make this wait longer.
-          if (!isEnding) ending.allow(_limits.afterAnswer);
+          // a sign of life does not make this wait longer. New words do, because
+          // some servers give a reason with every piece.
+          if (!isEnding || stream.pieces > before) {
+            ending.allow(_limits.afterAnswer);
+          }
           isEnding = true;
-        } else if (stream.hasBegun && !hadBegun) {
+        } else if (stream.hasBegun && before == 0) {
           quiet.allow(_limits.silence);
         }
       },
