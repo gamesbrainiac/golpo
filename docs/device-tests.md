@@ -390,6 +390,19 @@ the probe (`PlatformException(probe, ...)`: just_audio or its player changed, se
 It cannot show that sound left the speaker, a click too short to empty the output (under about 100 ms), or a slow frame
 of a release build.
 
+## Summaries with a real server
+
+Done by hand, because no journey may depend on an AI server.
+
+**2026-12-31, Android tablet (Android 16), Golpo Open at `f0a1d1bd`, Gemma 4 26B on Ollama in the home network, plain `http`
+with an IP address.** The book is one long file with a linked text, and the part heard has 5 chapters.
+
+- Worked: the consent question, the story so far (125 s for everything, while the computer was busy with other work), a question
+  about a person, about a place and about a name that does not occur, stopping a request, a server that is off, and reading
+  stored summaries after a restart.
+- Not tried: iPhone, a refused permission, a `.local` name, a proxy, leaving the app during the question, a company, and
+  everything added later (names found by Golpo, several sources, reading aloud, preparing while charging).
+
 ## If something goes wrong
 
 Ctrl-C once is enough: the command removes the test copy and compares versions before it ends. If the cable came out or
