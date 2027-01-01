@@ -903,6 +903,8 @@ agents:
   lib-326: { model: sonnet, role: builder }
   set-101: { model: opus, role: builder }
   set-102: { model: opus, role: builder }
+  set-103: { model: opus, role: builder }
+  sum-708: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -23067,8 +23069,20 @@ status: ready
 depends: SET-102
 group: settings-overview
 priority: medium
-updated: 2027-01-01T16:41:20Z
+updated: 2027-01-01T16:47:35Z
 
 Log:
 - 2027-01-01T16:41:20Z lead: added by lead
+- 2027-01-01T16:44:09Z set-103: claimed
+- 2027-01-01T16:47:35Z set-103: released
+
+### SUM-708 Only your own AI: remove OpenAI, Anthropic, Gemini and Groq
+status: ready
+group: add-book-summaries
+priority: urgent
+updated: 2027-01-01T16:47:37Z
+
+Log:
+- 2027-01-01T16:47:37Z lead: added by lead
+- 2027-01-01T16:47:37Z lead: owner, 2027-01-01: keep only bring your own AI; design D25; SET-103 waits for this
 

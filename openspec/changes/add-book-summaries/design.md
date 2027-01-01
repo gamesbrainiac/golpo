@@ -266,3 +266,12 @@ As built (SUM-401): "Read aloud" stands beside "Read all" and on every open summ
 - A slow home server: a chapter can take minutes. Every request can be stopped, and leaving the screen does not lose a finished one.
 - Reviewers of the stores ask for clear consent before text goes to an AI company. D4 is that consent.
 - Book text belongs to its publisher. It goes only where the user sends it, and nowhere by default.
+
+### D25. Only the user's own AI: the companies are removed
+
+The owner, 2027-01-01: "Keep only the ability to bring your own AI. Remove ALL options to add OpenAI, Anthropic, Gemini and Grok and remove all code that enables them as well. Only keep the code that is needed to work with an openapi compatible endpoint."
+
+- **Removed:** the list of companies and the choice "Where the summaries are made", the fixed addresses, the filters of their model lists, Anthropic's Messages protocol, every word and rule that exists only for a company (key advice, billing notes, error texts, the shorter silence, the lower number of requests), with their specs, scenarios and tests. This takes back the parts of D1, D2, D17, D19, D22 and D24 that speak of companies, and tasks 5.1 to 5.4.
+- **Kept:** one kind of source, an OpenAI-compatible address (`/models`, `/chat/completions`, as a stream) with an optional token, a model and a context size. Several sources with one in use (D22), names, reading aloud, large contexts and "Prepare while charging" (https only) stay.
+- **Golpo knows no address by name.** It neither offers nor blocks one. Whoever types the address of a service on the internet is told the same as for every address: the text and the token go there, whoever runs it can read them, and it may cost money there.
+- **A source saved for a company** in an earlier test version stays as an ordinary source with its address, token, model and consent, and can be removed like any other. There is no migration code and no code that recognises it.
