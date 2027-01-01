@@ -213,8 +213,11 @@ describe("the landing page", () => {
     expect(text).toContain("Android 13 or later");
     expect(text).toContain("Golpo asks you once before it starts");
     expect(text).not.toContain("off until you switch it on");
-    // The summaries: whose server, that it asks, and that they can be wrong.
+    // The summaries: who makes them, that it asks, and that they can be wrong.
     expect(text).toContain("an AI server of your own");
+    expect(text).toContain("an AI company with your own key");
+    expect(text).toContain("Golpo never switches by itself");
+    expect(text).toContain("It needs an https address");
     expect(text).toContain("they can be wrong");
     expect(text).toContain("Nothing goes out until you agree");
     for (const word of [

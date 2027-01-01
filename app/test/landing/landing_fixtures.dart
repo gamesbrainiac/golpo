@@ -8,7 +8,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:golpo/features/settings/ai_server/ai_server_store.dart';
+import 'package:golpo/features/settings/ai_server/ai_source_list.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:material_ui/material_ui.dart';
@@ -189,14 +189,23 @@ const List<String> recapDraculaTitles = [
 /// 6. All six chapters were heard, and every summary below ends with them.
 const Duration recapDraculaPlace = Duration(minutes: 59, seconds: 48);
 
-/// The names that occur in each chapter, for the text the service searches.
+/// The names that occur in each chapter, for the text the service searches:
+/// those of [_recapDraculaFound] that are in the novel's own chapter.
 const List<String> _recapDraculaNames = [
-  'Count Dracula',
-  'Count Dracula',
-  'Count Dracula',
-  'Count Dracula',
-  'Lucy Westenra Renfield',
-  'Whitby Lucy Westenra Renfield',
+  'Jonathan Harker, Count Dracula, Mina, Bistritz, Borgo Pass, Bukovina, '
+      'Castle Dracula, Golden Krone Hotel, Mittel Land',
+  'Jonathan Harker, Mr. Harker, Dracula, the Count, Mina, Peter Hawkins, '
+      'Mr. Hawkins, Transylvania, London, Purfleet, Carfax, Exeter, Whitby',
+  'Jonathan Harker, Count Dracula, the Count, Peter Hawkins, Mina, '
+      'Samuel F. Billington, Herr Leutner, Attila, Bistritz',
+  'Jonathan Harker, Dracula, the Count, Mina, Peter Hawkins, Mr. Hawkins, '
+      'the Szgany, the Slovaks, Castle Dracula, Bistritz, London',
+  'Mina Murray, Lucy Westenra, Jonathan, Dr. John Seward, Jack Seward, '
+      'Mr. Holmwood, Arthur Holmwood, Quincey P. Morris, R. M. Renfield, '
+      'Transylvania, Chatham Street',
+  'Mina Murray, Lucy, Mr. Swales, Dr. Seward, Renfield, Jonathan, '
+      'Mr. Hawkins, Arthur Holmwood, Mr. Holmwood, Mrs. Westenra, Whitby, '
+      'Castle Dracula, Kettleness',
 ];
 
 /// The model that wrote the two texts below; the label in the pictures names
@@ -243,6 +252,123 @@ const String recapDraculaRenfield =
     'have a love for animals, his behavior is seen as abnormally cruel or '
     'bizarre, leading the doctor to observe him closely.';
 
+/// The people and places the same model found in each of the six chapters. Real
+/// output, word for word (only empty lines are left out): gemma4:26b, 2027-01-01,
+/// with Golpo's own instruction ([NameInstructions.chapter]) and the same text.
+/// Golpo drops what is no name in the text, such as "the landlady".
+const List<String> _recapDraculaFound = [
+  '''
+PERSON | Jonathan Harker | an Englishman traveling to meet Count Dracula
+PERSON | Count Dracula; the Count | a nobleman living in a castle in Transylvania
+PERSON | Mina | the woman to whom Jonathan Harker writes his journal
+PERSON | the landlady; an old lady | a woman at the Golden Krone Hotel
+PERSON | the landlord; an elderly man | the proprietor of the Golden Krone Hotel
+PERSON | the driver; the coachman | a man who drives Harker through the pass
+PERSON | a tall man; a stranger | a driver of a calèche with red eyes and sharp teeth
+PLACE | Bistritz | a post town in Transylvania
+PLACE | Borgo Pass | a mountain pass leading toward the castle
+PLACE | Bukovina | a place where the coach travels
+PLACE | Castle Dracula | the vast ruined castle where the journey ends
+PLACE | Golden Krone Hotel | the hotel where Harker stays in Bistritz
+PLACE | Mittel Land | the green sloping land with forests and hills''',
+  '''
+PERSON | Jonathan Harker; Mr. Harker | a solicitor who travels to Transylvania
+PERSON | Dracula; the Count | a nobleman who hosts Jonathan Harker
+PERSON | Mina | a woman whom Jonathan Harker mentions
+PERSON | Peter Hawkins | a friend of the Count and Jonathan Harker
+PERSON | Mr. Hawkins | a person who entrusted a letter to Jonathan Harker
+PLACE | Transylvania | the region where the castle is located
+PLACE | London | the city to which the Count intends to go
+PLACE | Purfleet | the location of the estate to be purchased
+PLACE | Carfax | the name of the estate in Purfleet
+PLACE | Exeter | the place where Peter Hawkins is located
+PLACE | Whitby | a place marked on an atlas by the Count''',
+  '''
+PERSON | Jonathan Harker; Harker | a man held prisoner in a castle
+PERSON | Count Dracula; the Count | a nobleman who imprisons Jonathan Harker
+PERSON | Peter Hawkins | a friend of Jonathan Harker
+PERSON | Mina | a woman to whom Jonathan Harker writes
+PERSON | Samuel F. Billington | a person receiving a letter in Whitby
+PERSON | Herr Leutner | a person receiving a letter in Varna
+PERSON | Attila | a historical figure mentioned by the Count
+PERSON | the fair girl | a young woman who approaches the narrator
+PERSON | the two dark women | women with aquiline noses and dark eyes
+PLACE | the castle | the place where Jonathan Harker is imprisoned
+PLACE | Bistritz | a place mentioned regarding the people's fear''',
+  '''
+PERSON | Jonathan Harker; Harker | a man held prisoner in a castle
+PERSON | The Count; Dracula | a monster who keeps Harker captive
+PERSON | Mina; Mina Harker | the woman to whom Harker writes letters
+PERSON | Peter Hawkins; Mr. Hawkins | a friend of the Count to whom Harker writes
+PERSON | The Szgany | a band of gipsies working at the castle
+PERSON | The Slovaks | men who move heavy boxes at the castle
+PERSON | The three women | ghostly figures that haunt the castle
+PERSON | A woman | a distressed woman who cries for her child
+PLACE | Castle Dracula | the location where Harker is imprisoned
+PLACE | Bistritz | a place where the Count's letters are held
+PLACE | London | the destination where the Count may go''',
+  '''
+PERSON | Mina; Mina Murray | an assistant schoolmistress and friend to Lucy
+PERSON | Lucy; Lucy Westenra | a woman who receives three marriage proposals
+PERSON | Jonathan; Jonathan Harker | Mina's fiancé who is traveling in Transylvania
+PERSON | Dr. John Seward; Jack Seward | a doctor who runs a lunatic asylum
+PERSON | Mr. Holmwood; Arthur; Arthur Holmwood | a man who introduced the doctor to Lucy
+PERSON | Quincey P. Morris | an American who proposes to Lucy
+PERSON | R. M. Renfield | a patient at the asylum with fixed ideas
+PERSON | Mamma | the mother of Lucy and Arthur
+PLACE | Transylvania | the place where Jonathan is traveling
+PLACE | Chatham Street | the location from which Lucy writes her letter''',
+  '''
+PERSON | Mina Murray; Mina | a woman writing in a journal
+PERSON | Lucy; Lucy Westenra | a woman who walks in her sleep
+PERSON | Mr. Swales | an old man who tells legends and lies
+PERSON | Dr. Seward | a doctor observing a patient
+PERSON | Renfield | a patient who eats living creatures
+PERSON | Jonathan; Jonathan Harker | a man who sent a strange letter
+PERSON | Mr. Hawkins | a kind man who contacts Mina
+PERSON | Arthur Holmwood; Mr. Holmwood | the fiancé of Lucy
+PERSON | Mrs. Westenra | Lucy's mother
+PERSON | the coastguard | a man watching a strange ship
+PLACE | Whitby | the town where Mina and Lucy stay
+PLACE | Castle Dracula | the place from which Jonathan wrote
+PLACE | Kettleness | a headland near the sea''',
+];
+
+/// The answer that joined them ([NameInstructions.join]), word for word, of the
+/// same model and day. The numbers after 21 are one lower than the model wrote:
+/// the trial's list had "the fair girl" as number 22, which Golpo drops.
+const String _recapDraculaJoined = '''
+1, 25 | Jonathan Harker, an Englishman and Mina's fiancé who is held prisoner
+2, 10 | Count Dracula, a nobleman and monster who imprisons Harker
+3 | Mina Murray, a woman writing in a journal and assistant schoolmistress
+11, 12 | Peter Hawkins, a friend of the Count who entrusted a letter
+19 | Samuel F. Billington, a person receiving a letter in Whitby
+20 | Herr Leutner, a person receiving a letter in Varna
+21 | Attila, a historical figure mentioned by the Count
+22 | The Szgany, a band of gipsies working at the castle
+23 | The Slovaks, men who move heavy boxes at the castle
+24 | Lucy Westenra, a woman who receives marriage proposals and walks in her sleep
+26, 32 | Dr. John Seward, a doctor who runs a lunatic asylum
+27 | Arthur Holmwood, the fiancé of Lucy
+28 | Quincey P. Morris, an American who proposes to Lucy
+29, 33 | R. M. Renfield, a patient who eats living creatures
+31 | Mr. Swales, an old man who tells legends and lies
+34 | Mrs. Westenra, Lucy's mother
+4 | Bistritz, a post town in Transylvania
+5 | Borgo Pass, a mountain pass leading toward the castle
+6 | Bukovina, a place where the coach travels
+7 | Castle Dracula, the location where Harker is imprisoned
+8 | Golden Krone Hotel, the hotel where Harker stays in Bistritz
+9 | Mittel Land, green sloping land with forests and hills
+13 | Transylvania, the region where the castle is located
+14 | London, the city to which the Count intends to go
+15 | Purfleet, the location of the estate to be purchased
+16 | Carfax, the name of the estate in Purfleet
+17 | Exeter, the place where Peter Hawkins is located
+18 | Whitby, a town where Mina and Lucy stay
+30 | Chatham Street, the location from which Lucy writes her letter
+35 | Kettleness, a headland near the sea''';
+
 /// Opens the Recap tab over Dracula, heard up to [recapDraculaPlace], with an
 /// AI server that is only an object. The address is in the domain reserved
 /// for home networks, so it is nobody's.
@@ -255,14 +381,20 @@ Future<RecapWorld> openDraculaRecap(
       for (final names in _recapDraculaNames)
         [
           for (var p = 0; p < 20; p++)
-            '$names ${List.filled(46, 'word').join(' ')} end.',
+            'Here come $names ${List.filled(36, 'word').join(' ')} end.',
         ],
     ]
-    ..reply = (request) => request.instruction == SummaryInstructions.storySoFar
-        ? recapDraculaStory
-        : request.instruction == SummaryInstructions.character('Renfield')
-        ? recapDraculaRenfield
-        : 'No picture shows this one.';
+    ..reply = ((request) => switch (request.instruction) {
+      SummaryInstructions.storySoFar => recapDraculaStory,
+      final it when it == SummaryInstructions.character('Renfield') =>
+        recapDraculaRenfield,
+      _ => 'No picture shows this one.',
+    })
+    ..replyNames = ((request) => request.instruction == NameInstructions.join
+        ? _recapDraculaJoined
+        : _recapDraculaFound[_recapDraculaNames.indexWhere(
+            request.text.contains,
+          )]);
   useDraculaPlayer();
   playerScenario
     ..chapterCount = recapDraculaTitles.length

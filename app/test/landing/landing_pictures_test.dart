@@ -207,35 +207,47 @@ void main() {
     testWidgets('the Recap tab on a $name', (tester) async {
       landingDevice(tester, size);
       await openDraculaRecap(tester);
-      await tapRecap(tester, recapWriteKey);
-      for (final (person, key) in [
-        ('Lucy Westenra', recapPersonKey),
-        ('Whitby', recapPlaceKey),
-        ('Renfield', recapPersonKey),
-      ]) {
-        // The names stand newest first, by the second: make the ones before a
-        // minute older, so that the order does not depend on the machine.
-        await testLibrary.db.customStatement(
-          'UPDATE book_summaries SET created_at = created_at - 60',
-        );
-        await askRecapName(tester, person, key);
-        if (name == 'phone' && person == 'Renfield') {
-          expect(recapWords(tester, recapLabelKey), contains('by an AI'));
-          await _picture(tester, 'recap-person');
-        }
+      if (name == 'phone') {
+        // Asked before the list is there, as the model was: afterwards Golpo
+        // would ask about "R. M. Renfield, also called Renfield".
+        await askRecapName(tester, 'Renfield');
         await tapRecap(tester, recapBackKey);
       }
+      await tapRecap(tester, recapWriteKey);
+      // The names come after the story by themselves, without a tap.
+      expect(find.text('Jonathan Harker'), findsOneWidget);
       if (name == 'tablet') {
         // The tablet picture is about the chapters: all of them are in view.
+        await tester.scrollUntilVisible(
+          find.byKey(recapChapterKey(0)),
+          200,
+          scrollable: find
+              .ancestor(
+                of: find.byKey(recapListKey),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
         await tester.ensureVisible(find.byKey(recapChapterKey(0)));
-        await tester.pump();
+      } else {
+        await tester.ensureVisible(find.byKey(recapListKey));
       }
+      await tester.pump();
       await _picture(tester, 'recap-$name');
-      if (name == 'phone') {
-        await tapRecap(tester, recapReadAllKey);
-        expect(recapWords(tester, recapLabelKey), contains('by an AI'));
-        await _picture(tester, 'recap-story');
-      }
+      if (name == 'tablet') return;
+      await tapRecap(tester, recapReadAllKey);
+      expect(recapWords(tester, recapLabelKey), contains('by an AI'));
+      await _picture(tester, 'recap-story');
+      await tapRecap(tester, recapBackKey);
+      // The list leads to the summary that is there.
+      await tapRecap(tester, recapAllNamesKey);
+      final renfield = find.text('R. M. Renfield');
+      await tester.ensureVisible(renfield);
+      await tester.tap(renfield);
+      await settleRecap(tester);
+      expect(find.text(recapDraculaRenfield), findsOneWidget);
+      expect(recapWords(tester, recapLabelKey), contains('by an AI'));
+      await _picture(tester, 'recap-person');
     });
   }
 

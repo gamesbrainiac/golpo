@@ -311,7 +311,7 @@ export function renderLanding(sources: LandingSources): string {
     ],
     [
       "Where does the text go when I ask for a summary?",
-      "To the AI server you set up, and nowhere else. Golpo sends parts of the book’s text up to where you’ve listened, the name you ask about, and instructions for the summary. It doesn’t send the title, the author, file names, your library or your position. Golpo asks you before it first sends text to a server, and you can withdraw your consent in Settings. Until you set up a server, nothing is sent.",
+      "To the AI you chose, and nowhere else: a server of your own, or an AI company that you use with your own key. You can save several, but all books use the one you pick, and Golpo never switches by itself. Golpo sends parts of the book’s text up to where you’ve listened, the people and places it found, the name you ask about, and instructions for the summary. It doesn’t send the title, the author, file names, your library or your position. With a company, the text goes over the internet, the company’s own terms apply, and it may charge you. Golpo asks you before it first sends text to each of them, and you can withdraw your consent in Settings. Until you set one up, nothing is sent. “Prepare while charging” is off until you turn it on. Golpo then also sends chapters you’ve finished without waiting for you to ask, but only while Golpo is still running, the device is charging and the network has no data limit. It needs an https address, unless the server runs on the device itself.",
     ],
     ["Is it free?", "Yes. Golpo is open source under the MIT licence."],
   ];
@@ -366,7 +366,7 @@ export function renderLanding(sources: LandingSources): string {
         "The story so far, up to where you stopped.",
         phone(
           "recap-phone",
-          "The Recap tab for Dracula: the story so far, people and places, and chapters",
+          "The Recap tab for Dracula: the story so far, and the people and places with a line about each",
           "w320",
         ) +
           phone("recap-person", "A summary about Renfield in Dracula", "w320"),
@@ -435,12 +435,12 @@ export function renderLanding(sources: LandingSources): string {
     chapter(
       "recap",
       "Been away from a book? Catch up.",
-      "The Recap tab sums up the story so far, a chapter, or a person or place you ask about. It uses only the part you’ve heard. <strong>The summaries come from an AI server of your own</strong>, such as Ollama or LM Studio, and they can be wrong. The tab appears once you’ve set up a server, and the book needs a companion text.",
+      "The Recap tab sums up the story so far, a chapter, or a person or place. It uses only the part you’ve heard. <strong>The summaries come from an AI server of your own</strong>, such as Ollama or LM Studio, or from an AI company with your own key, and they can be wrong. The tab appears once you’ve set one up, and the book needs a companion text.",
     ),
     gallery("rc", "The Recap tab", [
       card(
         "The story so far.",
-        "Written by the AI on your server, up to where you stopped.",
+        "Written by the AI you chose, up to where you stopped. Your device can read it aloud in its own voice, offline.",
         phone(
           "recap-story",
           "The story so far of Dracula, as far as chapter 6",
@@ -452,14 +452,14 @@ export function renderLanding(sources: LandingSources): string {
         "Open a chapter you’ve heard to read a summary of just that one.",
         tablet(
           "recap-tablet",
-          "The Recap tab on a tablet: the names asked about and the chapters heard",
+          "The Recap tab on a tablet: “Someone missing?” and the chapters heard",
         ),
         "wide",
         true,
       ),
       card(
         "Who was Renfield?",
-        "Ask about a name. Golpo looks for it only in what you’ve heard. Every summary says that an AI wrote it.",
+        "Golpo lists the people and places you’ve heard about, so you don’t have to type. Tap one to catch up. “Someone missing?” is there for a name the AI overlooked. Every summary says that an AI wrote it.",
         phone(
           "recap-person",
           "A summary about Renfield, with the note that an AI wrote it and can be wrong",
@@ -468,7 +468,7 @@ export function renderLanding(sources: LandingSources): string {
       ),
       card(
         "Golpo asks first.",
-        "You see which server gets the text and what is sent. Nothing goes out until you agree.",
+        "You see who gets the text and what is sent. Nothing goes out until you agree.",
         phone(
           "recap-consent",
           "The question before text is sent: the server, what is sent and what is not",
