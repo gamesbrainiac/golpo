@@ -43,3 +43,16 @@ From the width at which the shell shows its rail and the list still leaves the p
 ### D6. Screen readers
 
 A row is one button: name, then state ("Downloads, over Wi-Fi only"). Group headings are headings. The icons are decoration.
+
+### D7. Input that is not saved
+
+One question for every page: "Leave without saving?", with "Keep editing" as the filled button and "Leave without saving" beside it. Going back or a tap outside the question means "Keep editing". It names no value that was typed.
+
+A page puts its fields into `UnsavedInput`, which knows whether something is unsaved and how to drop it. That is all a page does; the rest is in the shell:
+
+- Going back is held as with any page that blocks Back. The gestures do not pull the page away: Android's back gesture and the swipe from the edge on iOS end in the question.
+- Everything that changes the location (a row, a tab, a link, a notification) goes through the router, and the route of the page asks before it is left. After "Leave without saving" the router goes on to where it was asked to go. When a second way out comes while the question is open, the newest counts.
+- Another tab asks as well, although the tabs keep their pages: typed text, possibly a token, would otherwise stay in a page nobody sees, and a link into Settings from another tab would drop it there without a word.
+- The player opens over the page and keeps it, so it does not ask. Nor does a new window size.
+
+An emptied field is nothing typed. A typed token always counts as unsaved, for a saved one is never read back to compare.

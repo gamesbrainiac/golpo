@@ -22,6 +22,7 @@ import 'package:golpo/features/settings/ai_server/ai_sources_view.dart';
 import 'package:golpo/features/settings/overview/settings_panes.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
+import 'package:golpo/shell/unsaved_input.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo/widgets/covered_scroll.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -223,6 +224,7 @@ class _FormState extends ConsumerState<_Form> {
   /// only until it is saved.
   final _token = TextEditingController();
   var _replacingToken = false;
+  late final _fields = Listenable.merge([_address, _token]);
 
   /// The running test, or null.
   CancelToken? _test;
@@ -274,6 +276,26 @@ class _FormState extends ConsumerState<_Form> {
     _isError = isError;
     _offersSettings = offersSettings;
   });
+
+  /// Whether the typed address is another than the saved one. An emptied field
+  /// is nothing typed.
+  bool get _isAddressNew {
+    final typed = _typed;
+    return _address.text.trim().isNotEmpty &&
+        (typed == null || typed != _saved);
+  }
+
+  /// A saved token is never read back, so any typed one counts.
+  bool get _isUnsaved => _isAddressNew || _token.text.trim().isNotEmpty;
+
+  /// Back to what is saved. A test that has not saved the input yet does not
+  /// do so any more.
+  void _dropTyped() {
+    _test?.cancel();
+    _address.text = '${_saved?.base ?? ''}';
+    _token.clear();
+    setState(() => _replacingToken = false);
+  }
 
   /// Runs one change and says [done], or what went wrong.
   Future<void> _change(Future<void> Function() change, [String? done]) async {
@@ -458,6 +480,9 @@ class _FormState extends ConsumerState<_Form> {
       await _controller.remove(source.id);
       if (!mounted) return;
       if (isAmongOthers) {
+        // With the source goes what was typed for it.
+        _address.clear();
+        _token.clear();
         announceToScreenReader(context, aiSourceRemoved(source.name));
         _leave(context, aiServerLocation);
         return;
@@ -483,6 +508,15 @@ class _FormState extends ConsumerState<_Form> {
   Widget build(BuildContext context) {
     final palette =
         Theme.of(context).extension<GolpoPalette>() ?? GolpoPalette.dark;
+    return UnsavedInput(
+      fields: _fields,
+      isUnsaved: () => _isUnsaved,
+      onDrop: _dropTyped,
+      child: _content(context, palette),
+    );
+  }
+
+  Widget _content(BuildContext context, GolpoPalette palette) {
     final source = _source;
     final address = _saved;
     return Column(
@@ -614,8 +648,6 @@ class _FormState extends ConsumerState<_Form> {
   Widget _addressNotes(GolpoPalette palette) {
     final saved = _saved;
     final typed = _typed;
-    final changed =
-        _address.text.trim().isNotEmpty && (typed == null || typed != saved);
     final drops =
         saved != null &&
         typed != null &&
@@ -624,7 +656,7 @@ class _FormState extends ConsumerState<_Form> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (changed && !_busy)
+        if (_isAddressNew && !_busy)
           Padding(
             padding: const EdgeInsets.only(top: GolpoSpacing.md),
             child: Text(
