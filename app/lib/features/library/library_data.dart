@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show immutable, listEquals;
+import 'package:flutter/foundation.dart' show immutable, listEquals, setEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/library/widgets/book_row.dart';
@@ -166,6 +166,29 @@ BookProgress _progressOf({required bool finished, required double fraction}) {
   if (finished) return const BookFinished();
   return fraction > 0 ? BookInProgress(fraction) : const BookNotStarted();
 }
+
+/// The ids of the books that have a linked companion text, in one live query
+/// for the whole shelf. A text still being converted or downloaded has no row
+/// yet, so its book is not in the set. Linking, unlinking and deleting a book
+/// (which unlinks through the foreign key) change it. An error leaves the
+/// shelf without symbols; the cards read `.value ?? {}`.
+final booksWithTextProvider = StreamProvider.autoDispose<Set<String>>((
+  ref,
+) async* {
+  if (!ref.mounted) return;
+  final db = await ref.watch(libraryDatabaseProvider.future);
+  if (!ref.mounted) return;
+  final query = db.customSelect(
+    'SELECT book_id FROM companion_texts WHERE book_id IS NOT NULL',
+    readsFrom: {db.companionTexts, db.items},
+  );
+  Set<String>? shown;
+  await for (final rows in query.watch()) {
+    final ids = {for (final row in rows) row.read<String>('book_id')};
+    // Every write of any text or item runs the query again.
+    if (shown == null || !setEquals(shown, ids)) yield shown = ids;
+  }
+});
 
 /// How many of its children a folder tile shows.
 const folderCoverCount = 4;
