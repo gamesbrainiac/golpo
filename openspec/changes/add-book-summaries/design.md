@@ -96,6 +96,13 @@ As built (SUM-401): "Read aloud" stands beside "Read all" and on every open summ
   - *Removing a source* deletes its key first. When it was the one in use, none is, until the user picks one.
   - *The server set up before* becomes the first source with everything it has, and nobody is asked again. An interrupted move loses nothing and can run again.
 
+- **D23 The story so far from the whole text** (owner, 2027-01-01: "add it as an option that's off by default"). Made from chapter summaries, the story so far inherits their mistakes. With the option on, its last request reads the text heard instead, in one piece, after D5.
+  - The option belongs to an AI source (D22), because its price does: the screen says that each update then sends everything heard so far, takes longer, and costs more with a company.
+  - It is used only when the whole text fits the context chosen. Otherwise the story is made from the chapter summaries as before, and the tab says why.
+  - Chapter summaries and names are made as before: the chapters and D20 need them. Work ahead of time never sends the whole text.
+  - Turning it on or off makes no stored summary outdated; it counts from the next update or "Make it again". The label says which way a story was made.
+  - The instruction for it gets its own trial against the bar of D19, and the time limit of a request allows for a slow home server (D21).
+
 ## Risks
 
 - A summary that is wrong and sounds sure. D9 helps; the bar of 1.1 decides which models we recommend.

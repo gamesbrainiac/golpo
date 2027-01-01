@@ -170,3 +170,18 @@ The user SHALL be able to save several AI sources and choose the one that is use
 #### Scenario: The server set up before is kept
 - **WHEN** Golpo is updated with a server already set up
 - **THEN** it is the source in use, with its key, model, context size and consent
+
+### Requirement: The story so far from the whole text
+The user SHALL be able to choose, for an AI source, that the story so far is made from the whole text heard instead of the chapter summaries. The option SHALL be off by default and SHALL say that it takes longer and can cost more.
+
+#### Scenario: Off by default
+- **WHEN** the user has not turned the option on
+- **THEN** the story so far is made from the chapter summaries
+
+#### Scenario: The whole text fits
+- **WHEN** the option is on and the text heard fits the context size
+- **THEN** the story so far is made from that text in one request, and no text after the furthest place heard is sent
+
+#### Scenario: The whole text does not fit
+- **WHEN** the option is on and the text heard does not fit the context size
+- **THEN** the story so far is made from the chapter summaries and the user is told so

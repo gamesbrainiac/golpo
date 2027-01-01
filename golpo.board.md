@@ -891,6 +891,7 @@ agents:
   sum-404: { model: opus, role: builder }
   sum-504: { model: sonnet, role: builder }
   sum-502: { model: opus, role: builder }
+  sum-701: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -22588,11 +22589,11 @@ Log:
 ### SUM-402 Summaries ahead of time while charging
 status: review
 agent: sum-402
-lease: 2026-12-31T23:17:48Z
+lease: 2027-01-01T01:48:54Z
 depends: SUM-305
 group: add-book-summaries
 priority: medium
-updated: 2026-12-31T23:05:57Z
+updated: 2027-01-01T01:03:54Z
 
 Log:
 - 2026-12-29T19:20:25Z lead: added by lead
@@ -22610,6 +22611,7 @@ Log:
 - 2026-12-31T22:15:50Z sum-402: heartbeat
 - 2026-12-31T22:32:48Z sum-402: heartbeat
 - 2026-12-31T23:05:57Z sum-402: stopped: review fixes committed (dd9a7030); gate 4 stopped; needs gate and second review
+- 2027-01-01T01:03:54Z sum-402: heartbeat
 
 ### SUM-403 Guide: Ollama and LM Studio, what is sent
 status: backlog
@@ -22640,11 +22642,13 @@ Log:
 - 2026-12-31T22:28:50Z sum-501: done
 
 ### SUM-502 Anthropic with an API key
-status: ready
+status: doing
+agent: sum-502
+lease: 2027-01-01T01:48:54Z
 depends: SUM-305
 group: add-book-summaries
 priority: low
-updated: 2026-12-31T23:05:56Z
+updated: 2027-01-01T01:03:54Z
 
 Log:
 - 2026-12-29T19:20:26Z lead: added by lead
@@ -22654,6 +22658,7 @@ Log:
 - 2026-12-31T22:38:05Z sum-502: heartbeat
 - 2026-12-31T23:05:56Z sum-502: stopped by the lead (owner ends all tasks): built and committed (9f1839f3); gate stopped; needs gate and security review
 - 2026-12-31T23:05:56Z sum-502: released
+- 2027-01-01T01:03:54Z sum-502: claimed
 
 ### SUM-503 Lead: can a phone app use Sign in with ChatGPT?
 status: done
@@ -22809,11 +22814,13 @@ Log:
 - 2026-12-31T17:34:48Z txt-236: done
 
 ### SUM-404 Landing page: a section about the Recap tab
-status: ready
+status: doing
+agent: sum-404
+lease: 2027-01-01T01:48:56Z
 depends: SUM-305
 group: add-book-summaries
 priority: high
-updated: 2026-12-31T23:05:56Z
+updated: 2027-01-01T01:04:45Z
 
 Log:
 - 2026-12-31T20:59:39Z lead: added by lead
@@ -22822,13 +22829,17 @@ Log:
 - 2026-12-31T21:27:56Z sum-404: heartbeat
 - 2026-12-31T23:05:55Z sum-404: stopped by the lead (owner ends all tasks): finished and committed (6bd249ed); final gate stopped before its end
 - 2026-12-31T23:05:56Z sum-404: released
+- 2027-01-01T01:03:56Z sum-404: claimed
+- 2027-01-01T01:04:45Z sum-404: main merged; Read aloud button changes 3 landing pictures, AI companies make page words incomplete; waiting for a decision before goldens and final gate
 
 ### SUM-504 Recap: advice that fits the company; headphones out while the reading stops
-status: ready
+status: doing
+agent: sum-504
+lease: 2027-01-01T01:49:35Z
 depends: SUM-401,SUM-501
 group: add-book-summaries
 priority: medium
-updated: 2026-12-31T23:05:57Z
+updated: 2027-01-01T01:04:35Z
 
 Log:
 - 2026-12-31T22:29:27Z lead: added by lead
@@ -22836,15 +22847,21 @@ Log:
 - 2026-12-31T22:32:44Z sum-504: heartbeat
 - 2026-12-31T23:05:57Z sum-504: stopped by the lead (owner ends all tasks): committed (5f50da8d); gate stopped; needs gate
 - 2026-12-31T23:05:57Z sum-504: released
+- 2027-01-01T01:03:50Z sum-504: claimed
+- 2027-01-01T01:04:05Z sum-504: heartbeat
+- 2027-01-01T01:04:35Z sum-504: heartbeat
 
 ### SUM-701 Trial: find people and places with the chapter summary
-status: backlog
+status: doing
+agent: sum-701
+lease: 2027-01-01T01:49:05Z
 group: add-book-summaries
 priority: high
-updated: 2027-01-01T01:02:44Z
+updated: 2027-01-01T01:04:05Z
 
 Log:
 - 2027-01-01T01:02:44Z lead: added by lead
+- 2027-01-01T01:04:05Z sum-701: claimed
 
 ### SUM-702 People and places found, checked, joined and stored
 status: backlog
@@ -22885,4 +22902,14 @@ updated: 2027-01-01T01:02:45Z
 
 Log:
 - 2027-01-01T01:02:45Z lead: added by lead
+
+### SUM-706 Option: story so far from the whole text heard, off by default
+status: backlog
+depends: SUM-702,SUM-705
+group: add-book-summaries
+priority: medium
+updated: 2027-01-01T01:05:06Z
+
+Log:
+- 2027-01-01T01:05:06Z lead: added by lead
 
