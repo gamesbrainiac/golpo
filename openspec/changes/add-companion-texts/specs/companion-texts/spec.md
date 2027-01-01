@@ -348,3 +348,36 @@ Every control in the linking flows SHALL have a label and role, a 44 by 44 point
 - **GIVEN** system text size is 200 percent
 - **WHEN** the Link a text screen is opened
 - **THEN** no text is clipped and every action remains reachable
+
+### Requirement: A book's card shows whether it has a text
+The library SHALL show a white open-book symbol on a dark, slightly see-through disc at the top end corner of the cover of every book card that has a linked companion text, and nowhere else. The symbol SHALL be decoration: no control of its own, no target, left out of the semantics, and a fixed size that does not grow with the text size. It SHALL appear and go away as texts are linked, unlinked or removed, without a reload. A text that is not linked yet (conversion or download unfinished) SHALL show nothing. Folders SHALL never show it. The card's spoken label SHALL say "has a text" after the source and before the progress.
+
+#### Scenario: Card of a book with a text
+- **GIVEN** the library has a book with a linked text
+- **WHEN** the library is shown
+- **THEN** the card of that book shows the text symbol at the top end corner of its cover
+
+#### Scenario: Card of a book without a text
+- **GIVEN** the library has a book with no text
+- **WHEN** the library is shown
+- **THEN** the card of that book shows no text symbol
+
+#### Scenario: Linking and unlinking change the card
+- **GIVEN** the library is shown with a book that has no text
+- **WHEN** a text is linked to the book, and later unlinked from it
+- **THEN** the symbol appears on its card when the text is linked and goes when it is unlinked, with no reload
+
+#### Scenario: Folders show no text symbol
+- **GIVEN** the library has a folder whose books have linked texts
+- **WHEN** the library is shown
+- **THEN** the card of the folder shows no text symbol
+
+#### Scenario: Text symbol is spoken
+- **GIVEN** a book with a linked text
+- **WHEN** a screen reader focuses its card
+- **THEN** the label reads the title, author, source, "has a text" and the progress as one phrase, and the symbol itself is not a separate node
+
+#### Scenario: Text symbol at large text size
+- **GIVEN** system text size is 200 percent
+- **WHEN** the library shows a book with a linked text
+- **THEN** the symbol keeps its size and place and nothing overlaps or is clipped

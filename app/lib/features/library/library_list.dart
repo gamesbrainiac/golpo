@@ -590,6 +590,27 @@ class LibraryRow extends ConsumerWidget {
         final live = highlight == BookHighlight.playing
             ? ref.watch(livePlaybackFractionProvider(book.id))
             : null;
+        // One query for the whole shelf; a failed one shows no symbols.
+        final hasText =
+            ref.watch(
+              booksWithTextProvider.select((v) => v.value?.contains(book.id)),
+            ) ??
+            false;
+        final notice = copies == null
+            ? null
+            : CopiesText.rowNotice(copies.copies.length);
+        final noticeSpoken = copies == null
+            ? null
+            : CopiesText.rowNoticeSpoken(copies.copies.length);
+        final sourceLabel = ref.watch(sourceLabelProvider(book.sourceId));
+        final progress = live != null && live > 0
+            ? BookInProgress(live)
+            : stored ?? const BookNotStarted();
+        final onTap =
+            onToggle ??
+            () => unawaited(
+              openBook(context, ref, book, resume: highlight != null),
+            );
         return onShelf(
           RowWithActions(
             compact: pos == null,
@@ -653,31 +674,38 @@ class LibraryRow extends ConsumerWidget {
             onSelect: onSelect,
             selected: rowSelected,
             onToggleSelected: onToggle,
-            child: (pos == null ? CompactBookRow.new : BookRow.new)(
-              customActions: customActions,
-              selected: rowSelected,
-              onLongPress: onLongPress,
-              title: book.title,
-              author: book.author,
-              notice: copies == null
-                  ? null
-                  : CopiesText.rowNotice(copies.copies.length),
-              noticeSpoken: copies == null
-                  ? null
-                  : CopiesText.rowNoticeSpoken(copies.copies.length),
-              sourceLabel: ref.watch(sourceLabelProvider(book.sourceId)),
-              imageBytes: imageBytes,
-              progress: live != null && live > 0
-                  ? BookInProgress(live)
-                  : stored ?? const BookNotStarted(),
-              availability: availability,
-              highlight: highlight,
-              onTap:
-                  onToggle ??
-                  () => unawaited(
-                    openBook(context, ref, book, resume: highlight != null),
+            child: pos == null
+                ? CompactBookRow(
+                    customActions: customActions,
+                    selected: rowSelected,
+                    onLongPress: onLongPress,
+                    title: book.title,
+                    author: book.author,
+                    notice: notice,
+                    noticeSpoken: noticeSpoken,
+                    sourceLabel: sourceLabel,
+                    imageBytes: imageBytes,
+                    progress: progress,
+                    availability: availability,
+                    highlight: highlight,
+                    onTap: onTap,
+                  )
+                : BookRow(
+                    customActions: customActions,
+                    selected: rowSelected,
+                    onLongPress: onLongPress,
+                    title: book.title,
+                    author: book.author,
+                    notice: notice,
+                    noticeSpoken: noticeSpoken,
+                    sourceLabel: sourceLabel,
+                    imageBytes: imageBytes,
+                    progress: progress,
+                    availability: availability,
+                    highlight: highlight,
+                    hasText: hasText,
+                    onTap: onTap,
                   ),
-            ),
           ),
           (size) => BookCover(
             title: book.title,
