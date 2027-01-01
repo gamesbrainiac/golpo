@@ -69,6 +69,44 @@ Future<void> Function(HttpResponse) raw(String body, {int status = 200}) =>
       await response.close();
     };
 
+/// A stream with one event for each of [events]: a text as it is, anything else
+/// as JSON. The connection ends after it.
+Future<void> Function(HttpResponse) eventStream(List<Object?> events) =>
+    (response) {
+      startEventStream(response);
+      return endEventStream(response, events);
+    };
+
+/// Every write goes out at once.
+void startEventStream(HttpResponse response) => response
+  ..headers.contentType = ContentType('text', 'event-stream', charset: 'utf-8')
+  ..bufferOutput = false;
+
+Future<void> endEventStream(HttpResponse response, List<Object?> events) {
+  events.map(eventOf).forEach(response.write);
+  // Golpo hangs up after the last event.
+  return response.close().then<void>((_) {}, onError: (Object _) {});
+}
+
+String eventOf(Object? event) =>
+    'data: ${event is String ? event : jsonEncode(event)}\n\n';
+
+/// A piece of a streamed chat answer.
+Map<String, Object?> chatPiece(
+  String? content, {
+  String? finish,
+  Map<String, Object?> more = const {},
+}) => {
+  'object': 'chat.completion.chunk',
+  'choices': [
+    {
+      'index': 0,
+      'delta': {'content': ?content, ...more},
+      'finish_reason': finish,
+    },
+  ],
+};
+
 /// The plain connections of one test: which address and port was asked for.
 /// Each one is really made to [port] on loopback.
 final class PlainConnections {
@@ -76,6 +114,9 @@ final class PlainConnections {
 
   final int port;
   final List<String> made = [];
+
+  /// The sockets that were connected.
+  final List<Socket> sockets = [];
 
   /// Stands in for the address the socket says it is connected to.
   InternetAddress? pretendedRemote;
@@ -91,6 +132,7 @@ final class PlainConnections {
       final task = await Zone.root.run(
         () => Socket.startConnect(InternetAddress.loopbackIPv4, this.port),
       );
+      unawaited(task.socket.then(sockets.add, onError: (Object _) {}));
       final remote = pretendedRemote;
       if (remote == null) return task;
       return ConnectionTask.fromSocket(

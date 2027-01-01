@@ -33,8 +33,14 @@
 /// * Errors: 401 and 403 key, 402 and 429 credit and limits, 413 too large, 5xx
 ///   and 529 trouble or overload.
 ///   https://platform.claude.com/docs/en/api/errors
+/// * Streaming (read 2027-01-01, design D24): `message_start`, blocks with
+///   their deltas, `message_delta` with the `stop_reason` and a usage that
+///   counts from the start, `message_stop`. Any number of `ping` events, an
+///   `error` event after the status 200, and kinds that come later.
+///   https://platform.claude.com/docs/en/build-with-claude/streaming
 library;
 
+import 'ai_answer_stream.dart';
 import 'ai_server_failure.dart';
 
 /// The value of the header `anthropic-version`.
@@ -98,6 +104,7 @@ final class AnthropicModel {
       final most? when most < _maxTokens => most,
       _ => _maxTokens,
     },
+    'stream': true,
     'system': instruction,
     'messages': [
       {'role': 'user', 'content': text},
@@ -106,6 +113,61 @@ final class AnthropicModel {
       'thinking': {'type': type}
     else if (lowEffort)
       'output_config': {'effort': 'low'},
+  };
+}
+
+/// A stream of `POST /v1/messages`.
+final class AnthropicAnswerStream extends AiAnswerStream {
+  final _content = StringBuffer();
+  final _usage = <String, Object?>{};
+  Object? _stopReason;
+  var _isInText = false;
+
+  @override
+  bool get isComplete => isOver;
+
+  @override
+  void read(Map<String, Object?> event) {
+    switch (event) {
+      case {'type': 'message_start', 'message': {'usage': final usage}}:
+        _count(usage);
+      case {'type': 'content_block_start', 'content_block': final block}:
+        _isInText = block is Map<String, Object?> && block['type'] == 'text';
+        // A block of thinking can stay empty for as long as the model thinks.
+        if (_isInText) noteBegun();
+        if (block case {'type': 'text', 'text': final String text}) {
+          _content.write(text);
+        }
+      case {
+        'type': 'content_block_delta',
+        'delta': {'type': 'text_delta', 'text': final String text},
+      }:
+        if (_isInText) _content.write(text);
+      case {'type': 'message_delta'}:
+        if (event['delta'] case {'stop_reason': final String reason}) {
+          _stopReason = reason;
+        }
+        _count(event['usage']);
+      case {'type': 'message_stop'}:
+        noteOver();
+    }
+  }
+
+  /// The counts of a later event replace those of an earlier one.
+  void _count(Object? usage) {
+    if (usage is! Map<String, Object?>) return;
+    for (final MapEntry(:key, :value) in usage.entries) {
+      if (value != null) _usage[key] = value;
+    }
+  }
+
+  @override
+  Map<String, Object?> get answer => {
+    'content': [
+      {'type': 'text', 'text': '$_content'},
+    ],
+    'stop_reason': _stopReason,
+    'usage': _usage,
   };
 }
 

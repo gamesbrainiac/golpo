@@ -82,7 +82,8 @@ final class AiServerException implements Exception {
 
   final AiServerFailure failure;
 
-  /// The HTTP status, when the server answered with one that is an error.
+  /// The HTTP status, when the server answered with one that is an error, or
+  /// the one that stands for an error in the middle of a stream.
   final int? statusCode;
 
   @override

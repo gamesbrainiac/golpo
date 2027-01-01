@@ -101,7 +101,8 @@ void main() {
           {'role': 'system', 'content': 'Summarise.'},
           {'role': 'user', 'content': 'Größe\n“quoted”'},
         ],
-        'stream': false,
+        'stream': true,
+        'stream_options': {'include_usage': true},
         'reasoning_effort': 'none',
       });
     });
@@ -250,20 +251,22 @@ void main() {
       },
     );
 
-    test(
-      'a 400 for another reason ends after two, and is not remembered',
-      () async {
-        rig.server.answer = raw('{}', status: 400);
-        await expectLater(
-          ask(),
-          throwsA(failsWith(AiServerFailure.refused, status: 400)),
-        );
-        expect(rig.server.seen.map(effortOf), ['none', null]);
-        rig.server.answer = json(_answerOf('Short.'));
-        await ask();
-        expect(effortOf(rig.server.seen.last), 'none');
-      },
-    );
+    test('a 400 for another reason ends after the last way to ask, and is not '
+        'remembered', () async {
+      rig.server.answer = raw('{}', status: 400);
+      await expectLater(
+        ask(),
+        throwsA(failsWith(AiServerFailure.refused, status: 400)),
+      );
+      expect(rig.server.seen.map(effortOf), ['none', null, null]);
+      rig.server.answer = json(_answerOf('Short.'));
+      await ask();
+      expect(effortOf(rig.server.seen.last), 'none');
+      expect(
+        jsonDecode(rig.server.seen.last.body),
+        containsPair('stream', true),
+      );
+    });
 
     for (final status in [301, 401, 403, 404, 422, 429, 500, 503]) {
       test('status $status is not asked again', () async {

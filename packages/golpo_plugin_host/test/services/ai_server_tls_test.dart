@@ -138,6 +138,54 @@ void main() {
       isNull,
     );
   });
+
+  test('a company streams over TLS, and a request it refuses goes out twice '
+      'at most', () async {
+    final company = AiCompany.openAi;
+    final harness = await HttpsHarness.start();
+    addTearDown(harness.close);
+    const url = 'https://api.openai.com/v1/chat/completions';
+    final asked = AiServerClient(
+      company.address,
+      token: AiServerToken.parse('sk-secret', company.address),
+      resolver: harness.resolver,
+      connector: harness.connector,
+      refusals: ReasoningRefusals(),
+    ).model('gpt-a', consent: AiServerConsent.givenFor(company.address));
+
+    harness.on(url, (r) {
+      r.response
+        ..headers.set('content-type', 'text/event-stream')
+        ..write(
+          'data: {"choices":[{"delta":{"content":"He left."}}]}\n\n'
+          'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\n'
+          'data: {"choices":[],"usage":{"prompt_tokens":7}}\n\n'
+          'data: [DONE]\n\n',
+        );
+      return r.response.close();
+    });
+    final answer = await asked.answer(instruction: 'Short.', text: 'the text');
+    expect((answer.text, answer.readTokens), ('He left.', 7));
+    expect(harness.requests, hasLength(1));
+
+    harness
+      ..requests.clear()
+      ..on(url, (r) {
+        r.response.statusCode = 400;
+        return r.response.close();
+      });
+    await expectLater(
+      asked.answer(instruction: 'Short.', text: 'the text'),
+      throwsA(isA<AiServerException>()),
+    );
+    expect(
+      [
+        for (final request in harness.requests)
+          (jsonDecode(utf8.decode(request.body)) as Map)['stream'],
+      ],
+      [true, true],
+    );
+  });
 }
 
 final _badCertificate = isA<AiServerException>().having(

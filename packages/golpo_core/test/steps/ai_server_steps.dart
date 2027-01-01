@@ -2,7 +2,7 @@
 /// without a screen.
 library;
 
-import 'dart:async' show FutureOr;
+import 'dart:async' show FutureOr, unawaited;
 import 'dart:convert' show jsonDecode;
 import 'dart:io' show HttpResponse, InternetAddress;
 
@@ -52,6 +52,35 @@ final class _World {
     } on AiServerException catch (e) {
       failures.add(e);
     }
+  }
+
+  /// What the server saw of a question that is streamed or not.
+  final streamed = <Object?>[];
+
+  /// Asks a server at home for a summary, with [limits] short enough to wait
+  /// for, and returns how long that took.
+  Future<Duration> askAtHome({
+    AiServerLimits limits = const AiServerLimits(),
+  }) async {
+    final address = AiServerAddress.parse('http://192.168.1.20:11434/v1');
+    final client = AiServerClient(
+      address,
+      limits: limits,
+      refusals: ReasoningRefusals(),
+    );
+    final spent = Stopwatch()..start();
+    try {
+      answers.add(
+        await rig.connections.run(
+          () => client
+              .model('gemma', consent: AiServerConsent.givenFor(address))
+              .answer(instruction: 'Summarise.', text: 'The text heard.'),
+        ),
+      );
+    } on AiServerException catch (e) {
+      failures.add(e);
+    }
+    return spent.elapsed;
   }
 
   /// Enters [address] and tests the connection, as the settings screen does.
@@ -166,6 +195,7 @@ void registerAiServerSteps(StepRegistry registry) {
       expect(jsonDecode(question.body), {
         'model': 'claude-a',
         'max_tokens': greaterThan(0),
+        'stream': true,
         'system': 'Summarise.',
         'messages': [
           {'role': 'user', 'content': 'The text heard.'},
@@ -192,6 +222,118 @@ void registerAiServerSteps(StepRegistry registry) {
         AiServerFailure.refused,
         AiServerFailure.answerCutOff,
       ]);
+    })
+    ..define('a part of the answer has come and then nothing more arrives', (
+      ctx,
+      args,
+    ) async {
+      final world = await _World.of(ctx);
+      world.rig.server.answer = (response) {
+        startEventStream(response);
+        response.write(eventOf(chatPiece('He left and')));
+        unawaited(response.flush());
+      };
+      ctx.state['aiServer.spent'] = await world.askAtHome(
+        limits: const AiServerLimits(silence: Duration(milliseconds: 200)),
+      );
+    })
+    ..define('the request ends long before its time limit, there is no summary '
+        'and the user is told', (ctx, args) async {
+      final world = await _World.of(ctx);
+      expect(
+        ctx.state['aiServer.spent']! as Duration,
+        lessThan(const Duration(seconds: 20)),
+      );
+      expect(const AiServerLimits().silence, const Duration(minutes: 5));
+      expect(world.answers, isEmpty);
+      expect(world.failures.single.failure, AiServerFailure.timeout);
+    })
+    ..define("a server of the user's own sends nothing for a long time before "
+        'its first word', (ctx, args) async {
+      final world = await _World.of(ctx);
+      const short = Duration(milliseconds: 50);
+      world.rig.server.answer = (response) async {
+        await Future<void>.delayed(short * 12);
+        await eventStream([chatPiece('He left.', finish: 'stop')])(response);
+      };
+      for (final answer in const [
+        Duration(minutes: 15),
+        Duration(milliseconds: 300),
+      ]) {
+        await world.askAtHome(
+          limits: AiServerLimits(
+            answer: answer,
+            silence: short,
+            companySilence: short,
+          ),
+        );
+      }
+    })
+    ..define('Golpo waits for it, up to the time limit of the request', (
+      ctx,
+      args,
+    ) async {
+      final world = await _World.of(ctx);
+      expect(world.answers.single.text, 'He left.');
+      expect(world.failures.single.failure, AiServerFailure.timeout);
+    })
+    ..define('the server reports an error in the middle of its answer, or the '
+        'connection ends there', (ctx, args) async {
+      final world = await _World.of(ctx);
+      for (final end in [
+        [
+          {
+            'error': {'message': 'out of memory'},
+          },
+          '[DONE]',
+        ],
+        <Object?>[],
+      ]) {
+        world.rig.server.answer = eventStream([
+          chatPiece('He left and'),
+          ...end,
+        ]);
+        await world.askAtHome();
+      }
+    })
+    ..define('there is no summary, not even of the part that came, and the '
+        'user is told', (ctx, args) async {
+      final world = await _World.of(ctx);
+      expect(world.answers, isEmpty);
+      expect(world.failures.map((e) => e.failure), [
+        AiServerFailure.refused,
+        AiServerFailure.cannotConnect,
+      ]);
+    })
+    ..define('the server answers in one piece, or refuses to stream', (
+      ctx,
+      args,
+    ) async {
+      final world = await _World.of(ctx);
+      final whole = json({
+        'choices': [
+          {
+            'message': {'content': 'He left.'},
+            'finish_reason': 'stop',
+          },
+        ],
+      });
+      world.rig.server.answer = whole;
+      await world.askAtHome();
+      world.rig.server.answer = (response) {
+        final body = jsonDecode(world.rig.server.seen.last.body) as Map;
+        world.streamed.add(body['stream']);
+        return (body['stream'] == true ? raw('{}', status: 400) : whole)(
+          response,
+        );
+      };
+      await world.askAtHome();
+    })
+    ..define('the summary is made all the same', (ctx, args) async {
+      final world = await _World.of(ctx);
+      expect(world.failures, isEmpty);
+      expect(world.answers.map((a) => a.text), ['He left.', 'He left.']);
+      expect(world.streamed, [true, true, false]);
     })
     ..define('the token is removed and the new host receives none', (
       ctx,

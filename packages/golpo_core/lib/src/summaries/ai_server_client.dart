@@ -17,7 +17,7 @@
 /// 4. The request goes out on exactly that connection: no proxy (neither of
 ///    the system nor of the environment), no second connection, no reuse.
 /// 5. A redirect is an error and is never followed. The answer is limited in
-///    size and time, and must be uncompressed JSON.
+///    size and time, and must be uncompressed JSON or a stream of it.
 ///
 /// The token is sent only to the scheme, host and port it was entered for, and
 /// book text only with an [AiServerConsent] for them. The list of models needs
@@ -32,6 +32,16 @@
 /// checked again, and the token and the consent are the same ones. When it
 /// succeeds, [ReasoningRefusals] keeps the address and the model.
 ///
+/// ## Streaming
+///
+/// The answer to a question is asked for as a stream (design D24), so that a
+/// connection that broke without a word is noticed; the summary is handed out
+/// only when it is whole. A server that sends one JSON object all the same is
+/// understood. A server of the user's own that answers 400 also without
+/// `reasoning_effort` is asked a last time without the stream, and
+/// [ReasoningRefusals] keeps that too. No company is: the documentation of each
+/// one has streams.
+///
 /// Nothing is logged, and an [AiServerException] says what kind of thing went
 /// wrong and never quotes the cause.
 library;
@@ -44,7 +54,9 @@ import 'dart:typed_data' show BytesBuilder, Uint8List;
 
 import '../net/pinned_connect.dart';
 import '../net/pinned_tls_socket.dart';
+import '../net/tcp_keep_alive.dart';
 import '../search/cancel_token.dart';
+import 'ai_answer_stream.dart';
 import 'ai_company.dart';
 import 'ai_server_address.dart';
 import 'ai_server_consent.dart';
@@ -63,6 +75,8 @@ final class AiServerLimits {
     this.answer = const Duration(minutes: 15),
     this.forEachToken = const Duration(milliseconds: 10),
     this.longestAnswer = const Duration(hours: 3),
+    this.companySilence = const Duration(minutes: 10),
+    this.silence = const Duration(minutes: 5),
     this.maxAnswerBytes = 4 * 1024 * 1024,
   });
 
@@ -73,7 +87,7 @@ final class AiServerLimits {
   final Duration models;
 
   /// The whole request for a summary of a short text. A slow home server needs
-  /// minutes for a chapter, and sends nothing until it is done.
+  /// minutes for a chapter.
   final Duration answer;
 
   /// Added to [answer] for each token of the text that is sent (design D21). A
@@ -81,9 +95,16 @@ final class AiServerLimits {
   /// text is; this allows for 100.
   final Duration forEachToken;
 
-  /// The end, however long the text is: a million tokens at 100 a second. A
-  /// connection that broke without a word is noticed only then.
+  /// The end, however long the text is: a million tokens at 100 a second.
   final Duration longestAnswer;
+
+  /// How long a company may send nothing at all before its answer begins. A
+  /// server of the user's own has the time of the whole request for that: it
+  /// says nothing while it loads a model or reads a long text (design D24).
+  final Duration companySilence;
+
+  /// How long a server may send nothing at all once its answer has begun.
+  final Duration silence;
 
   /// The time for a request whose text has [tokens].
   Duration answerFor(int tokens) {
@@ -91,11 +112,12 @@ final class AiServerLimits {
     return time > longestAnswer ? longestAnswer : time;
   }
 
+  /// For all bytes of an answer, streamed or not.
   final int maxAnswerBytes;
 }
 
 /// The models, each at its address, for which the server refused the field
-/// `reasoning_effort`, until the app ends:
+/// `reasoning_effort`, or a stream, until the app ends:
 /// after a restart one refused request finds it out again. Also what Anthropic
 /// said about its models, which is asked for once.
 final class ReasoningRefusals {
@@ -106,6 +128,7 @@ final class ReasoningRefusals {
   static final shared = ReasoningRefusals();
 
   final _models = <(AiServerAddress, String)>{};
+  final _streams = <(AiServerAddress, String)>{};
   final _anthropic = <(AiServerAddress, String), AnthropicModel>{};
 }
 
@@ -139,6 +162,8 @@ final class AiServerClient {
   bool get _isAnthropic =>
       (_protocol ?? AiCompany.forAddress(address)?.protocol) ==
       AiCompanyProtocol.anthropicMessages;
+
+  bool get _isCompany => _isAnthropic || AiCompany.forAddress(address) != null;
 
   /// The names of the models the server offers. Needs no consent, because it
   /// sends no book text. Fails with an [AiServerException] only.
@@ -224,7 +249,6 @@ final class AiServerClient {
         {'role': 'system', 'content': instruction},
         {'role': 'user', 'content': text},
       ],
-      'stream': false,
     }, cancel);
     switch (answer) {
       case {'choices': [{'finish_reason': 'length'}, ...]}:
@@ -273,43 +297,68 @@ final class AiServerClient {
       traits.request(model: model, instruction: instruction, text: text),
       limit - spent.elapsed,
       cancel,
+      stream: AnthropicAnswerStream(),
     );
     final read = readAnthropicAnswer(answer);
     return _spoken(read.text, read.readTokens);
   }
 
-  /// Sends the question [body]; see "Thinking" in the library comment. Both
-  /// requests together have the time of one.
+  /// Sends the question [body]; see "Thinking" and "Streaming" in the library
+  /// comment. All requests together have the time of one.
   Future<Map<String, Object?>> _ask(
     String model,
     Duration limit,
     Map<String, Object?> body,
     CancelToken? cancel,
   ) async {
-    const path = 'chat/completions';
-    final refusing = (_refusals ?? ReasoningRefusals.shared)._models;
+    final memory = _refusals ?? ReasoningRefusals.shared;
+    final key = (address, model);
     final spent = Stopwatch()..start();
-    if (!refusing.contains((address, model))) {
+    var isThinkingOff = !memory._models.contains(key);
+    var isStreamed = !memory._streams.contains(key);
+    // Where to note that the field left out last was the one refused.
+    Set<(AiServerAddress, String)>? refusing;
+    while (true) {
       try {
-        final thinkingOff = {...body, 'reasoning_effort': 'none'};
-        return await _send(path, thinkingOff, limit, cancel);
+        final answer = await _send(
+          'chat/completions',
+          {
+            ...body,
+            'stream': isStreamed,
+            // Without it a stream does not say how much was read (D7).
+            if (isStreamed) 'stream_options': {'include_usage': true},
+            if (isThinkingOff) 'reasoning_effort': 'none',
+          },
+          limit - spent.elapsed,
+          cancel,
+          stream: isStreamed ? ChatAnswerStream() : null,
+        );
+        refusing?.add(key);
+        return answer;
       } on AiServerException catch (e) {
         if (e.statusCode != HttpStatus.badRequest) rethrow;
+        if (isThinkingOff) {
+          isThinkingOff = false;
+          refusing = memory._models;
+        } else if (isStreamed && !_isCompany) {
+          isStreamed = false;
+          refusing = memory._streams;
+        } else {
+          rethrow;
+        }
       }
     }
-    final left = limit - spent.elapsed;
-    final answer = await _send(path, body, left, cancel);
-    refusing.add((address, model));
-    return answer;
   }
 
-  /// One request; a POST when there is a [body].
+  /// One request; a POST when there is a [body]. With a [stream] the answer may
+  /// come as one, and is returned when it is whole.
   Future<Map<String, Object?>> _send(
     String path,
     Map<String, Object?>? body,
     Duration limit,
     CancelToken? cancel, {
     Map<String, String>? query,
+    AiAnswerStream? stream,
   }) async {
     if (cancel?.isCancelled ?? false) {
       throw const AiServerException(AiServerFailure.cancelled);
@@ -329,8 +378,7 @@ final class AiServerClient {
         connecting.cancel();
       }
       final url = address.endpoint(path).replace(queryParameters: query);
-      final bytes = await _exchange(run, socket, url, body);
-      return _decode(bytes);
+      return await _exchange(run, socket, url, body, stream);
     } on Object catch (error) {
       // A new exception without the cause, whose text may quote the address or
       // the content. What ended the run wins over the errors it set off.
@@ -395,6 +443,7 @@ final class AiServerClient {
           continue;
         }
         _checkPlain(socket.remoteAddress);
+        keepTcpAlive(socket.setRawOption);
         return socket;
       }
       final RawSocket raw;
@@ -405,6 +454,7 @@ final class AiServerClient {
       } on Object {
         continue;
       }
+      keepTcpAlive(raw.setRawOption);
       return _secure(run, raw);
     }
     throw const AiServerException(AiServerFailure.cannotConnect);
@@ -460,11 +510,12 @@ final class AiServerClient {
   String get _hostWithoutZone => address.host.split('%').first;
 
   /// Sends the request on [socket] and reads the whole answer.
-  Future<List<int>> _exchange(
+  Future<Map<String, Object?>> _exchange(
     _Run run,
     Socket socket,
     Uri url,
     Map<String, Object?>? body,
+    AiAnswerStream? stream,
   ) async {
     final client = HttpClient()
       ..findProxy = ((_) => 'DIRECT')
@@ -496,7 +547,12 @@ final class AiServerClient {
         HttpHeaders.hostHeader,
         host.contains(':') ? '[$host]$port' : '$host$port',
       )
-      ..set(HttpHeaders.acceptHeader, 'application/json')
+      ..set(
+        HttpHeaders.acceptHeader,
+        stream == null
+            ? 'application/json'
+            : 'text/event-stream, application/json',
+      )
       ..set(HttpHeaders.acceptEncodingHeader, 'identity');
     final authorization = _token?.headerFor(address);
     if (authorization != null) {
@@ -513,24 +569,46 @@ final class AiServerClient {
         ..add(bytes);
     }
 
+    // From here on, so that waiting for the head counts as silence too.
+    final quiet = _Quiet(() => run.fail(AiServerFailure.timeout));
+    run.own(quiet.stop);
+    if (stream != null && _isCompany) quiet.allow(_limits.companySilence);
+
     final response = await run.guard(request.close());
     _checkHead(response);
-    final answer = BytesBuilder(copy: false);
+    quiet.heard();
+    final plain = BytesBuilder(copy: false);
+    var length = 0;
     final read = Completer<void>();
     final subscription = response.listen(
       (chunk) {
-        answer.add(chunk);
-        if (answer.length > _limits.maxAnswerBytes) {
-          run.fail(AiServerFailure.tooLarge);
+        if (read.isCompleted) return;
+        length += chunk.length;
+        if (length > _limits.maxAnswerBytes) {
+          return run.fail(AiServerFailure.tooLarge);
         }
+        quiet.heard();
+        if (stream == null) return plain.add(chunk);
+        final hadBegun = stream.hasBegun;
+        try {
+          stream.add(chunk);
+        } on Object catch (e) {
+          return read.completeError(e);
+        }
+        if (stream.isOver) return read.complete();
+        if (stream.hasBegun && !hadBegun) quiet.allow(_limits.silence);
       },
-      onError: read.completeError,
-      onDone: read.complete,
+      onError: (Object error) {
+        if (!read.isCompleted) read.completeError(error);
+      },
+      onDone: () {
+        if (!read.isCompleted) read.complete();
+      },
       cancelOnError: true,
     );
     run.own(() => subscription.cancel().ignore());
     await run.guard(read.future);
-    return answer.takeBytes();
+    return stream?.end() ?? decodeAiAnswer(plain.takeBytes());
   }
 
   /// [body] as JSON. A long text is encoded in an isolate, which gets it and
@@ -567,17 +645,6 @@ final class AiServerClient {
         encodings.any((e) => e.trim().toLowerCase() != 'identity')) {
       throw const AiServerException(AiServerFailure.invalidAnswer);
     }
-  }
-
-  static Map<String, Object?> _decode(List<int> bytes) {
-    try {
-      if (jsonDecode(utf8.decode(bytes)) case final Map<String, Object?> json) {
-        return json;
-      }
-    } on FormatException {
-      // Its text quotes the answer, so it stops here.
-    }
-    throw const AiServerException(AiServerFailure.invalidAnswer);
   }
 }
 
@@ -634,6 +701,36 @@ String _withoutThinking(String content) {
 }
 
 void _ignore(Object _) {}
+
+/// Ends a request after a time without a byte. It counts in ten short steps and
+/// not with one long timer: when the system has stopped the app for a while,
+/// that is one step, and an answer that arrived meanwhile is still read.
+final class _Quiet {
+  _Quiet(this._end);
+
+  static const _steps = 10;
+
+  final void Function() _end;
+  Timer? _timer;
+  var _passed = 0;
+
+  /// Begins to count, up to [limit] and at most one step more.
+  void allow(Duration limit) {
+    stop();
+    _passed = 0;
+    _next(limit ~/ _steps);
+  }
+
+  void _next(Duration step) => _timer = Timer(
+    step,
+    // One more, because the last byte came in the middle of a step.
+    () => ++_passed > _steps ? _end() : _next(step),
+  );
+
+  void heard() => _passed = 0;
+
+  void stop() => _timer?.cancel();
+}
 
 /// What one request holds, and how it ends early. Ending it destroys every
 /// socket, also one that connects only afterwards.

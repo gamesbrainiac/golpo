@@ -59,6 +59,7 @@ const exampleHosts = [
   'x7.cdn-of-the-day.net',
   'allowed.example',
   'api.anthropic.com',
+  'api.openai.com',
 ];
 
 /// A server context presenting the TEST ONLY leaf [name]: `example` (the
