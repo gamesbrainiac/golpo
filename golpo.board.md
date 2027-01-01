@@ -23104,31 +23104,49 @@ Log:
 - 2027-01-01T17:52:30Z sum-708: done
 
 ### MAP-101 TinyASR in the build for Android and iOS, behind a small interface
-status: ready
+status: doing
+agent: map-101
+lease: 2027-01-01T21:59:13Z
 group: follow-the-audio
 priority: high
-updated: 2027-01-01T20:04:41Z
+updated: 2027-01-01T21:14:13Z
 
 Log:
 - 2027-01-01T20:04:41Z lead: added by lead
+- 2027-01-01T20:05:48Z map-101: claimed
+- 2027-01-01T20:43:47Z map-101: heartbeat
+- 2027-01-01T20:58:28Z map-101: heartbeat
+- 2027-01-01T21:05:14Z map-101: heartbeat
+- 2027-01-01T21:14:13Z map-101: heartbeat
 
 ### MAP-102 From heard words to a map: comparison, gaps, refusal, look-up
-status: ready
+status: done
+agent: map-102
 group: follow-the-audio
 priority: high
-updated: 2027-01-01T20:04:41Z
+updated: 2027-01-01T21:25:22Z
 
 Log:
 - 2027-01-01T20:04:41Z lead: added by lead
+- 2027-01-01T20:06:00Z map-102: claimed
+- 2027-01-01T20:26:35Z map-102: heartbeat
+- 2027-01-01T21:25:22Z map-102: 1d79a5bf: maps in golpo_core; make check exit 0
+- 2027-01-01T21:25:22Z map-102: done
 
 ### MAP-103 Speech data: question, download, check, removal
-status: ready
+status: review
+agent: map-103
 group: follow-the-audio
 priority: high
-updated: 2027-01-01T20:04:41Z
+updated: 2027-01-01T21:19:39Z
 
 Log:
 - 2027-01-01T20:04:41Z lead: added by lead
+- 2027-01-01T20:05:48Z map-103: claimed
+- 2027-01-01T20:19:24Z map-103: heartbeat
+- 2027-01-01T21:19:38Z map-103: claimed
+- 2027-01-01T21:19:38Z map-103: 3a73d224 on worktree-agent-a32156683a6779667: speech data fetched, checked, unpacked, removed, and the question; gate 5 PASS, 2025 passed
+- 2027-01-01T21:19:39Z map-103: sent to review
 
 ### MAP-104 Decode and recognise whole audio files natively
 status: ready
