@@ -23077,11 +23077,11 @@ Log:
 - 2027-01-01T16:47:35Z set-103: released
 
 ### SUM-708 Only your own AI: remove OpenAI, Anthropic, Gemini and Groq
-status: review
+status: done
 agent: sum-708
 group: add-book-summaries
 priority: urgent
-updated: 2027-01-01T17:48:25Z
+updated: 2027-01-01T17:52:30Z
 
 Log:
 - 2027-01-01T16:47:37Z lead: added by lead
@@ -23091,4 +23091,5 @@ Log:
 - 2027-01-01T17:48:24Z sum-708: claimed
 - 2027-01-01T17:48:25Z sum-708: AI companies removed; gate run on the merged tree; for security review
 - 2027-01-01T17:48:25Z sum-708: sent to review
+- 2027-01-01T17:52:30Z sum-708: done
 
