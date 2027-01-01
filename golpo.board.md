@@ -901,6 +901,7 @@ agents:
   sum-403: { model: sonnet, role: builder }
   txt-333: { model: sonnet, role: builder }
   lib-326: { model: sonnet, role: builder }
+  set-101: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -23010,4 +23011,23 @@ updated: 2027-01-01T12:40:26Z
 Log:
 - 2027-01-01T12:40:25Z lead: added by lead
 - 2027-01-01T12:40:26Z lead: owner chose mockup A, 2027-01-01; starts after TXT-333 is merged (same goldens); also renews app/test/landing library picture after SUM-404
+
+### SET-101 Settings: an overview with an icon and the state per section, and a page for each (mockup B)
+status: ready
+group: settings-overview
+priority: high
+updated: 2027-01-01T12:56:25Z
+
+Log:
+- 2027-01-01T12:56:25Z lead: added by lead
+
+### SET-102 Settings: overview and page side by side on a wide window
+status: ready
+depends: SET-101
+group: settings-overview
+priority: high
+updated: 2027-01-01T12:56:25Z
+
+Log:
+- 2027-01-01T12:56:25Z lead: added by lead
 
