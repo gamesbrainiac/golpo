@@ -8,6 +8,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/player/recap/recap_jobs.dart';
+import 'package:golpo/features/player/recap/recap_providers.dart';
 import 'package:golpo/features/player/recap/recap_tab.dart';
 import 'package:golpo/features/player/recap/recap_text.dart';
 import 'package:golpo/features/player/text/cover_text_switch.dart';
@@ -108,6 +109,58 @@ void main() {
       find.byKey(recapNameChipKey(SummarySubject.character('Jim Hawkins'))),
       findsNothing,
     );
+  });
+
+  testWidgets('two people of one name are two rows, told apart by their line, '
+      'with one summary', (tester) async {
+    HeardName jim(String line, int chapter) => HeardName(
+      kind: SummaryKind.character,
+      names: const ['Jim Hawkins'],
+      line: line,
+      textChapters: [chapter],
+    );
+    recapWorld.moreOverrides.add(
+      recapProvider.overrideWith((ref, bookId) async {
+        final service = await ref.watch(summaryServiceProvider.future);
+        final ready = await service.recap(bookId) as RecapReady;
+        return RecapView(
+          state: RecapReady(
+            chapters: ready.chapters,
+            leftOut: ready.leftOut,
+            summaries: ready.summaries,
+            earlier: ready.earlier,
+            names: BookNames(
+              entries: [jim('the boy', 0), jim('his grandfather', 1)],
+              missing: const [],
+              isJoined: true,
+              reaches: SummaryPlace.endOf(ready.chapters.last),
+              model: 'gemma4',
+            ),
+          ),
+          titles: const RecapTitles(audio: recapChapterTitles),
+          hasText: true,
+        );
+      }),
+    );
+    await open(tester);
+    expect(tester.takeException(), isNull);
+    const both = [
+      'Jim Hawkins, person, the boy',
+      'Jim Hawkins, person, his grandfather',
+    ];
+    expect(rows(tester), both);
+    await tapRecap(tester, recapHeardNameKey(1));
+    expect(find.byKey(recapTextKey), findsOneWidget);
+    await tapRecap(tester, recapBackKey);
+    expect(rows(tester), both);
+    expect(
+      find.byKey(recapNameChipKey(SummarySubject.character('Jim Hawkins'))),
+      findsNothing,
+    );
+    // Golpo looks for the name, so the answer is about both.
+    await tapRecap(tester, recapHeardNameKey(0));
+    expect(find.byKey(recapTextKey), findsOneWidget);
+    expect(recapWorld.asked, hasLength(1));
   });
 
   testWidgets('a summary under another of its names is found again', (

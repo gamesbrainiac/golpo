@@ -167,6 +167,33 @@ void main() {
     expect(world.asked[2].text, startsWith('c1p1 '));
   });
 
+  testWidgets('waits while the people and places are looked for that the user '
+      'asked for', (tester) async {
+    giveRecapNames();
+    final world = await open(tester);
+    final names = world.replyNames;
+    final held = Completer<void>();
+    world.replyNames = (request) async {
+      await held.future;
+      return names(request);
+    };
+    await openRecapTab(tester);
+    await tapRecap(tester, recapWriteKey);
+    expect(find.byKey(recapNamesStopKey), findsOneWidget);
+    final byTheUser = world.asked.length;
+    // There is a finished chapter without a summary now.
+    await world.play(4);
+    await turn(tester, on: true);
+    await tick(tester);
+    expect(world.asked, hasLength(byTheUser));
+    expect(world.askedNames, hasLength(1));
+    held.complete();
+    await settleRecap(tester);
+    await settleRecap(tester);
+    expect(find.byKey(recapNamesProgressKey), findsNothing);
+    expect(await stored(), contains(3));
+  });
+
   testWidgets('ends with the text of the book, and with the server', (
     tester,
   ) async {
