@@ -22836,11 +22836,11 @@ Log:
 - 2026-12-31T17:34:48Z txt-236: done
 
 ### SUM-404 Landing page: a section about the Recap tab
-status: ready
+status: done
 depends: SUM-305
 group: add-book-summaries
 priority: high
-updated: 2027-01-01T02:59:47Z
+updated: 2027-01-01T13:18:31Z
 
 Log:
 - 2026-12-31T20:59:39Z lead: added by lead
@@ -22855,6 +22855,10 @@ Log:
 - 2027-01-01T02:57:45Z sum-404: gate on 6bd249ed: bdd 1977 passed; one test-step failure (mock_store_slow_journey_test), see report; not merged, not published
 - 2027-01-01T02:59:47Z sum-404: published 6bd249ed to gh-pages (f80db6ec) 2027-01-01 on the owner's yes; NOT merged: branch sum-404-next must renew pictures and words with SUM-703 and SUM-705, then merge
 - 2027-01-01T02:59:47Z sum-404: released
+- 2027-01-01T12:59:24Z sum-404: second part built: worktree-agent-a03cdf444dae0f3b5 at e9b70948, gate green; preview built; merge by the lead, publish waits for the owner
+- 2027-01-01T13:00:14Z lead: merged (e9b70948 + FAQ split); preview shown to the owner; not published
+- 2027-01-01T13:18:31Z lead: moved to done
+- 2027-01-01T13:18:31Z lead: published dc7b2667 on the owner's yes
 
 ### SUM-504 Recap: advice that fits the company; headphones out while the reading stops
 status: done
@@ -22964,18 +22968,19 @@ Log:
 - 2027-01-01T06:24:24Z sum-706: released
 
 ### SUM-707 Answers as a stream, so that a broken connection is noticed early
-status: doing
+status: review
 agent: sum-707
-lease: 2027-01-01T12:52:08Z
 depends: SUM-704,SUM-705
 group: add-book-summaries
 priority: medium
-updated: 2027-01-01T12:07:08Z
+updated: 2027-01-01T13:08:36Z
 
 Log:
 - 2027-01-01T03:51:02Z lead: added by lead
 - 2027-01-01T11:54:27Z sum-707: claimed
 - 2027-01-01T12:07:08Z sum-707: heartbeat
+- 2027-01-01T13:08:36Z sum-707: make check: 5 PASS on e0fc4ce2; feature commit bd244265; for security review
+- 2027-01-01T13:08:36Z sum-707: sent to review
 
 ### TST-101 Flaky: mock_store journeys fail now and then with 'Bad state: No element' (scrollTo)
 status: done
@@ -23013,13 +23018,16 @@ Log:
 - 2027-01-01T12:40:26Z lead: owner chose mockup A, 2027-01-01; starts after TXT-333 is merged (same goldens); also renews app/test/landing library picture after SUM-404
 
 ### SET-101 Settings: an overview with an icon and the state per section, and a page for each (mockup B)
-status: ready
+status: doing
+agent: set-101
+lease: 2027-01-01T13:41:50Z
 group: settings-overview
 priority: high
-updated: 2027-01-01T12:56:25Z
+updated: 2027-01-01T12:56:50Z
 
 Log:
 - 2027-01-01T12:56:25Z lead: added by lead
+- 2027-01-01T12:56:50Z set-101: claimed
 
 ### SET-102 Settings: overview and page side by side on a wide window
 status: ready
