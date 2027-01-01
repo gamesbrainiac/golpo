@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import 'package:golpo/features/companion_text/speech_data/speech_data_catalog.dart';
 
 /// Where the speech data of one language stands.
 @immutable
@@ -45,15 +44,12 @@ final class SpeechDataLoading extends SpeechDataState {
       totalBytes <= 0 ? 0 : (doneBytes / totalBytes).clamp(0, 1).toDouble();
 }
 
-/// It can be used.
+/// It is there. `SpeechData.checkedPaths` leads to the files.
 final class SpeechDataReady extends SpeechDataState {
-  const SpeechDataReady({required this.bytes, required this.paths});
+  const SpeechDataReady({required this.bytes});
 
   /// What it takes up on the device.
   final int bytes;
-
-  /// Never log or show these.
-  final SpeechDataPaths paths;
 }
 
 /// It did not work; the listener can try again.
@@ -67,17 +63,32 @@ final class SpeechDataFailed extends SpeechDataState {
 /// has no place in a message or a log.
 enum SpeechDataFailure {
   /// The connection failed, several times in a row.
-  network,
+  network(mayPass: true),
+
+  /// No connection that keeps the rules: a wrong certificate, a private
+  /// address, a redirect to an unencrypted one. Often the network in use.
+  unsafe(mayPass: true),
 
   /// The server does not hand the file out.
-  source,
+  source(mayPass: true),
 
   /// What arrived is not the expected file. It has been deleted.
   changed,
+
+  /// The files on the device were no longer right. They have been deleted.
+  damaged,
 
   /// The device has too little free space.
   storageFull,
 
   /// The device could not write or read the files.
   device,
+
+  /// The device refused to delete all of it. Only another removal helps.
+  notDeleted;
+
+  const SpeechDataFailure({this.mayPass = false});
+
+  /// Whether the download goes on by itself at the next start.
+  final bool mayPass;
 }

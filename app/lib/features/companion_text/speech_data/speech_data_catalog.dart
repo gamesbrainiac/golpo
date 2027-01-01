@@ -110,7 +110,8 @@ const speechDataPacks = <SpeechDataPack>[
   ),
 ];
 
-/// The paths of finished speech data, for the recogniser.
+/// The paths of finished speech data, for the recogniser. Never log or show
+/// them.
 @immutable
 final class SpeechDataPaths {
   SpeechDataPaths(SpeechDataPack pack, String directory)

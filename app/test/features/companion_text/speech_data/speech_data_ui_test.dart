@@ -24,10 +24,7 @@ final _states = <String, SpeechDataState>{
     doneBytes: 12400000,
     totalBytes: _pack.downloadBytes,
   ),
-  'ready': SpeechDataReady(
-    bytes: _pack.installedBytes,
-    paths: SpeechDataPaths(_pack, '/'),
-  ),
+  'ready': SpeechDataReady(bytes: _pack.installedBytes),
   'changed': const SpeechDataFailed(SpeechDataFailure.changed),
 };
 
@@ -199,6 +196,25 @@ void main() {
         semantics.dispose();
       });
     }
+
+    testWidgets('what could not be deleted is deleted again, not downloaded', (
+      tester,
+    ) async {
+      var removed = 0;
+      await _pump(
+        tester,
+        SpeechDataStatusView(
+          pack: _pack,
+          state: const SpeechDataFailed(SpeechDataFailure.notDeleted),
+          onDownload: () => fail('downloads'),
+          onTryAgain: () => fail('downloads'),
+          onCancel: () => fail('cancels'),
+          onRemove: () => removed++,
+        ),
+      );
+      await tester.tap(find.text(speechDataTryAgain));
+      expect(removed, 1);
+    });
 
     test('every failure has plain words without an address or a path', () {
       for (final reason in SpeechDataFailure.values) {

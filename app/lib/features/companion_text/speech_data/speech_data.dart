@@ -61,6 +61,13 @@ final class SpeechData {
   Future<void> _last = Future.value();
   bool _disposed = false;
 
+  /// Whether the question waits for its answer, whatever [state] says: a try
+  /// that was already on its way may begin meanwhile.
+  bool _questionOpen = false;
+
+  /// Whether the finished files have had their check since the app started.
+  bool _checked = false;
+
   Directory get _ready => Directory(p.join(_root, pack.directoryName));
   Directory get _work => Directory(p.join(_root, '${pack.directoryName}.part'));
   File get _agreed => File(p.join(_work.path, 'agreed'));
@@ -118,34 +125,44 @@ final class SpeechData {
     if (_state is! SpeechDataMissing && _state is! SpeechDataFailed) {
       return false;
     }
+    _questionOpen = true;
     _set(const SpeechDataAsking());
     return true;
   }
 
-  /// The listener said no to the question, or closed it.
-  void decline() {
+  /// The listener said no to the question, or closed it. That also ends an
+  /// earlier yes whose download has not worked yet, now and after a restart,
+  /// and deletes what has arrived of it.
+  Future<void> decline() async {
+    if (!_questionOpen) return;
+    _questionOpen = false;
     if (_state is SpeechDataAsking) _set(const SpeechDataMissing());
+    await cancel();
   }
 
   /// The listener agreed, or tries again after a failure: starts the
   /// download. It goes on by itself after a break and after a restart.
-  Future<void> agree() => _inTurn(() async {
-    if (_disposed || _job != null || _state is SpeechDataReady) return;
-    try {
-      _work.createSync(recursive: true);
-      _agreed.writeAsStringSync('');
-    } on FileSystemException catch (e) {
-      return _set(SpeechDataFailed(_failureOf(e)));
-    }
-    _start();
-  });
+  Future<void> agree() {
+    _questionOpen = false;
+    return _inTurn(() async {
+      if (_disposed || _job != null || _state is SpeechDataReady) return;
+      // There after all: only a check of it had failed.
+      if (_isReady()) return _set(_readyState());
+      try {
+        _work.createSync(recursive: true);
+        _agreed.writeAsStringSync('');
+      } on FileSystemException catch (e) {
+        return _set(SpeechDataFailed(_failureOf(e)));
+      }
+      _start();
+    });
+  }
 
   /// Stops the download and deletes what has arrived. Finished data stays.
   Future<void> cancel() => _inTurn(() async {
     await _stop();
     if (_disposed || _state is SpeechDataReady) return;
-    _delete(_work);
-    _set(const SpeechDataMissing());
+    _setGone(_deleteWork());
   });
 
   /// Deletes the data. [states] says so first, so that nothing opens it any
@@ -154,11 +171,45 @@ final class SpeechData {
     await _stop();
     if (_disposed) return;
     _set(const SpeechDataMissing());
-    _delete(_work);
-    _delete(_ready);
-    // The disk refused: it is still there.
-    if (_isReady()) _set(_readyState());
+    _setGone(_deleteAll());
   });
+
+  /// The files for the recogniser, after a check of their SHA-256: the only
+  /// way to them, to be called before each opening. Null when there is no
+  /// speech data, or none that can be used: wrong files are deleted and
+  /// [states] says so. The check runs once per start of the app, as [open]
+  /// looks at the sizes only; data that was installed since then has had it.
+  Future<SpeechDataPaths?> checkedPaths() async {
+    SpeechDataPaths? paths;
+    await _inTurn(() async {
+      if (_disposed || _state is! SpeechDataReady) return;
+      if (!_checked) {
+        for (final file in pack.files) {
+          final outcome = await _verifier.check(
+            VerifyJob(
+              path: p.join(_ready.path, file.name),
+              sizeBytes: file.bytes,
+              sha256: file.sha256,
+            ),
+          );
+          if (outcome == VerifyOutcome.match) continue;
+          if (!outcome.isMismatch) {
+            return _set(const SpeechDataFailed(SpeechDataFailure.device));
+          }
+          return _set(
+            SpeechDataFailed(
+              _deleteAll()
+                  ? SpeechDataFailure.damaged
+                  : SpeechDataFailure.notDeleted,
+            ),
+          );
+        }
+        _checked = true;
+      }
+      if (!_disposed) paths = SpeechDataPaths(pack, _ready.path);
+    });
+    return paths;
+  }
 
   /// Stops without deleting anything: an unfinished download goes on at the
   /// next [open].
@@ -208,6 +259,7 @@ final class SpeechData {
       job.check();
       _delete(_ready);
       _work.renameSync(_ready.path);
+      _checked = true;
       end = _readyState();
       _deleteFile(p.join(_ready.path, p.basename(_agreed.path)));
     } on _Stopped {
@@ -219,9 +271,9 @@ final class SpeechData {
     } on Object {
       end = const SpeechDataFailed(SpeechDataFailure.device);
     }
-    // Only a lost connection is worth a new try without the listener.
-    if (end case SpeechDataFailed(:final reason)
-        when reason != SpeechDataFailure.network) {
+    // What may be over at the next start is tried again then, without a new
+    // question; the rest is not.
+    if (end case SpeechDataFailed(:final reason) when !reason.mayPass) {
       _deleteFile(_agreed.path);
     }
     _job = null;
@@ -335,7 +387,7 @@ final class SpeechData {
       }
       job.check();
       progress(_lengthOf(_part(file)));
-      final end = await _attempt(job, file, progress);
+      final (:end, :restarted) = await _attempt(job, file, progress);
       job.check();
       switch (end) {
         case TransferCompleted():
@@ -343,8 +395,10 @@ final class SpeechData {
         case TransferFailed(:final kind):
           // The connection went away; the system says so a moment later.
           if (kind == TransferFailureKind.network && _blocked != null) continue;
-          if (kind != TransferFailureKind.network &&
-              kind != TransferFailureKind.storageFull) {
+          // What has arrived is kept for the next try, unless it is too much
+          // or the server could not go on from it.
+          if (kind == TransferFailureKind.tooMuchData ||
+              (kind == TransferFailureKind.server && restarted)) {
             _discard(file);
           }
           throw _Failure(switch (kind) {
@@ -352,10 +406,11 @@ final class SpeechData {
             TransferFailureKind.tooMuchData => SpeechDataFailure.changed,
             TransferFailureKind.storageFull => SpeechDataFailure.storageFull,
             TransferFailureKind.unknown => SpeechDataFailure.device,
+            // Also a sign-in page or a filter of the network in use.
+            TransferFailureKind.unsafeLink => SpeechDataFailure.unsafe,
             TransferFailureKind.server ||
             TransferFailureKind.linkRejected ||
-            TransferFailureKind.notFound ||
-            TransferFailureKind.unsafeLink => SpeechDataFailure.source,
+            TransferFailureKind.notFound => SpeechDataFailure.source,
           });
         case _:
           // The network may no longer be used: wait.
@@ -364,8 +419,9 @@ final class SpeechData {
     }
   }
 
-  /// One run of the engine: how it ended, or null when it was stopped.
-  Future<TransferEvent?> _attempt(
+  /// One run of the engine: how it ended, or null when it was stopped, and
+  /// whether it had to begin anew.
+  Future<({TransferEvent? end, bool restarted})> _attempt(
     _Job job,
     SpeechDataFile file,
     void Function(int bytes) progress,
@@ -387,6 +443,7 @@ final class SpeechData {
       if (!end.isCompleted) end.complete(event);
     }
 
+    var restarted = false;
     String? known;
     final events = _engine.events.where((e) => e.id == request.id).listen((e) {
       switch (e) {
@@ -399,6 +456,7 @@ final class SpeechData {
           if (now != known) _writeValidators(file, known = now);
           progress(bytesDone);
         case TransferRestarted():
+          restarted = true;
           known = null;
           progress(0);
         case TransferCompleted() || TransferFailed():
@@ -411,7 +469,7 @@ final class SpeechData {
     unawaited(job.stopSignal.then((_) => finish(null)));
     try {
       await _engine.start(request);
-      return await end.future;
+      return (end: await end.future, restarted: restarted);
     } finally {
       await _engine.pause(request.id);
       await events.cancel();
@@ -449,10 +507,7 @@ final class SpeechData {
     (file) => _lengthOf(p.join(_ready.path, file.name)) == file.bytes,
   );
 
-  SpeechDataReady _readyState() => SpeechDataReady(
-    bytes: pack.installedBytes,
-    paths: SpeechDataPaths(pack, _ready.path),
-  );
+  SpeechDataReady _readyState() => SpeechDataReady(bytes: pack.installedBytes);
 
   /// The length of a file, 0 when it is not there.
   static int _lengthOf(String path) {
@@ -470,6 +525,33 @@ final class SpeechData {
       // Not there, or left for the next start.
     }
   }
+
+  /// Deletes an unfinished download: first the yes, so that nothing goes on
+  /// with it whatever happens next. False when something is left.
+  bool _deleteWork() {
+    _deleteFile(_agreed.path);
+    if (_exists(_agreed.path)) return false;
+    _delete(_work);
+    return !_exists(_work.path);
+  }
+
+  /// The same for the finished files as well.
+  bool _deleteAll() {
+    _checked = false;
+    if (!_deleteWork()) return false;
+    _delete(_ready);
+    return !_exists(_ready.path);
+  }
+
+  void _setGone(bool gone) => _set(
+    gone
+        ? const SpeechDataMissing()
+        : const SpeechDataFailed(SpeechDataFailure.notDeleted),
+  );
+
+  static bool _exists(String path) =>
+      FileSystemEntity.typeSync(path, followLinks: false) !=
+      FileSystemEntityType.notFound;
 
   static void _delete(Directory directory) {
     try {

@@ -39,7 +39,7 @@ Future<bool> askForSpeechData(
         ) ??
         false;
   } finally {
-    if (!yes) data.decline();
+    if (!yes) await data.decline();
   }
   if (yes) await data.agree();
   return yes;

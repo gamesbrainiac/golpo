@@ -63,9 +63,9 @@ final class _ImpatientClock implements Clock {
 /// The rules every address is put to, without the name lookup, which a test
 /// cannot do. Connects to the test's server.
 final class _RulesWithoutLookup implements TransferConnectionPolicy {
-  _RulesWithoutLookup(this.asked);
+  _RulesWithoutLookup(this._rig);
 
-  final List<Uri> asked;
+  final SpeechDataRig _rig;
 
   @override
   Future<ConnectionDecision> check(
@@ -75,7 +75,8 @@ final class _RulesWithoutLookup implements TransferConnectionPolicy {
   }) async {
     final refusal = SecureTransferPolicy.urlRefusal(request, target);
     if (refusal != null) return ConnectionRefused(refusal);
-    asked.add(target);
+    if (_rig.unsafe) return const ConnectionRefused('a private address');
+    _rig.asked.add(target);
     return const ConnectionAllowed();
   }
 }
@@ -161,6 +162,10 @@ final class SpeechDataRig {
   final disk = FillingPartFiles();
   int? freeBytes;
 
+  /// The network answers every name with a private address, as a sign-in page
+  /// or a filter does.
+  bool unsafe = false;
+
   /// The unpacked files.
   final words = Uint8List.fromList(gzip.decode(_packed('words')));
   final voice = Uint8List.fromList(gzip.decode(_packed('voice')));
@@ -230,7 +235,7 @@ final class SpeechDataRig {
   }
 
   HttpRangeEngine engine() => HttpRangeEngine(
-    policy: SpeechDataTransferPolicy(_RulesWithoutLookup(asked)),
+    policy: SpeechDataTransferPolicy(_RulesWithoutLookup(this)),
     clock: const _ImpatientClock(),
     files: disk,
     progressBytes: 16 * 1024,

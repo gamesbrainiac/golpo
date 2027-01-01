@@ -85,6 +85,10 @@ class SpeechDataStatusView extends StatelessWidget {
       SpeechDataWaiting() ||
       SpeechDataLoading() => (speechDataCancel, onCancel),
       SpeechDataReady() => (speechDataRemove, onRemove),
+      SpeechDataFailed(reason: SpeechDataFailure.notDeleted) => (
+        speechDataTryAgain,
+        onRemove,
+      ),
       SpeechDataFailed() => (speechDataTryAgain, onTryAgain),
     };
     return Column(

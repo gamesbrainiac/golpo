@@ -39,7 +39,7 @@ void main() {
     expect(data.ask(), isTrue);
     expect(data.state, isA<SpeechDataAsking>());
     expect(data.ask(), isFalse, reason: 'it is being asked');
-    data.decline();
+    await data.decline();
     expect(data.state, isA<SpeechDataMissing>());
     await pumpEventQueue();
     expect(rig.headers, isEmpty);
@@ -54,8 +54,9 @@ void main() {
     final end = await speechDataEnds(data) as SpeechDataReady;
 
     expect(rig.onDisk, _finished);
-    expect(File(end.paths.recogniser).readAsBytesSync(), rig.words);
-    expect(File(end.paths.voiceDetector).readAsBytesSync(), rig.voice);
+    final paths = (await data.checkedPaths())!;
+    expect(File(paths.recogniser).readAsBytesSync(), rig.words);
+    expect(File(paths.voiceDetector).readAsBytesSync(), rig.voice);
     expect(end.bytes, rig.words.length + rig.voice.length);
 
     final loading = seen.whereType<SpeechDataLoading>().toList();
@@ -189,8 +190,9 @@ void main() {
       rig.file('en-1.part/words').writeAsBytesSync(Uint8List(rig.words.length));
       rig.file('en-1.part/words.new').writeAsBytesSync(Uint8List(10));
       final data = await rig.open();
-      final end = await speechDataEnds(data) as SpeechDataReady;
-      expect(File(end.paths.recogniser).readAsBytesSync(), rig.words);
+      expect(await speechDataEnds(data), isA<SpeechDataReady>());
+      final paths = (await data.checkedPaths())!;
+      expect(File(paths.recogniser).readAsBytesSync(), rig.words);
       expect(rig.onDisk, _finished);
     });
 
@@ -246,6 +248,155 @@ void main() {
     expect(data.state, isA<SpeechDataMissing>());
     expect(rig.onDisk, isEmpty);
     expect((await rig.open()).state, isA<SpeechDataMissing>());
+  });
+
+  /// Breaks a download off after 30000 bytes, as the end of the app does.
+  Future<void> brokenOff() async {
+    rig.servedWords.holdAfter = 30000;
+    final data = await rig.open();
+    await data.agree();
+    await data.states.firstWhere(
+      (s) => s is SpeechDataLoading && s.doneBytes == 30000,
+    );
+    await data.dispose();
+    rig.servedWords.release();
+  }
+
+  group('a no ends an earlier yes', () {
+    test('after a lost connection, and a restart asks nothing and loads '
+        'nothing', () async {
+      await brokenOff();
+      rig.servedWords
+        ..refuseWith = HttpStatus.ok
+        ..refusals = 1000;
+      final data = await rig.open();
+      expect(await speechDataEnds(data), failed(SpeechDataFailure.network));
+      expect(rig.onDisk, isNotEmpty);
+      expect(data.ask(), isTrue);
+      await data.decline();
+      expect(data.state, isA<SpeechDataMissing>());
+      expect(rig.onDisk, isEmpty);
+
+      rig.serve();
+      final requests = rig.headers.length;
+      final next = await rig.open();
+      await pumpEventQueue();
+      expect(next.state, isA<SpeechDataMissing>());
+      expect(rig.headers, hasLength(requests));
+    });
+
+    test('also when a new try was just beginning', () async {
+      rig.files.files.clear();
+      final data = await rig.open();
+      await data.agree();
+      await speechDataEnds(data);
+      rig.serve();
+      final again = data.agree();
+      expect(data.ask(), isTrue);
+      await again;
+      await data.decline();
+      expect(data.state, isA<SpeechDataMissing>());
+      expect(rig.onDisk, isEmpty);
+    });
+
+    test('a yes right after it counts', () async {
+      final data = await rig.open();
+      data.ask();
+      final no = data.decline();
+      data.ask();
+      await data.agree();
+      await no;
+      expect(await speechDataEnds(data), isA<SpeechDataReady>());
+    });
+  });
+
+  for (final (what, act) in <(String, Future<void> Function(SpeechData))>[
+    ('cancel', (data) => data.cancel()),
+    ('remove', (data) => data.remove()),
+  ]) {
+    test('$what: when the yes cannot be deleted, it does not say that all is '
+        'gone', () async {
+      rig.servedWords.holdAfter = 30000;
+      final data = await rig.open();
+      await data.agree();
+      await rig.files.holding(SpeechDataRig.wordsName);
+      // A directory in its place: deleting the file fails.
+      final agreed = rig.file('en-1.part/agreed')..deleteSync();
+      Directory(agreed.path).createSync();
+      await act(data);
+      expect(data.state, failed(SpeechDataFailure.notDeleted));
+      expect(rig.onDisk, contains('en-1.part/words.gz.part'));
+
+      Directory(agreed.path).deleteSync();
+      await data.remove();
+      expect(data.state, isA<SpeechDataMissing>());
+      expect(rig.onDisk, isEmpty);
+    });
+  }
+
+  group('the files are checked before they are opened', () {
+    test('none without speech data', () async {
+      expect(await (await rig.open()).checkedPaths(), isNull);
+    });
+
+    test('a changed file of the right size is deleted, and can be had '
+        'again', () async {
+      await ready();
+      rig.file('en-1/voice').writeAsBytesSync(Uint8List(rig.voice.length));
+      final data = await rig.open();
+      expect(data.state, isA<SpeechDataReady>());
+      expect(await data.checkedPaths(), isNull);
+      expect(data.state, failed(SpeechDataFailure.damaged));
+      expect(rig.onDisk, isEmpty);
+      await data.agree();
+      expect(await speechDataEnds(data), isA<SpeechDataReady>());
+      expect(await data.checkedPaths(), isNotNull);
+    });
+
+    test('once per start', () async {
+      await ready();
+      final data = await rig.open();
+      final paths = await data.checkedPaths();
+      expect(paths, isNotNull);
+      rig.file('en-1/voice').writeAsBytesSync(Uint8List(rig.voice.length));
+      expect(await data.checkedPaths(), isNotNull);
+      expect(await (await rig.open()).checkedPaths(), isNull);
+    });
+  });
+
+  group('what has arrived is kept', () {
+    for (final (what, reason, trouble)
+        in <(String, SpeechDataFailure, void Function(SpeechDataRig))>[
+          (
+            'when the network leads to a private address',
+            SpeechDataFailure.unsafe,
+            (rig) => rig.unsafe = true,
+          ),
+          (
+            'while the server has lasting trouble',
+            SpeechDataFailure.source,
+            (rig) => rig.servedWords
+              ..refuseWith = HttpStatus.serviceUnavailable
+              ..refusals = 1000,
+          ),
+        ]) {
+      test(what, () async {
+        await brokenOff();
+        trouble(rig);
+        final data = await rig.open();
+        expect(await speechDataEnds(data), failed(reason));
+        expect(rig.file('en-1.part/words.gz.part').lengthSync(), 30000);
+        rig
+          ..unsafe = false
+          ..serve();
+        expect(await speechDataEnds(await rig.open()), isA<SpeechDataReady>());
+        expect(rig.files.requests.last.status, HttpStatus.ok);
+        expect(
+          rig.files.requests.where((r) => r.status == 206).single.range,
+          'bytes=30000-',
+        );
+      });
+    }
   });
 
   group('"Download over Wi-Fi only"', () {
@@ -329,7 +480,7 @@ void main() {
         rig.redirectTo = target;
         final data = await rig.open();
         await data.agree();
-        expect(await speechDataEnds(data), failed(SpeechDataFailure.source));
+        expect(await speechDataEnds(data), failed(SpeechDataFailure.unsafe));
         expect(rig.asked.map((url) => url.host), [speechDataHost]);
       });
     }

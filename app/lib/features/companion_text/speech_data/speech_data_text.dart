@@ -76,17 +76,25 @@ String speechDataFailureText(
 ) => switch (reason) {
   SpeechDataFailure.network =>
     'The download did not work. Check your connection and try again.',
+  SpeechDataFailure.unsafe =>
+    'Golpo could not make a safe connection. Another network may help.',
   SpeechDataFailure.source =>
     '$speechDataSourceName does not offer the file at the moment. Try again '
         'later.',
   SpeechDataFailure.changed =>
     'The download was not the file Golpo expected, so Golpo deleted it. You '
         'can try again.',
+  SpeechDataFailure.damaged =>
+    'The speech data on this device was damaged, so Golpo deleted it. You '
+        'can download it again.',
   SpeechDataFailure.storageFull =>
     'There is not enough free space on this device. Golpo needs about '
         '${speechDataSize(StoragePolicy.requiredFor(pack.downloadBytes + pack.installedBytes))} '
         'for the download.',
-  SpeechDataFailure.device => 'Golpo could not save the download. Try again.',
+  SpeechDataFailure.device =>
+    'Something went wrong with the speech data. Try again.',
+  SpeechDataFailure.notDeleted =>
+    'Golpo could not delete all of the speech data. Try again.',
 };
 
 // A text in another language.
