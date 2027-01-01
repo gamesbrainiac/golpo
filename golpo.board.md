@@ -23014,15 +23014,19 @@ Log:
 - 2027-01-01T14:01:21Z lead: merged (f14d47fe), gate green, pictures looked at
 
 ### LIB-326 Library header: 10 points of room under the + button (mockup A)
-status: ready
+status: done
+agent: lib-326
 depends: TXT-333
 group: add-library
 priority: high
-updated: 2027-01-01T12:40:26Z
+updated: 2027-01-01T16:07:08Z
 
 Log:
 - 2027-01-01T12:40:25Z lead: added by lead
 - 2027-01-01T12:40:26Z lead: owner chose mockup A, 2027-01-01; starts after TXT-333 is merged (same goldens); also renews app/test/landing library picture after SUM-404
+- 2027-01-01T16:07:07Z lib-326: claimed
+- 2027-01-01T16:07:08Z lib-326: 10 points under the + in both screens; goldens and landing renewed; gate 5 PASS
+- 2027-01-01T16:07:08Z lib-326: done
 
 ### SET-101 Settings: an overview with an icon and the state per section, and a page for each (mockup B)
 status: done
