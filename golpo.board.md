@@ -908,6 +908,7 @@ agents:
   map-101: { model: opus, role: builder }
   map-102: { model: opus, role: builder }
   map-103: { model: opus, role: builder }
+  map-201: { model: opus, role: builder }
 ---
 
 # Golpo
