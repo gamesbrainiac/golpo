@@ -1,4 +1,5 @@
 import Flutter
+import Network
 import UIKit
 import WebKit
 
@@ -63,6 +64,9 @@ import WebKit
     }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "GolpoLocalNetworkProbe") {
       LocalNetworkProbe.register(messenger: registrar.messenger())
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "GolpoQuietWork") {
+      QuietWork.register(messenger: registrar.messenger())
     }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "GolpoReadAloud") {
       ReadAloudChannel.register(messenger: registrar.messenger())
@@ -299,5 +303,36 @@ enum BackupExclusion {
       }
     }
     return NSNumber(value: done)
+  }
+}
+
+/// Whether work that nobody waits for may run now (add-book-summaries task
+/// 4.2). Channel `me.nafiulis.golpo/quiet_work`, the same one Android answers:
+/// `conditions` returns `charging` (also when the battery is full) and
+/// `unmetered` (connected, and neither a mobile network, a personal hotspot
+/// nor Low Data Mode). It connects to nothing. Written without a device to
+/// hand: not yet run on iOS; the simulator reports no battery.
+enum QuietWork {
+  static func register(messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(
+      name: "me.nafiulis.golpo/quiet_work", binaryMessenger: messenger)
+    channel.setMethodCallHandler { call, result in
+      guard call.method == "conditions" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      let device = UIDevice.current
+      device.isBatteryMonitoringEnabled = true
+      let charging = device.batteryState == .charging || device.batteryState == .full
+      // The first path comes at once; the monitor is needed for that one only.
+      let monitor = NWPathMonitor()
+      monitor.pathUpdateHandler = { path in
+        monitor.pathUpdateHandler = nil
+        monitor.cancel()
+        let unmetered = path.status == .satisfied && !path.isExpensive && !path.isConstrained
+        result(["charging": charging, "unmetered": unmetered])
+      }
+      monitor.start(queue: .main)
+    }
   }
 }

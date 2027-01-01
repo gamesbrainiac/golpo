@@ -4,6 +4,7 @@ import 'package:golpo/app.dart';
 import 'package:golpo/bootstrap.dart';
 import 'package:golpo/features/companion_text/companion_text_composition.dart';
 import 'package:golpo/features/downloads/downloads_composition.dart';
+import 'package:golpo/features/player/recap/summaries_ahead_starter.dart';
 import 'package:golpo/features/player/text/reader/reader_boundary.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/features/settings/theme_mode_store.dart';
@@ -32,8 +33,13 @@ Future<void> main() async {
       // its inputs are settled (task 3.37).
       // Builds companion texts and runs their start-up sweep in the
       // background once the library database is open (task TXT 1.28).
+      // Makes summaries ahead of time when the user has switched that on.
       child: const PluginHostStarter(
-        child: DownloadsStarter(child: CompanionTextStarter(child: GolpoApp())),
+        child: DownloadsStarter(
+          child: CompanionTextStarter(
+            child: SummariesAheadStarter(child: GolpoApp()),
+          ),
+        ),
       ),
     ),
   );

@@ -72,8 +72,11 @@ final class RecapWorld implements AiServerConnection {
   final network = FakeLocalNetwork();
   final voice = FakeSystemVoice();
 
-  /// What was sent to the server.
+  /// What was sent to the server for summaries.
   final List<AskedOf> asked = [];
+
+  /// What was sent to it for the names of a chapter. It finds none.
+  final List<AskedOf> askedNames = [];
 
   /// The answer to a request; it may throw or take its time.
   FutureOr<String> Function(AskedOf request) reply = (request) =>
@@ -108,6 +111,9 @@ final class RecapWorld implements AiServerConnection {
 
   late String bookId;
 
+  /// What a test adds to [overrides].
+  final List<Override> moreOverrides = [];
+
   List<Override> get overrides => [
     aiServerSecureStoreProvider.overrideWithValue(secure),
     localNetworkAccessProvider.overrideWithValue(network),
@@ -121,6 +127,7 @@ final class RecapWorld implements AiServerConnection {
     systemVoiceProvider.overrideWithValue(voice),
     recapLanguageProvider.overrideWithValue((_) async => 'en-GB'),
     ...playerTextOverrides().cast<Override>(),
+    ...moreOverrides,
   ];
 
   @override
@@ -233,6 +240,10 @@ final class _Model implements SummaryModel {
     CancelToken? cancel,
   }) async {
     final request = (instruction: instruction, text: text);
+    if (instruction == NameInstructions.chapter) {
+      _world.askedNames.add(request);
+      return const SummaryAnswer('-');
+    }
     _world.asked.add(request);
     final stopped = Completer<String>();
     cancel?.onCancel(() {
@@ -259,6 +270,7 @@ Future<RecapWorld> openRecapPlayer(
   bool server = true,
   bool consent = true,
   bool text = true,
+  String address = homeAddress,
 }) async {
   final world = recapWorld;
   if (!text) {
@@ -272,7 +284,7 @@ Future<RecapWorld> openRecapPlayer(
     ..chapterTitles = recapChapterTitles;
   await testLibrary.ready;
   if (server) {
-    await seedAiServer(world.secure, consent: consent);
+    await seedAiServer(world.secure, address: address, consent: consent);
     await AiServerRecord(DriftSettingsStore(testLibrary.db)).markKept();
   }
   await pumpGolpoApp(tester, overrides: world.overrides);

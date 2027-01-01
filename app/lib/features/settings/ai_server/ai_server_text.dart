@@ -177,6 +177,31 @@ String _system(TargetPlatform platform) =>
 String _permission(TargetPlatform platform) =>
     platform == TargetPlatform.iOS ? 'Local Network' : 'Nearby devices';
 
+// Summaries ahead of time (D11).
+const aiAheadHeading = 'Ahead of time';
+const aiAheadTitle = 'Prepare while charging';
+String aiAheadExplanation(AiCompany? company) =>
+    'Golpo sends the chapters you have finished to '
+    '${company?.name ?? 'this server'} and keeps their summaries, so that a recap is ready sooner. Only while this device charges '
+    'on a network without a data limit, and only for books you have begun and '
+    'not finished.'
+    '${company == null ? '' : ' The company may charge your account for every '
+              'chapter.'}';
+
+/// What to expect of it: nothing runs once the app is closed.
+String aiAheadLimits(TargetPlatform platform) => platform == TargetPlatform.iOS
+    ? '"$aiServerTest" has to have succeeded once before. This works while '
+          'Golpo is open on the screen or playing. iOS stops it soon after you '
+          'leave Golpo, and it goes on the next time.'
+    : 'This works while Golpo is open or playing. Android may stop it some time '
+          'after you leave Golpo, and it goes on the next time.';
+
+/// Instead of the switch's effect with an `http` address (`mayPrepareAhead`).
+const aiAheadNeedsHttps =
+    'This needs an https address. On another network, a different device can '
+    'have the same http address, and would receive your token and the text '
+    'while nobody looks on. You can still ask for each summary yourself.';
+
 const aiServerRemove = 'Remove server';
 const aiServerRemoveTitle = 'Remove the server?';
 const aiServerRemoveBody =

@@ -55,7 +55,7 @@ const _leastTextTokens = 256;
 /// A chapter with fewer words ("Part Two", the first lines of one just begun)
 /// goes into the story as it is. A summary of 100 words would be longer, and
 /// a model fills it with inventions.
-const _shortChapterWords = 100;
+const shortChapterWords = 100;
 
 /// With fewer words heard there is no story of 150 to 250 words to tell.
 const _leastStoryWords = 250;
@@ -144,12 +144,16 @@ final class SummaryService {
   ///
   /// When another job has meanwhile stored one that reaches further and is
   /// current, that one is the result: it is never replaced by an older one.
+  ///
+  /// [mayAsk] is for work that nobody waits for: it is awaited before every
+  /// request, and a no ends the job with [SummaryStopped] before that request.
   SummaryJob summarise(
     String bookId,
     SummarySubject subject, {
     bool again = false,
+    Future<bool> Function()? mayAsk,
   }) {
-    final job = SummaryJob._();
+    final job = SummaryJob._(mayAsk);
     job.outcome = _run(
       job,
       bookId,
@@ -173,9 +177,17 @@ final class SummaryService {
   ///
   /// Like [summarise] it takes its text at the start, and asks for the model,
   /// and with it the consent, before every request.
-  NamesJob findNames(String bookId) {
-    final job = NamesJob._();
-    job.outcome = _ending(() => _findNames(job, bookId))
+  ///
+  /// For work that nobody waits for there are [mayAsk], as at [summarise], and
+  /// [textChapter]: then only the names of that chapter are found, and the list
+  /// is not joined.
+  NamesJob findNames(
+    String bookId, {
+    int? textChapter,
+    Future<bool> Function()? mayAsk,
+  }) {
+    final job = NamesJob._(mayAsk);
+    job.outcome = _ending(() => _findNames(job, bookId, textChapter))
         .whenComplete(() => job._changes.close().ignore());
     return job;
   }
@@ -219,7 +231,11 @@ final class SummaryService {
     }
   }
 
-  Future<SummaryOutcome?> _findNames(NamesJob job, String bookId) async {
+  Future<SummaryOutcome?> _findNames(
+    NamesJob job,
+    String bookId,
+    int? only,
+  ) async {
     final heard = await _heardOf(bookId);
     job._checkStopped();
     final work = _Work(this, job, bookId, heard);
@@ -228,9 +244,11 @@ final class SummaryService {
     int lost(int i) => _lost[heard._fingerprints[i].names] ?? 0;
     final missing = [
       for (final i in heard.named)
-        if (names.shown.missing.contains(heard.sections[i].textChapter)) i,
+        if (heard.sections[i].textChapter case final c
+            when names.shown.missing.contains(c) && (only ?? c) == c)
+          i,
     ]..sort((a, b) => lost(a) != lost(b) ? lost(a) - lost(b) : a - b);
-    final steps = missing.length + 1;
+    final steps = missing.length + (only == null ? 1 : 0);
     SummaryOutcome? why;
     var inARow = 0;
     for (final (step, i) in missing.indexed) {
@@ -265,6 +283,7 @@ final class SummaryService {
       );
       if (++inARow == _mostLostInARow) return why;
     }
+    if (only != null) return why;
     await _whenNobodyAsks(job);
     await _inTurn(job, () async {
       job._tell(SummaryProgress(done: missing.length, total: steps));
@@ -448,6 +467,9 @@ final class SummaryService {
 
 /// What [SummaryJob] and [NamesJob] have in common.
 abstract final class _Job {
+  _Job(this._mayAsk);
+
+  final Future<bool> Function()? _mayAsk;
   final _cancel = CancelToken();
   final _changes = StreamController<SummaryProgress>.broadcast();
   SummaryProgress? _progress;
@@ -477,7 +499,7 @@ abstract final class _Job {
 
 /// A summary that is being made.
 final class SummaryJob extends _Job {
-  SummaryJob._();
+  SummaryJob._(super._mayAsk);
 
   /// How it ended. It goes on when nobody waits for it.
   late final Future<SummaryOutcome> outcome;
@@ -486,9 +508,9 @@ final class SummaryJob extends _Job {
 /// The names of a book that are being found. A step of its progress is a
 /// chapter, and the last one joins them.
 final class NamesJob extends _Job {
-  NamesJob._();
+  NamesJob._(super._mayAsk);
 
-  /// Null when the list is complete. Otherwise why something is still missing,
+  /// Null when everything that was asked for is there. Otherwise why something is still missing,
   /// with the same meaning as for a summary: what was found is in the list all
   /// the same. It goes on when nobody waits for it.
   late final Future<SummaryOutcome?> outcome;
@@ -546,7 +568,7 @@ final class _Heard {
   /// of.
   late final List<int> named = [
     for (final i in story)
-      if (text.wordsOf(sections[i]) >= _shortChapterWords) i,
+      if (text.wordsOf(sections[i]) >= shortChapterWords) i,
   ];
 
   /// The text chapters of the story, in order.
@@ -899,7 +921,7 @@ final class _Work {
     final texts = <int, String>{};
     for (final i in chapters) {
       final section = _heard.sections[i];
-      if (_heard.text.wordsOf(section) < _shortChapterWords) {
+      if (_heard.text.wordsOf(section) < shortChapterWords) {
         texts[i] = (await _paragraphs(_heard.text, section)).join('\n\n');
       } else if (await _storedChapter(i) case final stored?) {
         texts[i] = stored;
@@ -1119,6 +1141,9 @@ final class _Writer {
     job._checkStopped();
     final textId = _work._heard.text.textId;
     if (!await _work._store.hasText(_work._bookId, textId)) {
+      throw const _Ended(SummaryStopped());
+    }
+    if (job._mayAsk case final mayAsk? when !await mayAsk()) {
       throw const _Ended(SummaryStopped());
     }
     // The last thing before the request, so that nothing comes between.

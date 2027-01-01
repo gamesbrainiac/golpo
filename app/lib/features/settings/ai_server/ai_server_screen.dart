@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:golpo/features/downloads/notifications_off_hint.dart'
     show systemSettingsOpenerProvider;
 import 'package:golpo/features/library/widgets/scrolling_dialog.dart';
+import 'package:golpo/features/settings/ai_server/ai_ahead_section.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_consent.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_controller.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_local_network.dart';
@@ -515,6 +516,7 @@ class _FormState extends ConsumerState<_Form> {
             style: Theme.of(context).textTheme.bodySmall,
           ),
           ..._consent(address),
+          AiAheadSection(address: address),
           const SizedBox(height: GolpoSpacing.lg),
           _textButton(
             aiServerRemoveKey,
