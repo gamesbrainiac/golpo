@@ -23130,3 +23130,83 @@ updated: 2027-01-01T20:04:41Z
 Log:
 - 2027-01-01T20:04:41Z lead: added by lead
 
+### MAP-104 Decode and recognise whole audio files natively
+status: ready
+depends: MAP-101
+group: follow-the-audio
+priority: high
+updated: 2027-01-01T20:05:30Z
+
+Log:
+- 2027-01-01T20:05:30Z lead: added by lead
+
+### MAP-201 Table audio_text_maps (schema 13) and its life
+status: ready
+depends: MAP-102
+group: follow-the-audio
+priority: high
+updated: 2027-01-01T20:05:31Z
+
+Log:
+- 2027-01-01T20:05:31Z lead: added by lead
+
+### MAP-202 The worker: while charging and on request
+status: ready
+depends: MAP-103,MAP-104,MAP-201
+group: follow-the-audio
+priority: high
+updated: 2027-01-01T20:05:31Z
+
+Log:
+- 2027-01-01T20:05:31Z lead: added by lead
+
+### MAP-301 The Text tab follows the audio
+status: ready
+depends: MAP-201
+group: follow-the-audio
+priority: high
+updated: 2027-01-01T20:05:31Z
+
+Log:
+- 2027-01-01T20:05:31Z lead: added by lead
+
+### MAP-302 Switch, offer, progress and messages
+status: ready
+depends: MAP-202,MAP-301
+group: follow-the-audio
+priority: high
+updated: 2027-01-01T20:05:31Z
+
+Log:
+- 2027-01-01T20:05:31Z lead: added by lead
+
+### MAP-303 Guide, privacy texts, store notes, what's new, landing page
+status: ready
+depends: MAP-302
+group: follow-the-audio
+priority: medium
+updated: 2027-01-01T20:05:32Z
+
+Log:
+- 2027-01-01T20:05:32Z lead: added by lead
+
+### MAP-401 Device test with other books, a phone and an iPhone
+status: ready
+depends: MAP-302
+group: follow-the-audio
+priority: medium
+updated: 2027-01-01T20:05:32Z
+
+Log:
+- 2027-01-01T20:05:32Z lead: added by lead
+
+### MAP-402 Maps with the app closed: jobs of the system
+status: ready
+depends: MAP-401
+group: follow-the-audio
+priority: low
+updated: 2027-01-01T20:05:32Z
+
+Log:
+- 2027-01-01T20:05:32Z lead: added by lead
+
