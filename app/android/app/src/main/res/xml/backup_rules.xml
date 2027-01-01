@@ -22,4 +22,5 @@
     <exclude domain="file" path="Texts"/>
     <exclude domain="file" path="Downloads"/>
     <exclude domain="file" path="PendingDelete"/>
+    <exclude domain="file" path="SpeechData"/>
 </full-backup-content>

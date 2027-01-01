@@ -7,6 +7,7 @@ library;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/companion_text/speech_data/speech_data_catalog.dart';
 import 'package:golpo/features/downloads/downloads_options.dart';
 import 'package:golpo/platform/storage/backup_exclusion.dart';
 import 'package:golpo/platform/storage_root.dart';
@@ -25,6 +26,7 @@ void main() {
       'file/${TextIngestLayout.textsDirectory}',
       'file/$downloadsDirectoryName',
       'file/${LibraryDeleter.pendingDirectory}',
+      'file/$speechDataDirectoryName',
     };
 
     test('the required set is what the app lists for iOS too', () {
@@ -107,6 +109,7 @@ void main() {
         '/root/support/Texts',
         '/root/support/Downloads',
         '/root/support/PendingDelete',
+        '/root/support/SpeechData',
       ]);
     });
 

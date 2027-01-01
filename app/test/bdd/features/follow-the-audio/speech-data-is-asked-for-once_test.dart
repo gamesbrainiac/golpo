@@ -24,14 +24,14 @@ void main() {
       await golpoNamesItsSizeAndItsSourceAndDownloadsNothingBeforeTheListenerAgrees(
         tester,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Changed speech data is not used''', (tester) async {
       await theDownloadedSpeechDataIsNotTheExpectedFile(tester);
       await itIsDeletedUnopenedAndTheListenerCanTryAgain(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''A language without speech data''', (tester) async {
       await theTextOfABookIsInALanguageGolpoHasNoSpeechDataFor(tester);
       await golpoSaysSoInPlaceOfTheOfferAndTheEstimateStays(tester);
-    }, tags: ['wip']);
+    });
   });
 }

@@ -2,17 +2,14 @@
 Feature: Speech data is asked for once
   Mirrors the requirement "Speech data is asked for once" of the follow-the-audio spec.
 
-  @wip @MAP-103
   Scenario: The question names the size and the source
     When the listener turns on "Follow the audio" and the speech data is not on the device
     Then Golpo names its size and its source and downloads nothing before the listener agrees
 
-  @wip @MAP-103
   Scenario: Changed speech data is not used
     When the downloaded speech data is not the expected file
     Then it is deleted unopened and the listener can try again
 
-  @wip @MAP-103
   Scenario: A language without speech data
     When the text of a book is in a language Golpo has no speech data for
     Then Golpo says so in place of the offer and the estimate stays

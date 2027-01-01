@@ -85,6 +85,7 @@ Design decision 16 of `add-library`: audio and covers are not carried by the pla
 | `Texts/` | companion text originals and chapter cache | `file` | Application Support | yes |
 | `Downloads/` | partial (`.part`) and staged files of both engines | `file` | Application Support | yes |
 | `PendingDelete/` | markers of books whose files are still to be removed | `file` | Application Support | yes |
+| `SpeechData/` | speech data of follow-the-audio, downloaded after a question | `file` | Application Support | yes |
 | `golpo_library.sqlite` (and `-wal`, `-shm`) | the library database, settings, positions, plugin install records | `file` | Application Support | no (about 5 MB for 5,000 books) |
 | `plugins/` | installed plugin bundles (the install rows are in the database, which would disagree with a restore that lacked the files) | `file` | Application Support | no (small) |
 | `media/` | default artwork, redrawn when missing | `file` | Application Support | no (tiny) |
