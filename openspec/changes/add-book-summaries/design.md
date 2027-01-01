@@ -96,6 +96,82 @@ As built (SUM-401): "Read aloud" stands beside "Read all" and on every open summ
   - *One person, one entry.* "Jonathan", "Mr. Harker" and "Harker" are joined by a last request over the names and lines of the chapters heard. Two entries are better than a wrong join, and a disguise that the text heard has not lifted stays two.
   - *Checked by Golpo.* A name that does not occur in the heard text as whole words is dropped, so an invented one or one the model knows from elsewhere is never shown. An answer that cannot be read costs the names of that chapter and not its summary.
   - *No spoilers.* Names follow the rules of a summary: only text that was heard, reused until the text, its matching or the instructions change, hidden after "Reset progress", removed with the book or its text, in no backup.
+
+  *As tried (SUM-701, 2027-01-01).* On the owner's Mac (M1 Max, 32 GB) through Ollama with the request Golpo sends: 24 chapters ("The Man Who Was Thursday" 1 to 8, "The Beetle" 1 to 10, "Dracula" 1 to 6), Gemma 4 26B and 12B, read against the books. Other agents ran tests on the Mac, so the times are upper limits.
+
+  **Decision: a second request over the text of the chapter, and one over the list of names.** The instructions of the summaries stay as they are, so no stored summary is made again, and a chapter summarised before gets its names the same way.
+
+  | Gemma 4 26B, average for a chapter | Seconds | Tokens read | Tokens written | Main people found |
+  | --- | --- | --- | --- | --- |
+  | Summary as today | 12 | 4,617 | 176 | |
+  | (a) Names in the same request, first and last wording | 15 to 16 | 4,800 to 4,939 | 280 to 293 | 72 and 74 of 75 |
+  | **(b) Second request over the text, final wording, two runs** | **11 more** | **4,857 more** | **130 more** | **75 and 75 of 75** |
+  | (c) Second request over the summary | 2 to 3 more | 478 to 610 more | 77 to 87 more | 62 and 64 of 75 |
+
+  The 75 are a list made by hand of the people who matter in each chapter. Gemma 4 12B with (b) found 74, in 20 seconds for a chapter.
+
+  - *(a) is cheapest but was not chosen.* Two of 24 answers of the first wording left out the third part of the lines. Its summaries read much like today's, with a few more wrong details (Gregory disguised as "an aimless poet" instead of an anarchist, the Hotel Royale moved to Bistritz), too few to prove a loss and enough not to risk one. It would also make every stored summary again.
+  - *(c) misses whom the summary leaves out* (four of the seven at the table in chapter 6 of "Thursday"), answered a summary without names with a question for the text, and joined Gregory with "Thursday".
+  - *The price of (b)*: a chapter is read twice, so input tokens double and a chapter takes about twice as long. The story so far must not wait for names.
+
+  **1. Names of a chapter.** The user message is the heard text of the chapter, cut into the same parts as for the summary when it is too long; each part is asked by itself. Instruction:
+
+  ```text
+  You help a listener of an audiobook to remember who is who. Use only the text you are given. Do not use anything you know about the book, its author or its ending. Keep apart what is so, what a character only says or believes, and what is a disguise or a lie. Write one line for each person and each place, always with three parts, like this, and nothing else:
+  PERSON | Anna Vale; Miss Vale | a nurse who looks for her brother
+  PLACE | Port Ellis | the harbour town where Anna Vale works
+  These two lines only show the form: PERSON or PLACE, then the name, then in at most 12 words who or what it is in this chapter.
+  List the people who have a part in this chapter or matter to someone in it, and the places where something happens or where someone goes or lives: at most 12 people and 6 places, the most important first. Leave out peoples, gods, authors, historical figures, and everyone and everything that is only mentioned in passing.
+  A person is listed only under a proper name, or under a title with a capital letter by which the text calls that person, such as "the Colonel". A place is listed only under a proper name. Who or what has no such name gets no line: never write a description in place of a name, nor a word like "I" or "the narrator". Write a name exactly as it stands in the text, and only names that stand in the text. When the text calls one person by several names, write them in one line with a semicolon between them, the fullest first; when you are not sure that it is one person, write two lines. Someone in disguise gets one line for each name until the text says who it is. When the story is told by an "I" whose name the text gives, that person belongs in the list too. Keep the words PERSON and PLACE as they are, and write the rest in the language of the text. If the text has no such name at all, write only a hyphen. Never leave out the third part: every line ends with who or what it is.
+  ```
+
+  *Reading the answer.* Plain lines, no JSON. A line counts when it starts with PERSON or PLACE, whatever stands before it that is no letter and in any case, and a `|` or `:`. Then split at `|`, the names at `;`. Trim quotation marks, asterisks and spaces. A missing third part is no error: the entry has no line. Every other line is skipped. A hyphen is an empty list, and so is an answer whose entries all fail the check. An answer with no such line and no hyphen cannot be read.
+
+  *The check, for each name against the text that was sent* (the chapter or its part, which is stricter than all the heard text: in chapter 4 of "Dracula" two wordings of the instruction gave "Mina Harker", long before the book marries her, and only this check removed it). A name stays when
+  - it occurs as whole words by the rules of `NameQuery`; this needs the places found, not only yes or no;
+  - it has two letters or more, except in a script without spaces, and is not "NONE";
+  - the text writes it as a name: somewhere with a capital letter that the start of a sentence does not explain. A single word that occurs only at sentence starts stays too, unless it also occurs in small letters. Scripts without capitals skip this rule.
+
+  An entry without a name left is dropped. This removed about a quarter of the entries ("the driver", "the room", "I"), because both models list people without a name although they are told not to. After it nobody was left who is not in the text.
+
+  **2. Joining by Golpo, without a model**, chapter by chapter and only within PERSON or within PLACE. Names are compared folded, as by `NameQuery.key`. A new entry goes into an older one without a line from the same chapter when both have the same first name in the list, two names in common, or one in common that has two words with a capital. Afterwards an entry whose first name stands among the names of exactly one other goes into that one, if they share no chapter and no third entry has a name with the same last word: "Gregory" goes to "Lucian Gregory; Gregory", but not when "Rosamond Gregory" is listed too.
+
+  **3. The last request** joins the rest and writes the lines. The user message has one line for each entry, with the first and the two latest lines of its chapters:
+
+  ```text
+  1 | PERSON | Lucian Gregory; Gregory | Chapter 1: an anarchic red-haired poet. Chapter 7: a person Syme might keep faith with.
+  ```
+
+  Instruction:
+
+  ```text
+  You help a listener of an audiobook to remember who is who. Use only the text you are given. Do not use anything you know about the book, its author or its ending. Keep apart what is so, what a character only says or believes, and what is a disguise or a lie. The text is a numbered list of people and places from the chapters heard so far, in the order of the book. Each line has a number, PERSON or PLACE, the names, and what single chapters say. The same person or place can stand in several lines under other names. Write one line for each person and each place, like this, and nothing else:
+  3 | a nurse who looks for her brother in Port Ellis
+  1, 7 | the captain of the ferry, who hides a letter
+  First the number, or all the numbers that are the same person or place, then in at most 15 words who or what it is. Say what helps most to remember them, not every detail. Write no name in front of the line, only the numbers, and leave out no number that belongs to it.
+  Put numbers together only in these cases: the very same name stands in both lines, as "Vale" in "Anna Vale; Vale" and in "Vale", and nothing in the descriptions speaks against it; one name is a shorter or longer form of the other, such as "Vale" and "Anna Vale", the descriptions fit together and nobody else in the list could be meant; or a description says that they are the same. Otherwise write separate lines. Two people of one family are two lines. That two descriptions are alike, or that you think you know the book, is no reason to put numbers together; two descriptions that have nothing to do with each other speak against it. A disguise and the person behind it stay two lines unless the list says who is behind it. When you are not sure, write separate lines. Never put a PERSON and a PLACE together. Use every number exactly once. Write in the language of the list, and use only what the list says.
+  ```
+
+  *Reading the answer.* Numbers, a `|`, the line. The model answers with numbers, so it cannot bring in a name. A name of the entry repeated in front of the line is cut off. A line is refused when a number is unknown or was used before, when it puts a PERSON and a PLACE together, or when
+  - two of its entries have lines from the same chapter and no name in common: who read the chapter saw two people; or
+  - one of its entries has nothing to do with any of the others: no last word of a name of one occurs in the names or lines of the other.
+
+  An entry without an accepted line keeps its own, with the line of its latest chapter. So a failed answer costs joins and never an entry. These refusals are needed: the 12B model wrote "2, 8" and would have made Syme and Gregory one, and the 26B model once put Harker and Dracula together. The rule about the same chapter refused both. The rule about having nothing to do with each other was added afterwards and run over 32 stored answers: it loses none of their 111 joins.
+
+  Joins that were accepted are kept and the next chapter starts from them, so the list does not change back and forth; this was tried chapter by chapter for the three books. It starts anew when the text, its matching or an instruction changes. 36 entries took 7 to 11 seconds, about 1,500 tokens read and 500 written. Allow 20 tokens for each entry in the answer, which is more than the 1,024 of a summary from about 50 entries on. When the list does not fit, leave out places first, then people with one chapter, the oldest first; they keep their own lines.
+
+  *Result.* After the refusals no wrong join in any of the runs with the final wording (26B: 20 over the lists of the books, and the runs chapter by chapter; 12B: 4). Cut off before chapter 8 of "Thursday" the Professor and "Mr. Wilks" stay apart. After it the Professor and the actor Wilks are one, as the chapter says, and the "Mr. Wilks" of chapter 4 stays alone, because the text does not say that he is the actor. Lists made by hand in which someone who knows the book would join too early also stayed apart: Jekyll and Hyde; Dantès, Busoni, Wilmore, Sinbad and the Count of Monte Cristo; Marjorie Lindon and her father.
+
+  **What stays weak.**
+  - Joins are missed, differently from run to run: "Marquis" beside "Marquis de St. Eustache", "Jonathan" beside "Jonathan Harker". That is the safe side.
+  - A line is sometimes wrong: Gogol stays "an anarchist" in the chapter that reveals him as a policeman, and Witherspoon "opposes" the Gregory he seconded. The 12B model made Lucy Jonathan's fiancée. The label of D9 belongs on the list too.
+  - Minor people and places come along (names on tombstones, streets passed, a password that is a name). Show people before places and those with the most chapters first.
+  - Someone who has no name is not listed, such as the man in the bed in "The Beetle". "Someone missing?" does not help there either.
+  - With parts of 1,500 words, as for 4,096 tokens, the main people were found, but there were more minor ones and worse lines ("Arthur, the fiancé of Mina").
+  - Languages: one short passage each in German and Japanese, written for this. The form held. Where names are inflected a base form can be dropped ("Schwarzer See" for "zum Schwarzen See"), and in German the rule about capitals lets nouns such as "der Förster" through.
+  - One request to the 12B model had not ended after 15 minutes and was stopped; the cause was not found, and five repeats took under 10 seconds each. The time limit of a request must cost the names of that chapter only.
+  - Not tried: models other than these two, and a whole novel.
+
 - **D21 Context up to 1,000,000 tokens** (owner, 2027-01-01). The choices go on after 131,072 with 262,144, 524,288 and 1,000,000, a little under what "1M" models take. The default stays at 4,096, because a server that cuts off does so silently (D7). The time limit of one request and the sizes Golpo allows for a request and an answer must fit the largest choice; the cut-off check of D14 stays. Passages for a name are limited to what helps the answer, not to what fits: with a company every token costs the user money. The story so far is still made from the chapter summaries.
 - **D22 Several AI sources, one in use** (owner, 2027-01-01). The user can save several sources, own servers and companies, two of the same company too, and picks the one that all books use. Each has its own name, address, key, model, context size, consent and "Prepare while charging". A key, a consent and a withdrawal belong to one source and are never used for another; two sources at the same address share nothing. This replaces the rule of 5.1 that switching removes the key and the consent: the key stays with its source, and the source switched to gets none of it.
   - *Changing the one in use* ends running requests and drops the model that was handed out, as a change of the server does today. The next request uses the new source, and asks for its consent if that is missing. Nothing falls back to another source by itself: text goes only where the user chose.
