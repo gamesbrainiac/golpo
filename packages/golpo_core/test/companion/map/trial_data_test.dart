@@ -31,8 +31,10 @@ void main() {
     expect(map.textGaps, isEmpty);
   });
 
-  final home = Platform.environment['HOME'] ?? '';
-  final trial = Directory('$home/.config/golpo/lead-tools/map-trial');
+  // The data is not in the repository; GOLPO_MAP_TRIAL names its folder.
+  final trial = Directory(
+    Platform.environment['GOLPO_MAP_TRIAL'] ?? 'no-trial-data',
+  );
   final there = File('${trial.path}/mac-out/H06b.tsv').existsSync();
   test('the trial chapters, alone and as one book', () {
     final chapters = [
