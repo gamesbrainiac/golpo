@@ -9,6 +9,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_controller.dart';
+import 'package:golpo/features/settings/ai_server/ai_server_store.dart';
 import 'package:golpo/features/settings/ai_server/ai_source_list.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
@@ -513,6 +514,66 @@ void main() {
       await controller().rename('a', '');
       expect(source('a').name, '192.168.1.20');
     });
+  });
+
+  test('a name that Golpo made up fits the address, wherever a change '
+      'breaks off', () async {
+    final openAi = AiCompany.openAi.baseAddress;
+    final groq = AiCompany.groq.baseAddress;
+    var breaks = 0;
+    for (final chosen in [null, 'My account']) {
+      for (var writes = 0; ; writes++) {
+        lab.store.items.keys.toList().forEach(lab.store.delete);
+        lab.settings.values.clear();
+        await seed('a', address: openAi, inUse: true);
+        await open();
+        if (chosen != null) await controller().rename('a', chosen);
+        var left = writes;
+        lab.store.delay = () async {
+          if (!lab.store.journal.last.startsWith('read') && left-- == 0) {
+            lab.store.failure = SecureStoreFailure.locked;
+          }
+        };
+        var isDone = true;
+        try {
+          await controller().saveServer('a', groq, token: 'gsk');
+        } on SecureStoreException {
+          isDone = false;
+          breaks++;
+        }
+        lab.store
+          ..delay = null
+          ..failure = null;
+        container.dispose();
+        await open();
+        void expectFits() => expect(
+          source('a').name,
+          chosen ?? AiCompany.forAddress(source('a').address)!.name,
+          reason: 'after $writes writes',
+        );
+        expectFits();
+        await controller().saveServer('a', groq, token: 'gsk');
+        expect(source('a').address, AiCompany.groq.address);
+        expectFits();
+        container.dispose();
+        if (isDone) break;
+      }
+    }
+    expect(breaks, greaterThan(10));
+  });
+
+  test('a name that is missing is made up without a double', () async {
+    await seed('a', inUse: true);
+    await seed('b');
+    await seed('c');
+    await SecureAiServerStore(lab.store, 'a').writeName(null);
+    await SecureAiServerStore(lab.store, 'c').writeName(null);
+    await open();
+    expect(setup().sources.map((s) => s.name), [
+      '192.168.1.20 (2)',
+      '192.168.1.20',
+      '192.168.1.20 (3)',
+    ]);
   });
 
   group('after the app was deleted and installed again', () {

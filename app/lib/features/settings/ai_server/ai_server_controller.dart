@@ -274,6 +274,11 @@ class AiServerController extends AsyncNotifier<AiServerSetup> {
       final record = await _record;
       final before = await settings.address();
       final name = await store.readName();
+      final keepsName =
+          name != null &&
+          (before == null ||
+              before.origin == next.origin ||
+              !isMadeUpAiSourceName(name, before));
       if (before?.origin != next.origin) {
         // First: while it cannot be turned off, no other server is saved.
         await record.update(
@@ -283,14 +288,14 @@ class AiServerController extends AsyncNotifier<AiServerSetup> {
         await store.writeContextTokens(null);
         await store.writeReached(null);
       }
+      // Before the address: broken off in between, the source has no name and
+      // is shown with one that fits its address, never with the one before.
+      if (!keepsName) await store.writeName(null);
       await settings.setAddress(typed);
       if (token.isNotEmpty) await settings.setToken(token);
       // The old copy of the token before goes too.
       await (await _keeper).deleteBefore();
-      if (name == null ||
-          before != null &&
-              before.origin != next.origin &&
-              isMadeUpAiSourceName(name, before)) {
+      if (!keepsName) {
         await store.writeName(aiSourceNameFor(next, await _namesBut(id)));
       }
     });
@@ -580,7 +585,16 @@ class AiServerController extends AsyncNotifier<AiServerSetup> {
   Future<AiServerSetup> _load() async {
     await _ready();
     final list = await (await _record).read() ?? const AiSourceList();
-    final sources = [for (final entry in list.entries) await _read(entry)];
+    final names = {
+      for (final entry in list.entries)
+        entry.id: await _storeOf(entry.id).readName() ?? '',
+    };
+    final sources = <AiSource>[];
+    for (final entry in list.entries) {
+      final source = await _read(entry, names);
+      names[entry.id] = source.name;
+      sources.add(source);
+    }
     final inUse = sources
         .where((s) => s.id == list.inUse && !s.isRemovalUnfinished)
         .firstOrNull;
@@ -591,9 +605,10 @@ class AiServerController extends AsyncNotifier<AiServerSetup> {
     );
   }
 
-  Future<AiSource> _read(AiSourceEntry entry) async {
+  /// [names] are those of all sources, empty where none is stored.
+  Future<AiSource> _read(AiSourceEntry entry, Map<String, String> names) async {
     final store = _storeOf(entry.id);
-    final name = await store.readName() ?? '';
+    final name = names[entry.id] ?? '';
     if (entry.isRemoved || _removed.contains(entry.id)) {
       // Its key is not even read.
       return AiSource(id: entry.id, name: name, isRemovalUnfinished: true);
@@ -605,7 +620,7 @@ class AiServerController extends AsyncNotifier<AiServerSetup> {
     return AiSource(
       id: entry.id,
       name: name.isEmpty && address != null
-          ? aiSourceNameFor(address, const [])
+          ? aiSourceNameFor(address, names.values)
           : name,
       address: address,
       hasToken: await settings.token() != null,
