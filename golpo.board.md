@@ -23065,16 +23065,23 @@ Log:
 - 2027-01-01T16:41:20Z set-102: done
 
 ### SET-103 AI summaries page asks before it drops input that is not saved
-status: ready
+status: done
+agent: set-103
 depends: SET-102
 group: settings-overview
 priority: medium
-updated: 2027-01-01T16:47:35Z
+updated: 2027-01-01T18:58:41Z
 
 Log:
 - 2027-01-01T16:41:20Z lead: added by lead
 - 2027-01-01T16:44:09Z set-103: claimed
 - 2027-01-01T16:47:35Z set-103: released
+- 2027-01-01T17:52:48Z set-103: claimed
+- 2027-01-01T18:05:32Z set-103: heartbeat
+- 2027-01-01T18:57:17Z set-103: heartbeat
+- 2027-01-01T18:58:25Z set-103: ae47be6b: every way off the AI summaries page asks before typed input is dropped; gate green
+- 2027-01-01T18:58:25Z set-103: done
+- 2027-01-01T18:58:41Z set-103: done
 
 ### SUM-708 Only your own AI: remove OpenAI, Anthropic, Gemini and Groq
 status: done
