@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +10,7 @@ import 'package:golpo/features/updates/update_check_policy.dart';
 import 'package:golpo/shell/golpo_navigation_bar.dart';
 import 'package:golpo/shell/golpo_navigation_rail.dart';
 import 'package:golpo/shell/shell_layout.dart';
+import 'package:golpo/shell/sub_page_route.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Scaffold around the active branch with the primary navigation: a bottom
@@ -17,15 +20,29 @@ class AppShell extends StatelessWidget {
 
   final StatefulNavigationShell navigationShell;
 
-  void _select(int index) {
-    final reselected = index == navigationShell.currentIndex;
-    if (reselected) {
-      // Also drops routes pushed imperatively onto the branch navigator.
-      navigationShell.route.branches[index].navigatorKey.currentState?.popUntil(
-        (route) => route.isFirst,
-      );
+  void _select(BuildContext context, int index) {
+    if (index != navigationShell.currentIndex) {
+      navigationShell.goBranch(index);
+      return;
     }
-    navigationShell.goBranch(index, initialLocation: reselected);
+    final open = GoRouter.of(context).routerDelegate.currentConfiguration;
+    if (SubPageRoute.isHeld(open)) {
+      unawaited(
+        SubPageRoute.mayLeaveAll(open).then((mayLeave) {
+          if (mayLeave && context.mounted) _toRoot(index);
+        }),
+      );
+    } else {
+      _toRoot(index);
+    }
+  }
+
+  void _toRoot(int index) {
+    // Also drops routes pushed imperatively onto the branch navigator.
+    navigationShell.route.branches[index].navigatorKey.currentState?.popUntil(
+      (route) => route.isFirst,
+    );
+    navigationShell.goBranch(index, initialLocation: true);
   }
 
   @override
@@ -52,7 +69,7 @@ class AppShell extends StatelessWidget {
               GolpoNavigationRail(
                 key: const ValueKey('shell-rail'),
                 selectedIndex: navigationShell.currentIndex,
-                onDestinationSelected: _select,
+                onDestinationSelected: (index) => _select(context, index),
               ),
             Expanded(
               key: const ValueKey('shell-content'),
@@ -90,7 +107,7 @@ class AppShell extends StatelessWidget {
                 key: const ValueKey('shell-bar'),
                 selectedIndex: navigationShell.currentIndex,
                 // Re-tapping the selected destination returns it to its root.
-                onDestinationSelected: _select,
+                onDestinationSelected: (index) => _select(context, index),
               ),
           ],
         ),

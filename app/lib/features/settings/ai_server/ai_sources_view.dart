@@ -11,6 +11,7 @@ import 'package:go_router/go_router.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_controller.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_screen.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_text.dart';
+import 'package:golpo/shell/unsaved_input.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -177,6 +178,13 @@ class AiSourceAddButton extends StatelessWidget {
 
   final bool isAnother;
 
+  /// With a second source the page below becomes the list, without the fields
+  /// it has now.
+  Future<void> _add(BuildContext context) async {
+    if (!await UnsavedInput.mayDrop(context) || !context.mounted) return;
+    await context.push(aiSourceAddLocation);
+  }
+
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -189,7 +197,7 @@ class AiSourceAddButton extends StatelessWidget {
         ),
         icon: const Icon(Icons.add),
         label: Text(isAnother ? aiSourceAddAnother : aiSourceAdd),
-        onPressed: () => unawaited(context.push(aiSourceAddLocation)),
+        onPressed: () => unawaited(_add(context)),
       ),
       if (isAnother)
         Padding(

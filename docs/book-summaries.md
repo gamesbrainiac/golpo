@@ -30,7 +30,7 @@ The tab has three parts, from top to bottom:
 
 ## Where to set it up
 
-Open **Settings**, then **AI summaries**. Enter the address of your AI, and a token if it wants one. Tap **Test connection**, which saves what you typed, and choose a model. Under the address the page says who can read the text.
+Open **Settings**, then **AI summaries**. Enter the address of your AI, and a token if it wants one. Tap **Test connection**, which saves what you typed, and choose a model. If you leave the page before that, Golpo asks whether to drop it. Under the address the page says who can read the text.
 
 Golpo works with any AI that has an **OpenAI-compatible** address. That is a way for programs to talk to an AI which many of them understand, Ollama and LM Studio among them. Golpo has no AI of its own and offers none.
 

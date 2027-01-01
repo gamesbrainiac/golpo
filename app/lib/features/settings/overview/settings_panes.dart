@@ -8,6 +8,7 @@ import 'package:golpo/shell/app_shell.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo/shell/shell_layout.dart';
 import 'package:golpo/shell/sub_page_route.dart';
+import 'package:golpo/shell/unsaved_input.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The overview beside the open page on a wide window (settings-overview
@@ -165,7 +166,8 @@ class SettingsPlace extends StatelessWidget {
 /// Opens the page of [section], from its row in the overview.
 ///
 /// A page beside the list that holds on to its place (a plugin that is being
-/// removed, a sheet with something typed) is asked as with Back, and stays.
+/// removed, a sheet with something typed) is asked as with Back, and stays. One
+/// with an [UnsavedInput] asks the listener, and then the row's page opens.
 void openSectionFromRow(BuildContext context, SettingsSection section) {
   if (SettingsPanes.isBeside(context)) {
     final shell = StatefulNavigationShell.of(context);
@@ -176,8 +178,14 @@ void openSectionFromRow(BuildContext context, SettingsSection section) {
       top = route;
       return true;
     });
+    final open = GoRouter.of(context).routerDelegate.currentConfiguration;
+    final asksItself = switch (open.last.route) {
+      SubPageRoute(:final hold) => hold.isHolding,
+      _ => false,
+    };
     if (top case final top?
         when top.settings is! _SectionPage &&
+            !(top.settings is Page && asksItself) &&
             !top.isFirst &&
             top.popDisposition == RoutePopDisposition.doNotPop) {
       unawaited(navigator!.maybePop());
@@ -195,15 +203,17 @@ class SettingsSectionRoute extends SubPageRoute {
   SettingsSectionRoute({
     required super.path,
     required super.name,
-    required super.builder,
+    required GoRouterWidgetBuilder builder,
     super.routes,
   }) : super(
+         builder: (context, state) =>
+             _SectionFrame(child: builder(context, state)),
          pageBuilder: (context, state, child) => _SectionPage(
            key: state.pageKey,
            name: state.name,
            arguments: {...state.pathParameters, ...state.uri.queryParameters},
            restorationId: state.pageKey.value,
-           child: _SectionFrame(child: child),
+           child: child,
          ),
        );
 }
@@ -285,8 +295,16 @@ class _SectionFrameState extends State<_SectionFrame> {
   Widget build(BuildContext context) => PopScope(
     canPop: !SettingsPanes.isBeside(context),
     onPopInvokedWithResult: (didPop, _) {
-      if (!didPop) StatefulNavigationShell.of(context).goBranch(0);
+      // Blocked by the page itself, which goes back again when it may.
+      if (didPop || (PageHold.maybeOf(context)?.isHolding ?? false)) return;
+      if (SettingsPanes.isBeside(context)) {
+        StatefulNavigationShell.of(context).goBranch(0);
+      }
     },
-    child: widget.child,
+    child: HeldPageSwipe(
+      // Beside the list there is no page below to swipe to.
+      isEnabled: !SettingsPanes.isBeside(context),
+      child: widget.child,
+    ),
   );
 }
