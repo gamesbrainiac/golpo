@@ -116,9 +116,20 @@ final class AnthropicModel {
   };
 }
 
+/// What together says how much the model read.
+const _readCounts = [
+  'input_tokens',
+  'cache_creation_input_tokens',
+  'cache_read_input_tokens',
+];
+
 /// A stream of `POST /v1/messages`.
 final class AnthropicAnswerStream extends AiAnswerStream {
-  final _content = StringBuffer();
+  AnthropicAnswerStream({
+    required super.maxAnswerBytes,
+    required super.maxEventBytes,
+  });
+
   final _usage = <String, Object?>{};
   Object? _stopReason;
   var _isInText = false;
@@ -136,13 +147,13 @@ final class AnthropicAnswerStream extends AiAnswerStream {
         // A block of thinking can stay empty for as long as the model thinks.
         if (_isInText) noteBegun();
         if (block case {'type': 'text', 'text': final String text}) {
-          _content.write(text);
+          write(text);
         }
       case {
         'type': 'content_block_delta',
         'delta': {'type': 'text_delta', 'text': final String text},
       }:
-        if (_isInText) _content.write(text);
+        if (_isInText) write(text);
       case {'type': 'message_delta'}:
         if (event['delta'] case {'stop_reason': final String reason}) {
           _stopReason = reason;
@@ -156,15 +167,15 @@ final class AnthropicAnswerStream extends AiAnswerStream {
   /// The counts of a later event replace those of an earlier one.
   void _count(Object? usage) {
     if (usage is! Map<String, Object?>) return;
-    for (final MapEntry(:key, :value) in usage.entries) {
-      if (value != null) _usage[key] = value;
+    for (final name in _readCounts) {
+      if (usage[name] case final int tokens) _usage[name] = tokens;
     }
   }
 
   @override
   Map<String, Object?> get answer => {
     'content': [
-      {'type': 'text', 'text': '$_content'},
+      {'type': 'text', 'text': content},
     ],
     'stop_reason': _stopReason,
     'usage': _usage,
@@ -199,11 +210,7 @@ final class AnthropicAnswerStream extends AiAnswerStream {
     ].join(),
     readTokens: switch (answer['usage']) {
       final Map<String, Object?> usage when usage['input_tokens'] is int => [
-        for (final name in const [
-          'input_tokens',
-          'cache_creation_input_tokens',
-          'cache_read_input_tokens',
-        ])
+        for (final name in _readCounts)
           if (usage[name] case final int tokens) tokens,
       ].fold<int>(0, (sum, tokens) => sum + tokens),
       _ => null,

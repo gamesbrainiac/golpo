@@ -27,8 +27,8 @@
 /// ## Thinking
 ///
 /// A question goes out with `reasoning_effort: "none"` (design D19). When the
-/// server answers it with status 400, and only then, it is asked once more
-/// without the field. That is a whole new request: the address is resolved and
+/// server answers it with status 400 (a server of the user's own also with 422
+/// or 501), and only then, it is asked once more without the field. That is a whole new request: the address is resolved and
 /// checked again, and the token and the consent are the same ones. When it
 /// succeeds, [ReasoningRefusals] keeps the address and the model.
 ///
@@ -37,8 +37,8 @@
 /// The answer to a question is asked for as a stream (design D24), so that a
 /// connection that broke without a word is noticed; the summary is handed out
 /// only when it is whole. A server that sends one JSON object all the same is
-/// understood. A server of the user's own that answers 400 also without
-/// `reasoning_effort` is asked a last time without the stream, and
+/// understood. A server of the user's own that answers 400, 422 or 501 is asked
+/// without `reasoning_effort` and a last time without the stream, and
 /// [ReasoningRefusals] keeps that too. No company is: the documentation of each
 /// one has streams.
 ///
@@ -77,7 +77,10 @@ final class AiServerLimits {
     this.longestAnswer = const Duration(hours: 3),
     this.companySilence = const Duration(minutes: 10),
     this.silence = const Duration(minutes: 5),
+    this.afterAnswer = const Duration(seconds: 5),
     this.maxAnswerBytes = 4 * 1024 * 1024,
+    this.maxStreamBytes = 64 * 1024 * 1024,
+    this.maxEventBytes = 1024 * 1024,
   });
 
   /// Lookup, connection and TLS handshake together.
@@ -112,8 +115,21 @@ final class AiServerLimits {
     return time > longestAnswer ? longestAnswer : time;
   }
 
-  /// For all bytes of an answer, streamed or not.
+  /// How long to wait, after the model said why it ended, for the count of what
+  /// it read and for the end of the stream. The answer is whole by then.
+  final Duration afterAnswer;
+
+  /// For an answer in one piece, and for the text put together from a stream.
   final int maxAnswerBytes;
+
+  /// For everything that arrives in a stream, most of it wrapping and thinking,
+  /// of which nothing is kept: 131,072 tokens, as many as the largest models
+  /// write in one answer, with 512 bytes for each (design D24).
+  final int maxStreamBytes;
+
+  /// For one event of a stream and for one line of it, which are held until they
+  /// end.
+  final int maxEventBytes;
 }
 
 /// The models, each at its address, for which the server refused the field
@@ -297,7 +313,10 @@ final class AiServerClient {
       traits.request(model: model, instruction: instruction, text: text),
       limit - spent.elapsed,
       cancel,
-      stream: AnthropicAnswerStream(),
+      stream: AnthropicAnswerStream(
+        maxAnswerBytes: _limits.maxAnswerBytes,
+        maxEventBytes: _limits.maxEventBytes,
+      ),
     );
     final read = readAnthropicAnswer(answer);
     return _spoken(read.text, read.readTokens);
@@ -319,6 +338,12 @@ final class AiServerClient {
     // Where to note that the field left out last was the one refused.
     Set<(AiServerAddress, String)>? refusing;
     while (true) {
+      final stream = isStreamed
+          ? ChatAnswerStream(
+              maxAnswerBytes: _limits.maxAnswerBytes,
+              maxEventBytes: _limits.maxEventBytes,
+            )
+          : null;
       try {
         final answer = await _send(
           'chat/completions',
@@ -331,12 +356,14 @@ final class AiServerClient {
           },
           limit - spent.elapsed,
           cancel,
-          stream: isStreamed ? ChatAnswerStream() : null,
+          stream: stream,
         );
         refusing?.add(key);
         return answer;
       } on AiServerException catch (e) {
-        if (e.statusCode != HttpStatus.badRequest) rethrow;
+        // In the middle of a stream it is no refusal of a field.
+        if (stream?.hasEvents ?? false) rethrow;
+        if (!_mayRefuseField(e.statusCode)) rethrow;
         if (isThinkingOff) {
           isThinkingOff = false;
           refusing = memory._models;
@@ -349,6 +376,15 @@ final class AiServerClient {
       }
     }
   }
+
+  /// Whether an answer with [status] can mean that the server does not know a
+  /// field or cannot stream. A company says so with 400. Not 500: it can also
+  /// mean that the model ran out of memory.
+  bool _mayRefuseField(int? status) => switch (status) {
+    HttpStatus.badRequest => true,
+    HttpStatus.unprocessableEntity || HttpStatus.notImplemented => !_isCompany,
+    _ => false,
+  };
 
   /// One request; a POST when there is a [body]. With a [stream] the answer may
   /// come as one, and is returned when it is whole.
@@ -575,16 +611,24 @@ final class AiServerClient {
     if (stream != null && _isCompany) quiet.allow(_limits.companySilence);
 
     final response = await run.guard(request.close());
-    _checkHead(response);
+    final most = stream == null
+        ? _limits.maxAnswerBytes
+        : _limits.maxStreamBytes;
+    _checkHead(response, most);
     quiet.heard();
     final plain = BytesBuilder(copy: false);
     var length = 0;
     final read = Completer<void>();
+    final ending = _Quiet(() {
+      if (!read.isCompleted) read.complete();
+    });
+    run.own(ending.stop);
+    var isEnding = false;
     final subscription = response.listen(
       (chunk) {
         if (read.isCompleted) return;
         length += chunk.length;
-        if (length > _limits.maxAnswerBytes) {
+        if (length > most) {
           return run.fail(AiServerFailure.tooLarge);
         }
         quiet.heard();
@@ -596,10 +640,19 @@ final class AiServerClient {
           return read.completeError(e);
         }
         if (stream.isOver) return read.complete();
-        if (stream.hasBegun && !hadBegun) quiet.allow(_limits.silence);
+        if (stream.isComplete) {
+          // Only the count of what was read can still come. Not [quiet.heard]:
+          // a sign of life does not make this wait longer.
+          if (!isEnding) ending.allow(_limits.afterAnswer);
+          isEnding = true;
+        } else if (stream.hasBegun && !hadBegun) {
+          quiet.allow(_limits.silence);
+        }
       },
       onError: (Object error) {
-        if (!read.isCompleted) read.completeError(error);
+        if (read.isCompleted) return;
+        if (isEnding) return read.complete();
+        read.completeError(error);
       },
       onDone: () {
         if (!read.isCompleted) read.complete();
@@ -625,19 +678,13 @@ final class AiServerClient {
     _ => 0,
   };
 
-  void _checkHead(HttpClientResponse response) {
+  /// [most] is the limit for its bytes.
+  static void _checkHead(HttpClientResponse response, int most) {
     final status = response.statusCode;
     if (status != HttpStatus.ok) {
-      throw AiServerException(switch (status) {
-        HttpStatus.unauthorized ||
-        HttpStatus.forbidden => AiServerFailure.tokenRefused,
-        HttpStatus.paymentRequired ||
-        HttpStatus.tooManyRequests => AiServerFailure.limited,
-        >= 300 && < 400 => AiServerFailure.redirected,
-        _ => AiServerFailure.refused,
-      }, statusCode: status);
+      throw AiServerException.ofStatus(status);
     }
-    if (response.contentLength > _limits.maxAnswerBytes) {
+    if (response.contentLength > most) {
       throw const AiServerException(AiServerFailure.tooLarge);
     }
     final encodings = response.headers[HttpHeaders.contentEncodingHeader];
@@ -702,7 +749,7 @@ String _withoutThinking(String content) {
 
 void _ignore(Object _) {}
 
-/// Ends a request after a time without a byte. It counts in ten short steps and
+/// Does something after a time without a byte. It counts in ten short steps and
 /// not with one long timer: when the system has stopped the app for a while,
 /// that is one step, and an answer that arrived meanwhile is still read.
 final class _Quiet {

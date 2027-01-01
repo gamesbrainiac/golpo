@@ -268,7 +268,7 @@ void main() {
       );
     });
 
-    for (final status in [301, 401, 403, 404, 422, 429, 500, 503]) {
+    for (final status in [301, 401, 403, 404, 429, 500, 503]) {
       test('status $status is not asked again', () async {
         refuseTheField(status: status);
         await expectLater(ask(), throwsA(isA<AiServerException>()));

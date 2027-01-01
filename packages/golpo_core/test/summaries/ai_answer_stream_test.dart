@@ -156,8 +156,14 @@ void main() {
     test('an answer without its end is none', () async {
       for (final (events, failure) in [
         ([chatPiece('He left.')], AiServerFailure.cannotConnect),
-        ([chatPiece('He left.'), '[DONE]'], AiServerFailure.invalidAnswer),
         (['[DONE]'], AiServerFailure.invalidAnswer),
+        (
+          [
+            chatPiece(null, more: {'reasoning': 'Hm.'}),
+            '[DONE]',
+          ],
+          AiServerFailure.invalidAnswer,
+        ),
         (<Object?>[], AiServerFailure.invalidAnswer),
         ([chatPiece(null, finish: 'stop')], AiServerFailure.invalidAnswer),
       ]) {
@@ -178,6 +184,11 @@ void main() {
       );
     });
 
+    test('[DONE] will do after words, without a reason', () async {
+      rig.server.answer = eventStream([chatPiece('He left.'), '[DONE]']);
+      expect((await ask()).text, 'He left.');
+    });
+
     test('the end of the connection will do after the reason', () async {
       rig.server.answer = eventStream([chatPiece('He left.', finish: 'stop')]);
       expect((await ask()).text, 'He left.');
@@ -194,28 +205,88 @@ void main() {
       expect((await ask()).text, 'He left.');
     });
 
-    test('a connection that breaks in the middle', () async {
-      rig.server.answer = (response) async {
-        final socket = await response.detachSocket(writeHeaders: false);
-        socket.write(
-          'HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\n'
-          'content-length: 9999\r\n\r\n'
-          '${eventOf(chatPiece('He left.', finish: 'stop'))}',
+    test('a connection left open after the reason costs a short wait and '
+        'not the answer', () async {
+      late Future<void> closed;
+      for (final (late, read) in [
+        (<Object?>[], null),
+        (
+          [
+            {
+              'choices': <Object?>[],
+              'usage': {'prompt_tokens': 42},
+            },
+          ],
+          42,
+        ),
+      ]) {
+        rig.server.answer = (response) async {
+          final socket = await response.detachSocket(writeHeaders: false);
+          closed = socket.drain<void>().catchError((Object _) {});
+          socket.write(
+            'HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\n\r\n'
+            '${eventOf(chatPiece('He left.', finish: 'stop'))}',
+          );
+          await socket.flush();
+          await Future<void>.delayed(_short ~/ 2);
+          late.map(eventOf).forEach(socket.write);
+          // Signs of life do not make the wait longer.
+          final drip = Timer.periodic(_short ~/ 4, (_) => socket.write(':\n'));
+          addTearDown(drip.cancel);
+          addTearDown(socket.close);
+          socket.done.ignore();
+        };
+        final spent = Stopwatch()..start();
+        final answer = await ask(
+          limits: const AiServerLimits(
+            afterAnswer: Duration(milliseconds: 500),
+          ),
         );
-        await socket.flush();
-        socket.destroy();
-      };
-      await expectLater(
-        ask(),
-        throwsA(failsWith(AiServerFailure.cannotConnect)),
-      );
+        expect((answer.text, answer.readTokens), ('He left.', read));
+        expect(spent.elapsed, lessThan(const Duration(seconds: 5)));
+        // Golpo hangs up.
+        await closed;
+      }
     });
+
+    for (final finish in [null, 'stop']) {
+      test('a connection that breaks '
+          '${finish == null ? 'in the middle' : 'after the reason'}', () async {
+        rig.server.answer = (response) async {
+          final socket = await response.detachSocket(writeHeaders: false);
+          socket.write(
+            'HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\n'
+            'content-length: 9999\r\n\r\n'
+            '${eventOf(chatPiece('He left.', finish: finish))}',
+          );
+          await socket.flush();
+          socket.destroy();
+        };
+        if (finish != null) {
+          expect((await ask()).text, 'He left.');
+          return;
+        }
+        await expectLater(
+          ask(),
+          throwsA(failsWith(AiServerFailure.cannotConnect)),
+        );
+      });
+    }
 
     test('an error in the middle, also after the reason', () async {
       for (final (error, failure, status) in <(Object, AiServerFailure, int)>[
         ({'message': _bookText}, AiServerFailure.refused, 500),
         ('oops', AiServerFailure.refused, 500),
-        ({'code': 400, 'type': 'x'}, AiServerFailure.refused, 500),
+        // As the same status, but the text is not sent again.
+        ({'code': 400, 'type': 'x'}, AiServerFailure.refused, 400),
+        ({'code': 422}, AiServerFailure.refused, 422),
+        ({'code': 401}, AiServerFailure.tokenRefused, 401),
+        ({'code': 429, 'type': 'x'}, AiServerFailure.limited, 429),
+        ({'code': '429'}, AiServerFailure.limited, 429),
+        ({'code': 503}, AiServerFailure.refused, 503),
+        ({'code': 200}, AiServerFailure.refused, 500),
+        ({'code': 301}, AiServerFailure.refused, 500),
+        ({'code': 99999}, AiServerFailure.refused, 500),
         ({'code': 'insufficient_quota'}, AiServerFailure.limited, 429),
         ({'type': 'rate_limit_exceeded'}, AiServerFailure.limited, 429),
       ]) {
@@ -279,22 +350,27 @@ void main() {
       }
     });
 
-    test('may refuse it, and is then not asked for it again', () async {
-      rig.server.answer = (response) =>
-          (field(rig.server.seen.last, 'stream') == true
-          ? raw('{}', status: 400)
-          : whole)(response);
-      expect((await ask()).readTokens, 42);
-      List<(Object?, Object?)> asked() => [
-        for (final seen in rig.server.seen)
-          (field(seen, 'stream'), field(seen, 'reasoning_effort')),
-      ];
-      expect(asked(), [(true, 'none'), (true, null), (false, null)]);
-      expect(rig.server.seen.last.body, isNot(contains('stream_options')));
-      // Only the stream was shown to be the reason.
-      await ask();
-      expect(asked().skip(3), [(false, 'none')]);
-    });
+    for (final status in [400, 422, 501]) {
+      test(
+        'may refuse it with $status, and is then not asked for it again',
+        () async {
+          rig.server.answer = (response) =>
+              (field(rig.server.seen.last, 'stream') == true
+              ? raw('{}', status: status)
+              : whole)(response);
+          expect((await ask()).readTokens, 42);
+          List<(Object?, Object?)> asked() => [
+            for (final seen in rig.server.seen)
+              (field(seen, 'stream'), field(seen, 'reasoning_effort')),
+          ];
+          expect(asked(), [(true, 'none'), (true, null), (false, null)]);
+          expect(rig.server.seen.last.body, isNot(contains('stream_options')));
+          // Only the stream was shown to be the reason.
+          await ask();
+          expect(asked().skip(3), [(false, 'none')]);
+        },
+      );
+    }
   });
 
   group('Anthropic', () {
@@ -352,6 +428,7 @@ void main() {
       for (final (events, failure) in [
         ([ended('end_turn')], AiServerFailure.cannotConnect),
         ([stop], AiServerFailure.invalidAnswer),
+        ([ended('end_turn'), '[DONE]'], AiServerFailure.invalidAnswer),
         ([ended(null), stop], AiServerFailure.invalidAnswer),
         ([ended('max_tokens'), stop], AiServerFailure.answerCutOff),
         ([ended('refusal'), stop], AiServerFailure.refused),
@@ -492,22 +569,96 @@ void main() {
       expect(spent.elapsedMilliseconds, greaterThan(900));
     });
 
-    test('the size holds for many events and for one endless line', () async {
-      const limits = AiServerLimits(maxAnswerBytes: 20000);
-      for (final chunk in [
-        eventOf(chatPiece('word')),
-        ': ${'x' * 200}\n',
-        'x' * 200,
-      ]) {
-        rig.server.answer = inChunks(
-          Iterable.generate(5000, (_) => utf8.encode(chunk)),
-        );
+    test('a model that thinks for long is not too much', () async {
+      // As Ollama sends it, 243 bytes for each token: more than 7 MB.
+      final thought = utf8.encode(
+        eventOf({
+          'id': 'chatcmpl-1234',
+          'object': 'chat.completion.chunk',
+          'created': 1798800000,
+          'model': 'gemma4:26b-a4b-it-q4_K_M',
+          'system_fingerprint': 'fp_ollama',
+          'choices': [
+            {
+              'index': 0,
+              'delta': {
+                'role': 'assistant',
+                'content': '',
+                'reasoning': ' perhaps',
+              },
+              'finish_reason': null,
+            },
+          ],
+        }),
+      );
+      rig.server.answer = (response) async {
+        startEventStream(response);
+        for (var i = 0; i < 300; i++) {
+          response.add([for (var k = 0; k < 100; k++) ...thought]);
+          await response.flush();
+        }
+        await endEventStream(response, [chatPiece('He left.', finish: 'stop')]);
+      };
+      expect(thought.length * 30000, greaterThan(4 * 1024 * 1024));
+      expect((await ask()).text, 'He left.');
+    });
+
+    final pieces = [
+      eventOf(chatPiece('word')),
+      eventOf(chatPiece('', more: {'reasoning': 'word'})),
+      ': ${'x' * 200}\n',
+      '\n',
+      'x' * 200,
+      'data: ${'x' * 200}\n',
+    ];
+    for (final (what, limits, tooLarge) in [
+      (
+        'the whole stream',
+        const AiServerLimits(maxStreamBytes: 20000),
+        [true, true, true, true, true, true],
+      ),
+      (
+        'the text that is kept',
+        const AiServerLimits(maxAnswerBytes: 4000),
+        [true, false, false, false, false, false],
+      ),
+      (
+        'one event and one line',
+        const AiServerLimits(maxEventBytes: 20000),
+        // Blank space before the first event is held too.
+        [false, false, false, true, true, true],
+      ),
+    ]) {
+      test('the size of $what', () async {
+        for (final (i, piece) in pieces.indexed) {
+          final chunk = utf8.encode(piece * (200 ~/ piece.length + 1));
+          rig.server.answer = inChunks(Iterable.generate(1500, (_) => chunk));
+          await expectLater(
+            ask(limits: limits),
+            throwsA(
+              tooLarge[i]
+                  ? failsWith(AiServerFailure.tooLarge)
+                  : isNot(failsWith(AiServerFailure.tooLarge)),
+            ),
+            reason: '${piece.length} bytes, kind $i',
+          );
+        }
+      });
+    }
+
+    test(
+      'the size of an answer in one piece is not that of a stream',
+      () async {
+        rig.server.answer = inChunks([
+          utf8.encode('{"x":"'),
+          for (var i = 0; i < 100; i++) utf8.encode('x' * 200),
+        ]);
         await expectLater(
-          ask(limits: limits),
+          ask(limits: const AiServerLimits(maxAnswerBytes: 10000)),
           throwsA(failsWith(AiServerFailure.tooLarge)),
         );
-      }
-    });
+      },
+    );
 
     test('the user stops an answer that has begun', () async {
       final cancel = CancelToken();

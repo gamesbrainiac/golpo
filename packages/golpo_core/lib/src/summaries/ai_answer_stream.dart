@@ -19,7 +19,7 @@
 ///   https://aistudio.google.com/docs/openai
 /// * Ollama takes both fields, sends nothing, not even the head, before the
 ///   first word, and an error in the middle as `data: {"error": ...}` followed
-///   by `[DONE]`: so `[DONE]` alone does not say that an answer is whole.
+///   by `[DONE]`.
 ///   https://github.com/ollama/ollama/blob/main/middleware/openai.go
 /// * LM Studio takes `stream_options` since 0.3.18; llama.cpp sends a comment
 ///   every 30 seconds while it is silent.
@@ -39,11 +39,26 @@ import 'ai_server_failure.dart';
 /// send one JSON object, which is told apart by its first character, because
 /// the content type of such servers is not to be relied on.
 abstract base class AiAnswerStream {
+  AiAnswerStream({required this._maxAnswerBytes, required this._maxEventBytes});
+
+  /// For the text put together, and for an answer in one piece.
+  final int _maxAnswerBytes;
+
+  /// For one event, and for one line.
+  final int _maxEventBytes;
+
+  /// The answer so far. The only part of a stream that is kept.
+  final _content = StringBuffer();
+  var _contentBytes = 0;
+
   /// The bytes of a plain answer, or of a line that has not ended.
   final _bytes = BytesBuilder(copy: false);
   final _data = StringBuffer();
   var _kind = _Kind.unknown;
   var _hasData = false;
+
+  /// Whether an event was read, so that it is a stream.
+  bool get hasEvents => _hasEvents;
   var _hasEvents = false;
   var _endedWithCr = false;
 
@@ -56,7 +71,7 @@ abstract base class AiAnswerStream {
   bool get hasBegun => _hasBegun;
   var _hasBegun = false;
 
-  /// Whether the model said that, and why, its answer ended.
+  /// Whether the answer came to its end.
   bool get isComplete;
 
   /// What was put together, in the form of an answer that is not streamed.
@@ -64,6 +79,18 @@ abstract base class AiAnswerStream {
 
   /// Reads the [event] of the protocol.
   void read(Map<String, Object?> event);
+
+  /// Whether [data], which need not be JSON, ends the stream.
+  bool isEndMark(String data) => false;
+
+  String get content => _content.toString();
+
+  /// Adds [text] to the answer.
+  void write(String text) {
+    _contentBytes += utf8.encode(text).length;
+    if (_contentBytes > _maxAnswerBytes) throw _tooLarge;
+    _content.write(text);
+  }
 
   void noteBegun() => _hasBegun = true;
 
@@ -74,15 +101,20 @@ abstract base class AiAnswerStream {
   void add(List<int> chunk) {
     if (_kind == _Kind.unknown) {
       final first = chunk.where((byte) => !_isBlank(byte)).firstOrNull;
-      _bytes.add(chunk);
+      _hold(chunk, _maxEventBytes);
       if (first == null) return;
       _kind = first == 0x7B || first == 0x5B ? _Kind.plain : _Kind.events;
       if (_kind == _Kind.events) _addLines(_bytes.takeBytes());
     } else if (_kind == _Kind.plain) {
-      _bytes.add(chunk);
+      _hold(chunk, _maxAnswerBytes);
     } else {
       _addLines(chunk);
     }
+  }
+
+  void _hold(List<int> bytes, int most) {
+    if (_bytes.length + _data.length + bytes.length > most) throw _tooLarge;
+    _bytes.add(bytes);
   }
 
   void _addLines(List<int> chunk) {
@@ -93,13 +125,13 @@ abstract base class AiAnswerStream {
       _endedWithCr = byte == 0x0D;
       if (byte != 0x0A && byte != 0x0D) continue;
       if (!isSecondOfTwo) {
-        _bytes.add(chunk.sublist(start, i));
+        _hold(chunk.sublist(start, i), _maxEventBytes);
         // Whole lines, so a character cut in two by the network is whole.
         _readLine(_text(_bytes.takeBytes()));
       }
       start = i + 1;
     }
-    if (!_isOver) _bytes.add(chunk.sublist(start));
+    if (!_isOver) _hold(chunk.sublist(start), _maxEventBytes);
   }
 
   void _readLine(String line) {
@@ -120,7 +152,7 @@ abstract base class AiAnswerStream {
     _data.clear();
     _hasData = false;
     if (data.isEmpty) return;
-    if (data == '[DONE]') return noteOver();
+    if (isEndMark(data)) return noteOver();
     final event = _object(data);
     _hasEvents = true;
     if (event['error'] case final error?) throw _errorInStream(error);
@@ -140,6 +172,8 @@ abstract base class AiAnswerStream {
     );
   }
 }
+
+const _tooLarge = AiServerException(AiServerFailure.tooLarge);
 
 enum _Kind { unknown, plain, events }
 
@@ -175,30 +209,42 @@ String _text(List<int> bytes) {
 final _limit = RegExp('rate_limit|billing|quota');
 
 /// [error] came after the status 200. It gets the status that it has outside a
-/// stream, as near as the advice for the user needs it: a limit, or trouble of
-/// the server. Never 400, which would send the text again.
+/// stream: the one in its `code`, or else a limit or trouble of the server, as
+/// its names say.
 AiServerException _errorInStream(Object error) {
+  if (error case {'code': final Object code}) {
+    final status = int.tryParse('$code');
+    if (status != null && status >= 400 && status < 600) {
+      return AiServerException.ofStatus(status);
+    }
+  }
   final isLimit =
       error is Map<String, Object?> &&
       [
         error['type'],
         error['code'],
       ].any((n) => n is String && _limit.hasMatch(n));
-  return isLimit
-      ? const AiServerException(AiServerFailure.limited, statusCode: 429)
-      : const AiServerException(AiServerFailure.refused, statusCode: 500);
+  return AiServerException.ofStatus(isLimit ? 429 : 500);
 }
 
 /// A stream of `POST {base}/chat/completions`.
 final class ChatAnswerStream extends AiAnswerStream {
-  final _content = StringBuffer();
+  ChatAnswerStream({
+    required super.maxAnswerBytes,
+    required super.maxEventBytes,
+  });
+
   String? _finish;
   Map<String, Object?>? _usage;
 
-  /// The reason that the model stopped is the end of its answer. `[DONE]` only
-  /// ends the stream: it also comes after an error.
+  /// The reason that the model stopped is the end of its answer. Some servers
+  /// give none, and then `[DONE]` after words is; after an error, which also
+  /// ends with it, nothing is read any more.
   @override
-  bool get isComplete => _finish != null;
+  bool get isComplete => _finish != null || isOver && _contentBytes > 0;
+
+  @override
+  bool isEndMark(String data) => data == '[DONE]';
 
   @override
   void read(Map<String, Object?> event) {
@@ -211,11 +257,11 @@ final class ChatAnswerStream extends AiAnswerStream {
       }
       if (choice['delta'] case final Map<String, Object?> delta) {
         if (delta['content'] case final String text when text.isNotEmpty) {
-          _content.write(text);
+          write(text);
           noteBegun();
         }
         // Names that servers give the thinking. The first chunk often has only
-        // the role, and comes long before the first word.
+        // the role, and comes long before the first word. It is not kept.
         for (final name in const ['reasoning', 'reasoning_content']) {
           if (delta[name] case final String text when text.isNotEmpty) {
             noteBegun();
@@ -233,7 +279,7 @@ final class ChatAnswerStream extends AiAnswerStream {
   Map<String, Object?> get answer => {
     'choices': [
       {
-        'message': {'content': '$_content'},
+        'message': {'content': content},
         'finish_reason': _finish,
       },
     ],

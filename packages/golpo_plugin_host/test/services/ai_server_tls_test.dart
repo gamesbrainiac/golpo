@@ -168,23 +168,26 @@ void main() {
     expect((answer.text, answer.readTokens), ('He left.', 7));
     expect(harness.requests, hasLength(1));
 
-    harness
-      ..requests.clear()
-      ..on(url, (r) {
-        r.response.statusCode = 400;
-        return r.response.close();
-      });
-    await expectLater(
-      asked.answer(instruction: 'Short.', text: 'the text'),
-      throwsA(isA<AiServerException>()),
-    );
-    expect(
-      [
+    for (final (status, streamed) in [
+      (422, [true]),
+      (501, [true]),
+      (400, [true, true]),
+    ]) {
+      harness
+        ..requests.clear()
+        ..on(url, (r) {
+          r.response.statusCode = status;
+          return r.response.close();
+        });
+      await expectLater(
+        asked.answer(instruction: 'Short.', text: 'the text'),
+        throwsA(isA<AiServerException>()),
+      );
+      expect([
         for (final request in harness.requests)
           (jsonDecode(utf8.decode(request.body)) as Map)['stream'],
-      ],
-      [true, true],
-    );
+      ], streamed);
+    }
   });
 }
 
