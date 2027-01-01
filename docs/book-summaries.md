@@ -66,7 +66,7 @@ Steps from the LM Studio documentation (<https://lmstudio.ai/docs/developer>), r
 3. Turn on **"Serve on Local Network"**, so that other devices can reach the server. (The command line has `lms server start --bind 0.0.0.0`.) The documentation recommends turning on authentication when you do this.
 4. Load the model with the context length you want. The load settings are per load, and can be saved as the defaults of the model. With the command line the flag is `--context-length`. Choose the same size in Golpo.
 5. The model's name is the identifier of LM Studio. `lms ls` lists the models on disk. You can set your own with `lms load <model> --identifier="my-model-name"`.
-6. Authentication is off by default. From LM Studio 0.4.0 you can turn it on and create a token under "Manage Tokens" in the server settings. Golpo has a field "Token (optional)" and sends it as `Authorization: Bearer`. The LM Studio pages that I read do not say whether its `/v1` endpoints accept a token, so test it.
+6. Authentication is off by default. From LM Studio 0.4.0 you can turn it on and create a token under "Manage Tokens" in the server settings. Golpo has a field "Token (optional)" and sends it as `Authorization: Bearer`. Its documentation does not say clearly whether the `/v1` addresses accept such a token, so try it with "Test connection".
 
 ### Your home server has no password
 
@@ -148,7 +148,8 @@ Golpo tells you what it thinks went wrong, and offers buttons such as "Try again
 | "Nothing to sum up yet" | Listen a few minutes, or to the end of a chapter, then come back. |
 | "Golpo is not sure which chapters of the text belong to what you have heard" | Use "Check the chapters". |
 
-## What we have not checked
+## What we have tried, and what not
 
-- This guide does not say that the Recap tab was tried on a phone or tablet. `docs/device-tests.md` has no such test.
-- The setup steps come from the documentation of Ollama and LM Studio as it stood on 2027-01-01, and have not been run by us. Not found in that documentation: firewall advice, the exact LM Studio label for the context length, how to change the LM Studio port, and whether its `/v1` endpoints accept a token.
+- **Tried:** the Recap tab on an Android tablet with Gemma 4 26B on Ollama in the home network ([the note](device-tests.md#summaries-with-a-real-server)). That was the first version, in which people and places were still typed in.
+- **Not tried on a device yet:** an iPhone, LM Studio, a company with a real key, "Read aloud", "Prepare while charging" and the names Golpo finds by itself. Automated tests cover the app's side of them.
+- **From documentation only:** the setup steps above, as Ollama and LM Studio described them on 2027-01-01. Their pages did not tell us about firewalls, the exact label of LM Studio's context length, or how to change its port.
