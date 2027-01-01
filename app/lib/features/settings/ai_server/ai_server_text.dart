@@ -30,6 +30,16 @@ String aiServerCompanySentTo(AiCompany company) =>
     'Address: ${company.address.origin}';
 const aiServerKeyLabel = 'API key';
 const aiServerKeyHeading = 'API key';
+
+/// Under the field for the key; null when there is nothing to know.
+String? aiServerKeyAdvice(AiCompany? company) =>
+    company == AiCompany.anthropic ? _anthropicKeyAdvice : null;
+
+/// Anthropic answers a key for the whole organization with 400, because Golpo
+/// names no workspace.
+const _anthropicKeyAdvice =
+    'Use a key for one workspace. A key for the whole organization does not '
+    'work here.';
 const aiServerKeyNeeded = 'Enter your API key first.';
 const aiServerKeyReplace = 'Replace key';
 const aiServerKeyRemove = 'Remove key';
@@ -270,8 +280,9 @@ String _companyText(
         'later.',
   AiServerFailure.refused =>
     '${company.name} refused the request. Check the API key and the name of '
-        'the model, and your account with its spending limit. Some companies '
-        'answer a wrong key as a bad request.',
+        'the model, and your account with its spending limit. '
+        '${aiServerKeyAdvice(company) ?? 'Some companies answer a wrong key as '
+                'a bad request.'}',
   AiServerFailure.answerCutOff =>
     '${company.name} stopped before its answer was complete. Try again. If it '
         'happens again, choose another model under Model: this one may not '

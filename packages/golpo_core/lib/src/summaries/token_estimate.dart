@@ -15,13 +15,46 @@
 /// lies well above these numbers. Older models can need more for scripts other
 /// than Latin, also more than `most`. Scripts that are not in this list were
 /// not measured; their numbers are a cautious guess.
+///
+/// Going through a million tokens takes a phone a good part of a second. What
+/// may be that long goes through [estimateLongText], [cutToFit] and [packToFit],
+/// which give way to other work every few milliseconds.
 library;
+
+import 'dart:math' show min;
+
+import 'pace.dart';
 
 /// The two estimates of one text.
 typedef TokenEstimate = ({int most, int expected});
 
+/// Characters between two looks at the clock.
+const _stride = 4096;
+
 /// The estimate for [text]. Linear in its length.
-TokenEstimate estimateTokens(String text) {
+TokenEstimate estimateTokens(String text) => _rounded(_weigh(text));
+
+/// The same number as [estimateTokens], without holding up the screen.
+Future<TokenEstimate> estimateLongText(String text) async {
+  final pace = Pace();
+  var (most, expected) = (0, 0);
+  for (var start = 0; start < text.length;) {
+    var end = min(start + _stride, text.length);
+    // Not between the two halves of one character.
+    if (end < text.length && text.codeUnitAt(end) & 0xFC00 == 0xDC00) end++;
+    final (m, e) = _weigh(text.substring(start, end));
+    most += m;
+    expected += e;
+    start = end;
+    await pace.giveWay();
+  }
+  return _rounded((most, expected));
+}
+
+TokenEstimate _rounded((int, int) thousandths) =>
+    (most: (thousandths.$1 / 1000).ceil(), expected: thousandths.$2 ~/ 1000);
+
+(int, int) _weigh(String text) {
   var most = 0;
   var expected = 0;
   for (final rune in text.runes) {
@@ -29,11 +62,17 @@ TokenEstimate estimateTokens(String text) {
     most += m;
     expected += e;
   }
-  return (most: (most / 1000).ceil(), expected: expected ~/ 1000);
+  return (most, expected);
 }
 
 /// What [text] uses of a budget, with the empty line that sets it apart.
-int tokenCost(String text) => estimateTokens(text).most + 2;
+int tokenCost(String text) => estimateTokens(text).most + _emptyLine;
+
+/// The same number as [tokenCost], without holding up the screen.
+Future<int> longTextCost(String text) async =>
+    (await estimateLongText(text)).most + _emptyLine;
+
+const _emptyLine = 2;
 
 /// Thousandths of a token for [rune]: (most, expected).
 (int, int) _weightOf(int rune) {
@@ -73,9 +112,10 @@ int tokenCost(String text) => estimateTokens(text).most + 2;
 /// [text] in pieces of at most [budget] by [tokenCost], cut after a sentence
 /// where that leaves a piece at least half full, else at a space, else
 /// anywhere between two characters. Nothing is left out.
-List<String> cutToFit(String text, int budget) {
-  if (tokenCost(text) <= budget) return [text];
-  final room = (budget - 2) * 1000;
+Future<List<String>> cutToFit(String text, int budget) async {
+  if (await longTextCost(text) <= budget) return [text];
+  final pace = Pace();
+  final room = (budget - _emptyLine) * 1000;
   assert(room >= 4000, 'no room for a single character');
   final pieces = <String>[];
   var start = 0;
@@ -86,6 +126,7 @@ List<String> cutToFit(String text, int budget) {
   var atSentence = 0;
   var atSpace = 0;
   var at = 0;
+  var seen = 0;
   for (final rune in text.runes) {
     final weight = _weightOf(rune).$1;
     if (used + weight > room) {
@@ -104,6 +145,7 @@ List<String> cutToFit(String text, int budget) {
     at += rune > 0xFFFF ? 2 : 1;
     if (_sentenceEnds.contains(rune)) (sentence, atSentence) = (at, used);
     if (rune == 0x20 || rune == 0x0A) (space, atSpace) = (at, used);
+    if (++seen % _stride == 0 && pace.isDue) await pace.rest();
   }
   pieces.add(text.substring(start));
   return pieces;
@@ -113,12 +155,17 @@ final _sentenceEnds = '.!?…。！？।۔؟'.runes.toSet();
 
 /// [pieces] in groups that cost at most [budget] each, in order and about
 /// equally full. A piece that is too large must be cut before.
-List<List<T>> packToFit<T>(
+Future<List<List<T>>> packToFit<T>(
   List<T> pieces,
   int budget,
   String Function(T piece) textOf,
-) {
-  final costs = [for (final p in pieces) tokenCost(textOf(p))];
+) async {
+  final pace = Pace();
+  final costs = <int>[];
+  for (final piece in pieces) {
+    costs.add(await longTextCost(textOf(piece)));
+    await pace.giveWay();
+  }
   final total = costs.fold(0, (a, b) => a + b);
   final wanted = (total / budget).ceil();
   final groups = <List<T>>[];

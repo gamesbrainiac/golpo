@@ -15,22 +15,25 @@ const _text = [
   'The room was cold. In the room stood Dr. Van Helsing.',
 ];
 
-List<List<Object?>>? _read(String answer, [List<String> text = _text]) =>
-    readNames(
-      answer,
-      text,
-    )?.map((n) => [n.kind.name, n.names, n.line]).toList();
+Future<List<List<Object?>>?> _read(
+  String answer, [
+  List<String> text = _text,
+]) async => (await readNames(
+  answer,
+  text,
+))?.map((n) => [n.kind.name, n.names, n.line]).toList();
 
-String? _written(String name, List<String> text) =>
-    NameChecker(text).nameOf(name);
+Future<String?> _written(String name, List<String> text) async =>
+    (await NameChecker.of(text)).nameOf(name);
 
-bool _isName(String name, List<String> text) => _written(name, text) != null;
+Future<bool> _isName(String name, List<String> text) async =>
+    await _written(name, text) != null;
 
 void main() {
   group('reading', () {
-    test('a person and a place', () {
+    test('a person and a place', () async {
       expect(
-        _read(
+        await _read(
           'PERSON | Jonathan; Mr. Harker | a solicitor\n'
           'PLACE | Bistritz | a town',
         ),
@@ -50,9 +53,9 @@ void main() {
     });
 
     test('with decoration, in small letters, with a colon and with talk '
-        'around it', () {
+        'around it', () async {
       expect(
-        _read(
+        await _read(
           'Here are the names, each with a line:\r\n\r\n'
           '1. **PERSON** | **"Jonathan"** | *a solicitor*\r\n'
           '- person: Mina | his friend\r\n'
@@ -80,9 +83,9 @@ void main() {
       );
     });
 
-    test('a missing third part is no error', () {
+    test('a missing third part is no error', () async {
       expect(
-        _read('PERSON | Jonathan\nPERSON | Mina |\nPLACE | Bistritz | -'),
+        await _read('PERSON | Jonathan\nPERSON | Mina |\nPLACE | Bistritz | -'),
         [
           [
             'character',
@@ -103,8 +106,8 @@ void main() {
       );
     });
 
-    test('quotation marks inside a line stay', () {
-      expect(_read('PERSON | Mina | the one they call "the Fair"'), [
+    test('quotation marks inside a line stay', () async {
+      expect(await _read('PERSON | Mina | the one they call "the Fair"'), [
         [
           'character',
           ['Mina'],
@@ -113,7 +116,7 @@ void main() {
       ]);
     });
 
-    test('a list without names', () {
+    test('a list without names', () async {
       for (final answer in [
         '-',
         ' – \n',
@@ -121,24 +124,24 @@ void main() {
         'PERSON | - | -',
         'PERSON | I | the narrator\nPLACE | NONE | none',
       ]) {
-        expect(_read(answer), isEmpty, reason: answer);
+        expect(await _read(answer), isEmpty, reason: answer);
       }
     });
 
-    test('what cannot be read', () {
+    test('what cannot be read', () async {
       for (final answer in [
         'Please give me the text of the chapter.',
         '{"people": ["Jonathan"]}',
         'Jonathan | a solicitor',
         'The people are Jonathan and Mina - both are young.',
       ]) {
-        expect(_read(answer), isNull, reason: answer);
+        expect(await _read(answer), isNull, reason: answer);
       }
     });
 
-    test('a model that repeats itself gives one entry', () {
+    test('a model that repeats itself gives one entry', () async {
       expect(
-        _read(
+        await _read(
           'PERSON | Mina | a friend\nPERSON | mina; Jonathan | a wife\n'
           'PLACE | Mina | a mine',
         ),
@@ -159,9 +162,11 @@ void main() {
   });
 
   group('the check', () {
-    test('an invented name goes, and its entry with it', () {
+    test('an invented name goes, and its entry with it', () async {
       expect(
-        _read('PERSON | Lucy Westenra | a friend\nPERSON | Mina; Lucy | she'),
+        await _read(
+          'PERSON | Lucy Westenra | a friend\nPERSON | Mina; Lucy | she',
+        ),
         [
           [
             'character',
@@ -172,8 +177,8 @@ void main() {
       );
     });
 
-    test('Mina Harker, before the book marries her', () {
-      expect(_read('PERSON | Mina Harker; Mina | writes a letter'), [
+    test('Mina Harker, before the book marries her', () async {
+      expect(await _read('PERSON | Mina Harker; Mina | writes a letter'), [
         [
           'character',
           ['Mina'],
@@ -199,33 +204,36 @@ void main() {
       ('', false),
       ('?', false),
     ]) {
-      test('"$name" ${stays ? 'stays' : 'goes'}', () {
-        expect(_isName(name, _text), stays);
+      test('"$name" ${stays ? 'stays' : 'goes'}', () async {
+        expect(await _isName(name, _text), stays);
       });
     }
 
-    test('without the heading the driver is no name', () {
-      expect(_isName('the driver', _text.skip(1).toList()), isFalse);
+    test('without the heading the driver is no name', () async {
+      expect(await _isName('the driver', _text.skip(1).toList()), isFalse);
     });
 
-    test('a full stop inside a name begins no sentence', () {
-      expect(_isName('Dr. Bull', ['Dr. Bull came.']), isTrue);
+    test('a full stop inside a name begins no sentence', () async {
+      expect(await _isName('Dr. Bull', ['Dr. Bull came.']), isTrue);
     });
 
-    test('a name is not put together from two paragraphs', () {
-      expect(_isName('Anna Vale', ['I saw Anna', 'Vale was there']), isFalse);
+    test('a name is not put together from two paragraphs', () async {
+      expect(
+        await _isName('Anna Vale', ['I saw Anna', 'Vale was there']),
+        isFalse,
+      );
     });
 
-    test('scripts without capitals', () {
+    test('scripts without capitals', () async {
       for (final (name, text) in [
         ('미나', '미나는 편지를 썼다.'),
         ('森', '森は静かだった。'),
         ('نينا', 'كتبت نينا رسالة.'),
         ('ნინო', 'წერილი ნინო დაწერა.'),
       ]) {
-        expect(_isName(name, [text]), isTrue, reason: name);
+        expect(await _isName(name, [text]), isTrue, reason: name);
       }
-      expect(_isName('ع', ['ع و']), isFalse);
+      expect(await _isName('ع', ['ع و']), isFalse);
     });
   });
 
@@ -238,27 +246,30 @@ void main() {
       ('van  helsing', 'Van Helsing'),
       ('M\u0131na', 'Mina'),
     ]) {
-      test('"$name"', () => expect(_written(name, _text), written));
+      test('"$name"', () async => expect(await _written(name, _text), written));
     }
 
-    test('not as in a heading in capitals, unless that is all', () {
+    test('not as in a heading in capitals, unless that is all', () async {
       const heading = 'CHAPTER TWO. MR. HARKER';
-      expect(_written('Mr. Harker', [heading]), 'MR. HARKER');
+      expect(await _written('Mr. Harker', [heading]), 'MR. HARKER');
       expect(
-        _written('mr. harker', [heading, 'Mr. Harker came.']),
+        await _written('mr. harker', [heading, 'Mr. Harker came.']),
         'Mr. Harker',
       );
     });
 
-    test('in one line and without hidden characters', () {
+    test('in one line and without hidden characters', () async {
       expect(
-        _written('Dr Bull', ['Then Dr.\n\u202EBu\u00ADll\u202C came.']),
+        await _written('Dr Bull', ['Then Dr.\n\u202EBu\u00ADll\u202C came.']),
         anyOf('Dr. Bull', isNull),
       );
-      expect(_written('Dr Bull', ['Then Dr.\nBu\u00ADll came.']), 'Dr. Bull');
+      expect(
+        await _written('Dr Bull', ['Then Dr.\nBu\u00ADll came.']),
+        'Dr. Bull',
+      );
     });
 
-    test('with the joiners that Persian and Indian names need', () {
+    test('with the joiners that Persian and Indian names need', () async {
       for (final (name, text) in [
         ('علی\u200Cرضا', 'سپس علی\u200Cرضا آمد.'),
         ('র\u200D্যাচেল', 'তারপর র\u200D্যাচেল এল।'),
@@ -268,15 +279,15 @@ void main() {
           name,
           name.replaceAll(RegExp('[\u200C\u200D]'), ''),
         ]) {
-          expect(_written(said, [text]), name);
+          expect(await _written(said, [text]), name);
         }
         expect(NameQuery(name).occursIn(text), isTrue);
       }
     });
 
-    test('nothing of what the model added is left', () {
+    test('nothing of what the model added is left', () async {
       expect(
-        _read('PERSON | \u202Emina\u0007 | she'),
+        await _read('PERSON | \u202Emina\u0007 | she'),
         anyOf(isEmpty, [
           [
             'character',
@@ -328,9 +339,9 @@ void main() {
         'PERSON | ${[for (var i = 0; i < 20000; i++) 'Name$i'].join('; ')} | he',
       ),
     ]) {
-      test(what, () {
+      test(what, () async {
         final watch = Stopwatch()..start();
-        readNames(answer, chapter);
+        await readNames(answer, chapter);
         expect(watch.elapsedMilliseconds, lessThan(1000));
       });
     }

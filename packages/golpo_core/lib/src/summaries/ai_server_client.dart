@@ -39,7 +39,8 @@ library;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' hide BytesBuilder;
-import 'dart:typed_data' show BytesBuilder;
+import 'dart:isolate';
+import 'dart:typed_data' show BytesBuilder, Uint8List;
 
 import '../net/pinned_connect.dart';
 import '../net/pinned_tls_socket.dart';
@@ -52,6 +53,7 @@ import 'ai_server_token.dart';
 import 'anthropic_messages.dart';
 import 'home_network.dart';
 import 'summary_model.dart';
+import 'token_estimate.dart';
 
 /// Limits of one request.
 final class AiServerLimits {
@@ -59,6 +61,8 @@ final class AiServerLimits {
     this.connect = const Duration(seconds: 15),
     this.models = const Duration(seconds: 30),
     this.answer = const Duration(minutes: 15),
+    this.forEachToken = const Duration(milliseconds: 10),
+    this.longestAnswer = const Duration(hours: 3),
     this.maxAnswerBytes = 4 * 1024 * 1024,
   });
 
@@ -68,9 +72,24 @@ final class AiServerLimits {
   /// The whole request for the list of models.
   final Duration models;
 
-  /// The whole request for a summary. A slow home server needs minutes for a
-  /// chapter, and sends nothing until it is done.
+  /// The whole request for a summary of a short text. A slow home server needs
+  /// minutes for a chapter, and sends nothing until it is done.
   final Duration answer;
+
+  /// Added to [answer] for each token of the text that is sent (design D21). A
+  /// home server reads a few hundred tokens a second, and fewer the longer the
+  /// text is; this allows for 100.
+  final Duration forEachToken;
+
+  /// The end, however long the text is: a million tokens at 100 a second. A
+  /// connection that broke without a word is noticed only then.
+  final Duration longestAnswer;
+
+  /// The time for a request whose text has [tokens].
+  Duration answerFor(int tokens) {
+    final time = answer + forEachToken * tokens;
+    return time > longestAnswer ? longestAnswer : time;
+  }
 
   final int maxAnswerBytes;
 }
@@ -195,10 +214,11 @@ final class AiServerClient {
     String text,
     CancelToken? cancel,
   ) async {
+    final limit = _limits.answerFor((await estimateLongText(text)).most);
     if (_isAnthropic) {
-      return _anthropicAnswer(model, instruction, text, cancel);
+      return _anthropicAnswer(model, instruction, text, limit, cancel);
     }
-    final answer = await _ask(model, {
+    final answer = await _ask(model, limit, {
       'model': model,
       'messages': [
         {'role': 'system', 'content': instruction},
@@ -234,6 +254,7 @@ final class AiServerClient {
     String model,
     String instruction,
     String text,
+    Duration limit,
     CancelToken? cancel,
   ) async {
     final known = (_refusals ?? ReasoningRefusals.shared)._anthropic;
@@ -250,7 +271,7 @@ final class AiServerClient {
     final answer = await _send(
       'messages',
       traits.request(model: model, instruction: instruction, text: text),
-      _limits.answer - spent.elapsed,
+      limit - spent.elapsed,
       cancel,
     );
     final read = readAnthropicAnswer(answer);
@@ -261,6 +282,7 @@ final class AiServerClient {
   /// requests together have the time of one.
   Future<Map<String, Object?>> _ask(
     String model,
+    Duration limit,
     Map<String, Object?> body,
     CancelToken? cancel,
   ) async {
@@ -270,12 +292,12 @@ final class AiServerClient {
     if (!refusing.contains((address, model))) {
       try {
         final thinkingOff = {...body, 'reasoning_effort': 'none'};
-        return await _send(path, thinkingOff, _limits.answer, cancel);
+        return await _send(path, thinkingOff, limit, cancel);
       } on AiServerException catch (e) {
         if (e.statusCode != HttpStatus.badRequest) rethrow;
       }
     }
-    final left = _limits.answer - spent.elapsed;
+    final left = limit - spent.elapsed;
     final answer = await _send(path, body, left, cancel);
     refusing.add((address, model));
     return answer;
@@ -484,7 +506,7 @@ final class AiServerClient {
       request.headers.set('anthropic-version', anthropicVersion);
     }
     if (body != null) {
-      final bytes = utf8.encode(jsonEncode(body));
+      final bytes = await run.guard(_encode(body));
       request
         ..headers.set(HttpHeaders.contentTypeHeader, 'application/json')
         ..contentLength = bytes.length
@@ -510,6 +532,20 @@ final class AiServerClient {
     await run.guard(read.future);
     return answer.takeBytes();
   }
+
+  /// [body] as JSON. A long text is encoded in an isolate, which gets it and
+  /// hands the bytes back without a copy, so that the screen is not held up.
+  static Future<Uint8List> _encode(Map<String, Object?> body) async {
+    Uint8List encode() => utf8.encode(jsonEncode(body));
+    return _length(body) < _longBody ? encode() : Isolate.run(encode);
+  }
+
+  static int _length(Object? json) => switch (json) {
+    final String text => text.length,
+    final List<Object?> list => list.fold(0, (sum, v) => sum + _length(v)),
+    final Map<String, Object?> map => _length([...map.values]),
+    _ => 0,
+  };
 
   void _checkHead(HttpClientResponse response) {
     final status = response.statusCode;
@@ -563,6 +599,9 @@ final class _ServerModel implements SummaryModel {
     CancelToken? cancel,
   }) => _client._answer(name, instruction, text, cancel);
 }
+
+/// Characters that take a phone a few milliseconds to encode.
+const _longBody = 200000;
 
 const _maxModels = 1000;
 const _maxPages = 10;

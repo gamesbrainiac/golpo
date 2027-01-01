@@ -87,6 +87,9 @@ final class SummaryRig {
       [for (var p = 1; p <= 20; p++) markedParagraph(c, p)],
   ];
   Map<int, String> titles = {};
+
+  /// Longer for chapters with more words: nobody reads 1,000 words a second.
+  int chapterMs = summaryChapterMs;
   int playedMs = 0;
   HeardBeforeQuestion? question;
   int? unreadable;
@@ -102,8 +105,7 @@ final class SummaryRig {
     model: () => model,
   );
 
-  void playChapters(double count) =>
-      playedMs = (count * summaryChapterMs).round();
+  void playChapters(double count) => playedMs = (count * chapterMs).round();
 
   Future<HeardText?> heard() async {
     if (chapters.isEmpty) return null;
@@ -131,8 +133,8 @@ final class SummaryRig {
             AudioChapter(
               index: i,
               title: '$i',
-              start: Duration(milliseconds: i * summaryChapterMs),
-              end: Duration(milliseconds: (i + 1) * summaryChapterMs),
+              start: Duration(milliseconds: i * chapterMs),
+              end: Duration(milliseconds: (i + 1) * chapterMs),
             ),
         ],
       ),

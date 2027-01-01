@@ -6,6 +6,7 @@ library;
 import 'dart:convert' show LineSplitter;
 
 import 'name_query.dart';
+import 'pace.dart';
 import 'summary_store.dart' show SummaryKind;
 
 /// One line of an answer: a person or a place.
@@ -30,9 +31,13 @@ const _mostNames = 20;
 
 /// The names in [answer] that stay when they are checked against [paragraphs],
 /// the text that was sent, each as the text writes it. Empty when there are
-/// none, null when the answer cannot be read.
-List<FoundName>? readNames(String answer, List<String> paragraphs) {
-  final book = NameChecker(paragraphs);
+/// none, null when the answer cannot be read. Gives way to other work, because
+/// the text can be a million tokens long.
+Future<List<FoundName>?> readNames(
+  String answer,
+  List<String> paragraphs,
+) async {
+  final book = await NameChecker.of(paragraphs);
   final found = <FoundName>[];
   // Where the entry with a first name is.
   final places = <(SummaryKind, String), int>{};
@@ -48,7 +53,7 @@ List<FoundName>? readNames(String answer, List<String> paragraphs) {
     final parts = match[2]!.split('|');
     final names = <String, String>{};
     for (final part in parts.first.split(';').take(_mostNames)) {
-      final name = book.nameOf(_trim(part, _aroundName));
+      final name = await book.nameOf(_trim(part, _aroundName));
       if (name != null) names.putIfAbsent(NameQuery(name).key, () => name);
     }
     if (names.isEmpty) continue;
@@ -137,11 +142,21 @@ final _quote = RegExp('[$_quotes]');
 
 /// Says which names a text has.
 final class NameChecker {
+  NameChecker._(this._paragraphs);
+
   /// For the text [paragraphs].
-  NameChecker(List<String> paragraphs)
-    : _paragraphs = [for (final p in paragraphs) FoldedText(p)];
+  static Future<NameChecker> of(List<String> paragraphs) async {
+    final pace = Pace();
+    final folded = <FoldedText>[];
+    for (final p in paragraphs) {
+      folded.add(FoldedText(p));
+      await pace.giveWay();
+    }
+    return NameChecker._(folded);
+  }
 
   final List<FoldedText> _paragraphs;
+  final _pace = Pace();
   final _known = <String, String?>{};
 
   /// [name] as the text writes it, or null when the text does not have it or
@@ -149,12 +164,13 @@ final class NameChecker {
   /// start of a sentence does not explain. A single word that only ever starts
   /// a sentence counts too, unless it is also written small. Scripts without
   /// capitals skip this rule.
-  String? nameOf(String name) {
+  Future<String?> nameOf(String name) async {
     final query = NameQuery(name);
-    return _known.putIfAbsent(query.key, () => _find(query));
+    if (_known.containsKey(query.key)) return _known[query.key];
+    return _known[query.key] = await _find(query);
   }
 
-  String? _find(NameQuery query) {
+  Future<String?> _find(NameQuery query) async {
     if (!query.isLongEnough || query.key == 'none') return null;
     // Better than the first one: not at the start of a sentence, where "the
     // Colonel" has one capital too many, and not in a heading in capitals.
@@ -163,6 +179,7 @@ final class NameChecker {
     String? atStart;
     var isSmall = false;
     for (final paragraph in _paragraphs) {
+      if (_pace.isDue) await _pace.rest();
       for (final place in query.placesIn(paragraph)) {
         final (:runes, :start, :end) = place;
         var hasCase = false;

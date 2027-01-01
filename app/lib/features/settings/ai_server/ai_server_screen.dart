@@ -668,6 +668,9 @@ class _FormState extends ConsumerState<_Form> {
         textInputAction: TextInputAction.done,
         decoration: InputDecoration(
           labelText: _company == null ? aiServerTokenLabel : aiServerKeyLabel,
+          helperText: aiServerKeyAdvice(_company),
+          // As many lines as large text needs.
+          helperMaxLines: 10,
         ),
       ),
       if (_replacingToken)

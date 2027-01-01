@@ -22591,11 +22591,11 @@ Log:
 ### SUM-402 Summaries ahead of time while charging
 status: review
 agent: sum-402
-lease: 2027-01-01T01:52:21Z
+lease: 2027-01-01T03:55:45Z
 depends: SUM-305
 group: add-book-summaries
 priority: medium
-updated: 2027-01-01T01:07:21Z
+updated: 2027-01-01T03:10:45Z
 
 Log:
 - 2026-12-29T19:20:25Z lead: added by lead
@@ -22615,6 +22615,8 @@ Log:
 - 2026-12-31T23:05:57Z sum-402: stopped: review fixes committed (dd9a7030); gate 4 stopped; needs gate and second review
 - 2027-01-01T01:03:54Z sum-402: heartbeat
 - 2027-01-01T01:07:21Z sum-402: heartbeat
+- 2027-01-01T03:04:51Z sum-402: heartbeat
+- 2027-01-01T03:10:45Z sum-402: heartbeat
 
 ### SUM-403 Guide: Ollama and LM Studio, what is sent
 status: backlog
@@ -22900,18 +22902,20 @@ Log:
 - 2027-01-01T01:02:44Z lead: added by lead
 
 ### SUM-704 Context sizes up to 1,000,000 tokens
-status: doing
+status: done
 agent: sum-704
-lease: 2027-01-01T03:11:42Z
 depends: SUM-502
 group: add-book-summaries
 priority: high
-updated: 2027-01-01T02:26:42Z
+updated: 2027-01-01T03:50:38Z
 
 Log:
 - 2027-01-01T01:02:44Z lead: added by lead
 - 2027-01-01T02:13:50Z sum-704: claimed
 - 2027-01-01T02:26:42Z sum-704: heartbeat
+- 2027-01-01T03:49:33Z sum-704: heartbeat
+- 2027-01-01T03:50:37Z sum-704: 433c35a5: sizes to 1,000,000, time grows with text, name cap, Anthropic key advice; gate green
+- 2027-01-01T03:50:38Z sum-704: done
 
 ### SUM-705 Several AI sources, one in use for all books
 status: backlog
@@ -22932,4 +22936,14 @@ updated: 2027-01-01T01:05:06Z
 
 Log:
 - 2027-01-01T01:05:06Z lead: added by lead
+
+### SUM-707 Answers as a stream, so that a broken connection is noticed early
+status: backlog
+depends: SUM-704,SUM-705
+group: add-book-summaries
+priority: medium
+updated: 2027-01-01T03:51:02Z
+
+Log:
+- 2027-01-01T03:51:02Z lead: added by lead
 

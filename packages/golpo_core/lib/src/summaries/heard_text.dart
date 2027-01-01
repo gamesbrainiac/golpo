@@ -11,6 +11,7 @@ import '../companion/model/text_model.dart';
 import '../companion/position/word_index.dart';
 import 'heard_plan.dart';
 import 'name_query.dart';
+import 'pace.dart';
 
 /// One paragraph in which a name occurs.
 final class HeardPassage {
@@ -97,7 +98,7 @@ final class HeardText {
   /// The heard paragraphs of [section] of [plan], in order, headings
   /// included; null when the chapter cannot be read.
   Future<List<String>?> paragraphsOf(HeardSection section) async {
-    final pace = _Pace();
+    final pace = Pace();
     final out = <String>[];
     final read = await _eachBlock(section, pace, (_, text) => out.add(text));
     return read ? out : null;
@@ -135,7 +136,7 @@ final class HeardText {
     ];
     if (queries.isEmpty) return const NameNotHeard();
     bool occursIn(String text) => queries.any((q) => q.occursIn(text));
-    final pace = _Pace();
+    final pace = Pace();
     final found = <HeardPassage>[];
     for (final section in plan.sections) {
       final read = await _eachBlock(section, pace, (block, text) {
@@ -187,7 +188,7 @@ final class HeardText {
   /// chapter cannot be read or is not the one the index counted.
   Future<bool> _eachBlock(
     HeardSection section,
-    _Pace pace,
+    Pace pace,
     void Function(int block, String text) visit,
   ) async {
     final words = _index.chapters[section.textChapter];
@@ -239,15 +240,4 @@ int _cut(String text, int at) {
   if (space > 0 && at - space <= 40) return space;
   final low = text.codeUnitAt(at) & 0xFC00 == 0xDC00;
   return low ? at - 1 : at;
-}
-
-/// Lets other work run when this has taken long enough.
-final class _Pace {
-  final Stopwatch _watch = Stopwatch()..start();
-
-  Future<void> giveWay() async {
-    if (_watch.elapsedMilliseconds < 8) return;
-    await Future<void>.delayed(Duration.zero);
-    _watch.reset();
-  }
 }

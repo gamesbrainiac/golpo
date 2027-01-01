@@ -85,6 +85,22 @@ void main() {
     }
   });
 
+  test('a refusal by Anthropic says which key it takes', () {
+    RecapMessage refused(int? status, {AiCompany? by}) => of(
+      SummaryServerFailed(AiServerFailure.refused, statusCode: status),
+      company: by ?? AiCompany.anthropic,
+    );
+    expect(refused(400).text, contains('Use a key for one workspace'));
+    expect(refused(400).steps, contains(RecapStep.aiSettings));
+    for (final status in [null, 404, 413, 529]) {
+      expect(refused(status).text, isNot(contains('key')), reason: '$status');
+    }
+    expect(
+      refused(400, by: AiCompany.openAi).text,
+      isNot(contains('workspace')),
+    );
+  });
+
   test('a refusal of the system leads to its settings', () {
     expect(
       of(const SummaryServerFailed(AiServerFailure.localNetworkRefused))

@@ -5,6 +5,7 @@ library;
 
 import 'dart:async';
 
+import 'package:golpo_bdd/performance_budget.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/src/summaries/token_estimate.dart';
 import 'package:test/test.dart';
@@ -12,6 +13,9 @@ import 'package:test/test.dart';
 import '../support/summary_rig.dart';
 
 const _story = SummarySubject.storySoFar();
+
+/// A word takes this long to read aloud.
+const _wordMs = 400;
 
 const _words = {
   'English':
@@ -454,6 +458,112 @@ void main() {
       expect(tokenCost(passages), greaterThan(tokenCost(summaries)));
       expect(summaries, contains('Chapter 1: Mina'));
       expect(summaries, contains('Chapter 8: Mina'));
+    });
+  });
+
+  group('a large context', () {
+    /// What is sent about Mina, who is in every paragraph of a long book.
+    Future<AskedOf> aboutMina(int contextTokens) async {
+      model().contextTokens = contextTokens;
+      await ready(SummarySubject.character('Mina'), again: true);
+      return model().asked.last;
+    }
+
+    test('a name takes what helps and not all that fits', () async {
+      rig.chapters = [
+        for (var c = 1; c <= 8; c++)
+          [
+            for (var p = 1; p <= 100; p++)
+              'Mina ${markedParagraph(c, p, words: 500)}',
+          ],
+      ];
+      rig
+        ..chapterMs = 100 * 500 * _wordMs
+        ..playChapters(8);
+      final half = await aboutMina(16384);
+      expect(tokenCost(half.text), inInclusiveRange(13000, 16384 - 1024));
+      final before = await aboutMina(32768);
+      expect(tokenCost(before.text), inInclusiveRange(29000, 32768 - 1024));
+      final all = tokenCost(rig.chapters.expand((c) => c).join('\n\n'));
+      expect(all, greaterThan(500000));
+      for (final size in [65536, 131072, 1000000]) {
+        expect((await aboutMina(size)).text, before.text, reason: '$size');
+      }
+      // The first and the latest ones, and what was left out lies between.
+      expect(places(before.text), containsAll(['c1p1', 'c1p2', 'c8p100']));
+      expect(places(before.text), isNot(contains('c4p50')));
+    });
+
+    /// What [work] gives, and the longest time in which nothing else ran.
+    Future<(T, Duration)> longestBlock<T>(Future<T> Function() work) async {
+      var longest = Duration.zero;
+      var last = Duration.zero;
+      final watch = Stopwatch()..start();
+      final timer = Timer.periodic(const Duration(milliseconds: 1), (_) {
+        final gap = watch.elapsed - last;
+        if (gap > longest) longest = gap;
+        last = watch.elapsed;
+      });
+      final result = await work();
+      timer.cancel();
+      return (result, longest);
+    }
+
+    test('a chapter of a million tokens goes out without blocking', () async {
+      const sentence =
+          'The stranger came early in February, one wintry day, through a '
+          'biting wind and a driving snow. ';
+      rig
+        ..chapters = [
+          [for (var p = 0; p < 4800; p++) sentence * 5],
+        ]
+        ..chapterMs = 4800 * 5 * 17 * _wordMs
+        ..playChapters(1);
+      final heard = await rig.heard();
+      final service = SummaryService(
+        heardText: (_) async => heard,
+        heardBefore: (_) async => null,
+        store: rig.store,
+        model: () => rig.model,
+      );
+      // Once in one piece, and once cut into parts of half the size.
+      for (final (context, requests) in [(1000000, 1), (524288, 3)]) {
+        model()
+          ..contextTokens = context
+          ..asked.clear()
+          ..readTokens = (a) => (a.instruction.length + a.text.length) ~/ 4;
+        final (outcome, longest) = await longestBlock(
+          () => service
+              .summarise(rig.bookId, SummarySubject.chapter(0), again: true)
+              .outcome,
+        );
+        expect(outcome, isA<SummaryReady>());
+        expect(model().asked, hasLength(requests));
+        expect(
+          model().asked.take(2).map((a) => a.text).join('\n\n'),
+          startsWith(rig.chapters.single.join('\n\n')),
+        );
+        printOnFailure('$context: longest block $longest');
+        expect(longest, lessThan(budget(const Duration(milliseconds: 100))));
+      }
+      // And for its names, with an answer that is looked for in all of it.
+      for (final (context, requests) in [(1000000, 1), (524288, 2)]) {
+        await rig.world.db.customStatement('DELETE FROM chapter_names');
+        model()
+          ..contextTokens = context
+          ..asked.clear()
+          ..reply = (_) => [
+            'PERSON | February | a month',
+            for (var i = 0; i < 20; i++) 'PERSON | Nobody$i; The stranger | he',
+          ].join('\n');
+        final (outcome, longest) = await longestBlock(
+          () => service.findNames(rig.bookId).outcome,
+        );
+        expect(outcome, isNull);
+        expect(model().asked, hasLength(requests));
+        printOnFailure('names, $context: longest block $longest');
+        expect(longest, lessThan(budget(const Duration(milliseconds: 100))));
+      }
     });
   });
 
