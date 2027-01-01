@@ -14,6 +14,8 @@
 #   node       https://nodejs.org/dist/v24.8.0/SHASUMS256.txt
 #   lefthook   https://github.com/evilmartians/lefthook/releases/download/v2.3.1/lefthook_checksums.txt
 #   gitleaks   https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_checksums.txt
+#   rustc-*, rust-std-*  (read by tools/container/install-rust.sh, also on the developer's Mac: the platform is in the name)
+#              https://static.rust-lang.org/dist/channel-rust-1.100.1.toml (xz_hash fields)
 flutter 3.50.2 amd64 7a625ddf6a3370342e36e9a8b81092150f02455457ba81a17286e1ad0fd71462 https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.50.2-stable.tar.xz
 flutter 3.50.2 arm64 unsupported -
 android-cmdline-tools 17093898 any c71a5ad028f8cd0ed744b0876beb0007f93d082a7ba3e215685bb2b6420da9d3 https://dl.google.com/android/repository/commandlinetools-linux-17093898_latest.zip
@@ -33,3 +35,10 @@ lefthook 2.3.1 amd64 1e533535a5c66244be354d853c7bea61e2de741c71f72b929b3b1beddd3
 lefthook 2.3.1 arm64 c09882b5859bdb9c277a2ef3471c86a32073f2ae0a06bf4537afb7bcb9ab60e0 https://github.com/evilmartians/lefthook/releases/download/v2.3.1/lefthook_2.3.1_Linux_arm64
 gitleaks 8.30.1 amd64 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
 gitleaks 8.30.1 arm64 e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080 https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_arm64.tar.gz
+rustc-aarch64-apple-darwin 1.100.1 any 48a4996564c1abca4cc127fb6c4a074fa3f30a5a4e28541352410507dd994201 https://static.rust-lang.org/dist/2026-11-27/rustc-1.100.1-aarch64-apple-darwin.tar.xz
+rustc-x86_64-unknown-linux-gnu 1.100.1 any e8e8f0a79da23a7526aea34f2da59e96ea8f51e4ef5e5a3831f71f41e63a495e https://static.rust-lang.org/dist/2026-11-27/rustc-1.100.1-x86_64-unknown-linux-gnu.tar.xz
+rust-std-aarch64-apple-darwin 1.100.1 any 8095a1b29a4ea8cc9233515a47aacc7708c2ff79a5b9b914242ce4dff1627b84 https://static.rust-lang.org/dist/2026-11-27/rust-std-1.100.1-aarch64-apple-darwin.tar.xz
+rust-std-x86_64-unknown-linux-gnu 1.100.1 any 27c6ff8ce7d6a968dc98c74e0c214a92a1e7b61d7c2b027189040bc649a4bdc1 https://static.rust-lang.org/dist/2026-11-27/rust-std-1.100.1-x86_64-unknown-linux-gnu.tar.xz
+rust-std-aarch64-linux-android 1.100.1 any d9daf1a486f35c2fa586ec6404c523bdbb45fc5de4bb491a7e5f8c0f6b798e64 https://static.rust-lang.org/dist/2026-11-27/rust-std-1.100.1-aarch64-linux-android.tar.xz
+rust-std-aarch64-apple-ios 1.100.1 any 48dc655243512242e75aa4d7c4006ae7d137acc25e0d03c340a029ff33f6dddc https://static.rust-lang.org/dist/2026-11-27/rust-std-1.100.1-aarch64-apple-ios.tar.xz
+rust-std-aarch64-apple-ios-sim 1.100.1 any 4e9d34e7b0beac7b0eec7299b9eac24b9ca8f75a72a164096f19c31f675823a7 https://static.rust-lang.org/dist/2026-11-27/rust-std-1.100.1-aarch64-apple-ios-sim.tar.xz

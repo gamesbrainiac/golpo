@@ -25,6 +25,11 @@ image holds no secrets, no SSH keys and no apt lists. Pub, Gradle and npm caches
 `/home/golpo` (`PUB_CACHE`, `GRADLE_USER_HOME`, `NPM_CONFIG_CACHE`); the Android SDK at
 `/opt/android-sdk` stays writable for Gradle. `GOLPO_IN_CONTAINER=1` is set.
 
+The pinned Rust, which builds the speech recogniser of the app, is in `/opt/golpo-rust`, but only in an image made on an Intel or
+AMD computer: on an Apple silicon Mac the emulation crashes on the Rust compiler, and the image is made without it. There
+`make container-build-android` therefore stops with a sentence about Rust; build with `make build-android-store` on the Mac.
+`make container-check` works: the tests that need the library skip.
+
 Inside the container there is no `fvm`: `tools/lib/toolchain.sh` falls back to the bare `dart` and
 `flutter` on `PATH`, so the make targets work unchanged.
 

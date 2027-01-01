@@ -21,6 +21,7 @@ function copyOfRepo() {
   const root = mkdtempSync(join(tmpdir(), 'golpo-notices-'));
   for (const rel of [
     'packages/golpo_plugin_host/native/quickjs',
+    'packages/golpo_speech/native/tinyasr/LICENSE',
     'packages/plugin_sdk/LICENSE',
     NEVER_RELEASED_FILE,
     OPEN_ONLY_FILE,
@@ -50,6 +51,17 @@ describe('the committed notice assets', () => {
       assert.ok(quickjs[1].startsWith(licence), `${edition}: the entry does not start with the LICENSE file text`);
       assert.match(quickjs[1], /Copyright \(c\) 2023 Marcin Kolny/, 'a notice that only a source header carries is missing');
       assert.match(quickjs[1], /UNICODE LICENSE V3/);
+    }
+  });
+
+  it('carry the licences of the speech recogniser and credit what its speech data was made from', () => {
+    const licence = readFileSync(join(repo, 'packages/golpo_speech/native/tinyasr/LICENSE'), 'utf8').trimEnd();
+    for (const edition of EDITIONS) {
+      const entries = new Map(json(repo, assetPath(edition)).entries);
+      assert.ok(entries.get('TinyASR')?.includes(licence), `${edition}: no Apache licence of TinyASR`);
+      assert.match(entries.get('TinyASR'), /YODAS v3.*ESPnet[\s\S]*creativecommons\.org\/licenses\/by\/3\.0/);
+      assert.match(entries.get('Silero VAD') ?? '', /Copyright \(c\) 2020-present Silero Team/);
+      assert.match(entries.get('Rust standard library') ?? '', /The Rust Project Contributors/);
     }
   });
 

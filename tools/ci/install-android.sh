@@ -42,5 +42,7 @@ part android-build-tools "$ANDROID_BUILD_TOOLS" "build-tools/$ANDROID_BUILD_TOOL
 part android-platform-tools "$ANDROID_PLATFORM_TOOLS" platform-tools
 part android-cmake "$ANDROID_CMAKE" "cmake/$ANDROID_CMAKE"
 part android-ndk "$ANDROID_NDK" "ndk/$ANDROID_NDK"
+# The compiler of the speech recogniser (packages/golpo_speech), pinned and checked in the same way, and owned by root as well.
+sh "$root/tools/container/install-rust.sh" /opt/golpo-rust
 echo "ci: Android SDK ready in $sdk (platforms $ANDROID_COMPILE_SDK and $ANDROID_PLUGIN_SDK, build-tools $ANDROID_BUILD_TOOLS, NDK $ANDROID_NDK, CMake $ANDROID_CMAKE)"
 df -h "$sdk"

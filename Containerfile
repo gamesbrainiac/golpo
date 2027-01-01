@@ -29,7 +29,7 @@ ENV LANG=C.UTF-8 \
     PATH=/opt/flutter/bin:/opt/flutter/bin/cache/dart-sdk/bin:/home/golpo/.pub-cache/bin:/opt/node/bin:/opt/android-sdk/cmdline-tools/latest/bin:/opt/android-sdk/platform-tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 # Version pins and checksum table: the only inputs that change when a tool is bumped.
-COPY tools/versions.env tools/container/checksums.txt tools/container/fetch.sh /opt/golpo-build/
+COPY tools/versions.env tools/container/checksums.txt tools/container/fetch.sh tools/container/install-rust.sh /opt/golpo-build/
 
 # 1. System packages and the JDK (JDK_VERSION is a major version; Debian supplies the patch level).
 RUN . /opt/golpo-build/versions.env \
@@ -87,14 +87,17 @@ RUN dart --disable-analytics >/dev/null \
  && flutter precache --android --no-ios --no-web --no-linux --no-windows --no-macos --no-fuchsia \
  && rm -rf "$PUB_CACHE"/_temp
 
-# 7. /bin/sh is bash, as on the macOS host: repo scripts run with `sh` use `set -o pipefail` (dash rejects it).
+# 7. The pinned Rust that builds the speech recogniser of the app (packages/golpo_speech), root-owned.
+#    Under the emulation of an Apple silicon Mac rustc crashes (exit 4): the image is then made without it (docs/dev-container.md).
+#    /bin/sh is bash, as on the macOS host: repo scripts run with `sh` use `set -o pipefail` (dash rejects it).
 #    Also clang for Dart native-asset build hooks (native_toolchain_c needs clang on Linux; golpo_plugin_host
 #    compiles quickjs-ng and the workspace tests need it). Last and root-only so the layers above stay cached (FND-304).
 USER root
 RUN apt-get update \
  && apt-get install -y --no-install-recommends clang lld libc6-dev \
  && ln -sf /bin/bash /bin/sh \
- && rm -rf /var/lib/apt/lists/* /var/cache/apt/*
+ && rm -rf /var/lib/apt/lists/* /var/cache/apt/* \
+ && { sh /opt/golpo-build/install-rust.sh /opt/golpo-rust || [ $? -eq 4 ]; }
 USER golpo
 
 WORKDIR /work

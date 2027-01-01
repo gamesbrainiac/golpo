@@ -25,6 +25,10 @@ else
   echo "warning: $(bash -c 'source "$1"' _ "$SCRIPT_DIR/android/env.sh" 2>&1 | head -1)" >&2
 fi
 
+# The pinned Rust for the speech recogniser in the app (packages/golpo_speech): about 170 MB to load, once, unpacked into
+# ~/.cache/golpo/rust and nowhere else. Only app builds need it, so setup goes on without it.
+sh "$SCRIPT_DIR/container/install-rust.sh" || echo "warning: no Rust: the Android and iPhone apps cannot be built here, and the tests of the speech recogniser are skipped" >&2
+
 # Pre-commit hook: the secret scan, nothing else (task 5.2). Not needed to build or test, so when it cannot be
 # installed (lefthook missing, a hook of your own, a core.hooksPath) the installer says why and setup still succeeds.
 # Git worktrees share the hooks folder with the main checkout, so this also switches the hook on for them.

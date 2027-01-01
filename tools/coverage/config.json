@@ -8,6 +8,7 @@
   "notMeasured": [
     { "name": "plugin_sdk", "why": "vitest needs its coverage package (@vitest/coverage-v8), a new development dependency the owner has not approved" },
     { "name": "plugins/*", "why": "same reason as plugin_sdk: vitest without its coverage package" },
+    { "name": "golpo_speech", "why": "its figure depends on the computer: the tests of the library skip without Rust or without the speech data, which Golpo never loads for a test" },
     { "name": "golpo_engine_hook", "why": "no tests; one file that only re-exports the native engine hook" }
   ],
   "exclude": [
