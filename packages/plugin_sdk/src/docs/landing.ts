@@ -311,7 +311,11 @@ export function renderLanding(sources: LandingSources): string {
     ],
     [
       "Where does the text go when I ask for a summary?",
-      "To the AI you chose, and nowhere else: a server of your own, or an AI company that you use with your own key. You can save several, but all books use the one you pick, and Golpo never switches by itself. Golpo sends parts of the book’s text up to where you’ve listened, the people and places it found, the name you ask about, and instructions for the summary. It doesn’t send the title, the author, file names, your library or your position. With a company, the text goes over the internet, the company’s own terms apply, and it may charge you. Golpo asks you before it first sends text to each of them, and you can withdraw your consent in Settings. Until you set one up, nothing is sent. “Prepare while charging” is off until you turn it on. Golpo then also sends chapters you’ve finished without waiting for you to ask, but only while Golpo is still running, the device is charging and the network has no data limit. It needs an https address, unless the server runs on the device itself.",
+      "To the AI you chose, and nowhere else: a server of your own, or an AI company that you use with your own key. You can save several, but all books use the one you pick, and Golpo never switches by itself. Golpo sends parts of the book’s text up to where you’ve listened, the people and places it found, the name you ask about, and instructions for the summary. It doesn’t send the title, the author, file names, your library or your position. With a company, the text goes over the internet, the company’s own terms apply, and it may charge you. Golpo asks you before it first sends text to each of them, and you can withdraw your consent in Settings. Until you set one up, nothing is sent.",
+    ],
+    [
+      "Does Golpo ever send text without me asking?",
+      "Only if you turn on “Prepare while charging”, which is off at first. Golpo then also sends the chapters you’ve finished, to the same AI, so a summary is ready sooner. It does that only while Golpo is still running, the device is charging and the network has no data limit. It needs an https address, unless the server runs on the device itself.",
     ],
     ["Is it free?", "Yes. Golpo is open source under the MIT licence."],
   ];

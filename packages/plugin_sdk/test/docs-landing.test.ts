@@ -277,7 +277,7 @@ describe("the landing page", () => {
     expect(html).toContain(".js .pane-label { display: none; }");
     expect(html).toContain('id="pane-text"');
     expect(html).toContain('id="pane-cover"');
-    expect(html.match(/<details>/g)).toHaveLength(6);
+    expect(html.match(/<details>/g)).toHaveLength(7);
     expect(html).toContain("prefers-reduced-motion: reduce");
     expect(html).toContain(":focus-visible");
   });
