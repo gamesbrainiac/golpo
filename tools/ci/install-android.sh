@@ -5,7 +5,7 @@
 # The SDK stays owned by root and holds no accepted licence, on purpose: the build runs as `golpo`, so when Gradle needs a part
 # that is not pinned here it stops with the name of the part and cannot fetch it unchecked. Then pin that part.
 # Run as root from the repository root. Idempotent: skips a part whose directory is already there (restored from the CI cache).
-# ANDROID_HOME names the folder (default /opt/android-sdk).
+# ANDROID_HOME names the folder (default /opt/android-sdk); GOLPO_RUST_DIR is for the test only.
 # Usage: sh tools/ci/install-android.sh
 set -eu
 root=$(cd "$(dirname "$0")/../.." && pwd)
@@ -43,6 +43,6 @@ part android-platform-tools "$ANDROID_PLATFORM_TOOLS" platform-tools
 part android-cmake "$ANDROID_CMAKE" "cmake/$ANDROID_CMAKE"
 part android-ndk "$ANDROID_NDK" "ndk/$ANDROID_NDK"
 # The compiler of the speech recogniser (packages/golpo_speech), pinned and checked in the same way, and owned by root as well.
-sh "$root/tools/container/install-rust.sh" /opt/golpo-rust
+sh "$root/tools/container/install-rust.sh" "${GOLPO_RUST_DIR:-/opt/golpo-rust}"
 echo "ci: Android SDK ready in $sdk (platforms $ANDROID_COMPILE_SDK and $ANDROID_PLUGIN_SDK, build-tools $ANDROID_BUILD_TOOLS, NDK $ANDROID_NDK, CMake $ANDROID_CMAKE)"
 df -h "$sdk"
