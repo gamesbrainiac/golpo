@@ -892,6 +892,7 @@ agents:
   sum-504: { model: sonnet, role: builder }
   sum-502: { model: opus, role: builder }
   sum-701: { model: opus, role: builder }
+  sum-704: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -22860,12 +22861,11 @@ Log:
 - 2027-01-01T02:02:23Z sum-504: done
 
 ### SUM-701 Trial: find people and places with the chapter summary
-status: doing
+status: done
 agent: sum-701
-lease: 2027-01-01T02:46:37Z
 group: add-book-summaries
 priority: high
-updated: 2027-01-01T02:01:37Z
+updated: 2027-01-01T02:29:22Z
 
 Log:
 - 2027-01-01T01:02:44Z lead: added by lead
@@ -22873,6 +22873,9 @@ Log:
 - 2027-01-01T01:31:20Z sum-701: heartbeat
 - 2027-01-01T01:48:26Z sum-701: heartbeat
 - 2027-01-01T02:01:37Z sum-701: heartbeat
+- 2027-01-01T02:18:32Z sum-701: heartbeat
+- 2027-01-01T02:29:21Z sum-701: Decision in design.md D20: second request over the chapter text plus a numbered join request; 75 of 75 main people with Gemma 4 26B, no wrong join accepted
+- 2027-01-01T02:29:22Z sum-701: done
 
 ### SUM-702 People and places found, checked, joined and stored
 status: backlog
@@ -22895,14 +22898,18 @@ Log:
 - 2027-01-01T01:02:44Z lead: added by lead
 
 ### SUM-704 Context sizes up to 1,000,000 tokens
-status: backlog
+status: doing
+agent: sum-704
+lease: 2027-01-01T03:11:42Z
 depends: SUM-502
 group: add-book-summaries
 priority: high
-updated: 2027-01-01T01:02:44Z
+updated: 2027-01-01T02:26:42Z
 
 Log:
 - 2027-01-01T01:02:44Z lead: added by lead
+- 2027-01-01T02:13:50Z sum-704: claimed
+- 2027-01-01T02:26:42Z sum-704: heartbeat
 
 ### SUM-705 Several AI sources, one in use for all books
 status: backlog
