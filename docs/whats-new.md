@@ -9,6 +9,13 @@ build on the [releases page](https://github.com/gamesbrainiac/golpo/releases), f
 - When there is nothing to tell, the text is exactly: Nothing that you would notice in the app. Write it only when it
   is true. Without a new section the page says that no notes were written for the build.
 
+## 2027-01-01 (2)
+
+- Settings has a new look: a short list in place of one long page. Each section has its own icon and a line that says how it is set. Tap it for its page. On a tablet on its side, the list and the page stand next to each other.
+- A book in the library that has a text shows a small open book on its cover.
+- There is more room between the round "+" in the library and the books below it.
+- AI summaries: when an answer of the AI breaks off in the middle, Golpo now notices after about 5 minutes at most, and no longer after up to 3 hours. You can then try again.
+
 ## 2027-01-01
 
 - New in the "Recap" tab: Golpo finds the people and places of your book by itself, so you no longer type their names. They are listed below the story so far, each with a short line. Tap one for a summary. "Someone missing?" is for a name the AI overlooked.
