@@ -986,6 +986,11 @@ class AudioTextMaps extends Table {
   /// never words.
   BlobColumn get body => blob().nullable()();
 
+  /// The random name of the file with the words heard so far, outside the
+  /// database because the device's own backup copies it; null before the first
+  /// words and when [done]. A file that no row names does not count.
+  TextColumn get heardFile => text().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {partId};
 
@@ -993,36 +998,6 @@ class AudioTextMaps extends Table {
   List<String> get customConstraints => [
     'CHECK (("version" IS NULL) = ("body" IS NULL))',
     'CHECK ("done" = 0 OR "body" IS NOT NULL)',
+    'CHECK ("done" = 0 OR "heard_file" IS NULL)',
   ];
-}
-
-/// The words heard so far in an audio file whose map is not done
-/// (follow-the-audio design D4, schema v13), one row for each piece listened
-/// to, so that keeping a minute of work writes that minute only. Content of
-/// the book: never logged and never in a library backup, and deleted when the
-/// map is done.
-@DataClassName('HeardPieceRow')
-class HeardPieceRows extends Table {
-  @override
-  String get tableName => 'heard_pieces';
-
-  /// The audio file.
-  TextColumn get partId =>
-      text().references(AudioTextMaps, #partId, onDelete: KeyAction.cascade)();
-
-  /// Where the piece starts in the file.
-  IntColumn get fromMs =>
-      integer().check(const CustomExpression<bool>('"from_ms" >= 0'))();
-
-  /// Where it ends.
-  IntColumn get toMs => integer()();
-
-  /// The words with their times, as `encodeHeardPiece` writes them.
-  BlobColumn get body => blob()();
-
-  @override
-  Set<Column<Object>> get primaryKey => {partId, fromMs};
-
-  @override
-  List<String> get customConstraints => ['CHECK ("to_ms" > "from_ms")'];
 }

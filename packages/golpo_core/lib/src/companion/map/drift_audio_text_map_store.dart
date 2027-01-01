@@ -1,5 +1,5 @@
-/// The maps in the library database: `audio_text_map_books`,
-/// `audio_text_maps` and `heard_pieces` (schema v13).
+/// The maps in the library database, `audio_text_map_books` and
+/// `audio_text_maps` (schema v13), and the words heard in files beside it.
 ///
 /// The cascades of the tables remove everything with the book, with the text
 /// and, file by file, when the audio of a book is replaced. Any unlink removes
@@ -7,9 +7,18 @@
 /// two fingerprints, made of what the library has anyway: of the text its
 /// SHA-256 and the version of its converter, of an audio file its length and
 /// its size.
+///
+/// The words heard of a file that is not done lie in a file of a directory that
+/// the device's own backups leave out. The database decides what counts: the
+/// row of the audio file has the random name of its file, a new row gets a new
+/// name, and a file that no row names is never read. Names go away in the
+/// database first and the files after it, when the store did it or hears of it;
+/// [DriftAudioTextMapStore.cleanUp] removes what an app that was killed in
+/// between, or a file that could not be deleted, left behind.
 library;
 
 import 'dart:async';
+import 'dart:math';
 
 import 'package:drift/drift.dart';
 
@@ -20,25 +29,51 @@ import 'audio_text_map_store.dart';
 import 'book_audio_map.dart';
 import 'heard_piece.dart';
 import 'heard_piece_codec.dart';
+import 'heard_word_files.dart';
+import 'heard_word_log.dart';
 import 'map_join.dart';
 import 'map_result.dart';
 
 /// See the library comment.
 final class DriftAudioTextMapStore implements AudioTextMapStore {
-  /// The store over [_db].
-  DriftAudioTextMapStore(this._db);
+  /// The store over [_db], with the words heard in [_words]. Only one store may
+  /// use a database and its files at a time. [close] it when it is not needed
+  /// any more but the database is.
+  DriftAudioTextMapStore(this._db, this._words) {
+    _gone = _db
+        .tableUpdates(
+          TableUpdateQuery.onTable(_files, limitUpdateKind: UpdateKind.delete),
+        )
+        .asyncMap((_) => _sweep())
+        .listen(null);
+  }
 
   final LibraryDatabase _db;
+  final HeardWordFiles _words;
+  late final HeardWordLog _log = HeardWordLog(_words);
+  late final StreamSubscription<void> _gone;
+  final Random _random = Random.secure();
+
+  /// Told when a piece was kept. No table has this name.
+  static const _heardUpdate = TableUpdate('heard_words');
+
+  Future<void> _sweeping = Future.value();
+
+  /// Ends the watch for rows that go away with a book or a text, and waits for
+  /// the files that are being deleted.
+  Future<void> close() async {
+    await _gone.cancel();
+    await _sweeping;
+  }
 
   $AudioTextMapBooksTable get _books => _db.audioTextMapBooks;
   $AudioTextMapsTable get _files => _db.audioTextMaps;
-  $HeardPieceRowsTable get _pieces => _db.heardPieceRows;
 
   @override
   Stream<BookAudioMap?> watchMap(String bookId, {required int textWords}) {
     // Maps that did not change are neither read again nor told again.
     final known = <String, (Uint8List, AudioTextMap)>{};
-    return _ticks({})
+    return _ticks()
         .asyncMap(
           (_) => _db.transaction(() async {
             final basis = await _clean(bookId);
@@ -51,23 +86,34 @@ final class DriftAudioTextMapStore implements AudioTextMapStore {
   }
 
   @override
-  Stream<BookMapStatus> watchStatus(String bookId) =>
-      _ticks({_pieces}).asyncMap((_) => status(bookId)).distinct();
+  Stream<BookMapStatus> watchStatus(String bookId) => Stream<void>.multi((out) {
+    final sources = [
+      _ticks().listen(out.add, onError: out.addError, onDone: out.close),
+      _db
+          .tableUpdates(TableUpdateQuery.onTableName(_heardUpdate.table))
+          .listen(out.add),
+    ];
+    out
+      ..onPause = () {
+        for (final s in sources) {
+          s.pause();
+        }
+      }
+      ..onResume = () {
+        for (final s in sources) {
+          s.resume();
+        }
+      }
+      ..onCancel = () => [for (final s in sources) s.cancel()].wait;
+  }).asyncMap((_) => status(bookId)).distinct();
 
   /// An event at once and after every change that can concern a map.
-  Stream<void> _ticks(Set<ResultSetImplementation<Object?, Object?>> more) =>
-      _db
-          .customSelect(
-            'SELECT 1',
-            readsFrom: {
-              _books,
-              _files,
-              _db.companionTexts,
-              _db.bookParts,
-              ...more,
-            },
-          )
-          .watch();
+  Stream<void> _ticks() => _db
+      .customSelect(
+        'SELECT 1',
+        readsFrom: {_books, _files, _db.companionTexts, _db.bookParts},
+      )
+      .watch();
 
   static bool _same(BookAudioMap? a, BookAudioMap? b) {
     if (a == null || b == null) return a == b;
@@ -86,21 +132,10 @@ final class DriftAudioTextMapStore implements AudioTextMapStore {
     final rows = {
       for (final r in await _fileRows(bookId)) r.read(_files.partId): r,
     };
-    final length = (_pieces.toMs - _pieces.fromMs).sum();
     final heard = {
-      for (final r
-          in await (_db.selectOnly(_pieces).join([
-                  innerJoin(
-                    _files,
-                    _files.partId.equalsExp(_pieces.partId),
-                    useColumns: false,
-                  ),
-                ])
-                ..addColumns([_pieces.partId, length])
-                ..where(_files.bookId.equals(bookId))
-                ..groupBy([_pieces.partId]))
-              .get())
-        r.read(_pieces.partId): r.read(length)!,
+      for (final file in basis.files)
+        if (rows[file.id]?.read(_files.heardFile) case final name?)
+          file.id: await _log.heardMs(name, durationMs: file.durationMs),
     };
     return BookMapStatus(
       refusal: MapRefusal.values.asNameMap()[book?.refusal],
@@ -154,71 +189,57 @@ final class DriftAudioTextMapStore implements AudioTextMapStore {
   @override
   Future<List<HeardPiece>> heard(MapBasis basis) => _db.transaction(() async {
     if (await _clean(basis.bookId) != basis) return const [];
-    final pieces = <HeardPiece>[];
-    for (final (f, file) in basis.files.indexed) {
-      final rows =
-          await (_db.select(_pieces)
-                ..where((t) => t.partId.equals(file.id))
-                ..orderBy([(t) => OrderingTerm.asc(t.fromMs)]))
-              .get();
-      var end = 0;
-      for (final row in rows) {
-        final piece = row.fromMs < end || row.toMs > file.durationMs
-            ? null
-            : decodeHeardPiece(
-                row.body,
-                file: f,
-                fromMs: row.fromMs,
-                toMs: row.toMs,
-              );
-        if (piece == null) {
-          await _db.delete(_pieces).delete(row);
-          continue;
-        }
-        pieces.add(piece);
-        end = row.toMs;
-      }
-    }
-    return pieces;
+    final names = {
+      for (final r in await _fileRows(basis.bookId))
+        r.read(_files.partId): r.read(_files.heardFile),
+    };
+    return [
+      for (final (f, file) in basis.files.indexed)
+        if (names[file.id] case final name?)
+          ...await _log.read(name, file: f, durationMs: file.durationMs),
+    ];
   });
 
   @override
-  Future<bool> keepHeard(MapBasis basis, HeardPiece piece) {
+  Future<bool> keepHeard(MapBasis basis, HeardPiece piece) async {
     final body = encodeHeardPiece(piece);
     final HeardPiece(:file, :fromMs, :toMs) = piece;
     if (fromMs < 0 || toMs <= fromMs || toMs > basis.files[file].durationMs) {
       throw ArgumentError.value(piece, 'piece', 'outside the audio');
     }
-    return _write(basis, () async {
-      final row = await _fileRow(basis, file);
-      final id = basis.files[file].id;
-      final overlap =
-          await (_db.selectOnly(_pieces)
-                ..addColumns([_pieces.fromMs])
-                ..where(
-                  _pieces.partId.equals(id) &
-                      _pieces.fromMs.isSmallerThanValue(toMs) &
-                      _pieces.toMs.isBiggerThanValue(fromMs),
-                )
-                ..limit(1))
-              .get();
-      if (row.done || overlap.isNotEmpty) {
-        throw ArgumentError.value(piece, 'piece', 'listened to twice');
-      }
-      await _db
-          .into(_pieces)
-          .insert(
-            HeardPieceRowsCompanion.insert(
-              partId: id,
-              fromMs: fromMs,
-              toMs: toMs,
-              body: body,
+    HeardWordAppend? added;
+    try {
+      return await _write(basis, () async {
+        final row = await _fileRow(basis, file);
+        if (row.done) {
+          throw ArgumentError.value(piece, 'piece', 'listened to twice');
+        }
+        final id = basis.files[file].id;
+        final name = row.heardFile ?? _newName();
+        if (row.heardFile == null || row.starts > 1) {
+          await _update(
+            id,
+            AudioTextMapsCompanion(
+              heardFile: Value(name),
+              starts: Value(min(row.starts, 1)),
             ),
           );
-      if (row.starts > 1) {
-        await _update(id, const AudioTextMapsCompanion(starts: Value(1)));
+        }
+        // Last, so that after it only the commit can fail.
+        added = await _log.append(
+          name,
+          piece,
+          body,
+          durationMs: basis.files[file].durationMs,
+        );
+        _db.notifyUpdates({_heardUpdate});
+      });
+    } on Object {
+      if (added case final added?) {
+        await _db.transaction(() => _log.takeBack(added));
       }
-    });
+      rethrow;
+    }
   }
 
   @override
@@ -226,11 +247,11 @@ final class DriftAudioTextMapStore implements AudioTextMapStore {
     MapBasis basis,
     BookAudioMap map, {
     Set<int> done = const {},
-  }) {
+  }) async {
     if (map.files.length != basis.files.length) {
       throw ArgumentError.value(map, 'map', 'another number of files');
     }
-    return _write(basis, () async {
+    final kept = await _write(basis, () async {
       final old = {
         for (final r in await _rowsWithBody(basis.bookId)) r.partId: r,
       };
@@ -260,15 +281,13 @@ final class DriftAudioTextMapStore implements AudioTextMapStore {
             body: Value(body),
             done: Value(isDone),
             starts: isDone ? const Value(0) : const Value.absent(),
+            heardFile: isDone ? const Value(null) : const Value.absent(),
           ),
         );
-        if (isDone) {
-          await (_db.delete(
-            _pieces,
-          )..where((t) => t.partId.equals(file.id))).go();
-        }
       }
     });
+    if (done.isNotEmpty) await _sweep();
+    return kept;
   }
 
   @override
@@ -304,19 +323,22 @@ final class DriftAudioTextMapStore implements AudioTextMapStore {
   });
 
   @override
-  Future<bool> refuse(MapBasis basis, MapRefusal why) =>
-      _write(basis, () async {
-        await (_db.delete(
-          _files,
-        )..where((t) => t.bookId.equals(basis.bookId))).go();
-        await _updateBook(
-          basis.bookId,
-          AudioTextMapBooksCompanion(
-            refusal: Value(why.name),
-            refusedAudio: Value(basis.audioPrint),
-          ),
-        );
-      });
+  Future<bool> refuse(MapBasis basis, MapRefusal why) async {
+    final kept = await _write(basis, () async {
+      await (_db.delete(
+        _files,
+      )..where((t) => t.bookId.equals(basis.bookId))).go();
+      await _updateBook(
+        basis.bookId,
+        AudioTextMapBooksCompanion(
+          refusal: Value(why.name),
+          refusedAudio: Value(basis.audioPrint),
+        ),
+      );
+    });
+    await _sweep();
+    return kept;
+  }
 
   @override
   Future<void> stop(String bookId) => _db.transaction(() async {
@@ -347,8 +369,10 @@ final class DriftAudioTextMapStore implements AudioTextMapStore {
   });
 
   @override
-  Future<void> forgetUnfinished() =>
-      (_db.delete(_files)..where((t) => t.done.not())).go();
+  Future<void> forgetUnfinished() async {
+    await (_db.delete(_files)..where((t) => t.done.not())).go();
+    await _sweep();
+  }
 
   @override
   Future<void> cleanUp() async {
@@ -356,7 +380,48 @@ final class DriftAudioTextMapStore implements AudioTextMapStore {
     for (final row in await ids.get()) {
       await _db.transaction(() => _clean(row.read(_books.bookId)!));
     }
+    await _sweep();
   }
+
+  /// Deletes the files that no row names. In a transaction, so that nobody
+  /// makes a file meanwhile. What cannot be deleted now is never read and goes
+  /// at the next time.
+  Future<void> _sweep() {
+    final sweep = _deleteUnnamed();
+    _sweeping = [_sweeping, sweep].wait;
+    return sweep;
+  }
+
+  Future<void> _deleteUnnamed() async {
+    try {
+      if ((await _words.names()).isEmpty) return;
+      await _db.transaction(() async {
+        final rows = _db.selectOnly(_files)
+          ..addColumns([_files.heardFile])
+          ..where(_files.heardFile.isNotNull());
+        final named = {
+          for (final r in await rows.get()) r.read(_files.heardFile)!,
+        };
+        _log.keepOnly(named);
+        for (final name in await _words.names()) {
+          if (named.contains(name)) continue;
+          try {
+            await _words.delete(name);
+          } on Object {
+            continue;
+          }
+        }
+      });
+    } on Object {
+      return;
+    }
+  }
+
+  /// 128 random bits.
+  String _newName() => [
+    for (var i = 0; i < 16; i++)
+      _random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+  ].join();
 
   /// Removes what is out of date of [bookId] and gives what it has now. Reads
   /// no map and no words.
@@ -478,6 +543,7 @@ final class DriftAudioTextMapStore implements AudioTextMapStore {
               _files.done,
               _files.leftOut,
               _files.version,
+              _files.heardFile,
             ])
             ..where(_files.bookId.equals(bookId)))
           .get();
@@ -486,17 +552,24 @@ final class DriftAudioTextMapStore implements AudioTextMapStore {
     _files,
   )..where((t) => t.bookId.equals(bookId) & t.body.isNotNull())).get();
 
-  /// How often file [file] was begun and whether it is done; its row is made
-  /// when there is none.
-  Future<({int starts, bool done})> _fileRow(MapBasis basis, int file) async {
+  /// How often file [file] was begun, whether it is done and where its words
+  /// are; its row is made when there is none.
+  Future<({int starts, bool done, String? heardFile})> _fileRow(
+    MapBasis basis,
+    int file,
+  ) async {
     final (:id, :print, durationMs: _) = basis.files[file];
     final row =
         await (_db.selectOnly(_files)
-              ..addColumns([_files.starts, _files.done])
+              ..addColumns([_files.starts, _files.done, _files.heardFile])
               ..where(_files.partId.equals(id)))
             .getSingleOrNull();
     if (row != null) {
-      return (starts: row.read(_files.starts)!, done: row.read(_files.done)!);
+      return (
+        starts: row.read(_files.starts)!,
+        done: row.read(_files.done)!,
+        heardFile: row.read(_files.heardFile),
+      );
     }
     await _db
         .into(_files)
@@ -507,7 +580,7 @@ final class DriftAudioTextMapStore implements AudioTextMapStore {
             audioPrint: print,
           ),
         );
-    return (starts: 0, done: false);
+    return (starts: 0, done: false, heardFile: null);
   }
 
   Future<void> _update(String id, AudioTextMapsCompanion to) =>

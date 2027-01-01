@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/library_import_io.dart';
 import 'package:test/test.dart';
 
 import '../support/backup_test_support.dart';
@@ -75,7 +76,10 @@ void registerFollowTheAudioSteps(StepRegistry registry) {
       args,
     ) async {
       final device = ctx.state['device'] = await _bookWithText();
-      final store = ctx.state['store'] = DriftAudioTextMapStore(device.db);
+      final store = ctx.state['store'] = DriftAudioTextMapStore(
+        device.db,
+        IoHeardWordFiles(heardWordsDirectory().path),
+      );
       // The listener marked a place, and the map did not touch it.
       await _mark(device.db, 300);
       final basis = (await store.basisOf('x'))!;
@@ -119,7 +123,11 @@ void registerFollowTheAudioSteps(StepRegistry registry) {
       args,
     ) async {
       final device = await _bookWithText();
-      final store = DriftAudioTextMapStore(device.db);
+      final files = heardWordsDirectory();
+      final store = DriftAudioTextMapStore(
+        device.db,
+        IoHeardWordFiles(files.path),
+      );
       final basis = (await store.basisOf('x'))!;
       await store.keepHeard(
         basis,
@@ -135,11 +143,13 @@ void registerFollowTheAudioSteps(StepRegistry registry) {
         BookAudioMap([evenMap(1, 50, durationMs: 60000, untilMs: 20000)]),
       );
       expect((await store.status('x')).state, BookMapState.inPart);
-      // The database has both in plain bytes, so they would be seen.
+      // Both are kept in plain bytes, so they would be seen; the words not in
+      // the database, which the device's own backup copies.
       final db = device.db;
-      final words = (await db.select(db.heardPieceRows).getSingle()).body;
+      final MapEntry(key: name, value: words) = filesIn(files).entries.single;
       final map = (await db.select(db.audioTextMaps).getSingle()).body!;
       expect(latin1.decode(words), contains('Quillfeather'));
+      ctx.state['name'] = name;
       ctx.state['map'] = map;
       ctx.state['backup'] = await device.export();
     })
@@ -163,8 +173,10 @@ void registerFollowTheAudioSteps(StepRegistry registry) {
           base64Encode(map),
           'GATM',
           'GHWD',
+          'GHWF',
+          ctx.state['name']! as String,
           'audio_text_map',
-          'heard_pieces',
+          'heard_file',
         ]) {
           expect(bytes, isNot(contains(held)), reason: '$held in $name');
         }

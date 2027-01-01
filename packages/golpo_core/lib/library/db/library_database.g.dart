@@ -11614,6 +11614,17 @@ class $AudioTextMapsTable extends AudioTextMaps
     type: DriftSqlType.blob,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _heardFileMeta = const VerificationMeta(
+    'heardFile',
+  );
+  @override
+  late final GeneratedColumn<String> heardFile = GeneratedColumn<String>(
+    'heard_file',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     partId,
@@ -11624,6 +11635,7 @@ class $AudioTextMapsTable extends AudioTextMaps
     leftOut,
     version,
     body,
+    heardFile,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -11691,6 +11703,12 @@ class $AudioTextMapsTable extends AudioTextMaps
         body.isAcceptableOrUnknown(data['body']!, _bodyMeta),
       );
     }
+    if (data.containsKey('heard_file')) {
+      context.handle(
+        _heardFileMeta,
+        heardFile.isAcceptableOrUnknown(data['heard_file']!, _heardFileMeta),
+      );
+    }
     return context;
   }
 
@@ -11732,6 +11750,10 @@ class $AudioTextMapsTable extends AudioTextMaps
         DriftSqlType.blob,
         data['${effectivePrefix}body'],
       ),
+      heardFile: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}heard_file'],
+      ),
     );
   }
 
@@ -11767,6 +11789,11 @@ class AudioTextMapRow extends DataClass implements Insertable<AudioTextMapRow> {
   /// The map, as `encodeAudioTextMap` writes it: times and numbers of words,
   /// never words.
   final Uint8List? body;
+
+  /// The random name of the file with the words heard so far, outside the
+  /// database because the device's own backup copies it; null before the first
+  /// words and when [done]. A file that no row names does not count.
+  final String? heardFile;
   const AudioTextMapRow({
     required this.partId,
     required this.bookId,
@@ -11776,6 +11803,7 @@ class AudioTextMapRow extends DataClass implements Insertable<AudioTextMapRow> {
     required this.leftOut,
     this.version,
     this.body,
+    this.heardFile,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -11792,6 +11820,9 @@ class AudioTextMapRow extends DataClass implements Insertable<AudioTextMapRow> {
     if (!nullToAbsent || body != null) {
       map['body'] = Variable<Uint8List>(body);
     }
+    if (!nullToAbsent || heardFile != null) {
+      map['heard_file'] = Variable<String>(heardFile);
+    }
     return map;
   }
 
@@ -11807,6 +11838,9 @@ class AudioTextMapRow extends DataClass implements Insertable<AudioTextMapRow> {
           ? const Value.absent()
           : Value(version),
       body: body == null && nullToAbsent ? const Value.absent() : Value(body),
+      heardFile: heardFile == null && nullToAbsent
+          ? const Value.absent()
+          : Value(heardFile),
     );
   }
 
@@ -11824,6 +11858,7 @@ class AudioTextMapRow extends DataClass implements Insertable<AudioTextMapRow> {
       leftOut: serializer.fromJson<bool>(json['leftOut']),
       version: serializer.fromJson<int?>(json['version']),
       body: serializer.fromJson<Uint8List?>(json['body']),
+      heardFile: serializer.fromJson<String?>(json['heardFile']),
     );
   }
   @override
@@ -11838,6 +11873,7 @@ class AudioTextMapRow extends DataClass implements Insertable<AudioTextMapRow> {
       'leftOut': serializer.toJson<bool>(leftOut),
       'version': serializer.toJson<int?>(version),
       'body': serializer.toJson<Uint8List?>(body),
+      'heardFile': serializer.toJson<String?>(heardFile),
     };
   }
 
@@ -11850,6 +11886,7 @@ class AudioTextMapRow extends DataClass implements Insertable<AudioTextMapRow> {
     bool? leftOut,
     Value<int?> version = const Value.absent(),
     Value<Uint8List?> body = const Value.absent(),
+    Value<String?> heardFile = const Value.absent(),
   }) => AudioTextMapRow(
     partId: partId ?? this.partId,
     bookId: bookId ?? this.bookId,
@@ -11859,6 +11896,7 @@ class AudioTextMapRow extends DataClass implements Insertable<AudioTextMapRow> {
     leftOut: leftOut ?? this.leftOut,
     version: version.present ? version.value : this.version,
     body: body.present ? body.value : this.body,
+    heardFile: heardFile.present ? heardFile.value : this.heardFile,
   );
   AudioTextMapRow copyWithCompanion(AudioTextMapsCompanion data) {
     return AudioTextMapRow(
@@ -11872,6 +11910,7 @@ class AudioTextMapRow extends DataClass implements Insertable<AudioTextMapRow> {
       leftOut: data.leftOut.present ? data.leftOut.value : this.leftOut,
       version: data.version.present ? data.version.value : this.version,
       body: data.body.present ? data.body.value : this.body,
+      heardFile: data.heardFile.present ? data.heardFile.value : this.heardFile,
     );
   }
 
@@ -11885,7 +11924,8 @@ class AudioTextMapRow extends DataClass implements Insertable<AudioTextMapRow> {
           ..write('starts: $starts, ')
           ..write('leftOut: $leftOut, ')
           ..write('version: $version, ')
-          ..write('body: $body')
+          ..write('body: $body, ')
+          ..write('heardFile: $heardFile')
           ..write(')'))
         .toString();
   }
@@ -11900,6 +11940,7 @@ class AudioTextMapRow extends DataClass implements Insertable<AudioTextMapRow> {
     leftOut,
     version,
     $driftBlobEquality.hash(body),
+    heardFile,
   );
   @override
   bool operator ==(Object other) =>
@@ -11912,7 +11953,8 @@ class AudioTextMapRow extends DataClass implements Insertable<AudioTextMapRow> {
           other.starts == this.starts &&
           other.leftOut == this.leftOut &&
           other.version == this.version &&
-          $driftBlobEquality.equals(other.body, this.body));
+          $driftBlobEquality.equals(other.body, this.body) &&
+          other.heardFile == this.heardFile);
 }
 
 class AudioTextMapsCompanion extends UpdateCompanion<AudioTextMapRow> {
@@ -11924,6 +11966,7 @@ class AudioTextMapsCompanion extends UpdateCompanion<AudioTextMapRow> {
   final Value<bool> leftOut;
   final Value<int?> version;
   final Value<Uint8List?> body;
+  final Value<String?> heardFile;
   final Value<int> rowid;
   const AudioTextMapsCompanion({
     this.partId = const Value.absent(),
@@ -11934,6 +11977,7 @@ class AudioTextMapsCompanion extends UpdateCompanion<AudioTextMapRow> {
     this.leftOut = const Value.absent(),
     this.version = const Value.absent(),
     this.body = const Value.absent(),
+    this.heardFile = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   AudioTextMapsCompanion.insert({
@@ -11945,6 +11989,7 @@ class AudioTextMapsCompanion extends UpdateCompanion<AudioTextMapRow> {
     this.leftOut = const Value.absent(),
     this.version = const Value.absent(),
     this.body = const Value.absent(),
+    this.heardFile = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : partId = Value(partId),
        bookId = Value(bookId),
@@ -11958,6 +12003,7 @@ class AudioTextMapsCompanion extends UpdateCompanion<AudioTextMapRow> {
     Expression<bool>? leftOut,
     Expression<int>? version,
     Expression<Uint8List>? body,
+    Expression<String>? heardFile,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -11969,6 +12015,7 @@ class AudioTextMapsCompanion extends UpdateCompanion<AudioTextMapRow> {
       if (leftOut != null) 'left_out': leftOut,
       if (version != null) 'version': version,
       if (body != null) 'body': body,
+      if (heardFile != null) 'heard_file': heardFile,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -11982,6 +12029,7 @@ class AudioTextMapsCompanion extends UpdateCompanion<AudioTextMapRow> {
     Value<bool>? leftOut,
     Value<int?>? version,
     Value<Uint8List?>? body,
+    Value<String?>? heardFile,
     Value<int>? rowid,
   }) {
     return AudioTextMapsCompanion(
@@ -11993,6 +12041,7 @@ class AudioTextMapsCompanion extends UpdateCompanion<AudioTextMapRow> {
       leftOut: leftOut ?? this.leftOut,
       version: version ?? this.version,
       body: body ?? this.body,
+      heardFile: heardFile ?? this.heardFile,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -12024,6 +12073,9 @@ class AudioTextMapsCompanion extends UpdateCompanion<AudioTextMapRow> {
     if (body.present) {
       map['body'] = Variable<Uint8List>(body.value);
     }
+    if (heardFile.present) {
+      map['heard_file'] = Variable<String>(heardFile.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -12041,325 +12093,7 @@ class AudioTextMapsCompanion extends UpdateCompanion<AudioTextMapRow> {
           ..write('leftOut: $leftOut, ')
           ..write('version: $version, ')
           ..write('body: $body, ')
-          ..write('rowid: $rowid')
-          ..write(')'))
-        .toString();
-  }
-}
-
-class $HeardPieceRowsTable extends HeardPieceRows
-    with TableInfo<$HeardPieceRowsTable, HeardPieceRow> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $HeardPieceRowsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _partIdMeta = const VerificationMeta('partId');
-  @override
-  late final GeneratedColumn<String> partId = GeneratedColumn<String>(
-    'part_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES audio_text_maps (part_id) ON DELETE CASCADE',
-    ),
-  );
-  static const VerificationMeta _fromMsMeta = const VerificationMeta('fromMs');
-  @override
-  late final GeneratedColumn<int> fromMs = GeneratedColumn<int>(
-    'from_ms',
-    aliasedName,
-    false,
-    check: () => const CustomExpression<bool>('"from_ms" >= 0'),
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _toMsMeta = const VerificationMeta('toMs');
-  @override
-  late final GeneratedColumn<int> toMs = GeneratedColumn<int>(
-    'to_ms',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _bodyMeta = const VerificationMeta('body');
-  @override
-  late final GeneratedColumn<Uint8List> body = GeneratedColumn<Uint8List>(
-    'body',
-    aliasedName,
-    false,
-    type: DriftSqlType.blob,
-    requiredDuringInsert: true,
-  );
-  @override
-  List<GeneratedColumn> get $columns => [partId, fromMs, toMs, body];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'heard_pieces';
-  @override
-  VerificationContext validateIntegrity(
-    Insertable<HeardPieceRow> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('part_id')) {
-      context.handle(
-        _partIdMeta,
-        partId.isAcceptableOrUnknown(data['part_id']!, _partIdMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_partIdMeta);
-    }
-    if (data.containsKey('from_ms')) {
-      context.handle(
-        _fromMsMeta,
-        fromMs.isAcceptableOrUnknown(data['from_ms']!, _fromMsMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_fromMsMeta);
-    }
-    if (data.containsKey('to_ms')) {
-      context.handle(
-        _toMsMeta,
-        toMs.isAcceptableOrUnknown(data['to_ms']!, _toMsMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_toMsMeta);
-    }
-    if (data.containsKey('body')) {
-      context.handle(
-        _bodyMeta,
-        body.isAcceptableOrUnknown(data['body']!, _bodyMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_bodyMeta);
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {partId, fromMs};
-  @override
-  HeardPieceRow map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return HeardPieceRow(
-      partId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}part_id'],
-      )!,
-      fromMs: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}from_ms'],
-      )!,
-      toMs: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}to_ms'],
-      )!,
-      body: attachedDatabase.typeMapping.read(
-        DriftSqlType.blob,
-        data['${effectivePrefix}body'],
-      )!,
-    );
-  }
-
-  @override
-  $HeardPieceRowsTable createAlias(String alias) {
-    return $HeardPieceRowsTable(attachedDatabase, alias);
-  }
-}
-
-class HeardPieceRow extends DataClass implements Insertable<HeardPieceRow> {
-  /// The audio file.
-  final String partId;
-
-  /// Where the piece starts in the file.
-  final int fromMs;
-
-  /// Where it ends.
-  final int toMs;
-
-  /// The words with their times, as `encodeHeardPiece` writes them.
-  final Uint8List body;
-  const HeardPieceRow({
-    required this.partId,
-    required this.fromMs,
-    required this.toMs,
-    required this.body,
-  });
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['part_id'] = Variable<String>(partId);
-    map['from_ms'] = Variable<int>(fromMs);
-    map['to_ms'] = Variable<int>(toMs);
-    map['body'] = Variable<Uint8List>(body);
-    return map;
-  }
-
-  HeardPieceRowsCompanion toCompanion(bool nullToAbsent) {
-    return HeardPieceRowsCompanion(
-      partId: Value(partId),
-      fromMs: Value(fromMs),
-      toMs: Value(toMs),
-      body: Value(body),
-    );
-  }
-
-  factory HeardPieceRow.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return HeardPieceRow(
-      partId: serializer.fromJson<String>(json['partId']),
-      fromMs: serializer.fromJson<int>(json['fromMs']),
-      toMs: serializer.fromJson<int>(json['toMs']),
-      body: serializer.fromJson<Uint8List>(json['body']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'partId': serializer.toJson<String>(partId),
-      'fromMs': serializer.toJson<int>(fromMs),
-      'toMs': serializer.toJson<int>(toMs),
-      'body': serializer.toJson<Uint8List>(body),
-    };
-  }
-
-  HeardPieceRow copyWith({
-    String? partId,
-    int? fromMs,
-    int? toMs,
-    Uint8List? body,
-  }) => HeardPieceRow(
-    partId: partId ?? this.partId,
-    fromMs: fromMs ?? this.fromMs,
-    toMs: toMs ?? this.toMs,
-    body: body ?? this.body,
-  );
-  HeardPieceRow copyWithCompanion(HeardPieceRowsCompanion data) {
-    return HeardPieceRow(
-      partId: data.partId.present ? data.partId.value : this.partId,
-      fromMs: data.fromMs.present ? data.fromMs.value : this.fromMs,
-      toMs: data.toMs.present ? data.toMs.value : this.toMs,
-      body: data.body.present ? data.body.value : this.body,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('HeardPieceRow(')
-          ..write('partId: $partId, ')
-          ..write('fromMs: $fromMs, ')
-          ..write('toMs: $toMs, ')
-          ..write('body: $body')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode =>
-      Object.hash(partId, fromMs, toMs, $driftBlobEquality.hash(body));
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is HeardPieceRow &&
-          other.partId == this.partId &&
-          other.fromMs == this.fromMs &&
-          other.toMs == this.toMs &&
-          $driftBlobEquality.equals(other.body, this.body));
-}
-
-class HeardPieceRowsCompanion extends UpdateCompanion<HeardPieceRow> {
-  final Value<String> partId;
-  final Value<int> fromMs;
-  final Value<int> toMs;
-  final Value<Uint8List> body;
-  final Value<int> rowid;
-  const HeardPieceRowsCompanion({
-    this.partId = const Value.absent(),
-    this.fromMs = const Value.absent(),
-    this.toMs = const Value.absent(),
-    this.body = const Value.absent(),
-    this.rowid = const Value.absent(),
-  });
-  HeardPieceRowsCompanion.insert({
-    required String partId,
-    required int fromMs,
-    required int toMs,
-    required Uint8List body,
-    this.rowid = const Value.absent(),
-  }) : partId = Value(partId),
-       fromMs = Value(fromMs),
-       toMs = Value(toMs),
-       body = Value(body);
-  static Insertable<HeardPieceRow> custom({
-    Expression<String>? partId,
-    Expression<int>? fromMs,
-    Expression<int>? toMs,
-    Expression<Uint8List>? body,
-    Expression<int>? rowid,
-  }) {
-    return RawValuesInsertable({
-      if (partId != null) 'part_id': partId,
-      if (fromMs != null) 'from_ms': fromMs,
-      if (toMs != null) 'to_ms': toMs,
-      if (body != null) 'body': body,
-      if (rowid != null) 'rowid': rowid,
-    });
-  }
-
-  HeardPieceRowsCompanion copyWith({
-    Value<String>? partId,
-    Value<int>? fromMs,
-    Value<int>? toMs,
-    Value<Uint8List>? body,
-    Value<int>? rowid,
-  }) {
-    return HeardPieceRowsCompanion(
-      partId: partId ?? this.partId,
-      fromMs: fromMs ?? this.fromMs,
-      toMs: toMs ?? this.toMs,
-      body: body ?? this.body,
-      rowid: rowid ?? this.rowid,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (partId.present) {
-      map['part_id'] = Variable<String>(partId.value);
-    }
-    if (fromMs.present) {
-      map['from_ms'] = Variable<int>(fromMs.value);
-    }
-    if (toMs.present) {
-      map['to_ms'] = Variable<int>(toMs.value);
-    }
-    if (body.present) {
-      map['body'] = Variable<Uint8List>(body.value);
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('HeardPieceRowsCompanion(')
-          ..write('partId: $partId, ')
-          ..write('fromMs: $fromMs, ')
-          ..write('toMs: $toMs, ')
-          ..write('body: $body, ')
+          ..write('heardFile: $heardFile, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -12407,7 +12141,6 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
   late final $AudioTextMapBooksTable audioTextMapBooks =
       $AudioTextMapBooksTable(this);
   late final $AudioTextMapsTable audioTextMaps = $AudioTextMapsTable(this);
-  late final $HeardPieceRowsTable heardPieceRows = $HeardPieceRowsTable(this);
   late final Index itemsParentOrder = Index(
     'items_parent_order',
     'CREATE INDEX items_parent_order ON items (parent_id, sort_order)',
@@ -12489,7 +12222,6 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
     joinedNameRows,
     audioTextMapBooks,
     audioTextMaps,
-    heardPieceRows,
     itemsParentOrder,
     itemsTitleNormalized,
     itemsContentHash,
@@ -12666,13 +12398,6 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('audio_text_maps', kind: UpdateKind.delete)],
-    ),
-    WritePropagation(
-      on: TableUpdateQuery.onTableName(
-        'audio_text_maps',
-        limitUpdateKind: UpdateKind.delete,
-      ),
-      result: [TableUpdate('heard_pieces', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -22757,6 +22482,7 @@ typedef $$AudioTextMapsTableCreateCompanionBuilder =
       Value<bool> leftOut,
       Value<int?> version,
       Value<Uint8List?> body,
+      Value<String?> heardFile,
       Value<int> rowid,
     });
 typedef $$AudioTextMapsTableUpdateCompanionBuilder =
@@ -22769,6 +22495,7 @@ typedef $$AudioTextMapsTableUpdateCompanionBuilder =
       Value<bool> leftOut,
       Value<int?> version,
       Value<Uint8List?> body,
+      Value<String?> heardFile,
       Value<int> rowid,
     });
 
@@ -22842,6 +22569,11 @@ class $$AudioTextMapsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get heardFile => $composableBuilder(
+    column: $table.heardFile,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$BookPartsTableFilterComposer get partId {
     final $$BookPartsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -22905,6 +22637,11 @@ class $$AudioTextMapsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get heardFile => $composableBuilder(
+    column: $table.heardFile,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$BookPartsTableOrderingComposer get partId {
     final $$BookPartsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -22957,6 +22694,9 @@ class $$AudioTextMapsTableAnnotationComposer
 
   GeneratedColumn<Uint8List> get body =>
       $composableBuilder(column: $table.body, builder: (column) => column);
+
+  GeneratedColumn<String> get heardFile =>
+      $composableBuilder(column: $table.heardFile, builder: (column) => column);
 
   $$BookPartsTableAnnotationComposer get partId {
     final $$BookPartsTableAnnotationComposer composer = $composerBuilder(
@@ -23020,6 +22760,7 @@ class $$AudioTextMapsTableTableManager
                 Value<bool> leftOut = const Value.absent(),
                 Value<int?> version = const Value.absent(),
                 Value<Uint8List?> body = const Value.absent(),
+                Value<String?> heardFile = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AudioTextMapsCompanion(
                 partId: partId,
@@ -23030,6 +22771,7 @@ class $$AudioTextMapsTableTableManager
                 leftOut: leftOut,
                 version: version,
                 body: body,
+                heardFile: heardFile,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -23042,6 +22784,7 @@ class $$AudioTextMapsTableTableManager
                 Value<bool> leftOut = const Value.absent(),
                 Value<int?> version = const Value.absent(),
                 Value<Uint8List?> body = const Value.absent(),
+                Value<String?> heardFile = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AudioTextMapsCompanion.insert(
                 partId: partId,
@@ -23052,6 +22795,7 @@ class $$AudioTextMapsTableTableManager
                 leftOut: leftOut,
                 version: version,
                 body: body,
+                heardFile: heardFile,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -23119,189 +22863,6 @@ typedef $$AudioTextMapsTableProcessedTableManager =
       AudioTextMapRow,
       PrefetchHooks Function({bool partId})
     >;
-typedef $$HeardPieceRowsTableCreateCompanionBuilder =
-    HeardPieceRowsCompanion Function({
-      required String partId,
-      required int fromMs,
-      required int toMs,
-      required Uint8List body,
-      Value<int> rowid,
-    });
-typedef $$HeardPieceRowsTableUpdateCompanionBuilder =
-    HeardPieceRowsCompanion Function({
-      Value<String> partId,
-      Value<int> fromMs,
-      Value<int> toMs,
-      Value<Uint8List> body,
-      Value<int> rowid,
-    });
-
-class $$HeardPieceRowsTableFilterComposer
-    extends Composer<_$LibraryDatabase, $HeardPieceRowsTable> {
-  $$HeardPieceRowsTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<int> get fromMs => $composableBuilder(
-    column: $table.fromMs,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get toMs => $composableBuilder(
-    column: $table.toMs,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<Uint8List> get body => $composableBuilder(
-    column: $table.body,
-    builder: (column) => ColumnFilters(column),
-  );
-}
-
-class $$HeardPieceRowsTableOrderingComposer
-    extends Composer<_$LibraryDatabase, $HeardPieceRowsTable> {
-  $$HeardPieceRowsTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<int> get fromMs => $composableBuilder(
-    column: $table.fromMs,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get toMs => $composableBuilder(
-    column: $table.toMs,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<Uint8List> get body => $composableBuilder(
-    column: $table.body,
-    builder: (column) => ColumnOrderings(column),
-  );
-}
-
-class $$HeardPieceRowsTableAnnotationComposer
-    extends Composer<_$LibraryDatabase, $HeardPieceRowsTable> {
-  $$HeardPieceRowsTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<int> get fromMs =>
-      $composableBuilder(column: $table.fromMs, builder: (column) => column);
-
-  GeneratedColumn<int> get toMs =>
-      $composableBuilder(column: $table.toMs, builder: (column) => column);
-
-  GeneratedColumn<Uint8List> get body =>
-      $composableBuilder(column: $table.body, builder: (column) => column);
-}
-
-class $$HeardPieceRowsTableTableManager
-    extends
-        RootTableManager<
-          _$LibraryDatabase,
-          $HeardPieceRowsTable,
-          HeardPieceRow,
-          $$HeardPieceRowsTableFilterComposer,
-          $$HeardPieceRowsTableOrderingComposer,
-          $$HeardPieceRowsTableAnnotationComposer,
-          $$HeardPieceRowsTableCreateCompanionBuilder,
-          $$HeardPieceRowsTableUpdateCompanionBuilder,
-          (
-            HeardPieceRow,
-            BaseReferences<
-              _$LibraryDatabase,
-              $HeardPieceRowsTable,
-              HeardPieceRow
-            >,
-          ),
-          HeardPieceRow,
-          PrefetchHooks Function()
-        > {
-  $$HeardPieceRowsTableTableManager(
-    _$LibraryDatabase db,
-    $HeardPieceRowsTable table,
-  ) : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$HeardPieceRowsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$HeardPieceRowsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$HeardPieceRowsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> partId = const Value.absent(),
-                Value<int> fromMs = const Value.absent(),
-                Value<int> toMs = const Value.absent(),
-                Value<Uint8List> body = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => HeardPieceRowsCompanion(
-                partId: partId,
-                fromMs: fromMs,
-                toMs: toMs,
-                body: body,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String partId,
-                required int fromMs,
-                required int toMs,
-                required Uint8List body,
-                Value<int> rowid = const Value.absent(),
-              }) => HeardPieceRowsCompanion.insert(
-                partId: partId,
-                fromMs: fromMs,
-                toMs: toMs,
-                body: body,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$HeardPieceRowsTable, HeardPieceRow>(table),
-                  BaseReferences<
-                    _$LibraryDatabase,
-                    $HeardPieceRowsTable,
-                    HeardPieceRow
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $$HeardPieceRowsTableProcessedTableManager =
-    ProcessedTableManager<
-      _$LibraryDatabase,
-      $HeardPieceRowsTable,
-      HeardPieceRow,
-      $$HeardPieceRowsTableFilterComposer,
-      $$HeardPieceRowsTableOrderingComposer,
-      $$HeardPieceRowsTableAnnotationComposer,
-      $$HeardPieceRowsTableCreateCompanionBuilder,
-      $$HeardPieceRowsTableUpdateCompanionBuilder,
-      (
-        HeardPieceRow,
-        BaseReferences<_$LibraryDatabase, $HeardPieceRowsTable, HeardPieceRow>,
-      ),
-      HeardPieceRow,
-      PrefetchHooks Function()
-    >;
 
 class $LibraryDatabaseManager {
   final _$LibraryDatabase _db;
@@ -23354,6 +22915,4 @@ class $LibraryDatabaseManager {
       $$AudioTextMapBooksTableTableManager(_db, _db.audioTextMapBooks);
   $$AudioTextMapsTableTableManager get audioTextMaps =>
       $$AudioTextMapsTableTableManager(_db, _db.audioTextMaps);
-  $$HeardPieceRowsTableTableManager get heardPieceRows =>
-      $$HeardPieceRowsTableTableManager(_db, _db.heardPieceRows);
 }

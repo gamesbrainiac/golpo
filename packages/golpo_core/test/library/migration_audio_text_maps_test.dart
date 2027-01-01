@@ -15,7 +15,7 @@ import '../fixtures/db/v1_fixture.dart';
 import 'migration_runner_test.dart' show schemaOf;
 import 'migration_test_support.dart';
 
-const _tables = ['audio_text_map_books', 'audio_text_maps', 'heard_pieces'];
+const _tables = ['audio_text_map_books', 'audio_text_maps'];
 
 List<Map<String, Object?>> _rows(Database db, String table) => [
   for (final r in db.select('SELECT * FROM "$table" ORDER BY rowid')) Map.of(r),
@@ -116,11 +116,11 @@ void main() {
       int starts = 0,
       String version = 'NULL',
       String body = 'NULL',
-    }) => "'$id', '$book', 'p', $done, $starts, 0, $version, $body";
+      String heard = 'NULL',
+    }) => "'$id', '$book', 'p', $done, $starts, 0, $version, $body, $heard";
     void fill() {
       insert('audio_text_map_books', book(v1BookA));
       insert('audio_text_maps', file(part));
-      insert('heard_pieces', "'$part', 0, 5, x'00'");
     }
 
     fill();
@@ -129,10 +129,6 @@ void main() {
       ('audio_text_map_books', book('nobody')),
       ('audio_text_maps', file(part)),
       ('audio_text_maps', file('nothing')),
-      ('heard_pieces', "'$part', 0, 9, x'00'"),
-      ('heard_pieces', "'$part', -1, 9, x'00'"),
-      ('heard_pieces', "'$part', 9, 9, x'00'"),
-      ('heard_pieces', "'nothing', 9, 10, x'00'"),
     ]) {
       expect(
         () => insert(table, values),
@@ -144,6 +140,7 @@ void main() {
     for (final values in [
       file(part, book: 'nobody'),
       file(part, done: 1),
+      file(part, done: 1, version: '1', body: "x'00'", heard: "'f'"),
       file(part, starts: -1),
       file(part, version: '1'),
       file(part, body: "x'00'"),
@@ -170,7 +167,7 @@ void main() {
     db.execute("UPDATE companion_texts SET id = 'again' WHERE id = 'map-text'");
     expect(_rows(db, 'audio_text_map_books').single['text_id'], 'again');
     db.execute("DELETE FROM book_parts WHERE id = '$part'");
-    expect([for (final t in _tables) _rows(db, t).length], [1, 0, 0]);
+    expect([for (final t in _tables) _rows(db, t).length], [1, 0]);
     db.execute("DELETE FROM companion_texts WHERE id = 'again'");
     expect(_rows(db, 'audio_text_map_books'), isEmpty);
   });

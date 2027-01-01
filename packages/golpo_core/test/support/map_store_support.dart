@@ -1,8 +1,12 @@
 /// Shared by the tests of the store of maps between audio and text (MAP-201).
 library;
 
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:golpo_core/golpo_core.dart';
+import 'package:test/test.dart';
 
 /// A map of a file of [durationMs] to a text of [textWords] words, where words
 /// [first] to [last] are read evenly up to [untilMs] and nobody listened to
@@ -101,3 +105,19 @@ Future<void> putMapBook(
         );
   }
 });
+
+/// Files of words heard in a directory of its own, which goes with the test.
+Directory heardWordsDirectory() {
+  final dir = Directory.systemTemp.createTempSync('golpo_heard_');
+  addTearDown(() {
+    if (dir.existsSync()) dir.deleteSync(recursive: true);
+  });
+  return Directory('${dir.path}/$heardWordsDirectoryName');
+}
+
+/// The files in [directory], by name.
+Map<String, Uint8List> filesIn(Directory directory) => {
+  if (directory.existsSync())
+    for (final f in directory.listSync().whereType<File>())
+      f.uri.pathSegments.last: f.readAsBytesSync(),
+};
