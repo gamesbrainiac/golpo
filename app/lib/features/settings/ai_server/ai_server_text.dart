@@ -137,8 +137,11 @@ const aiConsentCompany =
     'does with it. Your account with the company may be charged for the '
     'requests.';
 const aiConsentSent =
-    'To write summaries, Golpo sends parts of the text of your books, the '
-    'name you ask about, and the instruction what to do with them, to';
+    'To write summaries and to find the people and places, Golpo sends parts '
+    'of the text of your books. A chapter is sent once for its summary and '
+    'once more for its names. Golpo also sends the names it found with a line '
+    'about each, the name you ask about, and the instruction what to do with '
+    'them. All of this goes to';
 const aiConsentNotSent =
     'Only text up to where you have listened. Not the title, the author, '
     'file names, your library or your position.';
@@ -182,7 +185,8 @@ const aiAheadHeading = 'Ahead of time';
 const aiAheadTitle = 'Prepare while charging';
 String aiAheadExplanation(AiCompany? company) =>
     'Golpo sends the chapters you have finished to '
-    '${company?.name ?? 'this server'} and keeps their summaries, so that a recap is ready sooner. Only while this device charges '
+    '${company?.name ?? 'this server'} and keeps their summaries and the people '
+    'and places in them, so that a recap is ready sooner. Only while this device charges '
     'on a network without a data limit, and only for books you have begun and '
     'not finished.'
     '${company == null ? '' : ' The company may charge your account for every '

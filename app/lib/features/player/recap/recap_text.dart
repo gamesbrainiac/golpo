@@ -20,6 +20,22 @@ const recapAgain = 'Make it again';
 const recapBack = 'Back to the recap';
 
 const recapNamesTitle = 'People and places';
+const recapNamesNone =
+    'Golpo lists them here by itself, each with a line that says who or what it '
+    'is, when it writes the story so far.';
+const recapNamesMissing =
+    'Golpo has not looked for people and places in all the chapters yet.';
+const recapNamesNotJoined = 'The same person or place may be listed twice.';
+const recapNamesEmpty =
+    'No names of people or places were found in what you have heard.';
+const recapNamesTooShort =
+    'You have not heard enough yet for Golpo to find people and places.';
+const recapFindNames = 'Find people and places';
+const recapUpdateNames = 'Update the list';
+const recapFewerNames = 'Show fewer';
+String recapAllNames(int count) => 'Show all $count';
+const recapAskedBefore = 'You also asked about';
+const recapSomeoneMissing = 'Someone missing?';
 const recapNameField = 'Name of a person or place';
 const recapAskPerson = 'About a person';
 const recapAskPlace = 'About a place';
@@ -42,9 +58,31 @@ String recapLabel(
     'Covers what you had heard up to "$place".'
     '${isEarlier ? ' You have heard more since then.' : ''}';
 
+/// The same under the list of people and places, or null while there is none.
+String? recapNamesLabel(
+  BookNames names,
+  String Function(SummaryPlace) title,
+) => switch (names) {
+  BookNames(:final model?, :final reaches?) when names.entries.isNotEmpty =>
+    'This list was made by an AI ($model) and can be wrong or miss someone. '
+        'Covers what you had heard up to "${title(reaches)}".',
+  _ => null,
+};
+
 /// What a screen reader says for a name asked before.
 String recapNameLabel(SummarySubject subject) =>
-    '${subject.name}, ${subject.kind == SummaryKind.place ? 'place' : 'person'}';
+    recapHeardNameLabel(subject.kind, subject.name!, const []);
+
+/// What a screen reader says for a person or place in the list.
+String recapHeardNameLabel(
+  SummaryKind kind,
+  String name,
+  List<String> details,
+) => [
+  name,
+  kind == SummaryKind.place ? 'place' : 'person',
+  ...details,
+].join(', ');
 
 // ----------------------------------------------------------------- progress
 
@@ -53,8 +91,17 @@ const recapRunningHint =
     'player.';
 const recapStop = 'Stop';
 
-/// How far a request is, in words.
-String recapProgressText(SummarySubject subject, SummaryProgress? progress) {
+/// How far a request is, in words. Without a [subject] it is the one for the
+/// people and places.
+String recapProgressText(SummarySubject? subject, SummaryProgress? progress) {
+  if (subject == null) {
+    return switch (progress) {
+      null => 'Looking for people and places',
+      SummaryProgress(:final done, :final total, textChapter: _?) =>
+        'Looking for people and places: chapter ${done + 1} of ${total - 1}',
+      _ => 'Putting the people and places together',
+    };
+  }
   if (progress == null) return 'Getting ready';
   final SummaryProgress(:done, :total, :textChapter) = progress;
   return switch (subject.kind) {
@@ -183,6 +230,64 @@ String recapLeftOut(int count) =>
     '${count == 1 ? 'One chapter you played is' : '$count chapters you played are'} '
     'missing here, because Golpo is not sure which part of the text belongs to '
     '${count == 1 ? 'it' : 'them'}.';
+
+/// Why people and places are missing, and what to do. Those that were found are
+/// in the list.
+RecapMessage recapNamesEndedMessage(RecapEnded ended, {required bool hasText}) {
+  final (:text, :steps) = _namesEnded(ended, hasText: hasText);
+  return (
+    text: switch (ended.why) {
+      SummaryStopped() || SummaryNeedsConsent() => text,
+      _ =>
+        'Golpo could not look for people and places in all the chapters. '
+            '$text',
+    },
+    steps: steps,
+  );
+}
+
+RecapMessage _namesEnded(
+  RecapEnded ended, {
+  required bool hasText,
+}) => switch (ended.why) {
+  SummaryTextCutOff() => (
+    text: switch (ended.company) {
+      final AiCompany company =>
+        '${company.name} did not take the whole text. Choose another model, '
+            'and choose the size it really has under '
+            '"$aiServerContextLabel" in the settings.',
+      null =>
+        'The server did not read the whole text. Raise the context size on '
+            'the server, and choose the size it really has under '
+            '"$aiServerContextLabel" in the settings.',
+    },
+    steps: const [RecapStep.aiSettings, RecapStep.tryAgain],
+  ),
+  // The server works, or there would be no story: it is the model.
+  SummaryServerFailed(failure: AiServerFailure.invalidAnswer) => (
+    text:
+        'The AI answered with something Golpo does not understand. Try again. '
+        'If that happens often, choose another model in the settings.',
+    steps: const [RecapStep.tryAgain, RecapStep.aiSettings],
+  ),
+  SummaryStorageFailed() => (
+    text:
+        'They could not be saved. Check that this device has free space, '
+        'then try again.',
+    steps: const [RecapStep.tryAgain],
+  ),
+  SummaryFailed() => (
+    text: 'Something went wrong.',
+    steps: const [RecapStep.tryAgain],
+  ),
+  SummaryStopped() => (
+    text: 'Stopped. The names that were found are kept.',
+    steps: const [RecapStep.tryAgain],
+  ),
+  _ => recapEndedMessage(_story, ended, hasText: hasText),
+};
+
+const _story = SummarySubject.storySoFar();
 
 /// Why [subject] has no summary, and what to do.
 RecapMessage recapEndedMessage(

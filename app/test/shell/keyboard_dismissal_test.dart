@@ -160,6 +160,7 @@ final _surfaces = [
     (tester) async {
       await openRecapPlayer(tester);
       await openRecapTab(tester);
+      await tapRecap(tester, recapSomeoneMissingKey);
     },
   ),
   _Surface(

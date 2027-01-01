@@ -125,7 +125,10 @@ class _Runner {
     });
     final jobs = _container.listen(recapJobsProvider, (before, now) {
       for (final MapEntry(key: (bookId, subject), :value) in now.entries) {
-        if (value is RecapRunning &&
+        // Names wait for a request that is running: most often it is the
+        // chapter they need.
+        if (subject != null &&
+            value is RecapRunning &&
             before?[(bookId, subject)] is! RecapRunning) {
           _ahead.makeWayFor(bookId, subject);
         }

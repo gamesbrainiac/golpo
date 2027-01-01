@@ -1,6 +1,7 @@
-/// The summaries that are being made (add-book-summaries task 3.5). They belong
-/// to the app and not to the tab: leaving the tab, the player or the book
-/// neither stops nor loses one.
+/// The summaries that are being made (add-book-summaries task 3.5), and the
+/// people and places that are being looked for (design D20). They belong to the
+/// app and not to the tab: leaving the tab, the player or the book neither
+/// stops nor loses one.
 library;
 
 import 'dart:async';
@@ -13,11 +14,14 @@ import 'package:golpo/features/settings/ai_server/ai_server_local_network.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// What was asked, and of which book.
-typedef RecapKey = (String bookId, SummarySubject subject);
+/// What was asked, and of which book. Without a subject: its people and places.
+typedef RecapKey = (String bookId, SummarySubject? subject);
 
-/// Where a request stands. One that ended well is not here: its summary is
-/// stored and part of the `RecapView`.
+/// A [RecapKey] of a summary.
+typedef RecapSummaryKey = (String bookId, SummarySubject subject);
+
+/// Where a request stands. One that ended well is not here: its summary, or its
+/// names, are stored and part of the `RecapView`.
 sealed class RecapWork {
   const RecapWork();
 }
@@ -30,7 +34,7 @@ final class RecapRunning extends RecapWork {
   final SummaryProgress? progress;
 }
 
-/// It gave no summary.
+/// It gave no summary, or not all the names.
 final class RecapEnded extends RecapWork {
   const RecapEnded(this.why, {this.mayHideRefusal = false, this.company});
 
@@ -54,13 +58,13 @@ final recapJobsProvider = NotifierProvider<RecapJobs, Map<RecapKey, RecapWork>>(
 );
 
 final class _Run {
-  SummaryJob? job;
+  void Function()? stopJob;
   bool isStopped = false;
   AiCompany? company;
 
   void stop() {
     isStopped = true;
-    job?.stop();
+    stopJob?.call();
   }
 }
 
@@ -78,20 +82,32 @@ class RecapJobs extends Notifier<Map<RecapKey, RecapWork>> {
     return const {};
   }
 
-  /// Gets the summary of [subject], unless it is being made already. Asks for
+  /// Gets the summary of [subject], or without one the people and places of the
+  /// book, unless that is being done already. Asks for
   /// the consent, and then for the home network, over [context] when that is
   /// needed; nothing is sent before. A question comes only while [isShown] says
   /// that the user still looks at the tab. Otherwise the request ends as after
   /// a no, and can be made again.
+  ///
+  /// After a story so far the names that are missing are looked for by
+  /// themselves: it was the user who started that, and has agreed.
   Future<void> ask(
     BuildContext context,
     String bookId,
-    SummarySubject subject, {
+    SummarySubject? subject, {
     required bool Function() isShown,
     bool again = false,
-  }) async {
-    final key = (bookId, subject);
+  }) => _start((
+    bookId,
+    subject,
+  ), (run, key) => _get(context, isShown, run, key, again: again));
+
+  Future<void> _start(
+    RecapKey key,
+    Future<SummaryOutcome?> Function(_Run run, RecapKey key) work,
+  ) async {
     if (_runs.containsKey(key)) return;
+    final (bookId, subject) = key;
     final run = _runs[key] = _Run();
     _set(key, const RecapRunning());
     // Not `ref.listen`: that rests while nobody looks at the jobs.
@@ -105,28 +121,43 @@ class RecapJobs extends Notifier<Map<RecapKey, RecapWork>> {
     }, fireImmediately: true);
     RecapEnded? ended;
     try {
-      final why = await _get(context, isShown, run, key, again: again);
-      ended = why is SummaryReady ? null : await _explained(why, run);
+      final why = await work(run, key);
+      ended = why == null || why is SummaryReady
+          ? null
+          : await _explained(why, run);
     } on Object catch (error) {
       ended = await _explained(error, run);
     } finally {
       text.close();
       // Finished chapters are kept whatever became of the rest. The tab knows
       // of them before the request is over, so that nothing flickers.
-      if (ref.mounted) await _renew(container, bookId);
+      final view = ref.mounted ? await _renew(container, bookId) : null;
       _runs.remove(key);
+      if (subject?.kind == SummaryKind.storySoFar &&
+          ended == null &&
+          !run.isStopped &&
+          ref.mounted &&
+          view != null &&
+          !view.names.isComplete) {
+        unawaited(_start((bookId, null), _lookForNames));
+      }
       _set(key, ended);
     }
   }
 
-  static Future<void> _renew(ProviderContainer container, String bookId) async {
+  /// Reads again what there is to show. Null when that fails.
+  static Future<RecapView?> _renew(
+    ProviderContainer container,
+    String bookId,
+  ) async {
     final view = recapProvider(bookId);
     container.invalidate(view);
     final hold = container.listen(view, (_, _) {});
     try {
-      await container.read(view.future);
+      return await container.read(view.future);
     } on Object {
       // The tab says so.
+      return null;
     } finally {
       hold.close();
     }
@@ -140,7 +171,15 @@ class RecapJobs extends Notifier<Map<RecapKey, RecapWork>> {
     if (state[key] is RecapEnded) _set(key, null);
   }
 
-  Future<SummaryOutcome> _get(
+  /// [_get] without questions, for what follows a story.
+  Future<SummaryOutcome?> _lookForNames(_Run run, RecapKey key) async {
+    final service = await ref.read(summaryServiceProvider.future);
+    final setup = await ref.read(aiServerProvider.future);
+    run.company = AiCompany.forAddress(setup.address);
+    return _run(service, run, key, false);
+  }
+
+  Future<SummaryOutcome?> _get(
     BuildContext context,
     bool Function() isShown,
     _Run run,
@@ -167,19 +206,36 @@ class RecapJobs extends Notifier<Map<RecapKey, RecapWork>> {
     return _run(service, run, key, again);
   }
 
-  Future<SummaryOutcome> _run(
+  Future<SummaryOutcome?> _run(
     SummaryService service,
     _Run run,
     RecapKey key,
     bool again,
   ) async {
     if (run.isStopped) return const SummaryStopped();
-    final job = run.job = service.summarise(key.$1, key.$2, again: again);
-    final changes = job.progressChanges.listen(
-      (progress) => _set(key, RecapRunning(progress)),
-    );
+    final (bookId, subject) = key;
+    final Stream<SummaryProgress> progress;
+    final Future<SummaryOutcome?> outcome;
+    if (subject == null) {
+      final job = service.findNames(bookId);
+      run.stopJob = job.stop;
+      (progress, outcome) = (job.progressChanges, job.outcome);
+    } else {
+      final job = service.summarise(bookId, subject, again: again);
+      run.stopJob = job.stop;
+      (progress, outcome) = (job.progressChanges, job.outcome);
+    }
+    var done = 0;
+    final changes = progress.listen((now) {
+      _set(key, RecapRunning(now));
+      // The names of a chapter are in the list as soon as they are found.
+      if (subject == null && now.done > done && ref.mounted) {
+        ref.invalidate(recapProvider(bookId));
+      }
+      done = now.done;
+    });
     try {
-      return await job.outcome;
+      return await outcome;
     } finally {
       unawaited(changes.cancel());
     }
