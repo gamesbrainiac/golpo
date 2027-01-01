@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/settings/overview/settings_sections.dart';
 import 'package:golpo/features/settings/theme_mode_store.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +8,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import '../../support/device_fixtures.dart';
+import '../../support/settings_section.dart';
 import '../../support/shell_checks.dart';
 import '../../support/shell_harness.dart';
 
@@ -33,6 +35,7 @@ void main() {
           label == 'Dark' ? ThemeMode.light : ThemeMode.dark,
         );
         await pumpGolpoApp(tester, location: AppRoutes.settings);
+        await openSettingsSection(tester, SettingsSection.appearance);
         await tester.tap(themeOption(label));
         await tester.pumpAndSettle();
 
@@ -41,6 +44,7 @@ void main() {
         expect(selected.flagsCollection.isSelected.name, 'isTrue');
 
         await restartGolpoApp(tester, location: AppRoutes.settings);
+        await openSettingsSection(tester, SettingsSection.appearance);
         final restored = tester.getSemantics(themeOption(label));
         expect(restored.flagsCollection.isSelected.name, 'isTrue');
       });
@@ -72,6 +76,7 @@ void main() {
     useThemeStore(SharedPreferencesThemeModeStore());
     tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
     await pumpGolpoApp(tester, location: AppRoutes.settings);
+    await openSettingsSection(tester, SettingsSection.appearance);
     expect(_shown(tester), Brightness.light);
     expect(
       tester.getSemantics(themeOption('System')).flagsCollection.isSelected,
@@ -93,6 +98,7 @@ void main() {
     useThemeStore(_FailingStore());
     tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
     await pumpGolpoApp(tester, location: AppRoutes.settings);
+    await openSettingsSection(tester, SettingsSection.appearance);
     expect(_shown(tester), Brightness.light);
 
     await tester.tap(themeOption('Dark'));
@@ -107,6 +113,7 @@ void main() {
       tester,
     ) async {
       await pumpGolpoApp(tester, location: AppRoutes.settings);
+      await openSettingsSection(tester, SettingsSection.appearance);
       for (final label in labels) {
         final node = tester.getSemantics(themeOption(label));
         expect(node.label, 'Theme: $label');
@@ -124,6 +131,7 @@ void main() {
             '${landscape ? 'rail' : 'bar'}', (tester) async {
           useDevice(tester, phone, landscape: landscape, textScale: scale);
           await pumpGolpoApp(tester, location: AppRoutes.settings);
+          await openSettingsSection(tester, SettingsSection.appearance);
           for (final label in labels) {
             final size = tester.getSize(themeOption(label));
             expect(size.height, greaterThanOrEqualTo(44));

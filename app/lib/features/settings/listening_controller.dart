@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:ui' show PlatformDispatcher;
 
+import 'package:flutter/widgets.dart' show WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/library/import/watched_folder_hook.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/platform/listening/speech_window_recogniser_provider.dart';
+import 'package:golpo/widgets/resume_observer.dart';
 import 'package:golpo_core/golpo_core.dart';
 
 /// What the switch is doing right now.
@@ -200,6 +202,24 @@ final listeningSwitchProvider =
     AsyncNotifierProvider<ListeningSwitchController, ListeningSwitchState>(
       ListeningSwitchController.new,
     );
+
+/// Asks the device again what it can do ([ListeningSwitchController.recheck])
+/// when something begins to show the switch or its state, and when the app
+/// comes back from the system settings, where the permission may have changed.
+/// Once for the overview of Settings and the page on top of it.
+final listeningRecheckProvider = Provider.autoDispose<void>((ref) {
+  // Android says a moment later whether there is a switch.
+  if (!ref.watch(listeningSwitchShownProvider)) return;
+  void recheck() {
+    if (!ref.mounted) return;
+    unawaited(ref.read(listeningSwitchProvider.notifier).recheck());
+  }
+
+  final observer = ResumeObserver(recheck);
+  WidgetsBinding.instance.addObserver(observer);
+  ref.onDispose(() => WidgetsBinding.instance.removeObserver(observer));
+  unawaited(Future.microtask(recheck));
+});
 
 /// Whether the listener wants listening. False while the switch is being read
 /// and before the question is answered, so nothing runs before it is known. The device's answer is separate:

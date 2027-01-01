@@ -19,7 +19,6 @@ import 'package:golpo/features/library/widgets/book_row.dart';
 import 'package:golpo/features/player/frosted_panel.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
 import 'package:golpo/features/player/mini_player.dart';
-import 'package:golpo/features/player/playback_settings_screen.dart';
 import 'package:golpo/features/player/text/cover_text_switch.dart';
 import 'package:golpo/features/player/text/reader_text_styles.dart'
     show contrastRatio;
@@ -27,10 +26,9 @@ import 'package:golpo/features/plugins/detail/plugin_detail_screen.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
 import 'package:golpo/features/search/search_result_row.dart';
-import 'package:golpo/features/settings/about/about_section.dart';
-import 'package:golpo/features/settings/acquisition_history_screen.dart';
+import 'package:golpo/features/settings/ai_server/ai_server_controller.dart';
 import 'package:golpo/features/settings/listening_attempts_screen.dart';
-import 'package:golpo/features/settings/unlinked_texts_screen.dart';
+import 'package:golpo/features/settings/overview/settings_sections.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
 import 'package:golpo/shell/short_window_scroll.dart';
@@ -38,7 +36,7 @@ import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo/theme/golpo_theme.dart';
 import 'package:golpo/widgets/covered_scroll.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart'
-    show PluginHostUnavailable;
+    show InMemorySecureKeyValueStore, PluginHostUnavailable;
 import 'package:material_ui/material_ui.dart';
 
 import '../../landing/landing_fixtures.dart';
@@ -50,6 +48,7 @@ import '../../support/library_reveal.dart';
 import '../../support/player_text_layout_harness.dart';
 import '../../support/player_ui_harness.dart';
 import '../../support/plugin_ui_harness.dart';
+import '../../support/settings_section.dart';
 import '../../support/shell_harness.dart';
 import '../../support/text_panel_checks.dart';
 import '../../theme/font_loader.dart';
@@ -72,17 +71,9 @@ final _pages = <(String, String Function(String book))>[
   ('search', (_) => AppRoutes.search),
   ('downloads', (_) => AppRoutes.downloads),
   ('settings', (_) => AppRoutes.settings),
-  ('playback', (_) => playbackSettingsLocation),
-  ('unlinked texts', (_) => unlinkedTextsLocation),
-  (
-    'listening attempts',
-    (_) => '${AppRoutes.settings}/$listeningAttemptsRoutePath',
-  ),
-  (
-    'acquisition history',
-    (_) => '${AppRoutes.settings}/$acquisitionHistoryRoutePath',
-  ),
-  ('plugins', (_) => pluginsLocation),
+  for (final section in SettingsSection.values)
+    ('settings, ${section.title}', (_) => section.location),
+  ('listening attempts', (_) => listeningAttemptsLocation),
   ('add a plugin', (_) => addPluginLocation),
   ('a plugin', (_) => pluginDetailLocation(pluginScenario.plugin('Store').id)),
   ('a plugin log', (_) => pluginLogLocation(pluginScenario.plugin('Store').id)),
@@ -445,7 +436,7 @@ void main() {
         });
 
         for (final (tab, last) in [
-          ('Settings', () => find.byType(AboutSection)),
+          ('Settings', () => settingsRow(SettingsSection.about)),
           ('Downloads', () => find.byKey(downloadsManageLinkKey)),
         ]) {
           testWidgets('$tab, $at', (tester) async {
@@ -549,7 +540,12 @@ void main() {
                       (ref) async => const PluginHostUnavailable('No keys'),
                     ),
                   ]
-                : pluginScenario.overrides(),
+                : [
+                    ...pluginScenario.overrides(),
+                    aiServerSecureStoreProvider.overrideWithValue(
+                      InMemorySecureKeyValueStore(),
+                    ),
+                  ],
           );
           await ensureBookLoaded(tester);
           GoRouter.of(tester.element(find.byType(Scaffold).last))
@@ -603,11 +599,16 @@ void main() {
             return found;
           }
 
-          // The keyboard, moving on as the Tab key does.
+          // The keyboard, moving on as the Tab key does. It does not leave the
+          // open page for the one under it, such as the overview of Settings.
           final nodes = [
             for (final n
                 in FocusManager.instance.rootScope.traversalDescendants)
-              if (n.context case final c? when c.mounted && inPage(c)) n,
+              if (n.context case final c?
+                  when c.mounted &&
+                      inPage(c) &&
+                      (ModalRoute.isCurrentOf(c) ?? true))
+                n,
           ];
           for (final node in nodes) {
             if (!(node.context?.mounted ?? false)) continue;

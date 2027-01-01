@@ -8,6 +8,7 @@ import 'package:golpo/features/player/mini_player.dart';
 import 'package:golpo/features/player/playback_settings_screen.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/player/player_scrubber.dart';
+import 'package:golpo/features/settings/overview/settings_sections.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing.dart' show BackendCall;
 import 'package:material_ui/material_ui.dart';
@@ -15,6 +16,7 @@ import 'package:material_ui/material_ui.dart';
 import 'library_harness.dart';
 import 'library_reveal.dart';
 import 'player_harness.dart';
+import 'settings_section.dart';
 import 'shell_harness.dart';
 
 /// What a scenario noted about the running player before it rotated.
@@ -329,13 +331,7 @@ const transportKeys = [
 /// they are open already.
 Future<void> openPlaybackSettings(WidgetTester tester) async {
   await ensureGolpoApp(tester);
-  if (find.byKey(skipBackRowKey).evaluate().isNotEmpty) return;
-  if (find.byKey(playbackSettingsRowKey).evaluate().isEmpty) {
-    await tester.tap(navDestination('Settings'));
-    await tester.pumpAndSettle();
-  }
-  await tester.tap(find.byKey(playbackSettingsRowKey));
-  await tester.pumpAndSettle();
+  await openSettingsSection(tester, SettingsSection.playback);
 }
 
 /// What a screen reader says for [node]: its label, then "on" or "off" when

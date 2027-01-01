@@ -14,6 +14,7 @@ import 'package:golpo/features/plugins/detail/plugin_acquisition_history.dart'
 import 'package:golpo/features/plugins/detail/plugin_detail_text.dart'
     show acquisitionHeading, acquisitionMoreText;
 import 'package:golpo/features/settings/acquisition_history_screen.dart';
+import 'package:golpo/features/settings/overview/settings_sections.dart';
 import 'package:golpo/features/settings/settings_screen.dart';
 import 'package:golpo/shell/destinations.dart' show AppRoutes;
 import 'package:golpo_core/golpo_core.dart';
@@ -23,6 +24,7 @@ import 'package:material_ui/material_ui.dart' show Brightness;
 import '../../support/plugin_ui_harness.dart';
 import '../../support/search_a11y_harness.dart' show useNarrowPhone;
 import '../../support/search_harness.dart';
+import '../../support/settings_section.dart';
 import '../../support/shell_harness.dart';
 
 const _removedId = 'old-reader';
@@ -282,18 +284,7 @@ void main() {
 
   testWidgets('the Settings row opens the history', (tester) async {
     await _open(tester, const [], location: AppRoutes.settings);
-    await tester.scrollUntilVisible(
-      find.byKey(acquisitionHistoryRowKey),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await Scrollable.ensureVisible(
-      tester.element(find.byKey(acquisitionHistoryRowKey)),
-      alignment: 0.2,
-    );
-    await tester.pump();
-    await tester.tap(find.byKey(acquisitionHistoryRowKey));
-    await tester.pumpAndSettle();
+    await openSettingsSection(tester, SettingsSection.acquisitionHistory);
     expect(find.byKey(acquisitionHistoryEmptyKey), findsOneWidget);
   });
 

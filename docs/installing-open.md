@@ -170,7 +170,7 @@ in each book, your bookmarks and your settings. It does not hold audio files, so
 
 The open edition never updates itself in secret. You choose, in one of two ways.
 
-**In the app.** In Settings, the switch **Check for updates** is on by default. When it is on, the app asks GitHub for
+**In the app.** In Settings, then About, the switch **Check for updates** is on by default. When it is on, the app asks GitHub for
 the newest version at most once a day. GitHub can see your device's address. Nothing is
 downloaded until you tap **Download**. The download is handed to your browser, and Android asks you to confirm the
 install. Tap **Check now** to ask straight away. Turn the switch off, and the app makes no request at all; you then

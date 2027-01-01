@@ -41,6 +41,7 @@ class NotificationsSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    ref.watch(notificationsRecheckProvider);
     final values = ref.watch(notificationsSettingsProvider).value;
     final controller = ref.read(notificationsSettingsProvider.notifier);
     // No Live Activity in this install: the progress switch would promise a
@@ -68,16 +69,6 @@ class NotificationsSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 16, bottom: 4),
-          child: Semantics(
-            header: true,
-            child: Text(
-              notificationsHeading,
-              style: theme.textTheme.titleMedium,
-            ),
-          ),
-        ),
         _NotificationSwitch(
           switchKey: sleepTimerNotificationsSwitchKey,
           title: sleepTimerNotificationsTitle,

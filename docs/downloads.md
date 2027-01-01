@@ -80,7 +80,7 @@ This is the part that is easy to get wrong. The full account, with the reasons, 
 
 ## Notifications and the iOS Live Activity
 
-There are three types, each with its own switch in Settings: **Download progress**, **Download finished** and **Needs attention**. Android has a channel for each.
+There are three types, each with its own switch in Settings, Notifications: **Download progress**, **Download finished** and **Needs attention**. Android has a channel for each.
 
 - **Progress, Android.** One ongoing notification for the whole queue, owned by the foreground service: the current title, a bar, a line such as "42% · 210 MB of 500 MB · 12 min left · 2 queued", and the actions Pause and Cancel. It is updated at most twice a second. With the progress switch off, the service still needs a notification, so the minimal one shows: "Golpo", "Downloading in the background", no bar, no buttons.
 - **Pause and Cancel from the notification.** Pause stops every active title natively and shows a separate "Paused" notification with Resume and Cancel. It works with the app gone: the stop and the "paused" fact are kept in the app's preferences, because the process may end right after. Resume with no app running opens the app instead. Cancel never cancels from the notification: it opens the app on the Downloads tab with the confirmation. A button only works with the notification of this install.

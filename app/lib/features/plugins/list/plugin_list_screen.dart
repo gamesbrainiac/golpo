@@ -60,48 +60,6 @@ const double _maxContentWidth = 720;
 /// Smallest target on Android (the stricter of 44 pt and 48 dp).
 const double _minTarget = 48;
 
-/// The Settings tab section that leads to the Plugins screen.
-class PluginsSettingsSection extends StatelessWidget {
-  const PluginsSettingsSection({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 16, bottom: 4),
-          child: Semantics(
-            header: true,
-            child: Text('Plugins', style: theme.textTheme.titleMedium),
-          ),
-        ),
-        Semantics(
-          button: true,
-          label: 'Plugins',
-          container: true,
-          excludeSemantics: true,
-          onTap: () => unawaited(context.push(pluginsLocation)),
-          child: InkWell(
-            key: pluginsRowKey,
-            onTap: () => unawaited(context.push(pluginsLocation)),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: _minTarget),
-              child: const Row(
-                children: [
-                  Expanded(child: Text('Plugins')),
-                  Icon(Icons.chevron_right),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 /// Settings > Plugins: every installed plugin with its status and switch,
 /// and the "Add plugin" action.
 class PluginListScreen extends ConsumerWidget {

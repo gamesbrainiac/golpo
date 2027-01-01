@@ -294,7 +294,7 @@ holds for that part.
 - Capability: playback-background
 - Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab and Android 13+; iPhone.
-- Set up: "Mix with other audio" off (Settings > Playback settings). Book playing. A music app installed.
+- Set up: "Mix with other audio" off (Settings > Playback). Book playing. A music app installed.
 - Steps: Start music in the other app.
 - Expect: The book pauses. When you pause the music, the book does not restart by itself.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
@@ -352,7 +352,7 @@ holds for that part.
 - Capability: playback-background
 - Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab and iPhone.
-- Set up: Skip forward set to 30 seconds (Settings > Playback settings). Book playing; screen locked.
+- Set up: Skip forward set to 30 seconds (Settings > Playback). Book playing; screen locked.
 - Steps: Tap skip forward on the lock screen card.
 - Expect: The position advances 30 seconds (listen, or compare the time on unlock).
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
@@ -665,7 +665,7 @@ holds for that part.
 - Capability: playback-background
 - Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab (Android 16) and iPhone.
-- Set up: Settings > Playback settings > "Mix with other audio" on; music playing in another app.
+- Set up: Settings > Playback > "Mix with other audio" on; music playing in another app.
 - Steps: Play the Book. Then pause and restart the music.
 - Expect: Both play and the book is not paused by the music app. The Part C section "Golpo's media card while mixing" covers Golpo's card in the shade and is part of this check.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
@@ -869,7 +869,7 @@ holds for that part.
 - Capability: playback-engine
 - Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab and Android 13+. Android only.
-- Set up: Settings > Playback settings > volume boost off; Book playing at a modest volume.
+- Set up: Settings > Playback > volume boost off; Book playing at a modest volume.
 - Steps: Turn boost on while playing, then off.
 - Expect: It is audibly louder with boost on, without breakup at normal speech volume.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
@@ -878,7 +878,7 @@ holds for that part.
 - Capability: playback-engine
 - Status: Feature scenario runs against fakes; this check is the device half.
 - Device: iPhone.
-- Set up: Settings > Playback settings.
+- Set up: Settings > Playback.
 - Steps: Look for the boost setting.
 - Expect: It is not shown on iOS.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
@@ -1655,7 +1655,7 @@ directly, through the system switcher, or not at all. Logcat lines start with
 
 Re-run of first device test step 13.17 on the Samsung Galaxy Tab S8 (One UI
 8, Android 16). Use a music app that shows its own media card (Samsung Music,
-YouTube Music or Spotify). Before you start: Settings > Playback settings,
+YouTube Music or Spotify). Before you start: Settings > Playback,
 turn "Mix with other audio" on. Keep logcat running if you can
 (`adb logcat | grep -i -E "audio session|focus"`).
 

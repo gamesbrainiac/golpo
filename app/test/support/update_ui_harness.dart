@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/player/text/reader/external_link_sheet.dart';
 import 'package:golpo/features/settings/app_info.dart';
+import 'package:golpo/features/settings/overview/settings_sections.dart';
 import 'package:golpo/features/updates/update_controller.dart';
 import 'package:golpo/features/updates/update_providers.dart';
 import 'package:golpo/features/updates/update_rows.dart';
@@ -15,6 +16,7 @@ import 'package:golpo/shell/destinations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'outbound_requests.dart';
+import 'settings_section.dart';
 import 'shell_harness.dart';
 import 'update_check_harness.dart';
 
@@ -100,27 +102,9 @@ Map<String, Object?> updateRelease(String tag, {String notes = updateNotes}) =>
 const updateNotes =
     '## What is new\n- Chapters can be renamed.\n- Sleep timer.\n';
 
+/// Opens the About page and brings the update rows into view.
 Future<void> showUpdateRows(WidgetTester tester) async {
-  // Not by dragging the middle of the list: at large text on a small screen
-  // the banner lies over it.
-  final row = find.byKey(updateCheckNowKey);
-  final position = tester
-      .state<ScrollableState>(
-        find
-            .descendant(
-              of: find.bySubtype<ListView>(),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-      )
-      .position;
-  while (row.evaluate().isEmpty && position.pixels < position.maxScrollExtent) {
-    position.jumpTo(
-      (position.pixels + 200).clamp(0, position.maxScrollExtent).toDouble(),
-    );
-    await tester.pump();
-  }
-  // The list builds a little past the screen: bring the rows fully in.
+  await openSettingsSection(tester, SettingsSection.about);
   await tester.ensureVisible(find.byKey(updateCheckNowKey));
   await tester.pumpAndSettle();
 }

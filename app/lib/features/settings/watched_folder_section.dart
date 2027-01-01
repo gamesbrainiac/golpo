@@ -65,16 +65,6 @@ class _WatchedFolderSectionState extends ConsumerState<WatchedFolderSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 16, bottom: 4),
-          child: Semantics(
-            header: true,
-            child: Text(
-              watchedFolderHeading,
-              style: theme.textTheme.titleMedium,
-            ),
-          ),
-        ),
         Text(watchedFolderExplanation, style: theme.textTheme.bodySmall),
         Semantics(
           label: watchedFolderSpoken(name, revoked: revoked),

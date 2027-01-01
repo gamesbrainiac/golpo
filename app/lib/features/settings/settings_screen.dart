@@ -1,46 +1,93 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:golpo/features/player/playback_settings_screen.dart';
-import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
-import 'package:golpo/features/settings/about/about_section.dart';
-import 'package:golpo/features/settings/acquisition_history_screen.dart';
-import 'package:golpo/features/settings/ai_server/ai_server_screen.dart';
-import 'package:golpo/features/settings/backup/backup_section.dart';
-import 'package:golpo/features/settings/downloads_section.dart';
-import 'package:golpo/features/settings/listening_section.dart';
-import 'package:golpo/features/settings/notifications_section.dart';
-import 'package:golpo/features/settings/search_history_section.dart';
-import 'package:golpo/features/settings/theme_mode_controller.dart';
-import 'package:golpo/features/settings/unlinked_texts_screen.dart';
-import 'package:golpo/features/settings/watched_folder_section.dart';
+import 'package:go_router/go_router.dart';
+import 'package:golpo/features/settings/overview/settings_sections.dart';
+import 'package:golpo/features/settings/overview/settings_state.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
+import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo/widgets/covered_scroll.dart';
+import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The Settings tab: a list of sections, Appearance first.
+/// The Settings tab: one row per section with its icon, its name and how it is
+/// set, in groups (settings-overview design D1 to D3). A tap opens the page of
+/// the section; explanations and controls are only there.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return PlaceholderScreen(
-      title: 'Settings',
+  Widget build(BuildContext context) => PlaceholderScreen(
+    title: 'Settings',
+    children: [
+      Expanded(
+        child: CoveredScrollView.box(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [for (final group in SettingsGroup.values) _Group(group)],
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+/// The heading of a group and its rows on one card; nothing when it has none.
+class _Group extends ConsumerWidget {
+  const _Group(this.group);
+
+  final SettingsGroup group;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sections = [
+      for (final section in group.sections)
+        if (ref.watch(settingsSectionShownProvider(section))) section,
+    ];
+    if (sections.isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          child: CoveredListView(
-            children: const [
-              AppearanceSection(),
-              PlaybackSettingsSection(),
-              DownloadsSettingsSection(),
-              UnlinkedTextsSettingsRow(),
-              ListeningSection(),
-              AiServerSettingsRow(),
-              WatchedFolderSection(),
-              NotificationsSection(),
-              BackupSettingsSection(),
-              SearchHistorySection(),
-              PluginsSettingsSection(),
-              AcquisitionHistorySettingsSection(),
-              AboutSection(),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            GolpoSpacing.xs,
+            GolpoSpacing.xxl,
+            GolpoSpacing.xs,
+            GolpoSpacing.sm,
+          ),
+          child: Semantics(
+            container: true,
+            header: true,
+            child: Text(
+              group.title,
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+        // A Material and not a box: the touch ripples are painted on it.
+        Material(
+          color: palette.surface,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(GolpoRadii.card),
+            side: BorderSide(color: palette.outline),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (index, section) in sections.indexed) ...[
+                if (index > 0)
+                  Divider(
+                    color: palette.outline,
+                    indent: GolpoSpacing.lg,
+                    endIndent: GolpoSpacing.lg,
+                  ),
+                _Row(section),
+              ],
             ],
           ),
         ),
@@ -49,55 +96,76 @@ class SettingsScreen extends StatelessWidget {
   }
 }
 
-/// The Appearance section: the theme mode choice.
-class AppearanceSection extends ConsumerWidget {
-  const AppearanceSection({super.key});
+class _Row extends ConsumerWidget {
+  _Row(this.section) : super(key: section.rowKey);
 
-  static const _options = [
-    (ThemeMode.system, 'System'),
-    (ThemeMode.dark, 'Dark'),
-    (ThemeMode.light, 'Light'),
-  ];
+  /// At least 56 (design D3); it grows with the text.
+  static const double _minHeight = 58;
+  static const double _iconGround = 38;
+
+  final SettingsSection section;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final current = ref.watch(themeModeProvider);
-    final notifier = ref.read(themeModeProvider.notifier);
+    final state = ref.watch(settingsStateProvider(section));
     final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 16, bottom: 4),
-          child: Semantics(
-            header: true,
-            child: Text('Appearance', style: theme.textTheme.titleMedium),
-          ),
-        ),
-        Text('Theme', style: theme.textTheme.bodySmall),
-        for (final (mode, label) in _options)
-          Semantics(
-            button: true,
-            inMutuallyExclusiveGroup: true,
-            selected: mode == current,
-            label: 'Theme: $label',
-            excludeSemantics: true,
-            onTap: () => notifier.select(mode),
-            child: InkWell(
-              key: ValueKey('theme-option-${mode.name}'),
-              onTap: () => notifier.select(mode),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
-                child: Row(
-                  children: [
-                    Expanded(child: Text(label)),
-                    if (mode == current) const Icon(Icons.check),
-                  ],
+    final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
+    void open() => unawaited(context.push(section.location));
+    return Semantics(
+      button: true,
+      container: true,
+      label: state == null ? section.title : '${section.title}, ${state.text}',
+      excludeSemantics: true,
+      onTap: open,
+      child: InkWell(
+        onTap: open,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: _minHeight),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: GolpoSpacing.lg,
+              vertical: GolpoSpacing.sm,
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: _iconGround,
+                  height: _iconGround,
+                  decoration: BoxDecoration(
+                    color: palette.accent.withValues(alpha: 0.16),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(section.icon, size: 23, color: palette.accent),
                 ),
-              ),
+                const SizedBox(width: GolpoSpacing.lg),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        section.title,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.w500,
+                          height: 1.3,
+                        ),
+                      ),
+                      if (state != null)
+                        Text(
+                          state.text,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: state.isProblem ? palette.danger : null,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: GolpoSpacing.md),
+                Icon(Icons.chevron_right, color: palette.muted),
+              ],
             ),
           ),
-      ],
+        ),
+      ),
     );
   }
 }

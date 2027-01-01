@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/app.dart';
 import 'package:golpo/features/library/import/library_importer.dart';
 import 'package:golpo/features/library/import/watched_folder_hook.dart';
+import 'package:golpo/features/settings/overview/settings_sections.dart';
 import 'package:golpo/features/settings/watched_folder_text.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -12,13 +13,14 @@ import 'package:golpo_core/library/testing.dart' show FakeDocumentAccess;
 
 import 'import_harness.dart';
 import 'library_harness.dart';
+import 'settings_section.dart';
 import 'shell_harness.dart';
 
 /// The folder the watched-folder scenarios choose or lost access to.
 const watchedTree =
     'content://com.android.externalstorage.documents/tree/primary%3AAudiobooks';
 
-/// Pumps Settings as on Android with the scenario's fake picker and documents
+/// Pumps Settings, Watched folder as on Android with the scenario's fake picker and documents
 /// under the app, unless a step already pumped the app. A file is listed
 /// only after it was seen at two scans, so the stability window is zero.
 Future<void> pumpWatchedFolderSettings(
@@ -45,6 +47,9 @@ Future<void> pumpWatchedFolderSettings(
       ),
     ],
   );
+  if (platformIsAndroid) {
+    await openSettingsSection(tester, SettingsSection.watchedFolder);
+  }
 }
 
 /// Puts the tree with one audio file into the scenario's documents.

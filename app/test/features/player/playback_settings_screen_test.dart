@@ -13,6 +13,7 @@ import 'package:golpo/features/player/playback_settings_screen.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/player/sleep_timer_providers.dart';
 import 'package:golpo/features/player/sleep_timer_text.dart';
+import 'package:golpo/features/settings/overview/settings_sections.dart';
 import 'package:golpo/features/settings/settings_screen.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing.dart';
@@ -21,6 +22,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../support/device_fixtures.dart';
 import '../../support/player_harness.dart';
 import '../../support/player_ui_harness.dart';
+import '../../support/settings_section.dart';
 import '../../support/shell_harness.dart';
 import '../../theme/font_loader.dart';
 
@@ -77,11 +79,7 @@ void main() {
   group('reaching the screen', () {
     testWidgets('the Settings tab opens it and back returns', (tester) async {
       await _pump(tester);
-      await tester.tap(navDestination('Settings'));
-      await tester.pumpAndSettle();
-      expect(find.byKey(playbackSettingsRowKey), findsOneWidget);
-      await tester.tap(find.byKey(playbackSettingsRowKey));
-      await tester.pumpAndSettle();
+      await openSettingsSection(tester, SettingsSection.playback);
       expect(find.byKey(skipBackRowKey), findsOneWidget);
       await tester.tap(find.byKey(playbackSettingsBackKey));
       await tester.pumpAndSettle();

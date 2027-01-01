@@ -13,6 +13,6 @@ void main() {
     testWidgets('''A row is read as one button''', (tester) async {
       await aScreenReaderReachesTheDownloadsRow(tester);
       await itSaysTheNameAndTheStateAsOneButtonAndNothingAboutTheIcon(tester);
-    }, tags: ['wip']);
+    });
   });
 }

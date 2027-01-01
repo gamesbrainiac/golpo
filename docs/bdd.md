@@ -138,7 +138,8 @@ layer, a second definition with the same text makes scenarios fail as ambiguous,
 - **Widget.** One step per file in `app/test/steps/`, named from the step text (`a_back_control_returns_to_the_previous_place.dart`) with a function of the same name in camel case that
   takes a `WidgetTester` (plus the step's parameters). The generator writes the first version; edit it. Shared helpers go in `app/test/support/`. A test that builds the
   app scope without the app's own test harness must override the connectivity provider (`quietConnectivityOverride()` in `app/test/support/shell_harness.dart`).
-  A test that taps a row far down a long list, such as Settings, must scroll to it first.
+  A test that taps a row far down a long list must scroll to it first. For a control of Settings use
+  `openSettingsSection` of `app/test/support/settings_section.dart`, which goes over the overview to the section's page.
 - **Tooling.** In `tools/test/steps/<capability>.steps.js` with `Given`, `When` and `Then` from `@cucumber/cucumber`, using the World helpers listed in `tools/test/README.md`
   (`createFixtureRepo`, `writeSpec`, `writeFeature`, `run`, `assertExitCode` and so on). Prefer parameterised steps: cucumber fails on ambiguous ones.
 

@@ -8,12 +8,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/settings/backup/backup_gateway.dart';
 import 'package:golpo/features/settings/backup/backup_section.dart';
 import 'package:golpo/features/settings/backup/backup_text.dart';
+import 'package:golpo/features/settings/overview/settings_sections.dart';
 import 'package:golpo/platform/share/share_service.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../support/backup_harness.dart';
+import '../../../support/settings_section.dart';
 import '../../../support/shell_harness.dart';
 
 late FakeShareService share;
@@ -29,9 +31,10 @@ Future<void> _open(WidgetTester tester) async {
     location: AppRoutes.settings,
     overrides: backupOverrides(share: share, gateway: gateway, picker: picker),
   );
+  await openSettingsSection(tester, SettingsSection.backup);
 }
 
-/// Builds the row of [key] in the lazily built Settings list.
+/// Scrolls to [key] on the Backup page.
 Future<void> _reveal(WidgetTester tester, Key key) async {
   if (find.byKey(key).evaluate().isEmpty) {
     await tester.scrollUntilVisible(

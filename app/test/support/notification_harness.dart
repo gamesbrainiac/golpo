@@ -5,24 +5,23 @@ import 'package:flutter/widgets.dart' show Scrollable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/player/sleep_timer_providers.dart';
 import 'package:golpo/features/settings/notifications_section.dart';
+import 'package:golpo/features/settings/overview/settings_sections.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing.dart';
 
 import 'player_harness.dart';
 import 'player_ui_harness.dart';
+import 'settings_section.dart';
 import 'shell_harness.dart';
 
 /// The fake local notifier of the running test (never the real plugin).
 FakeLocalNotifier get testNotifier => testPlayer.notifier;
 
-/// Opens the Notifications section of the Settings tab, as a user does, and
+/// Opens the Notifications page of Settings, as a user does, and
 /// scrolls its switch into view.
 Future<void> openNotificationSettings(WidgetTester tester) async {
   await ensureGolpoApp(tester);
-  if (find.byKey(sleepTimerNotificationsSwitchKey).evaluate().isEmpty) {
-    await tester.tap(navDestination('Settings'));
-    await tester.pumpAndSettle();
-  }
+  await openSettingsSection(tester, SettingsSection.notifications);
   await tester.scrollUntilVisible(
     find.byKey(sleepTimerNotificationsSwitchKey),
     200,

@@ -10,6 +10,7 @@ import 'package:golpo/features/library/import/watched_folder_hook.dart';
 import 'package:golpo/features/settings/listening_controller.dart';
 import 'package:golpo/features/settings/listening_section.dart';
 import 'package:golpo/features/settings/listening_text.dart';
+import 'package:golpo/features/settings/overview/settings_sections.dart';
 import 'package:golpo/platform/listening/speech_window_recogniser_provider.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,6 +20,7 @@ import '../../support/library_harness.dart';
 import '../../support/listening_harness.dart';
 import '../../support/player_ui_harness.dart';
 import '../../support/real_font_harness.dart';
+import '../../support/settings_section.dart';
 import '../../support/shell_harness.dart';
 
 void main() {
@@ -87,13 +89,9 @@ void main() {
     tester,
   ) async {
     await ensureGolpoApp(tester);
-    await tester.tap(navDestination('Settings'));
-    await tester.pumpAndSettle();
-    await tester.dragUntilVisible(
-      find.text('About'),
-      find.byType(Scrollable).first,
-      const Offset(0, -200),
-    );
+    await openSettingsOverview(tester);
+    expect(settingsRow(SettingsSection.about), findsOneWidget);
+    expect(settingsRow(SettingsSection.listening), findsNothing);
     expect(find.byKey(listeningSwitchKey), findsNothing);
     expect(find.text(listeningTitle), findsNothing);
   });

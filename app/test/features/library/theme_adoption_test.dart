@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/settings/overview/settings_sections.dart';
 import 'package:golpo/features/settings/theme_mode_controller.dart';
 import 'package:golpo/features/settings/theme_mode_store.dart';
 import 'package:golpo/shell/destinations.dart';
@@ -10,6 +11,7 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/library_harness.dart';
+import '../../support/settings_section.dart';
 import '../../support/shell_harness.dart';
 
 ThemeMode _shown(WidgetTester tester) =>
@@ -83,6 +85,7 @@ void main() {
       });
 
       await restartGolpoApp(tester, location: AppRoutes.settings);
+      await openSettingsSection(tester, SettingsSection.appearance);
       await tester.tap(themeOption('Light'));
       await _settle(tester);
       await restartGolpoApp(tester);
@@ -107,6 +110,7 @@ void main() {
   group('the Settings control reads and writes the store', () {
     testWidgets('each option round trips through the store', (tester) async {
       await pumpGolpoApp(tester, location: AppRoutes.settings);
+      await openSettingsSection(tester, SettingsSection.appearance);
       for (final label in ['Dark', 'Light', 'System']) {
         await tester.tap(themeOption(label));
         await _settle(tester);
@@ -119,6 +123,7 @@ void main() {
       await DriftSettingsStore(testLibrary.db)
           .setString(themeModeSettingKey, 'dark');
       await pumpGolpoApp(tester, location: AppRoutes.settings);
+      await openSettingsSection(tester, SettingsSection.appearance);
       expect(
         tester
             .getSemantics(themeOption('Dark'))

@@ -3,12 +3,14 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/settings/about/about_text.dart';
+import 'package:golpo/features/settings/overview/settings_sections.dart';
 import 'package:golpo/flavour/flavour.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/about_harness.dart';
 import '../../support/device_fixtures.dart';
+import '../../support/settings_section.dart';
 import '../../support/shell_harness.dart';
 
 void main() {
@@ -16,11 +18,7 @@ void main() {
     tester,
   ) async {
     await pumpGolpoApp(tester, location: AppRoutes.settings);
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('licences-row')),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await openSettingsSection(tester, SettingsSection.about);
 
     expect(find.text(editionName(golpoFlavour)), findsOneWidget);
     expect(find.text(pluginInstallLine), findsOneWidget);

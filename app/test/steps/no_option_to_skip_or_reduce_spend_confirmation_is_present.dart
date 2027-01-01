@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/settings/overview/settings_state_text.dart';
 
 import '../support/no_skip_setting_harness.dart';
 
@@ -15,7 +16,11 @@ Future<void> noOptionToSkipOrReduceSpendConfirmationIsPresent(
   expect(settingsControls, isNotEmpty);
   expect(settingsControls.where(skipWords.hasMatch), isEmpty);
   expect(
-    settingsTexts.where((t) => t.length < 40).where(skipWords.hasMatch),
+    settingsTexts
+        .where((t) => t.length < 40)
+        // The skip buttons of the player.
+        .where((t) => t != playbackState)
+        .where(skipWords.hasMatch),
     isEmpty,
   );
 }

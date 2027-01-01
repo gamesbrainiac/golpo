@@ -18,6 +18,7 @@ build on the [releases page](https://github.com/gamesbrainiac/golpo/releases), f
 - You can save several AI sources and choose the one that all books use. Each keeps its own key, model and consent. Golpo never changes to another one by itself. The server you set up before is kept.
 - New: "Prepare while charging". Golpo then writes the summaries of finished chapters while your device charges and is on Wi-Fi without a data limit. It is off at first, works only while the app is open or in the background, and a server of your own needs an https address for it.
 - For models that read long texts at once, you can now choose up to 1,000,000 tokens.
+- Settings is now a short list. Every section has its own icon and a line that says how it is set; tap it for its page. Nothing was removed.
 
 ## 2026-12-31 (2)
 

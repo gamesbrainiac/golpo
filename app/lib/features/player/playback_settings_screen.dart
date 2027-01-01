@@ -67,48 +67,6 @@ const double _minTarget = 48;
 /// Key of the Settings tab row that opens the playback settings.
 const playbackSettingsRowKey = ValueKey('playback-settings-row');
 
-/// The Settings tab section that leads to the playback settings.
-class PlaybackSettingsSection extends StatelessWidget {
-  const PlaybackSettingsSection({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 16, bottom: 4),
-          child: Semantics(
-            header: true,
-            child: Text('Playback', style: theme.textTheme.titleMedium),
-          ),
-        ),
-        Semantics(
-          button: true,
-          label: 'Playback settings',
-          container: true,
-          excludeSemantics: true,
-          onTap: () => unawaited(context.push(playbackSettingsLocation)),
-          child: InkWell(
-            key: playbackSettingsRowKey,
-            onTap: () => unawaited(context.push(playbackSettingsLocation)),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: _minTarget),
-              child: const Row(
-                children: [
-                  Expanded(child: Text('Playback settings')),
-                  Icon(Icons.chevron_right),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 /// The playback settings: skip intervals, smart rewind, auto-play next,
 /// mixing with other audio and (Android only) volume boost. Every change is
 /// saved and applied at once.

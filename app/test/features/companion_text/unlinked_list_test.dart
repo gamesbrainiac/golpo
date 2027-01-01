@@ -12,6 +12,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/companion_text/unlinked/unlinked_texts_port.dart';
+import 'package:golpo/features/settings/overview/settings_sections.dart';
 import 'package:golpo/features/settings/settings_screen.dart';
 import 'package:golpo/features/settings/unlinked_texts_screen.dart';
 import 'package:golpo/shell/destinations.dart';
@@ -19,6 +20,7 @@ import 'package:golpo/theme/golpo_theme.dart';
 import 'package:golpo_core/golpo_core.dart' show formatDownloadBytes;
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/settings_section.dart';
 import '../../support/shell_harness.dart';
 import '../../theme/font_loader.dart';
 import 'fake_unlinked_texts_port.dart';
@@ -258,13 +260,7 @@ void main() {
 
   testWidgets('the Settings row opens the list', (tester) async {
     await pumpGolpoApp(tester, location: AppRoutes.settings);
-    await tester.scrollUntilVisible(
-      find.byKey(unlinkedTextsRowKey),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.byKey(unlinkedTextsRowKey));
-    await tester.pumpAndSettle();
+    await openSettingsSection(tester, SettingsSection.unlinkedTexts);
     expect(find.byKey(unlinkedTextsBackKey), findsOneWidget);
     expect(find.byType(SettingsScreen), findsNothing);
   });

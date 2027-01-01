@@ -332,7 +332,7 @@ rules are in [chapter-matching.md](chapter-matching.md).
 ### Finding the place by listening
 
 On an iPhone, and on Android 13 and later, the estimate can be corrected by listening. Golpo asks once, when the text of a book
-is first shown, and does nothing before a yes; the switch is "Find the place by listening" in Settings. When the listener plays or pauses with the Text tab showing, and when
+is first shown, and does nothing before a yes; the switch is "Find the place by listening" in Settings, Finding your place. When the listener plays or pauses with the Text tab showing, and when
 the Text tab is opened, Golpo takes the 15 seconds of the book before the position
 from the book's own file, has the phone's own speech recognition turn them into words, and searches the
 text for them. Play also brings the text back to the estimated position at once, so the position button
@@ -345,7 +345,7 @@ What a contributor and a listener should know:
 - **Only on the device.** The audio comes from the audiobook's file, never from the microphone, and goes to
   nothing but the system's recognition on the phone. No model is shipped; nothing is stored or logged
   of the audio or the words. When the system's recognition fails, the app log gets the name and number
-  of the error, never its text. "Last attempts" in Settings shows the same names and numbers for the newest 20
+  of the error, never its text. "Last attempts" in Settings, Finding your place, shows the same names and numbers for the newest 20
   attempts, with the format of the audio and without any word, title or path; it is in memory only. See [platform-config.md](platform-config.md) for the store declarations.
 - **Android asks for the microphone permission,** although Golpo gives it only the book's file. Golpo explains
   that before Android asks, and switches this off on a device whose recogniser does not keep to the file.
@@ -384,7 +384,7 @@ the link".
 position, matches and corrections for this audiobook are discarded). **Unlink** asks for **Keep
 file**, **Delete file** or Cancel, with the consequences written in the dialog. The audiobook's delete
 dialog has an **Also delete its text** option, off by default and shown only when the book has a
-text. Settings, **Unlinked texts** (a row of its own on the Settings screen, not in a section, placed after Downloads) lists every
+text. Settings, **Unlinked texts** (a row in the group "Text and summaries", which says how many there are) lists every
 unlinked text with format and size, the total, **Link to a book** (a picker of audiobooks that have no
 text) and **Delete** (asks first and says it cannot be undone); its empty state explains that a text
 appears there after Unlink with Keep file. Outcomes are announced to screen readers and every target

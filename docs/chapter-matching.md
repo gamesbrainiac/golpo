@@ -598,7 +598,7 @@ through it. This is optional and off by default. The decision is in
 - **iPhone, and Android from version 13.** Older Android versions have no switch: they cannot take a file
   for the recognition.
 - **On Android it can end for good on a device.** See "The microphone on Android" below.
-- **On, but asked first.** The switch "Find the place by listening" is in Settings. It is on unless the
+- **On, but asked first.** The switch "Find the place by listening" is in Settings, Finding your place. It is on unless the
   listener has turned it off, and nothing listens before the listener has said yes to one question (see
   "The one question" below). The switch is not in a backup, because the permission and the language data
   belong to the phone: on a new one the question comes once.
@@ -720,7 +720,7 @@ last one.
    which are not counted). Notes that Golpo does not know as notes count as text, so the estimate runs
    through them until the audio chapter ends. The points are in their own table, `text_heard_points`, apart from the listener's.
    The estimate (`ChapterEstimateSource`) uses both kinds. The recognised words are not kept: they
-   are not stored, logged, shown or exported. Settings, "Last attempts", shows how many there were, with the
+   are not stored, logged, shown or exported. Settings, Finding your place, "Last attempts", shows how many there were, with the
    result, the cause and the format of the audio, until the app closes or the switch is turned off.
 
 ### When it listens
@@ -751,7 +751,7 @@ than 10 seconds, on Android 25, is cancelled.
 | A file whose clock is not exact | The window would be other audio than what was heard. Asked once per file while the app runs; other files of the book are not affected |
 
 There is no way to listen anyway in these cases; the estimate serves. By hand there is "I'm hearing this". Why a
-recognition did not find a place, or could not run, is in Settings, "Last attempts", and only there.
+recognition did not find a place, or could not run, is in Settings, Finding your place, "Last attempts", and only there.
 
 ### Another chapter
 

@@ -20,11 +20,21 @@ import 'package:golpo/features/plugins/detail/plugin_detail_screen.dart';
 import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
 import 'package:golpo/features/plugins/log/plugin_log_screen.dart';
 import 'package:golpo/features/search/search_screen.dart';
+import 'package:golpo/features/settings/about/about_section.dart';
 import 'package:golpo/features/settings/acquisition_history_screen.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_screen.dart';
+import 'package:golpo/features/settings/appearance_section.dart';
+import 'package:golpo/features/settings/backup/backup_section.dart';
+import 'package:golpo/features/settings/downloads_section.dart';
 import 'package:golpo/features/settings/listening_attempts_screen.dart';
+import 'package:golpo/features/settings/listening_section.dart';
+import 'package:golpo/features/settings/notifications_section.dart';
+import 'package:golpo/features/settings/overview/settings_section_page.dart';
+import 'package:golpo/features/settings/overview/settings_sections.dart';
+import 'package:golpo/features/settings/search_history_section.dart';
 import 'package:golpo/features/settings/settings_screen.dart';
 import 'package:golpo/features/settings/unlinked_texts_screen.dart';
+import 'package:golpo/features/settings/watched_folder_section.dart';
 import 'package:golpo/shell/app_shell.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo/shell/sub_page_route.dart';
@@ -141,11 +151,37 @@ GoRouter buildRouter({
                 name: unlinkedTextsRouteName,
                 builder: (context, state) => const UnlinkedTextsScreen(),
               ),
-              SubPageRoute(
-                path: listeningAttemptsRoutePath,
-                name: listeningAttemptsRouteName,
-                builder: (context, state) => const ListeningAttemptsScreen(),
+              _section(SettingsSection.appearance, const AppearanceSection()),
+              _section(
+                SettingsSection.notifications,
+                const NotificationsSection(),
               ),
+              _section(
+                SettingsSection.listening,
+                const ListeningSection(),
+                routes: [
+                  SubPageRoute(
+                    path: listeningAttemptsRoutePath,
+                    name: listeningAttemptsRouteName,
+                    builder: (context, state) =>
+                        const ListeningAttemptsScreen(),
+                  ),
+                ],
+              ),
+              _section(
+                SettingsSection.downloads,
+                const DownloadsSettingsSection(),
+              ),
+              _section(
+                SettingsSection.watchedFolder,
+                const WatchedFolderSection(),
+              ),
+              _section(SettingsSection.backup, const BackupSettingsSection()),
+              _section(
+                SettingsSection.searchHistory,
+                const SearchHistorySection(),
+              ),
+              _section(SettingsSection.about, const AboutSection()),
               SubPageRoute(
                 path: aiServerRoutePath,
                 name: aiServerRouteName,
@@ -204,6 +240,19 @@ GoRouter buildRouter({
     ],
   );
 }
+
+/// The page of a [section] of Settings that is not a screen of its own.
+SubPageRoute _section(
+  SettingsSection section,
+  Widget child, {
+  List<RouteBase> routes = const [],
+}) => SubPageRoute(
+  path: section.path,
+  name: section.routeName,
+  builder: (context, state) =>
+      SettingsSectionPage(section: section, child: child),
+  routes: routes,
+);
 
 StatefulShellBranch _branch(
   String name,

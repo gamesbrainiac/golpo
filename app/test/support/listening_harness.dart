@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/downloads/notifications_off_hint.dart';
 import 'package:golpo/features/settings/listening_controller.dart';
 import 'package:golpo/features/settings/listening_section.dart';
+import 'package:golpo/features/settings/overview/settings_sections.dart';
 import 'package:golpo/platform/listening/speech_window_recogniser_provider.dart';
 import 'package:golpo/platform/system_settings/system_settings_opener.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -14,6 +15,7 @@ import 'package:material_ui/material_ui.dart' show Text;
 
 import 'library_harness.dart';
 import 'player_ui_harness.dart';
+import 'settings_section.dart';
 import 'shell_harness.dart';
 
 FakeSpeechWindowRecogniser? _recogniser;
@@ -36,6 +38,7 @@ FakeSpeechWindowRecogniser get testRecogniser {
       _opener = null;
       prepareGate = null;
       supportByLanguage.clear();
+      supportAsked = 0;
     });
   }
   return _recogniser!;
@@ -78,6 +81,9 @@ List<Override> listeningOverrides() {
 /// to differ from the rest. Cleared after each test.
 final Map<String, SpeechSupport> supportByLanguage = {};
 
+/// How often the running test asked the device what it can do.
+int supportAsked = 0;
+
 /// Set it to hold the answer of `prepare` (the permission question or the
 /// language data load) until the test completes it.
 Completer<void>? prepareGate;
@@ -89,8 +95,10 @@ final class _GatedRecogniser implements SpeechWindowRecogniser {
   final FakeSpeechWindowRecogniser _inner;
 
   @override
-  Future<SpeechSupport> support(String language) async =>
-      supportByLanguage[language] ?? await _inner.support(language);
+  Future<SpeechSupport> support(String language) async {
+    supportAsked++;
+    return supportByLanguage[language] ?? await _inner.support(language);
+  }
 
   @override
   Future<SpeechSupport> prepare(
@@ -127,7 +135,7 @@ final class _CountingSettingsOpener implements SystemSettingsOpener {
   }
 }
 
-/// Opens the Settings tab and scrolls the listening switch into view. Unless
+/// Opens the page of the section in Settings and scrolls the listening switch into view. Unless
 /// [asInstalled], a listener who has not chosen yet has turned the switch off
 /// before, so that a test can turn it on.
 Future<void> openListeningSettings(
@@ -143,10 +151,7 @@ Future<void> openListeningSettings(
     }
   }
   await ensureGolpoApp(tester);
-  if (find.byKey(listeningSwitchKey).evaluate().isEmpty) {
-    await tester.tap(navDestination('Settings'));
-    await tester.pumpAndSettle();
-  }
+  await openSettingsSection(tester, SettingsSection.listening);
   await tester.scrollUntilVisible(
     find.byKey(listeningSwitchKey),
     200,

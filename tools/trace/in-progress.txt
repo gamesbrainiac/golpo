@@ -56,3 +56,4 @@ log-plugin-requests:plugin-sdk
 complete-book-details:book-details
 complete-book-details:plugin-management
 add-book-summaries:book-summaries
+settings-overview:settings-overview
