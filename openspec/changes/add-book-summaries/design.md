@@ -225,6 +225,30 @@ As built (SUM-401): "Read aloud" stands beside "Read all" and on every open summ
   - Turning it on or off makes no stored summary outdated; it counts from the next update or "Make it again". The label says which way a story was made.
   - The instruction for it gets its own trial against the bar of D19, and the time limit of a request allows for a slow home server (D21).
 
+  *As tried (SUM-706, 2027-01-01).* On the same Mac (M1 Max, 32 GB) through Ollama, without thinking and as Golpo sends it: Gemma 4 26B only, over "The Man Who Was Thursday" 1 to 8, "The Beetle" 1 to 10 and "Dracula" 1 to 6 (30,000 to 40,000 tokens), and once all 15 chapters of "Thursday" (78,000). Read against the books. The chapter summaries are those of 7.1, two sets.
+
+  **Finding: made from the whole text alone, as decided above, the story is clearly worse than today's. Nothing was built.**
+
+  | 24 chapters of three books | Runs | Seconds, first and repeated | Tokens read | Words | Against the bar |
+  | --- | --- | --- | --- | --- | --- |
+  | Today: from the chapter summaries | 12 | 5 to 10 | 1,400 to 2,100 | 193 to 248 | All tell the main events, in order and of the right person. A few wrong details ("the pauper" smashes the window, Holt and not Atherton is distressed). |
+  | Whole text alone, four wordings | 36 | 64 to 94 (once 25), then 7 to 11 | 30,000 to 40,000 | 198 to 476 | "Thursday": 8 of 12 get a main event wrong, and most of the others leave out the breakfast with Sunday and the spy. "The Beetle": most of 12 leave out a main event or get one wrong. "Dracula": about as good as today. |
+  | Whole text, then the chapter summaries as a guide, last wording | 12 | 11 to 27 with the text already read, else 69 to 87 | 32,000 to 41,000 | 205 to 224 | All tell the main events. Fewer wrong details than today and more full names; once the letters come after the chapel in "Dracula". |
+
+  - *What goes wrong with the text alone.* Scenes run together: the spy Gogol is exposed at the election, the Professor leads Syme to the breakfast, Wilks takes him to "the real Professor, who is also a policeman", Holt flees from the man who strangles him. Syme is recruited after he was elected. Telling the model to keep every event with its own chapter, repeating that after the text, and putting the whole task after the text did not cure it; one answer became a list of chapters with 476 words.
+  - *With the summaries as a guide* the order holds. It is a little better than today, not much, for about 20 times the tokens. It needs the limit of 250 words in the instruction and once more at the end: without that, 14 of 24 were longer.
+  - *The whole novel* (two runs each): today's way stayed right. The text alone made the Marquis "an actual anarchist" (he is a detective). With the guide one run was right and one put Sunday's escape into the masquerade. So the gain was gone where the text was longest.
+  - *What fits into 32 GB.* A context of 65,536 and one of 131,072 both ran with Gemma 4 26B. 80,000 tokens took three minutes, with about 22 GB of memory in fixed use and some swapping; a text that fills 131,072 was not tried. Ollama keeps what it has read, so the same request again takes about 10 seconds.
+  - *Not tried*: a model of a company, and any other model. Larger models may do better with a long text. This trial does not show it.
+
+  The instruction with the guide, after the common part of D19. The user message is `THE BOOK`, the text as `Chapter 1: ...`, `THE SUMMARIES`, the chapter summaries in the same form, and the last line `Now tell the story so far in 150 to 250 words.`
+
+  ```text
+  The text has two parts: first everything heard of the book so far, chapter by chapter, and after it a summary of each chapter. Use the summaries to find your way and to keep the chapters in order; where they and the book differ, trust the book. Tell the story so far in 150 to 250 words. It is one short text about the whole, not a summary of each chapter: leave out details before events, and never write more than 250 words. Keep every event with the people, the place and the time of its own chapter, and do not let two scenes run together. Tell it in the order in which things happen: when a chapter goes back to earlier events, put them where they belong or say that they happened before. Different chapters can have different narrators; do not mix them up. Give the most room to what matters for understanding the next chapter, and end with where things stand now.
+  ```
+
+  *A person with several names* (the wording of SUM-702). 11 people of the three books, two runs each, the same passages for both wordings. "Mr. Harker, also called Jonathan" and the one name gave equally good answers, with about one wrong statement in each set. The only difference: 9 of 22 answers repeat "also called ..." at the start. What helps is looking for all the names: with passages for "Mr. Harker" alone the answer was that the text does not say who he is. The wording stays.
+
 ## Risks
 
 - A summary that is wrong and sounds sure. D9 helps; the bar of 1.1 decides which models we recommend.
