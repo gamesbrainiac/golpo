@@ -896,6 +896,7 @@ agents:
   sum-702: { model: opus, role: builder }
   sum-705: { model: opus, role: builder }
   tst-101: { model: opus, role: builder }
+  sum-706: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -22942,14 +22943,17 @@ Log:
 - 2027-01-01T05:26:47Z lead: moved to done
 
 ### SUM-706 Option: story so far from the whole text heard, off by default
-status: backlog
+status: doing
+agent: sum-706
+lease: 2027-01-01T06:14:04Z
 depends: SUM-702,SUM-705
 group: add-book-summaries
 priority: medium
-updated: 2027-01-01T01:05:06Z
+updated: 2027-01-01T05:29:04Z
 
 Log:
 - 2027-01-01T01:05:06Z lead: added by lead
+- 2027-01-01T05:29:04Z sum-706: claimed
 
 ### SUM-707 Answers as a stream, so that a broken connection is noticed early
 status: backlog
@@ -22962,15 +22966,16 @@ Log:
 - 2027-01-01T03:51:02Z lead: added by lead
 
 ### TST-101 Flaky: mock_store journeys fail now and then with 'Bad state: No element' (scrollTo)
-status: doing
+status: done
 agent: tst-101
-lease: 2027-01-01T06:06:01Z
 priority: medium
-updated: 2027-01-01T05:21:01Z
+updated: 2027-01-01T06:15:57Z
 
 Log:
 - 2027-01-01T04:12:57Z lead: added by lead
 - 2027-01-01T04:13:09Z tst-101: claimed
 - 2027-01-01T05:13:00Z tst-101: heartbeat
 - 2027-01-01T05:21:01Z tst-101: heartbeat
+- 2027-01-01T06:15:57Z tst-101: cause: scrollTo ran while Add plugin still showed its spinner; fixed in b1252601, gate green
+- 2027-01-01T06:15:57Z tst-101: done
 
