@@ -22943,17 +22943,17 @@ Log:
 - 2027-01-01T05:26:47Z lead: moved to done
 
 ### SUM-706 Option: story so far from the whole text heard, off by default
-status: doing
-agent: sum-706
-lease: 2027-01-01T06:14:04Z
+status: ready
 depends: SUM-702,SUM-705
 group: add-book-summaries
 priority: medium
-updated: 2027-01-01T05:29:04Z
+updated: 2027-01-01T06:24:24Z
 
 Log:
 - 2027-01-01T01:05:06Z lead: added by lead
 - 2027-01-01T05:29:04Z sum-706: claimed
+- 2027-01-01T06:24:08Z sum-706: Trial done: whole text alone is clearly worse than today; stopped before building, waiting for the lead's decision (design.md, As tried SUM-706)
+- 2027-01-01T06:24:24Z sum-706: released
 
 ### SUM-707 Answers as a stream, so that a broken connection is noticed early
 status: backlog
