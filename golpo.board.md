@@ -22625,15 +22625,17 @@ Log:
 - 2027-01-01T04:50:36Z sum-402: done
 
 ### SUM-403 Guide: Ollama and LM Studio, what is sent
-status: backlog
+status: done
 depends: SUM-306
 group: add-book-summaries
 priority: medium
-updated: 2027-01-01T11:54:11Z
+updated: 2027-01-01T11:58:25Z
 
 Log:
 - 2026-12-29T19:20:25Z lead: added by lead
 - 2027-01-01T11:54:11Z lead: lead: the guide is written now; what 3.6 has not tried on devices is marked in the report, not claimed in the guide
+- 2027-01-01T11:58:25Z lead: moved to done
+- 2027-01-01T11:58:25Z lead: merged; make docs-check and trace pass
 
 ### SUM-501 Presets for AI companies with an own key
 status: done
@@ -22959,14 +22961,17 @@ Log:
 - 2027-01-01T06:24:24Z sum-706: released
 
 ### SUM-707 Answers as a stream, so that a broken connection is noticed early
-status: backlog
+status: doing
+agent: sum-707
+lease: 2027-01-01T12:39:27Z
 depends: SUM-704,SUM-705
 group: add-book-summaries
 priority: medium
-updated: 2027-01-01T03:51:02Z
+updated: 2027-01-01T11:54:27Z
 
 Log:
 - 2027-01-01T03:51:02Z lead: added by lead
+- 2027-01-01T11:54:27Z sum-707: claimed
 
 ### TST-101 Flaky: mock_store journeys fail now and then with 'Bad state: No element' (scrollTo)
 status: done
