@@ -23,6 +23,8 @@
 # Pipeline and the local gates
 /.github/                @gamesbrainiac  # what runs on GitHub, and with which permissions
 /tools/ci/               @gamesbrainiac  # the toolchain install and the rule that no torrent or debrid test runs on hosted CI
+/tools/container/        @gamesbrainiac  # the pinned downloads with their check sums, and the install of the Rust compiler
+/packages/golpo_speech/hook/ @gamesbrainiac  # how the speech recogniser in the app is built, and with which compiler
 /tools/guardrails/       @gamesbrainiac  # the guard scripts, their exceptions and the test-removal detector
 /Makefile                @gamesbrainiac  # what every make command starts, the gate and the release commands too
 /tools/check.sh          @gamesbrainiac  # the local gate: which steps make check runs

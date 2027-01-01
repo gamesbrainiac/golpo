@@ -29,7 +29,8 @@ final class FakeWordRecogniser implements WordRecogniser {
   /// When set, the next [HearingRecording.push] or [HearingRecording.finish] fails with it, once.
   HearingFailureKind? nextFailure;
 
-  /// When set, a push or finish answers only after the future that it gives, so that a test can stop in the middle.
+  /// When set, a push or finish answers only after the future that it gives, so that a test can stop in the middle. As in
+  /// the app, the stop, and a start after it, wait until that push has ended: complete the gate before you await them.
   Future<void> Function()? gate;
 
   /// The files of every [open], the oldest first.
@@ -78,17 +79,22 @@ final class _FakeEngine implements HearingEngine {
   @override
   Future<void> setThreads(int threads) async {
     _mustBeIdle();
+    await _running?._idle;
     _owner.threads.add(threads);
   }
 
   @override
   Future<HearingRecording> start({required String language}) async {
     _mustBeIdle();
+    final recording = _FakeRecording(_owner, after: _running?._idle);
+    _running = recording;
+    await recording._idle;
     if (!_owner.languages.contains(language.split(RegExp('[-_]')).first)) {
+      recording._over = true;
       throw const HearingFailure(HearingFailureKind.languageUnsupported);
     }
     _owner.started.add(language);
-    return _running = _FakeRecording(_owner);
+    return recording;
   }
 
   @override
@@ -101,13 +107,17 @@ final class _FakeEngine implements HearingEngine {
 }
 
 final class _FakeRecording implements HearingRecording {
-  _FakeRecording(this._owner);
+  _FakeRecording(this._owner, {Future<void>? after})
+    : _idle = after ?? Future.value();
 
   final FakeWordRecogniser _owner;
   int _samples = 0;
   int _given = 0;
   bool _over = false;
   bool _asked = false;
+
+  /// Done when no call is at work, in this recording or the one before.
+  Future<void> _idle;
 
   @override
   Future<List<TimedWord>> push(Float32List samples) => _answer(samples.length);
@@ -119,6 +129,8 @@ final class _FakeRecording implements HearingRecording {
     if (_over) throw const HearingFailure(HearingFailureKind.stopped);
     if (_asked) throw const HearingFailure(HearingFailureKind.busy);
     _asked = true;
+    final ended = Completer<void>();
+    _idle = ended.future;
     _samples += samples;
     _owner.samplesHeard += samples;
     try {
@@ -142,9 +154,13 @@ final class _FakeRecording implements HearingRecording {
       return _owner.words.sublist(from, _given);
     } finally {
       _asked = false;
+      ended.complete();
     }
   }
 
   @override
-  Future<void> stop() async => _over = true;
+  Future<void> stop() async {
+    _over = true;
+    await _idle;
+  }
 }

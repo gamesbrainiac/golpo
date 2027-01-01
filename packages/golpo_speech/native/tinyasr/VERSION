@@ -6,7 +6,7 @@ vendored:   2027-01-01 with tool/update_tinyasr.sh 82df8aaa266baacd80f54f8045902
 
 files kept, unchanged: src/ (all of it), Cargo.toml (for the reader; the build calls rustc itself), LICENSE
 files dropped: include/ (its own C interface, which Golpo does not compile), README.md
-checksums: SHA256SUMS, compared in test/vendored_test.dart
+checksums: SHA256SUMS, compared in test/build_test.dart
 local patches: none
 
 It has no dependencies and no build script, and nothing in src/ uses the network or starts a program (read on 2027-01-01).

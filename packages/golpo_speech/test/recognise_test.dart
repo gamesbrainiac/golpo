@@ -3,6 +3,7 @@
 @Timeout(Duration(seconds: 60))
 library;
 
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:golpo_core/golpo_core.dart';
@@ -119,6 +120,58 @@ void main() {
       final next = await engine.start(language: 'en');
       expect([...await next.push(one), ...await next.finish()], isNotEmpty);
     });
+
+    test(
+      'a start that does not wait for the stop gets a new recording',
+      () async {
+        final engine = await open();
+        final one = sentence();
+        final long = Float32List.fromList([
+          for (var i = 0; i < 20; i++) ...one,
+        ]);
+        for (var round = 0; round < 3; round++) {
+          final old = await engine.start(language: 'en');
+          final pushed = expectLater(
+            old.push(long),
+            throwsA(failure(HearingFailureKind.stopped)),
+          );
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+          final stopped = old.stop();
+          final next = await engine.start(language: 'en');
+          expect([
+            ...await next.push(Float32List(160000)),
+            ...await next.finish(),
+          ], isEmpty);
+          await pushed;
+          await stopped;
+        }
+        // No recording of the library is left: else it refuses another number.
+        await engine.setThreads(2);
+        final last = await engine.start(language: 'en');
+        unawaited(
+          expectLater(
+            last.push(long),
+            throwsA(failure(HearingFailureKind.stopped)),
+          ),
+        );
+        unawaited(last.stop());
+        await engine.setThreads(3);
+        // Closed while a start waits for the old push.
+        final old = await engine.start(language: 'en');
+        final pushed = expectLater(
+          old.push(long),
+          throwsA(failure(HearingFailureKind.stopped)),
+        );
+        unawaited(old.stop());
+        final late = engine.start(language: 'en');
+        await engine.close();
+        await pushed;
+        await expectLater(
+          (await late).push(one),
+          throwsA(failure(HearingFailureKind.stopped)),
+        );
+      },
+    );
 
     test('one recording at a time, in a language of the data', () async {
       final engine = await open();

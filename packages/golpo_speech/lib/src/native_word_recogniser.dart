@@ -199,6 +199,7 @@ final class _Recording implements HearingRecording {
   final _Engine _engine;
   bool _over = false;
   bool _asked = false;
+  Future<void>? _stopping;
 
   @override
   Future<List<TimedWord>> push(Float32List samples) => _hear(_Push(samples));
@@ -215,7 +216,10 @@ final class _Recording implements HearingRecording {
     if (_asked) throw const HearingFailure(HearingFailureKind.busy);
     _asked = true;
     try {
-      return await _engine._ask(request);
+      final words = await _engine._ask(request);
+      // Stopped while the answer was on its way.
+      if (_over) throw const HearingFailure(HearingFailureKind.stopped);
+      return words;
     } on HearingFailure {
       _over = true;
       rethrow;
@@ -225,7 +229,9 @@ final class _Recording implements HearingRecording {
   }
 
   @override
-  Future<void> stop() async {
+  Future<void> stop() => _stopping ??= _stop();
+
+  Future<void> _stop() async {
     if (_over) return;
     _over = true;
     try {
@@ -236,38 +242,56 @@ final class _Recording implements HearingRecording {
   }
 }
 
-/// The isolate. Requests are taken as they come, also while a push is at work: that is how a stop gets in between two pieces.
+/// The isolate. Requests arrive also while a push is at work: that is how a stop gets in between two pieces.
 void _work(SendPort outbox) {
   final inbox = RawReceivePort();
   final worker = _Worker();
-  inbox.handler = (Object? message) async {
+  inbox.handler = (Object? message) {
     final (id, request) = message! as (int, _Request);
-    var words = const <TimedWord>[];
-    HearingFailureKind? failure;
-    try {
-      words = await worker.answer(request);
-    } on HearingFailure catch (e) {
-      failure = e.kind;
-    } on Object {
-      // Never the text of an unknown error: nobody has read what is in it.
-      failure = HearingFailureKind.internal;
-    }
-    outbox.send((id: id, words: words, failure: failure));
-    if (request is _Close) inbox.close();
+    worker.take(request, (words, failure) {
+      outbox.send((id: id, words: words, failure: failure));
+      if (request is _Close) inbox.close();
+    });
   };
   outbox.send(inbox.sendPort);
 }
 
+/// A recording of the library. The stop flag is its own, so that the next recording cannot take it back.
+final class _Running {
+  _Running(this.pointer);
+
+  final Pointer<SpeechRecording> pointer;
+  bool stopped = false;
+}
+
+/// Answers one request after the other, in the order they came. Only the word that a recording is to stop counts at once.
 final class _Worker {
   /// Sound for the library, this many samples at a time (30 seconds).
   static const _atOnce = 30 * HearingRecording.samplesPerSecond;
 
   Pointer<Speech> _speech = nullptr;
-  Pointer<SpeechRecording> _recording = nullptr;
-  Future<List<TimedWord>>? _hearing;
-  bool _stopped = false;
+  _Running? _running;
+  Future<void> _turn = Future.value();
 
-  Future<List<TimedWord>> answer(_Request request) async {
+  /// Calls [reply] before the next request has its turn, so that the answers keep the order too.
+  void take(
+    _Request request,
+    void Function(List<TimedWord> words, HearingFailureKind? failure) reply,
+  ) {
+    if (request is _Stop || request is _Close) _running?.stopped = true;
+    _turn = _turn.then((_) async {
+      try {
+        reply(await _answer(request), null);
+      } on HearingFailure catch (e) {
+        reply(const [], e.kind);
+      } on Object {
+        // Never the text of an unknown error: nobody has read what is in it.
+        reply(const [], HearingFailureKind.internal);
+      }
+    });
+  }
+
+  Future<List<TimedWord>> _answer(_Request request) async {
     switch (request) {
       case _Open(:final files, :final threads):
         _open(files, threads);
@@ -280,9 +304,9 @@ final class _Worker {
       case _Finish():
         return _hear(Float32List(0), last: true);
       case _Stop():
-        await _stop();
+        _end();
       case _Close():
-        await _stop();
+        _end();
         speechClose(_speech);
         _speech = nullptr;
     }
@@ -303,39 +327,40 @@ final class _Worker {
   });
 
   void _start(String language) => using((arena) {
+    // Nothing is left of the one before, whatever ended it.
+    _end();
     final out = arena<Pointer<SpeechRecording>>();
     // The speech data knows "en", not "en-GB".
     final plain = language.split(RegExp('[-_]')).first.toLowerCase();
     _check(speechStart(_speech, plain.toNativeUtf8(allocator: arena), out));
-    _recording = out.value;
-    _stopped = false;
+    _running = _Running(out.value);
   });
 
-  Future<List<TimedWord>> _hear(Float32List samples, {required bool last}) {
-    final hearing = _hearing = _pieces(samples, last: last);
-    return hearing.whenComplete(() => _hearing = null);
-  }
-
-  Future<List<TimedWord>> _pieces(
+  Future<List<TimedWord>> _hear(
     Float32List samples, {
     required bool last,
   }) async {
+    final running = _running;
+    if (running == null) {
+      throw const HearingFailure(HearingFailureKind.stopped);
+    }
     final words = <TimedWord>[];
     try {
       for (var at = 0; at < samples.length; at += _atOnce) {
         final end = at + _atOnce;
         _push(
+          running,
           Float32List.sublistView(
             samples,
             at,
             end < samples.length ? end : null,
           ),
         );
-        await _drain(words);
+        await _drain(running, words);
       }
       if (last) {
-        _check(speechFinish(_recording));
-        await _drain(words);
+        _check(speechFinish(running.pointer));
+        await _drain(running, words);
         _end();
       }
     } on HearingFailure {
@@ -345,25 +370,27 @@ final class _Worker {
     return words;
   }
 
-  void _push(Float32List samples) => using((arena) {
+  void _push(_Running running, Float32List samples) => using((arena) {
     final copy = arena<Float>(samples.length);
     copy.asTypedList(samples.length).setAll(0, samples);
-    _check(speechPush(_recording, copy, samples.length));
+    _check(speechPush(running.pointer, copy, samples.length));
   });
 
-  Future<void> _drain(List<TimedWord> words) async {
+  Future<void> _drain(_Running running, List<TimedWord> words) async {
     while (true) {
       // A piece can take a second. Between two of them a stop is heard.
       await Future<void>.delayed(Duration.zero);
-      if (_stopped) throw const HearingFailure(HearingFailureKind.stopped);
-      if (!_next(words)) return;
+      if (running.stopped) {
+        throw const HearingFailure(HearingFailureKind.stopped);
+      }
+      if (!_next(running, words)) return;
     }
   }
 
-  bool _next(List<TimedWord> words) => using((arena) {
+  bool _next(_Running running, List<TimedWord> words) => using((arena) {
     final found = arena<Pointer<SpeechWord>>();
     final count = arena<Size>();
-    final code = speechNext(_recording, found, count);
+    final code = speechNext(running.pointer, found, count);
     _check(code);
     for (var i = 0; i < count.value; i++) {
       final word = (found.value + i).ref;
@@ -379,19 +406,10 @@ final class _Worker {
     return code == speechWords;
   });
 
-  Future<void> _stop() async {
-    _stopped = true;
-    try {
-      await _hearing;
-    } on HearingFailure {
-      // Told to the one who pushed.
-    }
-    _end();
-  }
-
   void _end() {
-    speechEnd(_recording);
-    _recording = nullptr;
+    final running = _running;
+    _running = null;
+    if (running != null) speechEnd(running.pointer);
   }
 
   static void _check(int code) {

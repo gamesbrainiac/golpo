@@ -22,6 +22,7 @@ abstract interface class HearingEngine {
   Future<void> setThreads(int threads);
 
   /// Begins a recording in [language], a BCP 47 tag such as `en` or `en-GB`. One at a time; else [HearingFailureKind.busy].
+  /// After a [HearingRecording.stop] that is still at work, it waits for that one.
   Future<HearingRecording> start({required String language});
 
   /// Ends a recording that is running and frees the memory. May be called twice.

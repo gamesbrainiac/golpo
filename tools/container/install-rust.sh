@@ -49,5 +49,10 @@ if [ -f "$work/tree/lib/libLLVM.dylib" ]; then ln -s ../../../libLLVM.dylib "$wo
 echo "$version $host $targets" > "$work/tree/golpo-toolchain.txt"
 chmod -R go+rX "$work/tree"
 # Another checkout may have been faster: then its copy, which is the same, stays.
-if [ ! -d "$dest" ]; then mv "$work/tree" "$dest"; fi
+if [ ! -f "$dest/golpo-toolchain.txt" ]; then
+  # A folder without the mark is the rest of something: an install only ever appears complete. It goes away with the work folder.
+  if [ -e "$dest" ]; then mv "$dest" "$work/old"; fi
+  mv "$work/tree" "$dest"
+fi
+[ -f "$dest/golpo-toolchain.txt" ] || { echo "rust: $dest is not complete; delete it and try again" >&2; exit 1; }
 echo "rust: $version ready in $dest"

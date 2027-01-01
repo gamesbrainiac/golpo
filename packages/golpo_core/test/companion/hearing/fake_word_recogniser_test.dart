@@ -64,11 +64,24 @@ void main() {
       _fails(HearingFailureKind.busy),
     );
     final stopped = expectLater(first, _fails(HearingFailureKind.stopped));
-    await recording.stop();
+    final order = <String>[];
+    final stop = recording.stop().then((_) => order.add('stopped'));
+    final next = engine.start(language: 'en').then((recording) {
+      order.add('started');
+      return recording;
+    });
+    await expectLater(
+      engine.start(language: 'en'),
+      _fails(HearingFailureKind.busy),
+    );
+    expect(order, isEmpty);
+    fake.gate = null;
     gate.complete();
     await stopped;
-    fake.gate = null;
-    await (await engine.start(language: 'en')).finish();
+    await stop;
+    // Nothing of the old sound is in the new recording.
+    expect(await (await next).finish(), isEmpty);
+    expect(order, unorderedEquals(['stopped', 'started']));
   });
 
   test('failures that a test asks for', () async {

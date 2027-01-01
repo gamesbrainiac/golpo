@@ -108,4 +108,10 @@ grep -q "^$RUST_VERSION x86_64-unknown-linux-gnu aarch64-linux-android\$" "$tmp/
 : > "$FAKE_LOG"
 install || fail "the second run of install-android.sh failed"
 [ ! -s "$FAKE_LOG" ] || fail "install-android.sh downloaded a part that was there"
+# A version folder that is not complete is replaced, not taken for an install.
+rm "$tmp/rust/$RUST_VERSION/golpo-toolchain.txt"
+: > "$tmp/rust/$RUST_VERSION/rest"
+install || { cat "$tmp/out" >&2; fail "an incomplete Rust stops the install"; }
+[ -f "$tmp/rust/$RUST_VERSION/golpo-toolchain.txt" ] && [ -x "$tmp/rust/$RUST_VERSION/bin/rustc" ] || fail "an incomplete Rust was not replaced"
+[ ! -e "$tmp/rust/$RUST_VERSION/rest" ] && [ "$(ls -A "$tmp/rust")" = "$RUST_VERSION" ] || fail "something of the incomplete Rust was left"
 echo "ci toolchain test: ok"
