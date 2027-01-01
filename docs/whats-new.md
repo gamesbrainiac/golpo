@@ -9,6 +9,16 @@ build on the [releases page](https://github.com/gamesbrainiac/golpo/releases), f
 - When there is nothing to tell, the text is exactly: Nothing that you would notice in the app. Write it only when it
   is true. Without a new section the page says that no notes were written for the build.
 
+## 2027-01-01
+
+- New in the "Recap" tab: Golpo finds the people and places of your book by itself, so you no longer type their names. They are listed below the story so far, each with a short line. Tap one for a summary. "Someone missing?" is for a name the AI overlooked.
+- If you already have summaries, "Find people and places" adds the list without writing the story again. To find the names, Golpo sends each chapter to your AI a second time. If you pay a company for its AI, a book costs more than before.
+- New: "Read aloud" reads a summary to you with a voice of your device that works offline. The book pauses and goes on afterwards, if it was playing.
+- New in Settings, "AI summaries": in place of a server of your own you can use OpenAI, Anthropic, Google Gemini or Groq with your own key. The company may charge you for it.
+- You can save several AI sources and choose the one that all books use. Each keeps its own key, model and consent. Golpo never changes to another one by itself. The server you set up before is kept.
+- New: "Prepare while charging". Golpo then writes the summaries of finished chapters while your device charges and is on Wi-Fi without a data limit. It is off at first, works only while the app is open or in the background, and a server of your own needs an https address for it.
+- For models that read long texts at once, you can now choose up to 1,000,000 tokens.
+
 ## 2026-12-31 (2)
 
 - Fixed for audiobooks that are one long file without chapters: with "Estimate position over the whole book" on, the position button above the text said "No matching text for this audio chapter" although the text followed. It now works as for other books.
