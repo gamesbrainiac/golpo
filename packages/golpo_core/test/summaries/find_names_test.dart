@@ -425,9 +425,41 @@ void main() {
         rig.model = null;
         return reply(a);
       };
-      expect(await find(), isA<SummaryNeedsConsent>());
+      expect(await find(), isA<SummaryStopped>());
       expect(asked.asked, hasLength(1));
       expect((await names()).missing, [1, 2]);
+    });
+
+    test('another model between two chapters gets none of them', () async {
+      rig.playChapters(3);
+      final other = RecordingModel();
+      final first = model();
+      final reply = first.reply!;
+      first.reply = (a) {
+        rig.model = other;
+        return reply(a);
+      };
+      expect(await find(), isA<SummaryStopped>());
+      expect(first.asked, hasLength(1));
+      expect(other.asked, isEmpty);
+    });
+
+    test('another model while a story goes first gets no names', () async {
+      rig.playChapters(3);
+      final other = RecordingModel();
+      final first = model();
+      final answer = Completer<String>();
+      first.reply = (_) => answer.future;
+      final story = rig.get(_story);
+      final finding = find();
+      while (first.asked.isEmpty) {
+        await pumpEventQueue();
+      }
+      rig.model = other;
+      answer.complete('One.');
+      expect(await story, isA<SummaryStopped>());
+      expect(await finding, isA<SummaryStopped>());
+      expect(other.asked, isEmpty);
     });
 
     test('another model between two parts gets none of them', () async {

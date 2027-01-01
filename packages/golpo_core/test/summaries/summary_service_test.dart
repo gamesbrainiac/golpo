@@ -586,6 +586,7 @@ void main() {
         rig.model = null;
         return 'One.';
       };
+      expect(await rig.get(SummarySubject.chapter(0)), isA<SummaryStopped>());
       expect(
         await rig.get(SummarySubject.chapter(0)),
         isA<SummaryNeedsConsent>(),
@@ -634,19 +635,65 @@ void main() {
       });
     }
 
-    test('another model between two parts gets none of them', () async {
-      rig.chapters = [
-        [for (var p = 1; p <= 90; p++) markedParagraph(1, p)],
-      ];
-      rig.playChapters(1);
-      final other = RecordingModel(name: 'qwen');
-      model().reply = (_) {
+    for (final (what, name) in [
+      ('another model', 'qwen'),
+      // Of another AI source (D22).
+      ('a model with the same name and size', 'gemma'),
+    ]) {
+      test('$what between two parts gets none of them', () async {
+        rig.chapters = [
+          [for (var p = 1; p <= 90; p++) markedParagraph(1, p)],
+        ];
+        rig.playChapters(1);
+        final other = RecordingModel(name: name);
+        model().reply = (_) {
+          rig.model = other;
+          return 'One.';
+        };
+        expect(await rig.get(SummarySubject.chapter(0)), isA<SummaryStopped>());
+        expect(other.asked, isEmpty);
+      });
+    }
+
+    test('another model between two chapters of a story gets none of '
+        'them', () async {
+      rig.playChapters(3);
+      final other = RecordingModel();
+      final first = model();
+      first.reply = (_) {
         rig.model = other;
         return 'One.';
       };
-      expect(await rig.get(SummarySubject.chapter(0)), isA<SummaryStopped>());
+      expect(await rig.get(_story), isA<SummaryStopped>());
+      expect(first.asked, hasLength(1));
       expect(other.asked, isEmpty);
+      // The next one is for it.
+      expect(await rig.get(_story), isA<SummaryReady>());
+      expect(other.asked, isNotEmpty);
     });
+
+    for (final (what, next) in <(String, RecordingModel? Function())>[
+      ('another model', RecordingModel.new),
+      ('no model', () => null),
+    ]) {
+      test('a summary that waits for its turn ends with $what', () async {
+        rig.playChapters(2);
+        final first = model();
+        final answer = Completer<String>();
+        first.reply = (_) => answer.future;
+        final running = rig.get(SummarySubject.chapter(0));
+        final waiting = rig.get(SummarySubject.chapter(1));
+        while (first.asked.isEmpty) {
+          await pumpEventQueue();
+        }
+        final other = rig.model = next();
+        answer.complete('One.');
+        expect(await running, isA<SummaryReady>());
+        expect(await waiting, isA<SummaryStopped>());
+        expect(first.asked, hasLength(1));
+        expect(other?.asked ?? const <AskedOf>[], isEmpty);
+      });
+    }
 
     test('stopped before it starts, or while the last answer comes', () async {
       rig.playChapters(1);

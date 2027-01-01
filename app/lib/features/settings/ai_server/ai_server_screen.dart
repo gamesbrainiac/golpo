@@ -1,6 +1,8 @@
-// Settings > AI summaries (add-book-summaries task 2.2): the address, token
-// and model of the user's own AI server, the test of the connection, the
-// context size, the consent to send text, and the way to remove it all.
+// Settings > AI summaries (add-book-summaries tasks 2.2 and 7.5): the address,
+// token and model of an AI source, the test of the connection, the context
+// size, the consent to send text, and the way to remove it all. While there is
+// only one source this is the whole page; with several the page is the list of
+// them (`ai_sources_view.dart`), and each opens its own.
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
@@ -9,12 +11,14 @@ import 'package:go_router/go_router.dart';
 import 'package:golpo/features/downloads/notifications_off_hint.dart'
     show systemSettingsOpenerProvider;
 import 'package:golpo/features/library/widgets/scrolling_dialog.dart';
+import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo/features/settings/ai_server/ai_ahead_section.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_consent.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_controller.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_local_network.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_pickers.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_text.dart';
+import 'package:golpo/features/settings/ai_server/ai_sources_view.dart';
 import 'package:golpo/features/settings/ai_server/ai_summaries_visibility.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
@@ -27,6 +31,15 @@ import 'package:material_ui/material_ui.dart';
 const aiServerRouteName = 'aiServer';
 const aiServerRoutePath = 'ai-summaries';
 const aiServerLocation = '${AppRoutes.settings}/$aiServerRoutePath';
+
+/// Below it: the page for a new source, and the one of a source.
+const aiSourceAddRouteName = 'aiSourceAdd';
+const aiSourceAddRoutePath = 'add';
+const aiSourceAddLocation = '$aiServerLocation/$aiSourceAddRoutePath';
+const aiSourceRouteName = 'aiSource';
+const aiSourceRoutePattern = 'source/:id';
+String aiSourceLocation(String id) =>
+    '$aiServerLocation/source/${Uri.encodeComponent(id)}';
 
 /// Keys for tests.
 const aiServerRowKey = ValueKey('ai-server-row');
@@ -50,6 +63,8 @@ const aiServerRemoveKey = ValueKey('ai-server-remove');
 const aiServerRemoveYesKey = ValueKey('ai-server-remove-yes');
 const aiServerCompanyIntroKey = ValueKey('ai-server-company-intro');
 const aiServerTryAgainKey = ValueKey('ai-server-try-again');
+const aiSourceNameRowKey = ValueKey('ai-source-name-row');
+const aiSourceUseKey = ValueKey('ai-source-use');
 
 /// The choice of where summaries are made: `null` for the user's own server,
 /// else the id of the company.
@@ -94,22 +109,76 @@ class AiServerSettingsRow extends ConsumerWidget {
   }
 }
 
-/// Settings > AI summaries.
-class AiServerScreen extends ConsumerWidget {
+/// Settings > AI summaries: the sources, or the one there is.
+class AiServerScreen extends StatelessWidget {
   const AiServerScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => _Page(
+    title: (_) => aiServerTitle,
+    back: AppRoutes.settings,
+    child: (context, setup) {
+      final only = setup.sources.firstOrNull;
+      // One source, in use, needs no list to choose from.
+      final needsList =
+          setup.sources.length > 1 || only != null && setup.inUse != only;
+      return needsList
+          ? AiSourcesView(setup: setup)
+          : _Form(key: const ValueKey('ai-only'), setup: setup, id: only?.id);
+    },
+  );
+}
+
+/// The page of the source [id] beside others, or of a new one when it is null.
+class AiSourceScreen extends StatelessWidget {
+  const AiSourceScreen({required this.id, super.key});
+
+  final String? id;
+
+  @override
+  Widget build(BuildContext context) => _Page(
+    title: (setup) =>
+        id == null ? aiSourceAdd : aiSourceTitle(setup?.sourceOf(id)),
+    back: aiServerLocation,
+    child: (context, setup) {
+      final source = setup.sourceOf(id);
+      if (id != null && source == null) return const Text(aiSourceGone);
+      if (source != null && source.isRemovalUnfinished) {
+        return AiSourceRemovalUnfinished(
+          source: source,
+          onRemoved: () => _leave(context, aiServerLocation),
+        );
+      }
+      return _Form(setup: setup, id: id, isAmongOthers: true);
+    },
+  );
+}
+
+void _leave(BuildContext context, String location) =>
+    context.canPop() ? context.pop() : context.go(location);
+
+/// What both pages are made of.
+class _Page extends ConsumerWidget {
+  const _Page({required this.title, required this.back, required this.child});
+
+  final String Function(AiServerSetup? setup) title;
+
+  /// Where the back button leads when there is nothing to go back to.
+  final String back;
+  final Widget Function(BuildContext context, AiServerSetup setup) child;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final setup = ref.watch(aiServerProvider);
     return PlaceholderScreen(
-      title: aiServerTitle,
+      title: title(setup.value),
+      titleMaxLines: 3,
       leading: IconButton(
         key: aiServerBackKey,
         tooltip: 'Back',
         constraints: BoxConstraints.tight(_minTarget),
         icon: const Icon(Icons.arrow_back),
-        onPressed: () =>
-            context.canPop() ? context.pop() : context.go(AppRoutes.settings),
+        onPressed: () => _leave(context, back),
       ),
       children: [
         Expanded(
@@ -121,7 +190,7 @@ class AiServerScreen extends ConsumerWidget {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: _maxWidth),
                   child: switch (setup) {
-                    AsyncValue(:final value?) => _Form(setup: value),
+                    AsyncValue(:final value?) => child(context, value),
                     AsyncError() => _Unreadable(
                       onRetry: () => ref.invalidate(aiServerProvider),
                     ),
@@ -159,23 +228,44 @@ class _Unreadable extends StatelessWidget {
 }
 
 class _Form extends ConsumerStatefulWidget {
-  const _Form({required this.setup});
+  const _Form({
+    required this.setup,
+    required this.id,
+    this.isAmongOthers = false,
+    super.key,
+  });
 
   final AiServerSetup setup;
+
+  /// The source to begin with, or null for a new one.
+  final String? id;
+
+  /// Whether this is a page below the list. The only source needs no name and
+  /// cannot be chosen.
+  final bool isAmongOthers;
 
   @override
   ConsumerState<_Form> createState() => _FormState();
 }
 
 class _FormState extends ConsumerState<_Form> {
-  late final _address = TextEditingController(
-    text:
-        AiCompany.forAddress(widget.setup.address)?.baseAddress ??
-        '${widget.setup.address?.base ?? ''}',
-  );
+  /// The source of this page; null until a new one is saved. Every change and
+  /// every request names it, whichever is in use.
+  late String? _id = widget.id;
+
+  late final TextEditingController _address;
 
   /// The company picked, or null for a server of the user's own.
-  late AiCompany? _company = AiCompany.forAddress(widget.setup.address);
+  late AiCompany? _company;
+
+  @override
+  void initState() {
+    super.initState();
+    _company = AiCompany.forAddress(_saved);
+    _address = TextEditingController(
+      text: _company?.baseAddress ?? '${_saved?.base ?? ''}',
+    );
+  }
 
   /// Never given text: a saved token is not shown again. A typed one is here
   /// only until it is saved.
@@ -199,12 +289,21 @@ class _FormState extends ConsumerState<_Form> {
   /// Whether the message sends the user to the system settings.
   var _offersSettings = false;
 
-  AiServerSetup get _setup => widget.setup;
+  /// As it is now: a change may be newer than the last frame.
+  AiServerSetup get _setup => ref.read(aiServerProvider).value ?? widget.setup;
+
+  /// What is saved; null before that.
+  AiSource? get _source => _setup.sourceOf(_id);
+  AiServerAddress? get _saved => _source?.address;
+
+  /// Whether another origin would cost the source its token or its consent.
+  bool get _hasMore =>
+      (_source?.hasToken ?? false) || (_source?.hasConsent ?? false);
 
   /// Whether the saved token is for the server shown. After another company
   /// is picked it is not: saving drops it.
   bool get _savedTokenFits =>
-      _setup.hasToken && _company == AiCompany.forAddress(_setup.address);
+      (_source?.hasToken ?? false) && _company == AiCompany.forAddress(_saved);
 
   void _pick(AiCompany? company) {
     if (company == _company) return;
@@ -214,9 +313,7 @@ class _FormState extends ConsumerState<_Form> {
       // What is saved, so that address and token agree with it again.
       _address.text =
           company?.baseAddress ??
-          (AiCompany.forAddress(_setup.address) == null
-              ? '${_setup.address?.base ?? ''}'
-              : '');
+          (AiCompany.forAddress(_saved) == null ? '${_saved?.base ?? ''}' : '');
       _token.clear();
       _replacingToken = false;
       _models = null;
@@ -292,7 +389,7 @@ class _FormState extends ConsumerState<_Form> {
         final goesOn = await askForLocalNetwork(
           context,
           typed,
-          isNew: typed.origin != _setup.address?.origin,
+          isNew: typed.origin != _saved?.origin,
           cancel: test,
         );
         if (!mounted) return;
@@ -305,11 +402,13 @@ class _FormState extends ConsumerState<_Form> {
       // A company's address typed as an own server is saved as the company's,
       // with its consent that names it.
       final company = typed == null ? null : AiCompany.forAddress(typed);
-      await controller.saveServer(
+      final id = await controller.saveServer(
+        _id,
         company?.baseAddress ?? _address.text,
         token: _token.text,
       );
       if (!mounted) return;
+      setState(() => _id = id);
       if (company != null) {
         setState(() {
           _company = company;
@@ -320,14 +419,16 @@ class _FormState extends ConsumerState<_Form> {
       _replacingToken = false;
       _models = null;
       checkStopped();
-      final models = await controller.listModels(cancel: test);
+      final models = await controller.listModels(id, cancel: test);
       if (!mounted) return;
       _models = models;
       _say(
         models.isEmpty ? aiServerNoModels : aiServerConnected(models.length),
       );
       setState(() => _test = null);
-      if (models.isNotEmpty && _setup.modelName == null) await _chooseModel();
+      if (models.isNotEmpty && _source?.modelName == null) {
+        await _chooseModel();
+      }
     } on Object catch (error) {
       if (!mounted) return;
       final failure = error is AiServerException ? error.failure : null;
@@ -356,35 +457,67 @@ class _FormState extends ConsumerState<_Form> {
   }
 
   Future<void> _chooseModel() async {
+    final source = _source;
+    if (source == null) return;
     final name = await pickAiModel(
       context,
       models: _models ?? const [],
-      current: _setup.modelName,
+      current: source.modelName,
     );
     if (name == null || !mounted) return;
-    await _change(() => _controller.chooseModel(name));
+    await _change(() => _controller.chooseModel(source.id, name));
   }
 
-  Future<void> _chooseContext() async {
+  Future<void> _chooseContext(AiSource source) async {
     final tokens = await pickAiContextSize(
       context,
-      current: _setup.contextTokens,
+      current: source.contextTokens,
     );
     if (tokens == null || !mounted) return;
-    await _change(() => _controller.chooseContextTokens(tokens));
+    await _change(() => _controller.chooseContextTokens(source.id, tokens));
   }
 
-  Future<void> _showConsent(AiServerAddress address) async {
-    if (!await askForAiConsent(context, address) || !mounted) return;
-    await _change(() => _controller.giveConsent(address));
+  Future<void> _rename(AiSource source) async {
+    final name = await nameAiSource(
+      context,
+      current: source.name,
+      taken: [
+        for (final other in _setup.sources)
+          if (other.id != source.id) other.name,
+      ],
+    );
+    if (name == null || !mounted) return;
+    await _change(() => _controller.rename(source.id, name));
   }
 
-  Future<void> _remove() async {
+  Future<void> _showConsent(AiSource source, AiServerAddress address) async {
+    final agreed = await askForAiConsent(
+      context,
+      address,
+      sourceName: aiSourceNameIfSeveral(_setup, source),
+    );
+    if (!agreed || !mounted) return;
+    await _change(() => _controller.giveConsent(source.id, address));
+  }
+
+  Future<void> _remove(AiSource source) async {
+    final isAmongOthers = widget.isAmongOthers;
     final sure = await showDialog<bool>(
       context: context,
       builder: (context) => ScrollingDialog(
-        title: Semantics(header: true, child: const Text(aiServerRemoveTitle)),
-        content: const Text(aiServerRemoveBody),
+        title: Semantics(
+          header: true,
+          child: Text(
+            isAmongOthers ? aiSourceRemoveTitle : aiServerRemoveTitle,
+          ),
+        ),
+        content: Text(
+          !isAmongOthers
+              ? aiServerRemoveBody
+              : _setup.inUse?.id == source.id
+              ? '$aiSourceRemoveBody $aiSourceRemoveInUse'
+              : aiSourceRemoveBody,
+        ),
         actions: [
           TextButton(
             style: TextButton.styleFrom(minimumSize: _minTarget),
@@ -405,8 +538,14 @@ class _FormState extends ConsumerState<_Form> {
     _isRemoving = _test != null;
     _test?.cancel();
     await _change(() async {
-      await _controller.remove();
+      await _controller.remove(source.id);
       if (!mounted) return;
+      if (isAmongOthers) {
+        announceToScreenReader(context, aiSourceRemoved(source.name));
+        _leave(context, aiServerLocation);
+        return;
+      }
+      _id = null;
       _address.clear();
       _company = null;
       _token.clear();
@@ -428,13 +567,25 @@ class _FormState extends ConsumerState<_Form> {
   Widget build(BuildContext context) {
     final palette =
         Theme.of(context).extension<GolpoPalette>() ?? GolpoPalette.dark;
-    final address = _setup.address;
+    final source = _source;
+    final address = _saved;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: GolpoSpacing.md),
-        const Text(aiServerIntro),
-        const SizedBox(height: GolpoSpacing.lg),
+        if (!widget.isAmongOthers) ...[
+          const Text(aiServerIntro),
+          const SizedBox(height: GolpoSpacing.lg),
+        ] else if (source != null) ...[
+          ..._use(source),
+          _ValueRow(
+            key: aiSourceNameRowKey,
+            label: aiSourceNameLabel,
+            value: aiSourceTitle(source),
+            onTap: _busy ? null : () => unawaited(_rename(source)),
+          ),
+          const SizedBox(height: GolpoSpacing.lg),
+        ],
         _providerChoice(palette),
         const SizedBox(height: GolpoSpacing.lg),
         if (_company case final company?) ...[
@@ -497,45 +648,69 @@ class _FormState extends ConsumerState<_Form> {
               ref.read(systemSettingsOpenerProvider).openAppSettings(),
             ),
           ),
-        if (address != null) ...[
+        if (source != null && address != null) ...[
           const SizedBox(height: GolpoSpacing.lg),
           _ValueRow(
             key: aiServerModelKey,
             label: aiServerModelLabel,
-            value: _setup.modelName ?? aiServerModelNone,
+            value: source.modelName ?? aiServerModelNone,
             onTap: _busy ? null : () => unawaited(_chooseModel()),
           ),
           _ValueRow(
             key: aiServerContextKey,
             label: aiServerContextLabel,
-            value: aiServerContextSize(_setup.contextTokens),
-            onTap: _busy ? null : () => unawaited(_chooseContext()),
+            value: aiServerContextSize(source.contextTokens),
+            onTap: _busy ? null : () => unawaited(_chooseContext(source)),
           ),
           Text(
             aiServerContextExplanation,
             style: Theme.of(context).textTheme.bodySmall,
           ),
-          ..._consent(address),
-          AiAheadSection(address: address),
+          ..._consent(source, address),
+          AiAheadSection(
+            source: source,
+            address: address,
+            isInUse: _setup.inUse?.id == source.id,
+          ),
           const SizedBox(height: GolpoSpacing.lg),
+          if (!widget.isAmongOthers) const AiSourceAddButton(isAnother: true),
+        ],
+        // Also for one whose address can no longer be read.
+        if (source != null)
           _textButton(
             aiServerRemoveKey,
-            aiServerRemove,
+            widget.isAmongOthers ? aiSourceRemove : aiServerRemove,
             // Also while a test runs: removing the server stops it.
-            _saving ? null : _remove,
+            _saving ? null : () => unawaited(_remove(source)),
             color: palette.danger,
           ),
-        ],
         const SizedBox(height: GolpoSpacing.xl),
       ],
     );
   }
 
+  /// Whether all books use this one, and the way to choose it.
+  List<Widget> _use(AiSource source) => [
+    if (_setup.inUse?.id == source.id)
+      const Text(aiSourceInUse)
+    else ...[
+      const Text(aiSourceNotInUse),
+      _textButton(
+        aiSourceUseKey,
+        aiSourceUse,
+        _busy
+            ? null
+            : () => unawaited(_change(() => _controller.use(source.id))),
+      ),
+    ],
+    const SizedBox(height: GolpoSpacing.sm),
+  ];
+
   /// A company that is picked but not saved yet.
   Widget _companyNote(AiCompany company) {
-    final saved = AiCompany.forAddress(_setup.address);
+    final saved = AiCompany.forAddress(_saved);
     // Also an address of the company with another path is not what is used.
-    if (_busy || saved == company && _setup.address == company.address) {
+    if (_busy || saved == company && _saved == company.address) {
       return const SizedBox.shrink();
     }
     return Padding(
@@ -545,9 +720,8 @@ class _FormState extends ConsumerState<_Form> {
           company,
           // Token and consent hold per origin: the same company with another
           // path keeps them.
-          drops:
-              (_setup.hasToken || _setup.hasConsent) &&
-              _setup.address?.origin != company.address.origin,
+          isNew: _saved == null,
+          drops: _hasMore && _saved?.origin != company.address.origin,
         ),
         key: aiServerUnsavedKey,
         style: Theme.of(context).textTheme.bodySmall,
@@ -556,7 +730,7 @@ class _FormState extends ConsumerState<_Form> {
   }
 
   Widget _addressNotes(GolpoPalette palette) {
-    final saved = _setup.address;
+    final saved = _saved;
     final typed = _typed;
     final changed =
         _address.text.trim().isNotEmpty && (typed == null || typed != saved);
@@ -564,7 +738,7 @@ class _FormState extends ConsumerState<_Form> {
         saved != null &&
         typed != null &&
         typed.origin != saved.origin &&
-        (_setup.hasToken || _setup.hasConsent);
+        _hasMore;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -638,7 +812,7 @@ class _FormState extends ConsumerState<_Form> {
                 ? null
                 : () => unawaited(
                     _change(
-                      _controller.removeToken,
+                      () => _controller.removeToken(_id!),
                       _company == null
                           ? aiServerTokenRemoved
                           : aiServerKeyRemoved,
@@ -714,7 +888,7 @@ class _FormState extends ConsumerState<_Form> {
     );
   }
 
-  List<Widget> _consent(AiServerAddress address) => [
+  List<Widget> _consent(AiSource source, AiServerAddress address) => [
     const SizedBox(height: GolpoSpacing.xl),
     Semantics(
       header: true,
@@ -725,27 +899,30 @@ class _FormState extends ConsumerState<_Form> {
     ),
     const SizedBox(height: GolpoSpacing.xs),
     Text(
-      _setup.isWithdrawalUnfinished
+      source.isWithdrawalUnfinished
           ? aiServerConsentStuck
-          : _setup.hasConsent
+          : source.hasConsent
           ? aiServerConsentGiven(address)
           : aiServerConsentMissing,
     ),
-    if (_setup.hasConsent || _setup.isWithdrawalUnfinished)
+    if (source.hasConsent || source.isWithdrawalUnfinished)
       _textButton(
         aiServerConsentWithdrawKey,
         aiServerConsentWithdraw,
         _saving
             ? null
             : () => unawaited(
-                _change(_controller.withdrawConsent, aiServerConsentWithdrawn),
+                _change(
+                  () => _controller.withdrawConsent(source.id),
+                  aiServerConsentWithdrawn,
+                ),
               ),
       )
     else
       _textButton(
         aiServerConsentShowKey,
         aiServerConsentShow,
-        _busy ? null : () => unawaited(_showConsent(address)),
+        _busy ? null : () => unawaited(_showConsent(source, address)),
       ),
   ];
 

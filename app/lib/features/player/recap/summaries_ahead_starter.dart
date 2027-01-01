@@ -159,14 +159,23 @@ class _Runner {
     ];
   }
 
-  /// A server that text may be sent to while nobody looks on, a model and the
-  /// consent; the charger and the network; and no
-  /// question of the system, which would come out of nowhere.
+  /// The switch of the very source that would be asked; a server that text may
+  /// be sent to while nobody looks on, a model and the consent; the charger and
+  /// the network; and no question of the system, which would come out of
+  /// nowhere.
   Future<bool> _mayWork() async {
     try {
       final setup = await _container.read(aiServerProvider.future);
       final address = setup.address;
-      return setup.model != null &&
+      // Read anew: another source may have been chosen a moment ago, and its
+      // switch is its own.
+      final record = await _container.read(aiServerRecordProvider.future);
+      final list = await record.read();
+      final now = list?[list.inUse];
+      return now != null &&
+          now.isPreparing &&
+          now.id == setup.inUse?.id &&
+          setup.model != null &&
           address != null &&
           mayPrepareAhead(address) &&
           await _container.read(quietWorkConditionsProvider).areMet() &&

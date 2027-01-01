@@ -56,6 +56,21 @@ void main() {
     }
   });
 
+  test('the key of a company fits the address of no other', () {
+    for (final company in AiCompany.all) {
+      final key = AiServerToken.parse('sk-company-key-4711', company.address);
+      final consent = AiServerConsent.givenFor(company.address);
+      for (final other in AiCompany.all) {
+        final isSame = other == company;
+        expect(
+          key.headerFor(other.address),
+          isSame ? 'Bearer sk-company-key-4711' : null,
+        );
+        expect(consent.covers(other.address), isSame);
+      }
+    }
+  });
+
   test('the models that cannot chat are left out of the list', () {
     expect(
       AiCompany.openAi.chatModels([

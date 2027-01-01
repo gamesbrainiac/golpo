@@ -25,7 +25,6 @@ final class _World {
   final store = FakeAiServerStore();
   late final settings = AiServerSettings(store);
   final failures = <AiServerException>[];
-  AiServerToken? companyToken;
 
   static Future<_World> of(ScenarioContext ctx) async =>
       (ctx.state['aiServer.world'] ??= _World(await AiServerRig.start()))
@@ -125,36 +124,6 @@ void registerAiServerSteps(StepRegistry registry) {
     ..define('the user changes the host of the server', (ctx, args) async {
       final world = await _World.of(ctx);
       await world.enter('http://other.local:11434/v1');
-    })
-    ..define('an AI company with a key', (ctx, args) async {
-      final world = await _World.of(ctx);
-      final company = AiCompany.openAi;
-      await world.settings.setAddress(company.baseAddress);
-      await world.settings.setToken(_companyKey);
-      await world.settings.giveConsent(company.address);
-      final token = world.companyToken = await world.settings.token();
-      expect(token, isNotNull);
-      expect(token!.headerFor(company.address), 'Bearer $_companyKey');
-      expect(await world.settings.consent(), isNotNull);
-    })
-    ..define('the user switches to another provider', (ctx, args) async {
-      final world = await _World.of(ctx);
-      await world.settings.setAddress(AiCompany.groq.baseAddress);
-    })
-    ..define('the key and the consent are removed and the new provider '
-        'receives none', (ctx, args) async {
-      final world = await _World.of(ctx);
-      expect(world.store.token, isNull);
-      expect(world.store.consent, isNull);
-      expect(await world.settings.token(), isNull);
-      expect(await world.settings.consent(), isNull);
-      expect(await world.settings.address(), AiCompany.groq.address);
-      // Even the token that was held before is never sent to the new address.
-      final before = world.companyToken!;
-      expect(before.headerFor(AiCompany.groq.address), isNull);
-      expect(before.headerFor(AiCompany.gemini.address), isNull);
-      expect(before.headerFor(AiCompany.anthropic.address), isNull);
-      expect(before.headerFor(AiCompany.openAi.address), isNotNull);
     })
     ..define('the company answers that there were too many requests or no '
         'credit is left', (ctx, args) async {

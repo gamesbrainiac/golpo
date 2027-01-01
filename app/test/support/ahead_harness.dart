@@ -46,10 +46,13 @@ Future<RecapWorld> openAheadPlayer(
   );
 }
 
-/// Turns "Prepare while charging" on or off in the settings of the library.
+/// Turns "Prepare while charging" on or off for the source in use.
 Future<void> turnAhead(WidgetTester tester, {required bool on}) async {
-  final record = await appContainer(tester).read(aiServerRecordProvider.future);
-  await record.setPreparing(on: on);
+  final controller = appContainer(tester).read(aiServerProvider.notifier);
+  final setup = await appContainer(tester).read(aiServerProvider.future);
+  final changed = controller.setPreparing(setup.inUse!.id, on: on);
+  await settleRecap(tester);
+  await changed;
   await settleRecap(tester);
 }
 

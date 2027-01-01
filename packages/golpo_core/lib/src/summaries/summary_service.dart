@@ -4,8 +4,11 @@
 /// - One [HeardText] is taken at the start and used to the end, so a summary
 ///   states the place its text really reaches, however far the listener has
 ///   gone on meanwhile.
-/// - The model is asked for anew before every request, and with it the
-///   consent. A stopped job sends nothing more and stores nothing more.
+/// - A job belongs to the model there was when it was asked for, also while it
+///   waits for its turn. Before every request it is looked at again whether
+///   that is still the one, and with it the consent: after any change the job
+///   ends, and nothing of the rest goes to another model (D22). A stopped job
+///   sends nothing more and stores nothing more.
 /// - Before every request the book must still have the same text. When it was
 ///   removed or replaced, the job ends.
 /// - Text that does not fit the context goes out in parts, whose answers are
@@ -164,7 +167,7 @@ final class SummaryService {
     bool again = false,
     Future<bool> Function()? mayAsk,
   }) {
-    final job = SummaryJob._(mayAsk);
+    final job = SummaryJob._(mayAsk, _model);
     job.outcome = _run(
       job,
       bookId,
@@ -202,7 +205,7 @@ final class SummaryService {
     int? textChapter,
     Future<bool> Function()? mayAsk,
   }) {
-    final job = NamesJob._(mayAsk);
+    final job = NamesJob._(mayAsk, _model);
     _finding.add(job);
     job.outcome = _ending(() => _findNames(job, bookId, textChapter))
         .whenComplete(() {
@@ -504,9 +507,14 @@ final class SummaryService {
 
 /// What [SummaryJob] and [NamesJob] have in common.
 abstract final class _Job {
-  _Job(this._mayAsk);
+  _Job(this._mayAsk, FutureOr<SummaryModel?> Function() model)
+    : _model = Future.sync(model)..ignore();
 
   final Future<bool> Function()? _mayAsk;
+
+  /// The model of the whole job, taken when it was asked for; null without a
+  /// consent. An error counts only when a request has to be made.
+  final Future<SummaryModel?> _model;
   final _cancel = CancelToken();
   final _changes = StreamController<SummaryProgress>.broadcast();
   SummaryProgress? _progress;
@@ -541,7 +549,7 @@ abstract final class _Job {
 
 /// A summary that is being made.
 final class SummaryJob extends _Job {
-  SummaryJob._(super._mayAsk);
+  SummaryJob._(super._mayAsk, super.model);
 
   /// How it ended. It goes on when nobody waits for it.
   late final Future<SummaryOutcome> outcome;
@@ -550,7 +558,7 @@ final class SummaryJob extends _Job {
 /// The names of a book that are being found. A step of its progress is a
 /// chapter, and the last one joins them.
 final class NamesJob extends _Job {
-  NamesJob._(super._mayAsk);
+  NamesJob._(super._mayAsk, super.model);
 
   /// For one chapter, or for joining them: a summary stops this alone.
   var _turn = CancelToken();
@@ -827,7 +835,7 @@ final class _Work {
       subject,
       basis,
       () async {
-        final writer = _Writer(this, await _service._model());
+        final writer = _Writer(this, await _job._model);
         final text = await write(writer);
         return MadeSummary(text: text, model: writer.modelName);
       },
@@ -915,7 +923,7 @@ final class _Work {
         return;
       }
     }
-    final writer = _Writer(this, await _service._model());
+    final writer = _Writer(this, await _job._model);
     const instruction = NameInstructions.chapter;
     final room = writer.room(instruction);
     final parts = await _partsOf(section, whole: room, each: () => room);
@@ -954,7 +962,7 @@ final class _Work {
         (await _namesNow()).joined != null) {
       return;
     }
-    final writer = _Writer(this, await _service._model());
+    final writer = _Writer(this, await _job._model);
     const instruction = NameInstructions.join;
     final order = _heard.order;
     var entries = names.entries;
@@ -1183,9 +1191,8 @@ const _headingTokens = 32;
   );
 }
 
-/// Asks the model for one summary. All its requests go to the model that was
-/// chosen at the start: its name is on the label, and its context size cut the
-/// parts.
+/// Asks the model of the job for one summary: its name is on the label, and its
+/// context size cut the parts.
 final class _Writer {
   _Writer(this._work, this._first);
 
@@ -1225,14 +1232,13 @@ final class _Writer {
     // The last thing before the request, so that nothing comes between.
     final model = await _work._service._model();
     job._checkStopped();
-    if (model == null || _first == null) {
-      throw const _Ended(SummaryNeedsConsent());
-    }
-    if (model.name != _first.name ||
-        model.contextTokens != _first.contextTokens) {
+    if (_first == null) throw const _Ended(SummaryNeedsConsent());
+    // Gone, or another one: the source was changed, or another one chosen,
+    // perhaps with the same model. The rest of the text is not for it (D22).
+    if (model != _first) {
       throw const _Ended(SummaryStopped());
     }
-    final answer = await model.answer(
+    final answer = await _first.answer(
       instruction: instruction,
       text: text,
       cancel: job._token,

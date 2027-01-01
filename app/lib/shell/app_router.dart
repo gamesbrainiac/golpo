@@ -150,6 +150,19 @@ GoRouter buildRouter({
                 path: aiServerRoutePath,
                 name: aiServerRouteName,
                 builder: (context, state) => const AiServerScreen(),
+                routes: [
+                  SubPageRoute(
+                    path: aiSourceAddRoutePath,
+                    name: aiSourceAddRouteName,
+                    builder: (context, state) => const AiSourceScreen(id: null),
+                  ),
+                  SubPageRoute(
+                    path: aiSourceRoutePattern,
+                    name: aiSourceRouteName,
+                    builder: (context, state) =>
+                        AiSourceScreen(id: state.pathParameters['id']),
+                  ),
+                ],
               ),
               SubPageRoute(
                 path: acquisitionHistoryRoutePath,

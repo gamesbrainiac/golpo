@@ -1,4 +1,5 @@
-/// The sheets of Settings > AI summaries: the model and the context size.
+/// The sheets of Settings > AI summaries: the model, the context size and the
+/// name of a source.
 library;
 
 import 'package:flutter/semantics.dart';
@@ -11,6 +12,10 @@ const aiModelSheetKey = ValueKey('ai-model-sheet');
 const aiModelFieldKey = ValueKey('ai-model-field');
 const aiModelSaveKey = ValueKey('ai-model-save');
 const aiContextSheetKey = ValueKey('ai-context-sheet');
+
+const aiSourceNameSheetKey = ValueKey('ai-source-name-sheet');
+const aiSourceNameFieldKey = ValueKey('ai-source-name-field');
+const aiSourceNameSaveKey = ValueKey('ai-source-name-save');
 
 /// Key of the entry of the model [name].
 ValueKey<String> aiModelOptionKey(String name) =>
@@ -32,6 +37,14 @@ Future<String?> pickAiModel(
 Future<int?> pickAiContextSize(BuildContext context, {required int current}) =>
     _sheet(context, (_) => _ContextSheet(current: current));
 
+/// Lets the user name a source, with none of the names [taken] by others.
+/// Empty for a name made by Golpo; null when the sheet was closed.
+Future<String?> nameAiSource(
+  BuildContext context, {
+  required String current,
+  required List<String> taken,
+}) => _sheet(context, (_) => _NameSheet(current: current, taken: taken));
+
 Future<T?> _sheet<T>(BuildContext context, WidgetBuilder builder) =>
     showModalBottomSheet<T>(
       context: context,
@@ -42,6 +55,86 @@ Future<T?> _sheet<T>(BuildContext context, WidgetBuilder builder) =>
       showDragHandle: true,
       builder: builder,
     );
+
+/// Control characters and invisible ones, which a paste can bring along.
+final _odd = RegExp(r'[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]', unicode: true);
+
+class _NameSheet extends StatefulWidget {
+  const _NameSheet({required this.current, required this.taken});
+
+  final String current;
+  final List<String> taken;
+
+  @override
+  State<_NameSheet> createState() => _NameSheetState();
+}
+
+class _NameSheetState extends State<_NameSheet> {
+  late final _name = TextEditingController(text: widget.current);
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final name = _name.text.trim();
+    final error = name.length > 60 || _odd.hasMatch(name)
+        ? aiSourceNameInvalid
+        : widget.taken.contains(name)
+        ? aiSourceNameTaken
+        : null;
+    if (error == null) return Navigator.of(context).pop(name);
+    setState(() => _error = error);
+  }
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    key: aiSourceNameSheetKey,
+    padding: EdgeInsets.fromLTRB(
+      GolpoSpacing.xl,
+      0,
+      GolpoSpacing.xl,
+      GolpoSpacing.xl + MediaQuery.viewInsetsOf(context).bottom,
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            aiSourceNameTitle,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+        ),
+        const SizedBox(height: GolpoSpacing.md),
+        TextField(
+          key: aiSourceNameFieldKey,
+          controller: _name,
+          textInputAction: TextInputAction.done,
+          decoration: InputDecoration(
+            labelText: aiSourceNameLabel,
+            helperText: aiSourceNameHint,
+            helperMaxLines: 5,
+            errorText: _error,
+            errorMaxLines: 5,
+          ),
+          onSubmitted: (_) => _save(),
+        ),
+        const SizedBox(height: GolpoSpacing.md),
+        FilledButton(
+          key: aiSourceNameSaveKey,
+          style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+          onPressed: _save,
+          child: const Text(aiSourceNameSave),
+        ),
+      ],
+    ),
+  );
+}
 
 class _ModelSheet extends StatefulWidget {
   const _ModelSheet({required this.models, required this.current});
@@ -58,9 +151,6 @@ class _ModelSheetState extends State<_ModelSheet> {
     text: widget.models.contains(widget.current) ? '' : widget.current,
   );
   String? _error;
-
-  /// Control characters and invisible ones, which a paste can bring along.
-  static final _odd = RegExp(r'[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]', unicode: true);
 
   @override
   void dispose() {

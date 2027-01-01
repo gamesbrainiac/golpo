@@ -76,7 +76,13 @@ const String pluginAnyWebsiteSettingPrefix = 'plugins.anyWebsite.';
 /// install left in the keychain (add-book-summaries D17).
 const String aiServerRecordSettingKey = 'aiServer.record';
 
-/// "Prepare while charging" of the AI summaries. It sends text of books
+/// Which AI sources there are in the secure storage of this install, which one
+/// is in use, and the switches and withdrawals that belong to them. For the
+/// same reason in no backup (add-book-summaries D22).
+const String aiSourcesSettingKey = 'aiServer.sources';
+
+/// "Prepare while charging" of the AI summaries, before it belonged to one AI
+/// source ([aiSourcesSettingKey]). It sends text of books
 /// without being asked each time, so a backup file can never turn it on.
 const String summariesAheadSettingKey = 'summaries.prepareWhileCharging';
 
@@ -92,7 +98,8 @@ const String summariesAheadSettingKey = 'summaries.prepareWhileCharging';
 /// progress of a search for missing details (`details.search.`), the
 /// switch of the detailed request log ([requestLogDetailSettingPrefix]), the
 /// choice of any website for a plugin ([pluginAnyWebsiteSettingPrefix]),
-/// the record of the AI server ([aiServerRecordSettingKey]), summaries ahead
+/// the record of the AI server ([aiServerRecordSettingKey]), the list of the
+/// AI sources ([aiSourcesSettingKey]), summaries ahead
 /// of time ([summariesAheadSettingKey]) and
 /// values that contain [storageRootPath] (a device-specific absolute
 /// path; backups hold relative paths only).
@@ -140,6 +147,7 @@ bool isBackupSettingExcluded(
   // again, and a backup file can never grant it.
   if (key.startsWith(pluginAnyWebsiteSettingPrefix)) return true;
   if (key == aiServerRecordSettingKey) return true;
+  if (key == aiSourcesSettingKey) return true;
   if (key == summariesAheadSettingKey) return true;
   if (backupSecretSettingMarkers.any(lower.contains)) return true;
   return storageRootPath != null &&

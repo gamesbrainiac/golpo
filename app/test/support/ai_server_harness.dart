@@ -15,6 +15,7 @@ import 'package:golpo/features/settings/ai_server/ai_server_controller.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_local_network.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_screen.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_store.dart';
+import 'package:golpo/features/settings/ai_server/ai_source_list.dart';
 import 'package:golpo/features/settings/ai_server/ai_summaries_visibility.dart';
 import 'package:golpo/platform/local_network/local_network_access.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -349,7 +350,10 @@ Future<void> tapAi(WidgetTester tester, Key key, {bool settle = true}) async {
   if (settle) await tester.pumpAndSettle();
 }
 
-/// A server that is set up completely: address, token, model and consent.
+/// A server that is set up completely: address, token, model and consent, as
+/// the version before several sources stored it. With the record that
+/// `AiServerRecord` keeps, the app makes it the first source
+/// ([firstAiSourceId]), in use.
 Future<void> seedAiServer(
   SecureKeyValueStore store, {
   String address = homeAddress,
@@ -357,10 +361,53 @@ Future<void> seedAiServer(
   String? model = 'gemma4:12b',
   bool consent = true,
 }) async {
-  final app = SecureAiServerStore(store);
+  final app = SecureAiServerStore.before(store);
   final settings = AiServerSettings(app);
   await settings.setAddress(address);
   if (token != null) await settings.setToken(token);
   if (consent) await settings.giveConsent(AiServerAddress.parse(address));
   if (model != null) await app.writeModel(model);
+}
+
+/// Adds the source [id], complete unless told otherwise, as this version
+/// stores it.
+Future<void> seedAiSource(
+  SecureKeyValueStore store,
+  SettingsStore settings,
+  String id, {
+  String address = homeAddress,
+  String? name,
+  String? token = secretToken,
+  String? model = 'gemma4:12b',
+  int? contextTokens,
+  bool consent = true,
+  bool inUse = false,
+  bool isPreparing = false,
+}) async {
+  final app = SecureAiServerStore(store, id);
+  final source = AiServerSettings(app);
+  await source.setAddress(address);
+  if (token != null) await source.setToken(token);
+  if (consent) await source.giveConsent(AiServerAddress.parse(address));
+  await app.writeModel(model);
+  await app.writeContextTokens(contextTokens);
+  await app.writeName(
+    name ?? aiSourceNameFor(AiServerAddress.parse(address), const []),
+  );
+  final record = AiServerRecord(settings);
+  await record.markKept();
+  await record.update((list) {
+    final more = list.adding(AiSourceEntry(id, isPreparing: isPreparing));
+    return inUse ? more.using(id) : more;
+  });
+}
+
+/// Fails the next time the token of the server set up before is deleted.
+void keepOldToken(InMemorySecureKeyValueStore store) {
+  store.delay = () async {
+    if (store.journal.last != 'delete golpo.ai-server.token') return;
+    store
+      ..delay = null
+      ..failNext(SecureStoreOperation.delete, SecureStoreFailure.unavailable);
+  };
 }

@@ -15,7 +15,7 @@ import 'package:golpo/features/player/text/cover_text_switch.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_connection.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_controller.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_local_network.dart';
-import 'package:golpo/features/settings/ai_server/ai_server_store.dart';
+import 'package:golpo/features/settings/ai_server/ai_source_list.dart';
 import 'package:golpo/platform/read_aloud/channel_system_voice.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing.dart' show FakeSystemVoice;
@@ -29,6 +29,9 @@ import 'player_ui_harness.dart';
 import 'shell_harness.dart';
 
 typedef AskedOf = ({String instruction, String text});
+
+/// Where a request with text went, and the key that went with it.
+typedef SentTo = ({String origin, String? authorization});
 
 const recapChapterMs = 600000;
 const recapTextId = 'recap-text';
@@ -78,6 +81,12 @@ final class RecapWorld implements AiServerConnection {
   /// What was sent to it for the names of a chapter, and to join them.
   final List<AskedOf> askedNames = [];
 
+  /// Where each of both went, in order.
+  final List<SentTo> sentTo = [];
+
+  /// The origins at which nothing answers.
+  final Set<String> down = {};
+
   /// The answer to one of those. Unless a test says otherwise there are no
   /// names in the book.
   FutureOr<String> Function(AskedOf request) replyNames = (_) => '-';
@@ -122,7 +131,9 @@ final class RecapWorld implements AiServerConnection {
     aiServerSecureStoreProvider.overrideWithValue(secure),
     localNetworkAccessProvider.overrideWithValue(network),
     aiServerResolverProvider.overrideWithValue(FakeNames({})),
-    aiServerConnectorProvider.overrideWithValue((_, _) => this),
+    aiServerConnectorProvider.overrideWithValue(
+      (address, token) => _At(this, address, token),
+    ),
     heardTextProvider.overrideWith((ref) async => _heard),
     recapTextIdProvider.overrideWith((ref, _) async* {
       yield textId;
@@ -142,7 +153,7 @@ final class RecapWorld implements AiServerConnection {
     String name, {
     required AiServerConsent consent,
     required int contextTokens,
-  }) => _Model(this, name, contextTokens);
+  }) => _Model(this, name, contextTokens, null);
 
   Future<HeardText?> _heard(String bookId) async {
     if (unreadable case final error?) throw error;
@@ -226,10 +237,40 @@ final class RecapWorld implements AiServerConnection {
   SummaryStore get store => SummaryStore(testLibrary.db);
 }
 
-final class _Model implements SummaryModel {
-  const _Model(this._world, this.name, this.contextTokens);
+/// The server at one address.
+final class _At implements AiServerConnection {
+  const _At(this._world, this._address, this._token);
 
   final RecapWorld _world;
+  final AiServerAddress _address;
+  final AiServerToken? _token;
+
+  @override
+  Future<List<String>> models({CancelToken? cancel}) =>
+      _world.models(cancel: cancel);
+
+  @override
+  SummaryModel model(
+    String name, {
+    required AiServerConsent consent,
+    required int contextTokens,
+  }) {
+    // As the real client, which refuses it with every request.
+    if (!consent.covers(_address)) {
+      throw const AiServerException(AiServerFailure.noConsent);
+    }
+    return _Model(_world, name, contextTokens, (
+      origin: _address.origin,
+      authorization: _token?.headerFor(_address),
+    ));
+  }
+}
+
+final class _Model implements SummaryModel {
+  const _Model(this._world, this.name, this.contextTokens, this._at);
+
+  final RecapWorld _world;
+  final SentTo? _at;
 
   @override
   final String name;
@@ -248,6 +289,12 @@ final class _Model implements SummaryModel {
         instruction == NameInstructions.chapter ||
         instruction == NameInstructions.join;
     (isNames ? _world.askedNames : _world.asked).add(request);
+    if (_at case final at?) {
+      _world.sentTo.add(at);
+      if (_world.down.contains(at.origin)) {
+        throw const AiServerException(AiServerFailure.cannotConnect);
+      }
+    }
     final stopped = Completer<String>();
     cancel?.onCancel(() {
       if (!stopped.isCompleted) {
@@ -306,6 +353,35 @@ Future<RecapWorld> openRecapPlayer(
   if (heard > 0) await world.play(heard);
   await openPlayerWithText(tester);
   return world;
+}
+
+/// Saves the source [id] beside the one of [openRecapPlayer], not in use, and
+/// lets the app see it.
+Future<void> addRecapSource(
+  WidgetTester tester,
+  String id, {
+  String address = 'https://192.168.1.77:11434/v1',
+  String token = 'other-key-4712', // gitleaks:allow
+  String model = 'qwen3.5:4b',
+  bool consent = true,
+  bool isPreparing = false,
+}) async {
+  final app = appContainer(tester);
+  // The first one is moved before anything is added.
+  await app.read(aiServerProvider.future);
+  await seedAiSource(
+    recapWorld.secure,
+    DriftSettingsStore(testLibrary.db),
+    id,
+    address: address,
+    token: token,
+    model: model,
+    consent: consent,
+    isPreparing: isPreparing,
+  );
+  app.invalidate(aiServerProvider);
+  await app.read(aiServerProvider.future);
+  await settleRecap(tester);
 }
 
 /// Lets what is under way come to rest; `pumpAndSettle` would wait for a

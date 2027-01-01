@@ -15,6 +15,7 @@ import 'package:golpo/features/settings/ai_server/ai_server_local_network.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_pickers.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_screen.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_text.dart';
+import 'package:golpo/features/settings/ai_server/ai_source_list.dart';
 import 'package:golpo/platform/local_network/local_network_access.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -405,14 +406,17 @@ void main() {
       lab
         ..answer = modelList(['a'])
         ..down = true;
-      expect(await controller.listModels(), ['a']);
+      expect(await controller.listModels(firstAiSourceId), ['a']);
       expect(lab.connected, hasLength(3));
     });
 
     for (final (name, change) in [
       ('stopped', null),
-      ('removed', (AiServerController c) => c.remove()),
-      ('changed', (AiServerController c) => c.saveServer(homeAddress)),
+      ('removed', (AiServerController c) => c.remove(firstAiSourceId)),
+      (
+        'changed',
+        (AiServerController c) => c.saveServer(firstAiSourceId, homeAddress),
+      ),
     ]) {
       test('a server $name during the lookup is not probed', () async {
         // The client looks names up by itself and finds none here.
@@ -428,7 +432,7 @@ void main() {
         final controller = await app('http://box.invalid/v1');
         final stop = CancelToken();
         final outcome = expectLater(
-          controller.listModels(cancel: stop),
+          controller.listModels(firstAiSourceId, cancel: stop),
           fails(AiServerFailure.cancelled),
         );
         await looking.future;
@@ -445,13 +449,13 @@ void main() {
       lab.network.verdict = LocalNetworkVerdict.refused;
       lab.names['box.invalid'] = ['8.8.8.8'];
       await expectLater(
-        controller.listModels(),
+        controller.listModels(firstAiSourceId),
         fails(AiServerFailure.notFound),
       );
       expect(lab.network.probed, isEmpty);
       lab.names['box.invalid'] = ['8.8.8.8', '192.168.1.9'];
       await expectLater(
-        controller.listModels(),
+        controller.listModels(firstAiSourceId),
         fails(AiServerFailure.localNetworkRefused),
       );
       expect(lab.network.probed, ['192.168.1.9:80']);

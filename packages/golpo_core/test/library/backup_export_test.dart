@@ -436,6 +436,7 @@ void main() {
       expect(isBackupSettingExcluded('library.author_sort', 'x'), isFalse);
       expect(isBackupSettingExcluded('theme', 'x'), isFalse);
       expect(isBackupSettingExcluded(aiServerRecordSettingKey, 'x'), isTrue);
+      expect(isBackupSettingExcluded(aiSourcesSettingKey, 'x'), isTrue);
       expect(isBackupSettingExcluded(summariesAheadSettingKey, 'x'), isTrue);
       // The theme mode is a user preference: it travels in backups (LIB-118).
       expect(isBackupSettingExcluded(themeModeSettingKey, 'dark'), isFalse);
