@@ -6,11 +6,12 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:golpo/features/companion_text/unlinked/unlinked_texts_port.dart';
-import 'package:golpo/features/settings/unlinked_texts_screen.dart';
+import 'package:golpo/features/settings/overview/settings_sections.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'player_ui_harness.dart' show ensureScreenReader;
 import 'search_harness.dart';
+import 'settings_section.dart';
 import 'shell_harness.dart';
 import 'unlinked_texts_harness.dart';
 
@@ -87,17 +88,10 @@ Future<void> browseLibrarySearchAndSettings(WidgetTester tester) async {
   await typeQuery(tester, 'Dracula');
   _record(tester, 'Search');
 
-  await tester.tap(navDestination('Settings'));
-  await tester.pumpAndSettle();
-  await tester.scrollUntilVisible(
-    find.byKey(unlinkedTextsRowKey),
-    200,
-    scrollable: find.byType(Scrollable).first,
-  );
+  await openSettingsOverview(tester);
   _record(tester, 'Settings');
 
-  await tester.tap(find.byKey(unlinkedTextsRowKey));
-  await tester.pumpAndSettle();
+  await openSettingsSection(tester, SettingsSection.unlinkedTexts);
   _record(tester, 'Unlinked texts');
 
   // The text's own title is not a control: tapping it goes nowhere.

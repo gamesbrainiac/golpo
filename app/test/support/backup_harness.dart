@@ -3,11 +3,13 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/settings/backup/backup_file_picker.dart';
 import 'package:golpo/features/settings/backup/backup_gateway.dart';
+import 'package:golpo/features/settings/overview/settings_sections.dart';
 import 'package:golpo/platform/share/share_service.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'settings_section.dart';
 import 'shell_harness.dart';
 
 /// A share service that records what it was given.
@@ -159,7 +161,7 @@ BackupScenario get backupScenario {
   return _scenario!;
 }
 
-/// Opens Settings with the scenario's fakes unless the app is up already.
+/// Opens Settings, Backup with the scenario's fakes unless the app is up already.
 Future<void> ensureBackupSettings(WidgetTester tester) async {
   if (golpoAppPumped) return;
   final s = backupScenario;
@@ -172,9 +174,10 @@ Future<void> ensureBackupSettings(WidgetTester tester) async {
       picker: s.picker,
     ),
   );
+  await openSettingsSection(tester, SettingsSection.backup);
 }
 
-/// Scrolls Settings until [finder] is built, then brings it on screen.
+/// Scrolls the open page of Settings until [finder] is built, then brings it on screen.
 Future<void> revealInSettings(WidgetTester tester, Finder finder) async {
   if (finder.evaluate().isEmpty) {
     await tester.scrollUntilVisible(

@@ -1,18 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/settings/app_info.dart';
+import 'package:golpo/features/settings/overview/settings_sections.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo/theme/font_licenses.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/settings_section.dart';
 import '../../support/shell_harness.dart';
 
-/// Scrolls Settings down to the About section (it is below the sections
-/// above it, which the list builds lazily).
-Future<void> _showAbout(WidgetTester tester) => tester.scrollUntilVisible(
-  find.byKey(const ValueKey('licences-row')),
-  200,
-  scrollable: find.byType(Scrollable).first,
-);
+/// Opens the About page from the overview of Settings.
+Future<void> _showAbout(WidgetTester tester) =>
+    openSettingsSection(tester, SettingsSection.about);
 
 void main() {
   setUpAll(registerFontLicenses);

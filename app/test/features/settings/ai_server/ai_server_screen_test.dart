@@ -12,6 +12,7 @@ import 'package:golpo/features/settings/ai_server/ai_server_pickers.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_screen.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_store.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_text.dart';
+import 'package:golpo/features/settings/overview/settings_sections.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
@@ -22,6 +23,7 @@ import '../../../support/ai_server_harness.dart';
 import '../../../support/device_fixtures.dart';
 import '../../../support/player_ui_harness.dart' show appContainer;
 import '../../../support/real_font_harness.dart';
+import '../../../support/settings_section.dart';
 import '../../../support/shell_harness.dart';
 
 void main() {
@@ -55,12 +57,7 @@ void main() {
       location: AppRoutes.settings,
       overrides: lab.overrides,
     );
-    await tester.scrollUntilVisible(
-      find.byKey(aiServerRowKey),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tapAi(tester, aiServerRowKey);
+    await openSettingsSection(tester, SettingsSection.aiSummaries);
     expect(find.text(aiServerIntro), findsOneWidget);
     // Without an address there is nothing to choose, agree to or remove.
     for (final key in [

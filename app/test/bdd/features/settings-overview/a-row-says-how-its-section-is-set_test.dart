@@ -20,16 +20,16 @@ void main() {
         'Download over Wi-Fi only',
       );
       await theDownloadsRowSaysThatDownloadsAlsoUseMobileData(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''A problem shows in the row''', (tester) async {
       await golpoCanNoLongerOpenTheWatchedFolder(tester);
       await theWatchedFolderRowSaysSoInWords(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''A state that cannot be read does not block the page''', (
       tester,
     ) async {
       await theStateOfASectionCannotBeRead(tester);
       await itsRowShowsNoLineAndATapOpensItsPage(tester);
-    }, tags: ['wip']);
+    });
   });
 }

@@ -15,12 +15,12 @@ void main() {
     testWidgets('''Open a section and go back''', (tester) async {
       await theListenerScrollsDownOpensBackupAndGoesBack(tester);
       await theOverviewStandsWhereItWas(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''A link opens the section's page''', (tester) async {
       await theListenerTapsInTheRecapTab(tester, 'Open AI summaries');
       await theAiSummariesPageIsOpenAndGoingBackFromThereDoesNotSkipTheOverview(
         tester,
       );
-    }, tags: ['wip']);
+    });
   });
 }

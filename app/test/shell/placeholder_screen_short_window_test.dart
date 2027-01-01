@@ -11,11 +11,9 @@ import 'package:go_router/go_router.dart';
 import 'package:golpo/features/companion_text/link/link_text_route.dart';
 import 'package:golpo/features/library/library_list.dart';
 import 'package:golpo/features/player/mini_player.dart';
-import 'package:golpo/features/player/playback_settings_screen.dart';
 import 'package:golpo/features/plugins/detail/plugin_detail_screen.dart';
 import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
-import 'package:golpo/features/settings/acquisition_history_screen.dart';
-import 'package:golpo/features/settings/unlinked_texts_screen.dart';
+import 'package:golpo/features/settings/overview/settings_sections.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -43,10 +41,8 @@ final _screens = <_Screen>[
   ('search', (_) => AppRoutes.search),
   ('downloads', (_) => AppRoutes.downloads),
   ('settings', (_) => AppRoutes.settings),
-  ('playback settings', (_) => playbackSettingsLocation),
-  ('unlinked texts', (_) => unlinkedTextsLocation),
-  ('acquisition history', (_) => acquisitionHistoryLocation),
-  ('plugins', (_) => pluginsLocation),
+  for (final section in SettingsSection.values)
+    ('settings, ${section.title}', (_) => section.location),
   ('add plugin', (_) => addPluginLocation),
   ('plugin detail', (s) => pluginDetailLocation(s.pluginId)),
   ('plugin log', (s) => pluginLogLocation(s.pluginId)),

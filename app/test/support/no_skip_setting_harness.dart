@@ -4,6 +4,8 @@
 // confirmation".
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:golpo/features/settings/overview/settings_section_page.dart';
+import 'package:golpo/features/settings/overview/settings_sections.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -68,7 +70,23 @@ Future<void> openAllSettings(WidgetTester tester, String plugin) async {
   await ensurePluginScreen(tester, detailLocationOf(plugin));
   await _collect(tester);
   final context = tester.element(find.byType(Scaffold).first);
-  GoRouter.of(context).go(AppRoutes.settings);
+  final router = GoRouter.of(context)..go(AppRoutes.settings);
   await tester.pumpAndSettle();
   await _collect(tester);
+  // The controls are on the pages of the sections. Those that were no part of
+  // the Settings tab before have their own screens and tests.
+  const ownScreens = {
+    SettingsSection.playback,
+    SettingsSection.aiSummaries,
+    SettingsSection.unlinkedTexts,
+    SettingsSection.plugins,
+    SettingsSection.acquisitionHistory,
+  };
+  for (final section in SettingsSection.values) {
+    if (ownScreens.contains(section)) continue;
+    router.go(section.location);
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsSectionPage), findsOneWidget);
+    await _collect(tester);
+  }
 }

@@ -57,16 +57,6 @@ class _SearchHistorySectionState extends ConsumerState<SearchHistorySection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 16, bottom: 4),
-          child: Semantics(
-            header: true,
-            child: Text(
-              searchHistoryHeading,
-              style: theme.textTheme.titleMedium,
-            ),
-          ),
-        ),
         Text(searchHistoryExplanation, style: theme.textTheme.bodySmall),
         if (_message != null)
           Semantics(

@@ -47,6 +47,8 @@ class BackupSettingsSection extends ConsumerWidget {
     if (ref.read(backupControllerProvider).busy) return;
     final pending = await controller.pickAndInspect();
     if (pending == null) {
+      // The page may be gone by now, and its ref with it.
+      if (!context.mounted) return;
       final state = ref.read(backupControllerProvider);
       if (state.message != null) announce(state.message!);
       return;
@@ -197,13 +199,6 @@ class BackupSettingsSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 16, bottom: 4),
-          child: Semantics(
-            header: true,
-            child: Text(backupHeading, style: theme.textTheme.titleMedium),
-          ),
-        ),
         Text(backupExplanation, style: theme.textTheme.bodySmall),
         Padding(
           padding: const EdgeInsets.only(top: 4),

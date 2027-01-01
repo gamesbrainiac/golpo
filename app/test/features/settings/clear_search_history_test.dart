@@ -1,22 +1,19 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/settings/overview/settings_sections.dart';
 import 'package:golpo/features/settings/search_history_section.dart';
 import 'package:golpo/features/settings/search_history_text.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/search_history_harness.dart';
+import '../../support/settings_section.dart';
 import '../../support/shell_harness.dart';
 
 /// Opens Settings, taps "Clear search history" and returns once the dialog
 /// is showing.
 Future<void> _openDialog(WidgetTester tester) async {
   await pumpGolpoApp(tester, location: AppRoutes.settings);
-  // The list builds its sections lazily and this one is below the fold.
-  await tester.scrollUntilVisible(
-    find.byKey(searchHistoryClearKey),
-    200,
-    scrollable: find.byType(Scrollable).first,
-  );
+  await openSettingsSection(tester, SettingsSection.searchHistory);
   await tester.ensureVisible(find.byKey(searchHistoryClearKey));
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(searchHistoryClearKey));
@@ -88,12 +85,7 @@ void main() {
     tester,
   ) async {
     await pumpGolpoApp(tester, location: AppRoutes.settings);
-    // The list builds its sections lazily and this one is below the fold.
-    await tester.scrollUntilVisible(
-      find.byKey(searchHistoryClearKey),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await openSettingsSection(tester, SettingsSection.searchHistory);
     expect(find.bySemanticsLabel(searchHistoryClearAction), findsOneWidget);
     final button = tester.getSize(find.byKey(searchHistoryClearKey));
     expect(button.height, greaterThanOrEqualTo(44));

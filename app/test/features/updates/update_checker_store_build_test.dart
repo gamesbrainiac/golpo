@@ -11,11 +11,12 @@
 @Timeout(Duration(seconds: 30))
 library;
 
-import 'package:flutter/widgets.dart' show Scrollable, SizedBox, ValueKey;
+import 'package:flutter/widgets.dart' show SizedBox;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/settings/app_info.dart';
+import 'package:golpo/features/settings/overview/settings_sections.dart';
 import 'package:golpo/features/updates/update_banner.dart';
 import 'package:golpo/features/updates/update_check_policy.dart';
 import 'package:golpo/features/updates/update_checker.dart';
@@ -25,6 +26,7 @@ import 'package:golpo/features/updates/update_rows.dart';
 import 'package:golpo/flavour/flavour.dart';
 import 'package:golpo/shell/destinations.dart';
 
+import '../../support/settings_section.dart';
 import '../../support/shell_harness.dart';
 import '../../support/update_check_harness.dart';
 
@@ -159,11 +161,7 @@ void main() {
       );
       await tester.pump(const Duration(seconds: 5));
       if (location == AppRoutes.settings) {
-        await tester.scrollUntilVisible(
-          find.byKey(const ValueKey('licences-row')),
-          200,
-          scrollable: find.byType(Scrollable).first,
-        );
+        await openSettingsSection(tester, SettingsSection.about);
       }
       if (golpoFlavour == Flavour.store) {
         expect(find.byKey(updateBannerKey), findsNothing);

@@ -16,6 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/settings/about/about_section.dart';
 import 'package:golpo/features/settings/app_info.dart';
+import 'package:golpo/features/settings/overview/settings_sections.dart';
 import 'package:golpo/features/updates/release_version.dart';
 import 'package:golpo/features/updates/releases_transport.dart';
 import 'package:golpo/features/updates/update_banner.dart';
@@ -28,6 +29,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../support/device_fixtures.dart';
 import '../../support/outbound_requests.dart';
+import '../../support/settings_section.dart';
 import '../../support/shell_harness.dart';
 import '../../support/update_check_harness.dart';
 import '../../support/update_ui_harness.dart';
@@ -265,6 +267,7 @@ void main() {
       await rig.start(tester, location: AppRoutes.settings);
 
       expect(find.byKey(updateBannerKey), findsNothing);
+      await openSettingsSection(tester, SettingsSection.about);
       expect(find.byKey(updateSwitchKey), findsNothing);
       expect(rig.transport.requests, isEmpty);
     });

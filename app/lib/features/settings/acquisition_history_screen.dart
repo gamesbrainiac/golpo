@@ -55,35 +55,6 @@ final acquisitionAuditStoreProvider =
           (await ref.watch(acquisitionServicesProvider.future)).audit,
     );
 
-/// The Settings row that opens the history. Placed after the Plugins row.
-class AcquisitionHistorySettingsSection extends StatelessWidget {
-  const AcquisitionHistorySettingsSection({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: acquisitionHeading,
-      container: true,
-      excludeSemantics: true,
-      onTap: () => unawaited(context.push(acquisitionHistoryLocation)),
-      child: InkWell(
-        key: acquisitionHistoryRowKey,
-        onTap: () => unawaited(context.push(acquisitionHistoryLocation)),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: const Row(
-            children: [
-              Expanded(child: Text(acquisitionHeading)),
-              Icon(Icons.chevron_right),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Settings > Acquisition history: the records of all plugins, grouped.
 class AcquisitionHistoryScreen extends StatelessWidget {
   const AcquisitionHistoryScreen({super.key});

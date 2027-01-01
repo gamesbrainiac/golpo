@@ -174,7 +174,7 @@ The three addresses you will paste into the app (replace `OWNER`):
    - Expect: "Search looks in your library. Add a plugin to search catalogues too." and an **Add a plugin** button.
    - Result: ______________________
 
-3. **[both] Settings, About.** Tap **Settings**. Scroll to **About**.
+3. **[both] Settings, About.** Tap **Settings**. Scroll to **About** and tap it.
    - Expect, in this order: "Store edition", a row "Version" with the version and build number, and the line "Plugins can be installed from links.", then "Open-source licences".
    - Expect: no word that names another edition, a download site, a store or a releases page. (The text "Open-source licences" is about licences and is fine.)
    - Expect: no "Check for updates" switch and no update banner.

@@ -29,7 +29,6 @@ class AboutSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final info = ref.watch(appInfoProvider);
-    final theme = Theme.of(context);
     final known = info.buildNumber.isNotEmpty;
     final shown = known
         ? '${info.version} (${info.buildNumber})'
@@ -40,13 +39,6 @@ class AboutSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 16, bottom: 4),
-          child: Semantics(
-            header: true,
-            child: Text('About', style: theme.textTheme.titleMedium),
-          ),
-        ),
         Semantics(
           container: true,
           child: ConstrainedBox(

@@ -84,7 +84,8 @@ import 'package:golpo/features/settings/app_info.dart' show appInfoProvider;
 import 'package:golpo/features/settings/listening_controller.dart';
 import 'package:golpo/features/settings/listening_section.dart';
 import 'package:golpo/features/settings/listening_text.dart'
-    show listeningAsksOnce, listeningOffer, listeningTitle;
+    show listeningAsksOnce, listeningOffer;
+import 'package:golpo/features/settings/overview/settings_sections.dart';
 import 'package:golpo/features/settings/theme_mode_controller.dart';
 import 'package:golpo/platform/audio/audio_player_port.dart';
 import 'package:golpo/platform/audio/just_audio_backend.dart';
@@ -103,6 +104,7 @@ import '../test/support/external_link_launcher_override.dart';
 import '../test/support/fake_connectivity_source.dart';
 import '../test/support/library_harness.dart';
 import '../test/support/reader_highlight_checks.dart';
+import '../test/support/settings_section.dart';
 import '../test/support/shell_harness.dart';
 import 'e2e/environment.dart';
 import 'support/muted_player.dart';
@@ -625,13 +627,7 @@ final class _Journey {
 
   /// Nobody was asked yet: the switch is on and says that Golpo will ask.
   Future<void> switchBeforeTheQuestion() async {
-    await tapTab(tester, 'Settings');
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.byKey(listeningSwitchKey),
-      200,
-      scrollable: _settingsPage,
-    );
+    await openSettingsSection(tester, SettingsSection.listening);
     await see(
       'the switch says that Golpo will ask',
       () => find.text(listeningAsksOnce).evaluate().isNotEmpty,
@@ -704,49 +700,30 @@ final class _Journey {
     _saw('question: no, the switch is off');
   }
 
-  /// The page itself: on a wide display the tabs at the side scroll too.
-  Finder get _settingsPage {
-    double area(Element e) => e.size!.width * e.size!.height;
-    final page = find
-        .byType(Scrollable)
-        .hitTestable()
-        .evaluate()
-        .reduce((a, b) => area(b) > area(a) ? b : a);
-    return find.byElementPredicate((e) => identical(e, page));
-  }
-
   late final bool _offered;
 
-  /// Settings from its top to its end: the switch is on, or nowhere where
-  /// Android is too old.
+  /// Settings as installed: the switch is on, or nowhere where Android is too
+  /// old.
   Future<void> switchAsInstalled() async {
     final offered = _offered =
         !Platform.isAndroid || await real(listeningOffered);
     await tapTab(tester, 'Settings');
     await tester.pumpAndSettle();
-    final page = _settingsPage;
-    ScrollPosition at() => tester.state<ScrollableState>(page).position;
-    var screens = 0;
-    var seen = false;
-    while (true) {
-      screens++;
-      if (find.byKey(listeningSwitchKey).evaluate().isNotEmpty) {
-        seen = true;
-        expect(container.read(listeningSwitchProvider).value?.shownOn, isTrue);
-      }
-      if (!offered) expect(find.text(listeningTitle), findsNothing);
-      if (at().extentAfter <= 0) break;
-      await tester.drag(page, Offset(0, -at().viewportDimension / 2));
-      await tester.pumpAndSettle();
-      expect(screens, lessThan(100), reason: 'Settings has an end');
+    // The overview has all its rows at once.
+    expect(settingsRow(SettingsSection.about), findsOneWidget);
+    expect(
+      settingsRow(SettingsSection.listening).evaluate().isNotEmpty,
+      offered,
+      reason: 'the section is there from Android 13',
+    );
+    if (offered) {
+      await openSettingsSection(tester, SettingsSection.listening);
+      expect(find.byKey(listeningSwitchKey), findsOneWidget);
+      expect(container.read(listeningSwitchProvider).value?.shownOn, isTrue);
     }
-    expect(seen, offered, reason: 'the switch is there from Android 13');
     expect(container.read(listeningEnabledProvider), isFalse);
     await picture('as-installed');
-    _saw(
-      'as installed: ${offered ? 'the switch is on' : 'no switch'}, '
-      'Settings seen to its end, $screens screens',
-    );
+    _saw('as installed: ${offered ? 'the switch is on' : 'no switch'}');
   }
 
   /// A pause where Golpo would listen with the switch on changes nothing and asks nobody.

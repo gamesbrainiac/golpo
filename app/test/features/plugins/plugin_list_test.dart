@@ -15,6 +15,7 @@ import 'package:golpo/features/plugins/list/plugin_row.dart';
 import 'package:golpo/features/plugins/progress_sync_visibility.dart';
 import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
 import 'package:golpo/features/plugins/providers/plugin_models.dart';
+import 'package:golpo/features/settings/overview/settings_sections.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -23,6 +24,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../support/device_fixtures.dart';
 import '../../support/plugin_ui_harness.dart' as ui;
+import '../../support/settings_section.dart';
 import '../../support/shell_harness.dart';
 
 /// A scripted host behind the port, with just what the list reads and does.
@@ -797,29 +799,12 @@ void main() {
         location: AppRoutes.settings,
         overrides: [pluginHostPortProvider.overrideWithValue(host)],
       );
-      await tester.scrollUntilVisible(
-        find.byKey(pluginsRowKey),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      // Clear of the navigation bar, which overlaps the list's end.
-      await tester.drag(
-        find.bySubtype<ListView>().first,
-        const Offset(0, -200),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(pluginsRowKey));
-      await tester.pumpAndSettle();
+      await openSettingsSection(tester, SettingsSection.plugins);
       expect(find.byKey(pluginListKey), findsOneWidget);
       expect(find.text('Mock Store'), findsOneWidget);
 
       await tester.tap(find.byKey(pluginsBackKey));
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.byKey(pluginsRowKey),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
       expect(find.byKey(pluginsRowKey), findsOneWidget);
     });
 

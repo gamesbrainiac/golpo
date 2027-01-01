@@ -15,11 +15,15 @@ import 'package:golpo/widgets/covered_scroll.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Route name and path (under Settings) of the screen.
+/// Path (under Settings) of the page of the section.
+const listeningRoutePath = 'finding-your-place';
+const listeningLocation = '${AppRoutes.settings}/$listeningRoutePath';
+
+/// Route name and path (below that page) of the screen.
 const listeningAttemptsRouteName = 'listeningAttempts';
 const listeningAttemptsRoutePath = 'listening-attempts';
 const listeningAttemptsLocation =
-    '${AppRoutes.settings}/$listeningAttemptsRoutePath';
+    '$listeningLocation/$listeningAttemptsRoutePath';
 
 /// Keys for tests.
 const listeningAttemptsRowKey = ValueKey('listening-attempts-row');
@@ -99,7 +103,7 @@ class ListeningAttemptsScreen extends ConsumerWidget {
         constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
         icon: const Icon(Icons.arrow_back),
         onPressed: () =>
-            context.canPop() ? context.pop() : context.go(AppRoutes.settings),
+            context.canPop() ? context.pop() : context.go(listeningLocation),
       ),
       children: [
         Expanded(

@@ -29,45 +29,12 @@ const double _minTarget = 48;
 /// it off, says what it does in one sentence, and when the device cannot do it, says why and
 /// what helps. Shown on iPhone and on Android 13 and later, where the words
 /// name the microphone question (design D6).
-class ListeningSection extends ConsumerStatefulWidget {
+class ListeningSection extends ConsumerWidget {
   const ListeningSection({super.key});
 
   @override
-  ConsumerState<ListeningSection> createState() => _ListeningSectionState();
-}
-
-class _ListeningSectionState extends ConsumerState<ListeningSection>
-    with WidgetsBindingObserver {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    unawaited(Future.microtask(_recheck));
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  /// Back from the system settings, the permission may have changed.
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(_recheck());
-  }
-
-  Future<void> _recheck() async {
-    if (!mounted || !ref.read(listeningSwitchShownProvider)) return;
-    await ref.read(listeningSwitchProvider.notifier).recheck();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    // Android says a moment later whether there is a switch.
-    ref.listen(listeningSwitchShownProvider, (_, shown) {
-      if (shown) unawaited(_recheck());
-    });
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(listeningRecheckProvider);
     if (!ref.watch(listeningSwitchShownProvider)) {
       return const SizedBox.shrink();
     }
@@ -88,13 +55,6 @@ class _ListeningSectionState extends ConsumerState<ListeningSection>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 16, bottom: 4),
-          child: Semantics(
-            header: true,
-            child: Text(listeningHeading, style: theme.textTheme.titleMedium),
-          ),
-        ),
         Semantics(
           key: listeningSwitchKey,
           container: true,
@@ -133,7 +93,7 @@ class _ListeningSectionState extends ConsumerState<ListeningSection>
             ),
           ),
         ),
-        if (value != null) _status(context, value, message),
+        if (value != null) _status(context, ref, value, message),
         if (value?.on ?? false) const ListeningAttemptsRow(),
       ],
     );
@@ -176,6 +136,7 @@ class _ListeningSectionState extends ConsumerState<ListeningSection>
 
   Widget _status(
     BuildContext context,
+    WidgetRef ref,
     ListeningSwitchState state,
     String? message,
   ) {

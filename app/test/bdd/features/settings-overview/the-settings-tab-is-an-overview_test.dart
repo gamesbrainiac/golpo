@@ -19,12 +19,12 @@ void main() {
       await eachSectionOfTheEditionHasOneRowWithItsNameAndAnIconThatNoOtherRowHas(
         tester,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''The overview fits large text''', (tester) async {
       await theTextSizeIsPercent(tester, 200);
       await everyNameAndStateLineIsReadableInFullAndEveryRowOpensItsPage(
         tester,
       );
-    }, tags: ['wip']);
+    });
   });
 }

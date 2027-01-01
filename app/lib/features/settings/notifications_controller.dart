@@ -1,7 +1,11 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart' show WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/downloads/download_notifier_providers.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/player/sleep_timer_providers.dart';
+import 'package:golpo/widgets/resume_observer.dart';
 import 'package:golpo_core/golpo_core.dart';
 
 /// What the Notifications section shows.
@@ -69,6 +73,19 @@ final notificationsSettingsProvider =
       NotificationsSettings
     >(NotificationsSettingsController.new);
 
+/// Looks again whether the system blocks notifications when the app comes back,
+/// for example from the system settings. It asks for nothing.
+final notificationsRecheckProvider = Provider.autoDispose<void>((ref) {
+  final observer = ResumeObserver(() {
+    if (!ref.mounted) return;
+    unawaited(
+      ref.read(notificationsSettingsProvider.notifier).recheckPermission(),
+    );
+  });
+  WidgetsBinding.instance.addObserver(observer);
+  ref.onDispose(() => WidgetsBinding.instance.removeObserver(observer));
+});
+
 /// Reads and changes [notificationsSettingsProvider].
 class NotificationsSettingsController
     extends AsyncNotifier<NotificationsSettings> {
@@ -79,17 +96,48 @@ class NotificationsSettingsController
     final notifications = await ref.watch(
       sleepTimerNotificationsProvider.future,
     );
-    final status = await notifications.permission();
-    final asked = await store.notificationPermissionAsked();
+    final blocked = await _isBlocked(store, notifications);
     final downloads = await (await ref.watch(
       downloadNotificationSettingsProvider.future,
     )).all();
     return NotificationsSettings(
       sleepTimer: on,
-      blockedBySystem: status == NotificationPermissionStatus.denied && asked,
+      blockedBySystem: blocked,
       downloadProgress: downloads[DownloadNotificationType.progress] ?? true,
       downloadFinished: downloads[DownloadNotificationType.finished] ?? true,
       downloadAttention: downloads[DownloadNotificationType.attention] ?? true,
+    );
+  }
+
+  Future<bool> _isBlocked(
+    PlaybackSettingsStore store,
+    SleepTimerNotifications notifications,
+  ) async =>
+      await notifications.permission() == NotificationPermissionStatus.denied &&
+      await store.notificationPermissionAsked();
+
+  /// Reads again whether the system blocks notifications; the switches stay.
+  Future<void> recheckPermission() async {
+    if (state.value == null) return;
+    final bool blocked;
+    try {
+      blocked = await _isBlocked(
+        await ref.read(playbackSettingsStoreProvider.future),
+        await ref.read(sleepTimerNotificationsProvider.future),
+      );
+    } on Object {
+      return; // What was known stays.
+    }
+    final current = ref.mounted ? state.value : null;
+    if (current == null || current.blockedBySystem == blocked) return;
+    state = AsyncData(
+      NotificationsSettings(
+        sleepTimer: current.sleepTimer,
+        blockedBySystem: blocked,
+        downloadProgress: current.downloadProgress,
+        downloadFinished: current.downloadFinished,
+        downloadAttention: current.downloadAttention,
+      ),
     );
   }
 

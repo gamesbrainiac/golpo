@@ -1,8 +1,8 @@
 // Every word the "Find the place by listening" part of Settings shows or
 // announces, in one place (locate-by-listening task 6.1).
 
-/// The section heading.
-const listeningHeading = 'Companion text';
+/// The name of the row in Settings and of its page.
+const listeningHeading = 'Finding your place';
 
 /// The switch's title.
 const listeningTitle = 'Find the place by listening';

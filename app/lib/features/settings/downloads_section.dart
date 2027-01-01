@@ -40,16 +40,6 @@ class _DownloadsSettingsSectionState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 16, bottom: 4),
-          child: Semantics(
-            header: true,
-            child: Text(
-              downloadsSettingsHeading,
-              style: theme.textTheme.titleMedium,
-            ),
-          ),
-        ),
         Semantics(
           key: wifiOnlySwitchKey,
           container: true,

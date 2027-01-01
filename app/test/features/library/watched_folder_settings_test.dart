@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/app.dart';
 import 'package:golpo/features/library/import/library_importer.dart';
 import 'package:golpo/features/library/import/watched_folder_hook.dart';
+import 'package:golpo/features/settings/overview/settings_sections.dart';
 import 'package:golpo/features/settings/watched_folder_section.dart';
 import 'package:golpo/features/settings/watched_folder_text.dart';
 import 'package:golpo/shell/destinations.dart';
@@ -12,6 +13,7 @@ import 'package:golpo_core/golpo_core.dart';
 import '../../support/import_harness.dart';
 import '../../support/library_harness.dart';
 import '../../support/linked_relocate_harness.dart';
+import '../../support/settings_section.dart';
 import '../../support/shell_harness.dart';
 
 const _tree =
@@ -38,9 +40,7 @@ final class _RecordingImporter implements LibraryImporter {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// Taps a row of the Settings list. The list is lazy and the Unlinked texts
-/// row sits above the watched folder rows, so the row is brought into the
-/// built range, and up from the bottom bar, first.
+/// Taps a row of the Watched folder page, up from the bottom bar first.
 Future<void> _tapInSettings(WidgetTester tester, Finder finder) async {
   await tester.scrollUntilVisible(
     finder,
@@ -84,6 +84,9 @@ void main() {
         staleImportCleanupProvider.overrideWith((ref) async {}),
       ],
     );
+    if (platform == WatchedFolderPlatform.android) {
+      await openSettingsSection(tester, SettingsSection.watchedFolder);
+    }
   }
 
   Future<void> storeChoice(WidgetTester tester) async {
@@ -120,6 +123,8 @@ void main() {
   testWidgets('the section is not shown on other platforms', (tester) async {
     await pumpSettings(tester, platform: WatchedFolderPlatform.ios);
 
+    expect(settingsRow(SettingsSection.about), findsOneWidget);
+    expect(settingsRow(SettingsSection.watchedFolder), findsNothing);
     expect(find.text(watchedFolderHeading), findsNothing);
   });
 

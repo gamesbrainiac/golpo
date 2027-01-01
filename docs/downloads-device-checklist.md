@@ -130,7 +130,7 @@ Every check names its scenario as ``Scenario: `name` `` (the name is exactly as 
 
 9. **Wi-Fi only.**
    - Scenarios: `Cellular blocks start`, `Wi-Fi arrives`, `Wi-Fi lost mid-file`
-   - Set-up: Settings > downloads: "Download over Wi-Fi only" on (the default).
+   - Set-up: Settings > Downloads: "Download over Wi-Fi only" on (the default).
    - Steps: turn Wi-Fi off, leave mobile data on, and enqueue a book. Turn Wi-Fi on. Start another book on Wi-Fi and turn Wi-Fi off at about 30%.
    - Expect: the first entry shows "Waiting for Wi-Fi" and no transfer starts (log: no `worker started`). When Wi-Fi comes back it starts without a tap. In the second case the partial data stays and the entry shows "Waiting for Wi-Fi".
    - Result: ______________________
@@ -361,7 +361,7 @@ Do this when you finish, even after a failed check. Each line says which check c
 - **Filler file (check 8):** `adb shell rm /sdcard/Download/golpo-filler.bin`. Check free space in the Downloads footer.
 - **Notification permission (check 18):** if you revoked it with adb, `adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS`, or allow it in the app's page in the Android settings.
 - **"Download progress" switch (check 17):** Settings > Notifications, turn it on again (it is on by default).
-- **"Download over Wi-Fi only" (checks 9 and 10):** Settings > downloads, leave it on (the default). A per-plugin "Any network" override, if you set one, goes back to the plugin's default.
+- **"Download over Wi-Fi only" (checks 9 and 10):** Settings > Downloads, leave it on (the default). A per-plugin "Any network" override, if you set one, goes back to the plugin's default.
 - **Wi-Fi and mobile data (checks 9, 10):** turn Wi-Fi on again; turn off mobile data if you turned it on only for the check.
 - **Self-test files (check 2):** the trigger is renamed to `golpo-transfer-selftest.done`; remove it with `adb shell run-as $PKG rm -f files/golpo-transfer-selftest files/golpo-transfer-selftest.done`.
 - **Downloaded test books and queued entries:** cancel what is left in the Downloads tab (confirm each), and delete the Beacon book from the library if you do not want it.

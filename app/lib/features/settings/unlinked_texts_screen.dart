@@ -29,7 +29,7 @@ const unlinkedTextsDeleteConfirmKey = ValueKey('unlinked-texts-delete-confirm');
 const unlinkedTextsDeleteCancelKey = ValueKey('unlinked-texts-delete-cancel');
 const unlinkedTextsPickerKey = ValueKey('unlinked-texts-picker');
 
-/// The Settings row (a row of its own, not in a section), placed right after the Downloads section.
+/// The name of the row in Settings and of the screen.
 const unlinkedTextsRowLabel = 'Unlinked texts';
 
 /// Shown when the list is empty.
@@ -39,36 +39,6 @@ const unlinkedTextsEmptyText =
 
 /// Minimum target size (44 pt).
 const _minTarget = 44.0;
-
-/// The Settings row that opens the list.
-class UnlinkedTextsSettingsRow extends StatelessWidget {
-  const UnlinkedTextsSettingsRow({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    void open() => unawaited(context.push(unlinkedTextsLocation));
-    return Semantics(
-      button: true,
-      label: unlinkedTextsRowLabel,
-      container: true,
-      excludeSemantics: true,
-      onTap: open,
-      child: InkWell(
-        key: unlinkedTextsRowKey,
-        onTap: open,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: const Row(
-            children: [
-              Expanded(child: Text(unlinkedTextsRowLabel)),
-              Icon(Icons.chevron_right),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 /// Settings > Unlinked texts.
 class UnlinkedTextsScreen extends StatelessWidget {

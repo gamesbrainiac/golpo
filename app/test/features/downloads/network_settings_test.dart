@@ -21,6 +21,7 @@ import 'package:golpo/features/plugins/list/plugin_list_screen.dart'
     show pluginDetailLocation;
 import 'package:golpo/features/plugins/providers/plugin_providers.dart';
 import 'package:golpo/features/settings/downloads_section.dart';
+import 'package:golpo/features/settings/overview/settings_sections.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
@@ -31,6 +32,7 @@ import '../../support/downloads_harness.dart';
 import '../../support/import_harness.dart' show appContainer;
 import '../../support/player_ui_harness.dart' show nodeOf, spokenText;
 import '../../support/plugin_ui_harness.dart';
+import '../../support/settings_section.dart';
 import '../../support/shell_harness.dart';
 import '../../theme/font_loader.dart';
 
@@ -58,14 +60,7 @@ Future<void> _brightness(WidgetTester tester, {required bool dark}) async {
 Future<void> _openSettings(WidgetTester tester, {bool dark = false}) async {
   await _brightness(tester, dark: dark);
   await pumpGolpoApp(tester, location: AppRoutes.settings);
-  await tester.scrollUntilVisible(
-    find.byKey(wifiOnlySwitchKey),
-    200,
-    scrollable: find.byType(Scrollable).first,
-  );
-  // Back a little, so the heading shows above the switch.
-  await tester.drag(find.byType(Scrollable).first, const Offset(0, 140));
-  await tester.pumpAndSettle();
+  await openSettingsSection(tester, SettingsSection.downloads);
 }
 
 ScenarioPlugin _sourcePlugin() {
@@ -132,11 +127,7 @@ void main() {
         'Download over Wi-Fi only, off',
       );
       await restartGolpoApp(tester, location: AppRoutes.settings);
-      await tester.scrollUntilVisible(
-        find.byKey(wifiOnlySwitchKey),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
+      await openSettingsSection(tester, SettingsSection.downloads);
       expect(
         spokenText(nodeOf(tester, wifiOnlySwitchKey)),
         'Download over Wi-Fi only, off',
