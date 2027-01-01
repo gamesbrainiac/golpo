@@ -81,6 +81,7 @@ void main() {
       expect(sent(), {
         'model': 'claude-a',
         'max_tokens': 16000,
+        'stream': true,
         'system': 'Summarise.',
         'messages': [
           {'role': 'user', 'content': _bookText},

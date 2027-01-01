@@ -31,6 +31,9 @@ enum AiCompanyProtocol {
 ///   answers 400 for the others; Groq takes it for Qwen 3 models and answers
 ///   400 for gpt-oss. The client repeats the request once without the field
 ///   after a 400 and remembers that for the model.
+/// * The answer is asked for as a stream (D24), which all of them document; the
+///   links are in `ai_answer_stream.dart`. So a company is never asked again
+///   without it.
 /// * The lists of models also hold models that cannot chat. [isChatModel] leaves
 ///   out what the name says is not one; a name that no rule knows stays, and the
 ///   user may type any name.

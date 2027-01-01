@@ -43,7 +43,7 @@ The computer needs enough memory for the model (see "Which models" below). The p
 - **The address.** On the computer the server is at `localhost`. The phone cannot use that. You need the number address of the computer in your home network, for example `192.168.1.20`. Your router or the computer's network settings show it.
 - **It must end in `/v1`.** Both programs speak the same language under `/v1`. Golpo's example is `http://192.168.1.20:11434/v1`.
 - **The model's name.** After a successful "Test connection", "Model" shows a list from the server: choose one. If the server has no list, type the name exactly as the server writes it.
-- **The context size.** This is how much text the model reads at once. Golpo assumes 4,096 tokens (about 3,000 words of English) and splits longer chapters into parts. The field is called "Text the model reads at once". You may choose a larger size, **but only if the server is set to the same one.** A server set to less cuts the text off without saying so, and the summary then misses the end. Golpo notices when the server reports far fewer tokens than it sent, and tells you to raise the context on the server.
+- **The context size.** This is how much text the model reads at once. Golpo assumes 4,096 tokens (about 3,000 words of English) and splits longer chapters into parts. The field is called "Text the model reads at once". You may choose a larger size, **but only if the server is set to the same one.** A server set to less cuts the text off without saying so, and the summary then misses the end. If the server reports how many tokens it read, and that is far fewer than Golpo sent, Golpo tells you to raise the context on the server. Not every server reports it.
 
 ### Ollama
 

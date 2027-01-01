@@ -51,6 +51,25 @@ For Anthropic, Golpo SHALL use the company's own Messages API with the user's ke
 - **WHEN** Anthropic declines to answer or stops at the limit
 - **THEN** there is no summary and the user is told which of the two it was
 
+### Requirement: Answers that arrive piece by piece
+Golpo SHALL ask an AI server and a company for the answer as a stream, and SHALL end a request whose answer has begun when nothing arrives for about five minutes. Before the answer begins, a server of the user's own SHALL have the whole time limit of the request, and a company about ten minutes without any sign of life. An answer that did not come to its end SHALL NOT be shown or stored, not even in part. An answer that is whole SHALL be used also when the server leaves the connection open after it. A long thinking before the answer SHALL neither be kept nor count towards the size of the answer. A server that does not stream SHALL work as well. The limits for time and size, the consent and the rules for redirects and for what is never logged SHALL hold for a stream too.
+
+#### Scenario: The connection breaks without a word
+- **WHEN** a part of the answer has come and then nothing more arrives
+- **THEN** the request ends long before its time limit, there is no summary and the user is told
+
+#### Scenario: A server that reads for a long time
+- **WHEN** a server of the user's own sends nothing for a long time before its first word
+- **THEN** Golpo waits for it, up to the time limit of the request
+
+#### Scenario: An answer without its end
+- **WHEN** the server reports an error in the middle of its answer, or the connection ends there
+- **THEN** there is no summary, not even of the part that came, and the user is told
+
+#### Scenario: A server that does not stream
+- **WHEN** the server answers in one piece, or refuses to stream
+- **THEN** the summary is made all the same
+
 ### Requirement: Permission for the home network
 Where the system of the device asks whether Golpo may reach the home network, Golpo SHALL explain why before the system asks. When the system reports that this was refused, the user SHALL be told so with a way to the system settings, and not that the server was not found. Where the system does not report it, the message SHALL name both reasons.
 

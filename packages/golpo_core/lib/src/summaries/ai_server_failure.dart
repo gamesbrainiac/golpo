@@ -80,9 +80,19 @@ enum AiServerFailure {
 final class AiServerException implements Exception {
   const AiServerException(this.failure, {this.statusCode});
 
+  /// For the [status] of an answer that is an error or a redirect.
+  factory AiServerException.ofStatus(int status) =>
+      AiServerException(switch (status) {
+        401 || 403 => AiServerFailure.tokenRefused,
+        402 || 429 => AiServerFailure.limited,
+        >= 300 && < 400 => AiServerFailure.redirected,
+        _ => AiServerFailure.refused,
+      }, statusCode: status);
+
   final AiServerFailure failure;
 
-  /// The HTTP status, when the server answered with one that is an error.
+  /// The HTTP status, when the server answered with one that is an error, or
+  /// the one that stands for an error in the middle of a stream.
   final int? statusCode;
 
   @override
