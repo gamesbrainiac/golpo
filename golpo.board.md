@@ -23046,17 +23046,29 @@ Log:
 - 2027-01-01T15:03:00Z set-101: done
 
 ### SET-102 Settings: overview and page side by side on a wide window
-status: doing
+status: done
 agent: set-102
-lease: 2027-01-01T16:15:25Z
 depends: SET-101
 group: settings-overview
 priority: high
-updated: 2027-01-01T15:30:25Z
+updated: 2027-01-01T16:41:20Z
 
 Log:
 - 2027-01-01T12:56:25Z lead: added by lead
 - 2027-01-01T15:03:06Z set-102: claimed
 - 2027-01-01T15:19:42Z set-102: heartbeat
 - 2027-01-01T15:30:25Z set-102: heartbeat
+- 2027-01-01T16:40:44Z set-102: branch worktree-agent-aa84e90b4cd78adb1 at 5786d43a, gate green: 2086 scenarios, 2012 passed
+- 2027-01-01T16:40:44Z set-102: done
+- 2027-01-01T16:41:20Z set-102: done
+
+### SET-103 AI summaries page asks before it drops input that is not saved
+status: ready
+depends: SET-102
+group: settings-overview
+priority: medium
+updated: 2027-01-01T16:41:20Z
+
+Log:
+- 2027-01-01T16:41:20Z lead: added by lead
 
