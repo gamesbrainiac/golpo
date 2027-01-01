@@ -14,6 +14,7 @@ import 'm0009_heard_points.dart';
 import 'm0010_book_details.dart';
 import 'm0011_listening_history.dart';
 import 'm0012_names.dart';
+import 'm0013_audio_text_maps.dart';
 
 /// Core steps, oldest first. Schema v1 is the first shipped schema, so the
 /// first step brings v1 to v2. A schema change bumps
@@ -32,6 +33,7 @@ const List<LibraryMigrationStep> coreLibraryMigrationSteps = [
   m0010BookDetails,
   m0011ListeningHistory,
   m0012Names,
+  m0013AudioTextMaps,
 ];
 
 /// A registry holding the core steps and targeting the current schema;

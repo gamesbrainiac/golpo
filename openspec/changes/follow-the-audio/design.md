@@ -36,6 +36,8 @@ The comparison of the trial (`core/heard.inc` in the trial app) is written anew 
 ### D4. Keeping it
 Table `audio_text_maps` (schema 13): book, audio file, text, fingerprint of both, version, blob, and the words heard so far of an unfinished file, which are deleted when its map is done. Deleted with the book, the link or the text; out of date when either file changes. Not in the library backup, never logged.
 
+As built (2.1): three tables. `audio_text_map_books` has the text, its fingerprint (SHA-256 and converter version), the listener's stop and a refusal; `audio_text_maps` one row for each audio file with its fingerprint (length and size) and its map; `heard_pieces` one row for each piece heard, so that keeping a minute writes that minute. Cascades remove all of it with the book, the text and the audio file. A finished map is not changed any more; the map of a later run gives up the words its finished neighbours have. Measured with a recorded chapter: 22 kB of map and 95 kB of words for an hour. Open: the device's own backup (Google, iCloud) copies the whole database file, so also words heard of a map that is half done.
+
 ### D5. When
 - **By itself:** charging, no battery saver, not hot, the book is complete on the device, has a linked text in a language with speech data, and was played in the last 30 days or is the current one. Current book first, from the listener's place on, then from the start.
 - **On request:** "Follow the audio" in the Text tab starts at once, also on battery, from the listener's place on, so that following begins after about a minute.

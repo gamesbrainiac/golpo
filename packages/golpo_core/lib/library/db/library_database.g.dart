@@ -11077,6 +11077,1295 @@ class JoinedNameRowsCompanion extends UpdateCompanion<JoinedNamesRow> {
   }
 }
 
+class $AudioTextMapBooksTable extends AudioTextMapBooks
+    with TableInfo<$AudioTextMapBooksTable, AudioTextMapBookRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AudioTextMapBooksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _bookIdMeta = const VerificationMeta('bookId');
+  @override
+  late final GeneratedColumn<String> bookId = GeneratedColumn<String>(
+    'book_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES items (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _textIdMeta = const VerificationMeta('textId');
+  @override
+  late final GeneratedColumn<String> textId = GeneratedColumn<String>(
+    'text_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES companion_texts (id) ON UPDATE CASCADE ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _textPrintMeta = const VerificationMeta(
+    'textPrint',
+  );
+  @override
+  late final GeneratedColumn<String> textPrint = GeneratedColumn<String>(
+    'text_print',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _stoppedMeta = const VerificationMeta(
+    'stopped',
+  );
+  @override
+  late final GeneratedColumn<bool> stopped = GeneratedColumn<bool>(
+    'stopped',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("stopped" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _refusalMeta = const VerificationMeta(
+    'refusal',
+  );
+  @override
+  late final GeneratedColumn<String> refusal = GeneratedColumn<String>(
+    'refusal',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _refusedAudioMeta = const VerificationMeta(
+    'refusedAudio',
+  );
+  @override
+  late final GeneratedColumn<String> refusedAudio = GeneratedColumn<String>(
+    'refused_audio',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    bookId,
+    textId,
+    textPrint,
+    stopped,
+    refusal,
+    refusedAudio,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'audio_text_map_books';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AudioTextMapBookRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('book_id')) {
+      context.handle(
+        _bookIdMeta,
+        bookId.isAcceptableOrUnknown(data['book_id']!, _bookIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bookIdMeta);
+    }
+    if (data.containsKey('text_id')) {
+      context.handle(
+        _textIdMeta,
+        textId.isAcceptableOrUnknown(data['text_id']!, _textIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_textIdMeta);
+    }
+    if (data.containsKey('text_print')) {
+      context.handle(
+        _textPrintMeta,
+        textPrint.isAcceptableOrUnknown(data['text_print']!, _textPrintMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_textPrintMeta);
+    }
+    if (data.containsKey('stopped')) {
+      context.handle(
+        _stoppedMeta,
+        stopped.isAcceptableOrUnknown(data['stopped']!, _stoppedMeta),
+      );
+    }
+    if (data.containsKey('refusal')) {
+      context.handle(
+        _refusalMeta,
+        refusal.isAcceptableOrUnknown(data['refusal']!, _refusalMeta),
+      );
+    }
+    if (data.containsKey('refused_audio')) {
+      context.handle(
+        _refusedAudioMeta,
+        refusedAudio.isAcceptableOrUnknown(
+          data['refused_audio']!,
+          _refusedAudioMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {bookId};
+  @override
+  AudioTextMapBookRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AudioTextMapBookRow(
+      bookId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}book_id'],
+      )!,
+      textId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}text_id'],
+      )!,
+      textPrint: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}text_print'],
+      )!,
+      stopped: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}stopped'],
+      )!,
+      refusal: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}refusal'],
+      ),
+      refusedAudio: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}refused_audio'],
+      ),
+    );
+  }
+
+  @override
+  $AudioTextMapBooksTable createAlias(String alias) {
+    return $AudioTextMapBooksTable(attachedDatabase, alias);
+  }
+}
+
+class AudioTextMapBookRow extends DataClass
+    implements Insertable<AudioTextMapBookRow> {
+  /// The book.
+  final String bookId;
+
+  /// Its text. Follows when the same text gets its file again under a new id.
+  final String textId;
+
+  /// Fingerprint of the text the work is for.
+  final String textPrint;
+
+  /// Whether the listener stopped the work.
+  final bool stopped;
+
+  /// Why text and audio do not fit: the name of a `MapRefusal`, or null.
+  final String? refusal;
+
+  /// Fingerprint of all audio files the refusal is about.
+  final String? refusedAudio;
+  const AudioTextMapBookRow({
+    required this.bookId,
+    required this.textId,
+    required this.textPrint,
+    required this.stopped,
+    this.refusal,
+    this.refusedAudio,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['book_id'] = Variable<String>(bookId);
+    map['text_id'] = Variable<String>(textId);
+    map['text_print'] = Variable<String>(textPrint);
+    map['stopped'] = Variable<bool>(stopped);
+    if (!nullToAbsent || refusal != null) {
+      map['refusal'] = Variable<String>(refusal);
+    }
+    if (!nullToAbsent || refusedAudio != null) {
+      map['refused_audio'] = Variable<String>(refusedAudio);
+    }
+    return map;
+  }
+
+  AudioTextMapBooksCompanion toCompanion(bool nullToAbsent) {
+    return AudioTextMapBooksCompanion(
+      bookId: Value(bookId),
+      textId: Value(textId),
+      textPrint: Value(textPrint),
+      stopped: Value(stopped),
+      refusal: refusal == null && nullToAbsent
+          ? const Value.absent()
+          : Value(refusal),
+      refusedAudio: refusedAudio == null && nullToAbsent
+          ? const Value.absent()
+          : Value(refusedAudio),
+    );
+  }
+
+  factory AudioTextMapBookRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AudioTextMapBookRow(
+      bookId: serializer.fromJson<String>(json['bookId']),
+      textId: serializer.fromJson<String>(json['textId']),
+      textPrint: serializer.fromJson<String>(json['textPrint']),
+      stopped: serializer.fromJson<bool>(json['stopped']),
+      refusal: serializer.fromJson<String?>(json['refusal']),
+      refusedAudio: serializer.fromJson<String?>(json['refusedAudio']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'bookId': serializer.toJson<String>(bookId),
+      'textId': serializer.toJson<String>(textId),
+      'textPrint': serializer.toJson<String>(textPrint),
+      'stopped': serializer.toJson<bool>(stopped),
+      'refusal': serializer.toJson<String?>(refusal),
+      'refusedAudio': serializer.toJson<String?>(refusedAudio),
+    };
+  }
+
+  AudioTextMapBookRow copyWith({
+    String? bookId,
+    String? textId,
+    String? textPrint,
+    bool? stopped,
+    Value<String?> refusal = const Value.absent(),
+    Value<String?> refusedAudio = const Value.absent(),
+  }) => AudioTextMapBookRow(
+    bookId: bookId ?? this.bookId,
+    textId: textId ?? this.textId,
+    textPrint: textPrint ?? this.textPrint,
+    stopped: stopped ?? this.stopped,
+    refusal: refusal.present ? refusal.value : this.refusal,
+    refusedAudio: refusedAudio.present ? refusedAudio.value : this.refusedAudio,
+  );
+  AudioTextMapBookRow copyWithCompanion(AudioTextMapBooksCompanion data) {
+    return AudioTextMapBookRow(
+      bookId: data.bookId.present ? data.bookId.value : this.bookId,
+      textId: data.textId.present ? data.textId.value : this.textId,
+      textPrint: data.textPrint.present ? data.textPrint.value : this.textPrint,
+      stopped: data.stopped.present ? data.stopped.value : this.stopped,
+      refusal: data.refusal.present ? data.refusal.value : this.refusal,
+      refusedAudio: data.refusedAudio.present
+          ? data.refusedAudio.value
+          : this.refusedAudio,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AudioTextMapBookRow(')
+          ..write('bookId: $bookId, ')
+          ..write('textId: $textId, ')
+          ..write('textPrint: $textPrint, ')
+          ..write('stopped: $stopped, ')
+          ..write('refusal: $refusal, ')
+          ..write('refusedAudio: $refusedAudio')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(bookId, textId, textPrint, stopped, refusal, refusedAudio);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AudioTextMapBookRow &&
+          other.bookId == this.bookId &&
+          other.textId == this.textId &&
+          other.textPrint == this.textPrint &&
+          other.stopped == this.stopped &&
+          other.refusal == this.refusal &&
+          other.refusedAudio == this.refusedAudio);
+}
+
+class AudioTextMapBooksCompanion extends UpdateCompanion<AudioTextMapBookRow> {
+  final Value<String> bookId;
+  final Value<String> textId;
+  final Value<String> textPrint;
+  final Value<bool> stopped;
+  final Value<String?> refusal;
+  final Value<String?> refusedAudio;
+  final Value<int> rowid;
+  const AudioTextMapBooksCompanion({
+    this.bookId = const Value.absent(),
+    this.textId = const Value.absent(),
+    this.textPrint = const Value.absent(),
+    this.stopped = const Value.absent(),
+    this.refusal = const Value.absent(),
+    this.refusedAudio = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AudioTextMapBooksCompanion.insert({
+    required String bookId,
+    required String textId,
+    required String textPrint,
+    this.stopped = const Value.absent(),
+    this.refusal = const Value.absent(),
+    this.refusedAudio = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : bookId = Value(bookId),
+       textId = Value(textId),
+       textPrint = Value(textPrint);
+  static Insertable<AudioTextMapBookRow> custom({
+    Expression<String>? bookId,
+    Expression<String>? textId,
+    Expression<String>? textPrint,
+    Expression<bool>? stopped,
+    Expression<String>? refusal,
+    Expression<String>? refusedAudio,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (bookId != null) 'book_id': bookId,
+      if (textId != null) 'text_id': textId,
+      if (textPrint != null) 'text_print': textPrint,
+      if (stopped != null) 'stopped': stopped,
+      if (refusal != null) 'refusal': refusal,
+      if (refusedAudio != null) 'refused_audio': refusedAudio,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AudioTextMapBooksCompanion copyWith({
+    Value<String>? bookId,
+    Value<String>? textId,
+    Value<String>? textPrint,
+    Value<bool>? stopped,
+    Value<String?>? refusal,
+    Value<String?>? refusedAudio,
+    Value<int>? rowid,
+  }) {
+    return AudioTextMapBooksCompanion(
+      bookId: bookId ?? this.bookId,
+      textId: textId ?? this.textId,
+      textPrint: textPrint ?? this.textPrint,
+      stopped: stopped ?? this.stopped,
+      refusal: refusal ?? this.refusal,
+      refusedAudio: refusedAudio ?? this.refusedAudio,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (bookId.present) {
+      map['book_id'] = Variable<String>(bookId.value);
+    }
+    if (textId.present) {
+      map['text_id'] = Variable<String>(textId.value);
+    }
+    if (textPrint.present) {
+      map['text_print'] = Variable<String>(textPrint.value);
+    }
+    if (stopped.present) {
+      map['stopped'] = Variable<bool>(stopped.value);
+    }
+    if (refusal.present) {
+      map['refusal'] = Variable<String>(refusal.value);
+    }
+    if (refusedAudio.present) {
+      map['refused_audio'] = Variable<String>(refusedAudio.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AudioTextMapBooksCompanion(')
+          ..write('bookId: $bookId, ')
+          ..write('textId: $textId, ')
+          ..write('textPrint: $textPrint, ')
+          ..write('stopped: $stopped, ')
+          ..write('refusal: $refusal, ')
+          ..write('refusedAudio: $refusedAudio, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AudioTextMapsTable extends AudioTextMaps
+    with TableInfo<$AudioTextMapsTable, AudioTextMapRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AudioTextMapsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _partIdMeta = const VerificationMeta('partId');
+  @override
+  late final GeneratedColumn<String> partId = GeneratedColumn<String>(
+    'part_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES book_parts (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _bookIdMeta = const VerificationMeta('bookId');
+  @override
+  late final GeneratedColumn<String> bookId = GeneratedColumn<String>(
+    'book_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES audio_text_map_books (book_id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _audioPrintMeta = const VerificationMeta(
+    'audioPrint',
+  );
+  @override
+  late final GeneratedColumn<String> audioPrint = GeneratedColumn<String>(
+    'audio_print',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _doneMeta = const VerificationMeta('done');
+  @override
+  late final GeneratedColumn<bool> done = GeneratedColumn<bool>(
+    'done',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("done" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _startsMeta = const VerificationMeta('starts');
+  @override
+  late final GeneratedColumn<int> starts = GeneratedColumn<int>(
+    'starts',
+    aliasedName,
+    false,
+    check: () => const CustomExpression<bool>('"starts" >= 0'),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _leftOutMeta = const VerificationMeta(
+    'leftOut',
+  );
+  @override
+  late final GeneratedColumn<bool> leftOut = GeneratedColumn<bool>(
+    'left_out',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("left_out" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _versionMeta = const VerificationMeta(
+    'version',
+  );
+  @override
+  late final GeneratedColumn<int> version = GeneratedColumn<int>(
+    'version',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _bodyMeta = const VerificationMeta('body');
+  @override
+  late final GeneratedColumn<Uint8List> body = GeneratedColumn<Uint8List>(
+    'body',
+    aliasedName,
+    true,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    partId,
+    bookId,
+    audioPrint,
+    done,
+    starts,
+    leftOut,
+    version,
+    body,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'audio_text_maps';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AudioTextMapRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('part_id')) {
+      context.handle(
+        _partIdMeta,
+        partId.isAcceptableOrUnknown(data['part_id']!, _partIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_partIdMeta);
+    }
+    if (data.containsKey('book_id')) {
+      context.handle(
+        _bookIdMeta,
+        bookId.isAcceptableOrUnknown(data['book_id']!, _bookIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bookIdMeta);
+    }
+    if (data.containsKey('audio_print')) {
+      context.handle(
+        _audioPrintMeta,
+        audioPrint.isAcceptableOrUnknown(data['audio_print']!, _audioPrintMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_audioPrintMeta);
+    }
+    if (data.containsKey('done')) {
+      context.handle(
+        _doneMeta,
+        done.isAcceptableOrUnknown(data['done']!, _doneMeta),
+      );
+    }
+    if (data.containsKey('starts')) {
+      context.handle(
+        _startsMeta,
+        starts.isAcceptableOrUnknown(data['starts']!, _startsMeta),
+      );
+    }
+    if (data.containsKey('left_out')) {
+      context.handle(
+        _leftOutMeta,
+        leftOut.isAcceptableOrUnknown(data['left_out']!, _leftOutMeta),
+      );
+    }
+    if (data.containsKey('version')) {
+      context.handle(
+        _versionMeta,
+        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
+      );
+    }
+    if (data.containsKey('body')) {
+      context.handle(
+        _bodyMeta,
+        body.isAcceptableOrUnknown(data['body']!, _bodyMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {partId};
+  @override
+  AudioTextMapRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AudioTextMapRow(
+      partId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}part_id'],
+      )!,
+      bookId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}book_id'],
+      )!,
+      audioPrint: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}audio_print'],
+      )!,
+      done: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}done'],
+      )!,
+      starts: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}starts'],
+      )!,
+      leftOut: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}left_out'],
+      )!,
+      version: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}version'],
+      ),
+      body: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}body'],
+      ),
+    );
+  }
+
+  @override
+  $AudioTextMapsTable createAlias(String alias) {
+    return $AudioTextMapsTable(attachedDatabase, alias);
+  }
+}
+
+class AudioTextMapRow extends DataClass implements Insertable<AudioTextMapRow> {
+  /// The audio file.
+  final String partId;
+
+  /// Its book.
+  final String bookId;
+
+  /// Fingerprint of the audio file.
+  final String audioPrint;
+
+  /// Whether all of the file was listened to and [body] is final. The words
+  /// heard are gone then.
+  final bool done;
+
+  /// How often the work began since it last ended in order.
+  final int starts;
+
+  /// Whether the file is left out because it brought the app down.
+  final bool leftOut;
+
+  /// The `audioTextMapVersion` of [body]; null without one.
+  final int? version;
+
+  /// The map, as `encodeAudioTextMap` writes it: times and numbers of words,
+  /// never words.
+  final Uint8List? body;
+  const AudioTextMapRow({
+    required this.partId,
+    required this.bookId,
+    required this.audioPrint,
+    required this.done,
+    required this.starts,
+    required this.leftOut,
+    this.version,
+    this.body,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['part_id'] = Variable<String>(partId);
+    map['book_id'] = Variable<String>(bookId);
+    map['audio_print'] = Variable<String>(audioPrint);
+    map['done'] = Variable<bool>(done);
+    map['starts'] = Variable<int>(starts);
+    map['left_out'] = Variable<bool>(leftOut);
+    if (!nullToAbsent || version != null) {
+      map['version'] = Variable<int>(version);
+    }
+    if (!nullToAbsent || body != null) {
+      map['body'] = Variable<Uint8List>(body);
+    }
+    return map;
+  }
+
+  AudioTextMapsCompanion toCompanion(bool nullToAbsent) {
+    return AudioTextMapsCompanion(
+      partId: Value(partId),
+      bookId: Value(bookId),
+      audioPrint: Value(audioPrint),
+      done: Value(done),
+      starts: Value(starts),
+      leftOut: Value(leftOut),
+      version: version == null && nullToAbsent
+          ? const Value.absent()
+          : Value(version),
+      body: body == null && nullToAbsent ? const Value.absent() : Value(body),
+    );
+  }
+
+  factory AudioTextMapRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AudioTextMapRow(
+      partId: serializer.fromJson<String>(json['partId']),
+      bookId: serializer.fromJson<String>(json['bookId']),
+      audioPrint: serializer.fromJson<String>(json['audioPrint']),
+      done: serializer.fromJson<bool>(json['done']),
+      starts: serializer.fromJson<int>(json['starts']),
+      leftOut: serializer.fromJson<bool>(json['leftOut']),
+      version: serializer.fromJson<int?>(json['version']),
+      body: serializer.fromJson<Uint8List?>(json['body']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'partId': serializer.toJson<String>(partId),
+      'bookId': serializer.toJson<String>(bookId),
+      'audioPrint': serializer.toJson<String>(audioPrint),
+      'done': serializer.toJson<bool>(done),
+      'starts': serializer.toJson<int>(starts),
+      'leftOut': serializer.toJson<bool>(leftOut),
+      'version': serializer.toJson<int?>(version),
+      'body': serializer.toJson<Uint8List?>(body),
+    };
+  }
+
+  AudioTextMapRow copyWith({
+    String? partId,
+    String? bookId,
+    String? audioPrint,
+    bool? done,
+    int? starts,
+    bool? leftOut,
+    Value<int?> version = const Value.absent(),
+    Value<Uint8List?> body = const Value.absent(),
+  }) => AudioTextMapRow(
+    partId: partId ?? this.partId,
+    bookId: bookId ?? this.bookId,
+    audioPrint: audioPrint ?? this.audioPrint,
+    done: done ?? this.done,
+    starts: starts ?? this.starts,
+    leftOut: leftOut ?? this.leftOut,
+    version: version.present ? version.value : this.version,
+    body: body.present ? body.value : this.body,
+  );
+  AudioTextMapRow copyWithCompanion(AudioTextMapsCompanion data) {
+    return AudioTextMapRow(
+      partId: data.partId.present ? data.partId.value : this.partId,
+      bookId: data.bookId.present ? data.bookId.value : this.bookId,
+      audioPrint: data.audioPrint.present
+          ? data.audioPrint.value
+          : this.audioPrint,
+      done: data.done.present ? data.done.value : this.done,
+      starts: data.starts.present ? data.starts.value : this.starts,
+      leftOut: data.leftOut.present ? data.leftOut.value : this.leftOut,
+      version: data.version.present ? data.version.value : this.version,
+      body: data.body.present ? data.body.value : this.body,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AudioTextMapRow(')
+          ..write('partId: $partId, ')
+          ..write('bookId: $bookId, ')
+          ..write('audioPrint: $audioPrint, ')
+          ..write('done: $done, ')
+          ..write('starts: $starts, ')
+          ..write('leftOut: $leftOut, ')
+          ..write('version: $version, ')
+          ..write('body: $body')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    partId,
+    bookId,
+    audioPrint,
+    done,
+    starts,
+    leftOut,
+    version,
+    $driftBlobEquality.hash(body),
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AudioTextMapRow &&
+          other.partId == this.partId &&
+          other.bookId == this.bookId &&
+          other.audioPrint == this.audioPrint &&
+          other.done == this.done &&
+          other.starts == this.starts &&
+          other.leftOut == this.leftOut &&
+          other.version == this.version &&
+          $driftBlobEquality.equals(other.body, this.body));
+}
+
+class AudioTextMapsCompanion extends UpdateCompanion<AudioTextMapRow> {
+  final Value<String> partId;
+  final Value<String> bookId;
+  final Value<String> audioPrint;
+  final Value<bool> done;
+  final Value<int> starts;
+  final Value<bool> leftOut;
+  final Value<int?> version;
+  final Value<Uint8List?> body;
+  final Value<int> rowid;
+  const AudioTextMapsCompanion({
+    this.partId = const Value.absent(),
+    this.bookId = const Value.absent(),
+    this.audioPrint = const Value.absent(),
+    this.done = const Value.absent(),
+    this.starts = const Value.absent(),
+    this.leftOut = const Value.absent(),
+    this.version = const Value.absent(),
+    this.body = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AudioTextMapsCompanion.insert({
+    required String partId,
+    required String bookId,
+    required String audioPrint,
+    this.done = const Value.absent(),
+    this.starts = const Value.absent(),
+    this.leftOut = const Value.absent(),
+    this.version = const Value.absent(),
+    this.body = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : partId = Value(partId),
+       bookId = Value(bookId),
+       audioPrint = Value(audioPrint);
+  static Insertable<AudioTextMapRow> custom({
+    Expression<String>? partId,
+    Expression<String>? bookId,
+    Expression<String>? audioPrint,
+    Expression<bool>? done,
+    Expression<int>? starts,
+    Expression<bool>? leftOut,
+    Expression<int>? version,
+    Expression<Uint8List>? body,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (partId != null) 'part_id': partId,
+      if (bookId != null) 'book_id': bookId,
+      if (audioPrint != null) 'audio_print': audioPrint,
+      if (done != null) 'done': done,
+      if (starts != null) 'starts': starts,
+      if (leftOut != null) 'left_out': leftOut,
+      if (version != null) 'version': version,
+      if (body != null) 'body': body,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AudioTextMapsCompanion copyWith({
+    Value<String>? partId,
+    Value<String>? bookId,
+    Value<String>? audioPrint,
+    Value<bool>? done,
+    Value<int>? starts,
+    Value<bool>? leftOut,
+    Value<int?>? version,
+    Value<Uint8List?>? body,
+    Value<int>? rowid,
+  }) {
+    return AudioTextMapsCompanion(
+      partId: partId ?? this.partId,
+      bookId: bookId ?? this.bookId,
+      audioPrint: audioPrint ?? this.audioPrint,
+      done: done ?? this.done,
+      starts: starts ?? this.starts,
+      leftOut: leftOut ?? this.leftOut,
+      version: version ?? this.version,
+      body: body ?? this.body,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (partId.present) {
+      map['part_id'] = Variable<String>(partId.value);
+    }
+    if (bookId.present) {
+      map['book_id'] = Variable<String>(bookId.value);
+    }
+    if (audioPrint.present) {
+      map['audio_print'] = Variable<String>(audioPrint.value);
+    }
+    if (done.present) {
+      map['done'] = Variable<bool>(done.value);
+    }
+    if (starts.present) {
+      map['starts'] = Variable<int>(starts.value);
+    }
+    if (leftOut.present) {
+      map['left_out'] = Variable<bool>(leftOut.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<int>(version.value);
+    }
+    if (body.present) {
+      map['body'] = Variable<Uint8List>(body.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AudioTextMapsCompanion(')
+          ..write('partId: $partId, ')
+          ..write('bookId: $bookId, ')
+          ..write('audioPrint: $audioPrint, ')
+          ..write('done: $done, ')
+          ..write('starts: $starts, ')
+          ..write('leftOut: $leftOut, ')
+          ..write('version: $version, ')
+          ..write('body: $body, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $HeardPieceRowsTable extends HeardPieceRows
+    with TableInfo<$HeardPieceRowsTable, HeardPieceRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $HeardPieceRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _partIdMeta = const VerificationMeta('partId');
+  @override
+  late final GeneratedColumn<String> partId = GeneratedColumn<String>(
+    'part_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES audio_text_maps (part_id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _fromMsMeta = const VerificationMeta('fromMs');
+  @override
+  late final GeneratedColumn<int> fromMs = GeneratedColumn<int>(
+    'from_ms',
+    aliasedName,
+    false,
+    check: () => const CustomExpression<bool>('"from_ms" >= 0'),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _toMsMeta = const VerificationMeta('toMs');
+  @override
+  late final GeneratedColumn<int> toMs = GeneratedColumn<int>(
+    'to_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bodyMeta = const VerificationMeta('body');
+  @override
+  late final GeneratedColumn<Uint8List> body = GeneratedColumn<Uint8List>(
+    'body',
+    aliasedName,
+    false,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [partId, fromMs, toMs, body];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'heard_pieces';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<HeardPieceRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('part_id')) {
+      context.handle(
+        _partIdMeta,
+        partId.isAcceptableOrUnknown(data['part_id']!, _partIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_partIdMeta);
+    }
+    if (data.containsKey('from_ms')) {
+      context.handle(
+        _fromMsMeta,
+        fromMs.isAcceptableOrUnknown(data['from_ms']!, _fromMsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fromMsMeta);
+    }
+    if (data.containsKey('to_ms')) {
+      context.handle(
+        _toMsMeta,
+        toMs.isAcceptableOrUnknown(data['to_ms']!, _toMsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_toMsMeta);
+    }
+    if (data.containsKey('body')) {
+      context.handle(
+        _bodyMeta,
+        body.isAcceptableOrUnknown(data['body']!, _bodyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bodyMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {partId, fromMs};
+  @override
+  HeardPieceRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return HeardPieceRow(
+      partId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}part_id'],
+      )!,
+      fromMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}from_ms'],
+      )!,
+      toMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}to_ms'],
+      )!,
+      body: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}body'],
+      )!,
+    );
+  }
+
+  @override
+  $HeardPieceRowsTable createAlias(String alias) {
+    return $HeardPieceRowsTable(attachedDatabase, alias);
+  }
+}
+
+class HeardPieceRow extends DataClass implements Insertable<HeardPieceRow> {
+  /// The audio file.
+  final String partId;
+
+  /// Where the piece starts in the file.
+  final int fromMs;
+
+  /// Where it ends.
+  final int toMs;
+
+  /// The words with their times, as `encodeHeardPiece` writes them.
+  final Uint8List body;
+  const HeardPieceRow({
+    required this.partId,
+    required this.fromMs,
+    required this.toMs,
+    required this.body,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['part_id'] = Variable<String>(partId);
+    map['from_ms'] = Variable<int>(fromMs);
+    map['to_ms'] = Variable<int>(toMs);
+    map['body'] = Variable<Uint8List>(body);
+    return map;
+  }
+
+  HeardPieceRowsCompanion toCompanion(bool nullToAbsent) {
+    return HeardPieceRowsCompanion(
+      partId: Value(partId),
+      fromMs: Value(fromMs),
+      toMs: Value(toMs),
+      body: Value(body),
+    );
+  }
+
+  factory HeardPieceRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return HeardPieceRow(
+      partId: serializer.fromJson<String>(json['partId']),
+      fromMs: serializer.fromJson<int>(json['fromMs']),
+      toMs: serializer.fromJson<int>(json['toMs']),
+      body: serializer.fromJson<Uint8List>(json['body']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'partId': serializer.toJson<String>(partId),
+      'fromMs': serializer.toJson<int>(fromMs),
+      'toMs': serializer.toJson<int>(toMs),
+      'body': serializer.toJson<Uint8List>(body),
+    };
+  }
+
+  HeardPieceRow copyWith({
+    String? partId,
+    int? fromMs,
+    int? toMs,
+    Uint8List? body,
+  }) => HeardPieceRow(
+    partId: partId ?? this.partId,
+    fromMs: fromMs ?? this.fromMs,
+    toMs: toMs ?? this.toMs,
+    body: body ?? this.body,
+  );
+  HeardPieceRow copyWithCompanion(HeardPieceRowsCompanion data) {
+    return HeardPieceRow(
+      partId: data.partId.present ? data.partId.value : this.partId,
+      fromMs: data.fromMs.present ? data.fromMs.value : this.fromMs,
+      toMs: data.toMs.present ? data.toMs.value : this.toMs,
+      body: data.body.present ? data.body.value : this.body,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HeardPieceRow(')
+          ..write('partId: $partId, ')
+          ..write('fromMs: $fromMs, ')
+          ..write('toMs: $toMs, ')
+          ..write('body: $body')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(partId, fromMs, toMs, $driftBlobEquality.hash(body));
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is HeardPieceRow &&
+          other.partId == this.partId &&
+          other.fromMs == this.fromMs &&
+          other.toMs == this.toMs &&
+          $driftBlobEquality.equals(other.body, this.body));
+}
+
+class HeardPieceRowsCompanion extends UpdateCompanion<HeardPieceRow> {
+  final Value<String> partId;
+  final Value<int> fromMs;
+  final Value<int> toMs;
+  final Value<Uint8List> body;
+  final Value<int> rowid;
+  const HeardPieceRowsCompanion({
+    this.partId = const Value.absent(),
+    this.fromMs = const Value.absent(),
+    this.toMs = const Value.absent(),
+    this.body = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  HeardPieceRowsCompanion.insert({
+    required String partId,
+    required int fromMs,
+    required int toMs,
+    required Uint8List body,
+    this.rowid = const Value.absent(),
+  }) : partId = Value(partId),
+       fromMs = Value(fromMs),
+       toMs = Value(toMs),
+       body = Value(body);
+  static Insertable<HeardPieceRow> custom({
+    Expression<String>? partId,
+    Expression<int>? fromMs,
+    Expression<int>? toMs,
+    Expression<Uint8List>? body,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (partId != null) 'part_id': partId,
+      if (fromMs != null) 'from_ms': fromMs,
+      if (toMs != null) 'to_ms': toMs,
+      if (body != null) 'body': body,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  HeardPieceRowsCompanion copyWith({
+    Value<String>? partId,
+    Value<int>? fromMs,
+    Value<int>? toMs,
+    Value<Uint8List>? body,
+    Value<int>? rowid,
+  }) {
+    return HeardPieceRowsCompanion(
+      partId: partId ?? this.partId,
+      fromMs: fromMs ?? this.fromMs,
+      toMs: toMs ?? this.toMs,
+      body: body ?? this.body,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (partId.present) {
+      map['part_id'] = Variable<String>(partId.value);
+    }
+    if (fromMs.present) {
+      map['from_ms'] = Variable<int>(fromMs.value);
+    }
+    if (toMs.present) {
+      map['to_ms'] = Variable<int>(toMs.value);
+    }
+    if (body.present) {
+      map['body'] = Variable<Uint8List>(body.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HeardPieceRowsCompanion(')
+          ..write('partId: $partId, ')
+          ..write('fromMs: $fromMs, ')
+          ..write('toMs: $toMs, ')
+          ..write('body: $body, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LibraryDatabase extends GeneratedDatabase {
   _$LibraryDatabase(QueryExecutor e) : super(e);
   $LibraryDatabaseManager get managers => $LibraryDatabaseManager(this);
@@ -11115,6 +12404,10 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
     this,
   );
   late final $JoinedNameRowsTable joinedNameRows = $JoinedNameRowsTable(this);
+  late final $AudioTextMapBooksTable audioTextMapBooks =
+      $AudioTextMapBooksTable(this);
+  late final $AudioTextMapsTable audioTextMaps = $AudioTextMapsTable(this);
+  late final $HeardPieceRowsTable heardPieceRows = $HeardPieceRowsTable(this);
   late final Index itemsParentOrder = Index(
     'items_parent_order',
     'CREATE INDEX items_parent_order ON items (parent_id, sort_order)',
@@ -11194,6 +12487,9 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
     bookSummaries,
     chapterNameRows,
     joinedNameRows,
+    audioTextMapBooks,
+    audioTextMaps,
+    heardPieceRows,
     itemsParentOrder,
     itemsTitleNormalized,
     itemsContentHash,
@@ -11335,6 +12631,48 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('joined_names', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'items',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('audio_text_map_books', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'companion_texts',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('audio_text_map_books', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'companion_texts',
+        limitUpdateKind: UpdateKind.update,
+      ),
+      result: [TableUpdate('audio_text_map_books', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'book_parts',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('audio_text_maps', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'audio_text_map_books',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('audio_text_maps', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'audio_text_maps',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('heard_pieces', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -11719,6 +13057,27 @@ final class $$ItemsTableReferences
     ).filter((f) => f.bookId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_joinedNameRowsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$AudioTextMapBooksTable, List<AudioTextMapBookRow>>
+  _audioTextMapBooksRefsTable(_$LibraryDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.audioTextMapBooks,
+        aliasName: 'items__id__audio_text_map_books__book_id',
+      );
+
+  $$AudioTextMapBooksTableProcessedTableManager get audioTextMapBooksRefs {
+    final manager = $$AudioTextMapBooksTableTableManager(
+      $_db,
+      $_db.audioTextMapBooks,
+    ).filter((f) => f.bookId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _audioTextMapBooksRefsTable($_db),
+    );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -12209,6 +13568,31 @@ class $$ItemsTableFilterComposer
           }) => $$JoinedNameRowsTableFilterComposer(
             $db: $db,
             $table: $db.joinedNameRows,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> audioTextMapBooksRefs(
+    Expression<bool> Function($$AudioTextMapBooksTableFilterComposer f) f,
+  ) {
+    final $$AudioTextMapBooksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.audioTextMapBooks,
+      getReferencedColumn: (t) => t.bookId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AudioTextMapBooksTableFilterComposer(
+            $db: $db,
+            $table: $db.audioTextMapBooks,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -12789,6 +14173,32 @@ class $$ItemsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> audioTextMapBooksRefs<T extends Object>(
+    Expression<T> Function($$AudioTextMapBooksTableAnnotationComposer a) f,
+  ) {
+    final $$AudioTextMapBooksTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.audioTextMapBooks,
+          getReferencedColumn: (t) => t.bookId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$AudioTextMapBooksTableAnnotationComposer(
+                $db: $db,
+                $table: $db.audioTextMapBooks,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$ItemsTableTableManager
@@ -12822,6 +14232,7 @@ class $$ItemsTableTableManager
             bool bookSummariesRefs,
             bool chapterNameRowsRefs,
             bool joinedNameRowsRefs,
+            bool audioTextMapBooksRefs,
           })
         > {
   $$ItemsTableTableManager(_$LibraryDatabase db, $ItemsTable table)
@@ -12926,6 +14337,7 @@ class $$ItemsTableTableManager
                 bookSummariesRefs = false,
                 chapterNameRowsRefs = false,
                 joinedNameRowsRefs = false,
+                audioTextMapBooksRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -12946,6 +14358,7 @@ class $$ItemsTableTableManager
                     if (bookSummariesRefs) db.bookSummaries,
                     if (chapterNameRowsRefs) db.chapterNameRows,
                     if (joinedNameRowsRefs) db.joinedNameRows,
+                    if (audioTextMapBooksRefs) db.audioTextMapBooks,
                   ],
                   addJoins:
                       <
@@ -13299,6 +14712,26 @@ class $$ItemsTableTableManager
                           referencedColumn: 'book_id',
                           typedResults: items,
                         ),
+                      if (audioTextMapBooksRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Item,
+                          $ItemsTable,
+                          AudioTextMapBookRow,
+                          $AudioTextMapBooksTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ItemsTableReferences
+                              ._audioTextMapBooksRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ItemsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).audioTextMapBooksRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'book_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -13337,6 +14770,7 @@ typedef $$ItemsTableProcessedTableManager =
         bool bookSummariesRefs,
         bool chapterNameRowsRefs,
         bool joinedNameRowsRefs,
+        bool audioTextMapBooksRefs,
       })
     >;
 typedef $$BookPartsTableCreateCompanionBuilder = BookPartsCompanion Function({
@@ -13384,6 +14818,25 @@ final class $$BookPartsTableReferences
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$AudioTextMapsTable, List<AudioTextMapRow>>
+  _audioTextMapsRefsTable(_$LibraryDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.audioTextMaps,
+        aliasName: 'book_parts__id__audio_text_maps__part_id',
+      );
+
+  $$AudioTextMapsTableProcessedTableManager get audioTextMapsRefs {
+    final manager = $$AudioTextMapsTableTableManager(
+      $_db,
+      $_db.audioTextMaps,
+    ).filter((f) => f.partId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_audioTextMapsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
     );
   }
 }
@@ -13463,6 +14916,31 @@ class $$BookPartsTableFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> audioTextMapsRefs(
+    Expression<bool> Function($$AudioTextMapsTableFilterComposer f) f,
+  ) {
+    final $$AudioTextMapsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.audioTextMaps,
+      getReferencedColumn: (t) => t.partId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AudioTextMapsTableFilterComposer(
+            $db: $db,
+            $table: $db.audioTextMaps,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 }
 
@@ -13612,6 +15090,31 @@ class $$BookPartsTableAnnotationComposer
     );
     return composer;
   }
+
+  Expression<T> audioTextMapsRefs<T extends Object>(
+    Expression<T> Function($$AudioTextMapsTableAnnotationComposer a) f,
+  ) {
+    final $$AudioTextMapsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.audioTextMaps,
+      getReferencedColumn: (t) => t.partId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AudioTextMapsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.audioTextMaps,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$BookPartsTableTableManager
@@ -13627,7 +15130,7 @@ class $$BookPartsTableTableManager
           $$BookPartsTableUpdateCompanionBuilder,
           (BookPart, $$BookPartsTableReferences),
           BookPart,
-          PrefetchHooks Function({bool bookId})
+          PrefetchHooks Function({bool bookId, bool audioTextMapsRefs})
         > {
   $$BookPartsTableTableManager(_$LibraryDatabase db, $BookPartsTable table)
     : super(
@@ -13700,10 +15203,12 @@ class $$BookPartsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({bookId = false}) {
+          prefetchHooksCallback: ({bookId = false, audioTextMapsRefs = false}) {
             return PrefetchHooks(
               db: db,
-              explicitlyWatchedTables: [],
+              explicitlyWatchedTables: [
+                if (audioTextMapsRefs) db.audioTextMaps,
+              ],
               addJoins:
                   <
                     T extends TableManagerState<
@@ -13735,7 +15240,28 @@ class $$BookPartsTableTableManager
                     return state;
                   },
               getPrefetchedDataCallback: (items) async {
-                return [];
+                return [
+                  if (audioTextMapsRefs)
+                    await $_getPrefetchedDataByColumns<
+                      BookPart,
+                      $BookPartsTable,
+                      AudioTextMapRow,
+                      $AudioTextMapsTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$BookPartsTableReferences
+                          ._audioTextMapsRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$BookPartsTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).audioTextMapsRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'part_id',
+                      typedResults: items,
+                    ),
+                ];
               },
             );
           },
@@ -13755,7 +15281,7 @@ typedef $$BookPartsTableProcessedTableManager =
       $$BookPartsTableUpdateCompanionBuilder,
       (BookPart, $$BookPartsTableReferences),
       BookPart,
-      PrefetchHooks Function({bool bookId})
+      PrefetchHooks Function({bool bookId, bool audioTextMapsRefs})
     >;
 typedef $$LinkedGrantsTableCreateCompanionBuilder =
     LinkedGrantsCompanion Function({
@@ -15236,6 +16762,27 @@ final class $$CompanionTextsTableReferences
       manager.$state.copyWith(prefetchedData: [item]),
     );
   }
+
+  static MultiTypedResultKey<$AudioTextMapBooksTable, List<AudioTextMapBookRow>>
+  _audioTextMapBooksRefsTable(_$LibraryDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.audioTextMapBooks,
+        aliasName: 'companion_texts__id__audio_text_map_books__text_id',
+      );
+
+  $$AudioTextMapBooksTableProcessedTableManager get audioTextMapBooksRefs {
+    final manager = $$AudioTextMapBooksTableTableManager(
+      $_db,
+      $_db.audioTextMapBooks,
+    ).filter((f) => f.textId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _audioTextMapBooksRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$CompanionTextsTableFilterComposer
@@ -15333,6 +16880,31 @@ class $$CompanionTextsTableFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> audioTextMapBooksRefs(
+    Expression<bool> Function($$AudioTextMapBooksTableFilterComposer f) f,
+  ) {
+    final $$AudioTextMapBooksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.audioTextMapBooks,
+      getReferencedColumn: (t) => t.textId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AudioTextMapBooksTableFilterComposer(
+            $db: $db,
+            $table: $db.audioTextMapBooks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 }
 
@@ -15514,6 +17086,32 @@ class $$CompanionTextsTableAnnotationComposer
     );
     return composer;
   }
+
+  Expression<T> audioTextMapBooksRefs<T extends Object>(
+    Expression<T> Function($$AudioTextMapBooksTableAnnotationComposer a) f,
+  ) {
+    final $$AudioTextMapBooksTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.audioTextMapBooks,
+          getReferencedColumn: (t) => t.textId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$AudioTextMapBooksTableAnnotationComposer(
+                $db: $db,
+                $table: $db.audioTextMapBooks,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$CompanionTextsTableTableManager
@@ -15529,7 +17127,7 @@ class $$CompanionTextsTableTableManager
           $$CompanionTextsTableUpdateCompanionBuilder,
           (CompanionTextRow, $$CompanionTextsTableReferences),
           CompanionTextRow,
-          PrefetchHooks Function({bool bookId})
+          PrefetchHooks Function({bool bookId, bool audioTextMapBooksRefs})
         > {
   $$CompanionTextsTableTableManager(
     _$LibraryDatabase db,
@@ -15620,45 +17218,69 @@ class $$CompanionTextsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({bookId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (bookId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.bookId,
-                        referencedTable: $$CompanionTextsTableReferences
-                            ._bookIdTable(db),
-                        referencedColumn: $$CompanionTextsTableReferences
-                            ._bookIdTable(db)
-                            .id,
-                      ) as T;
-                    }
+          prefetchHooksCallback:
+              ({bookId = false, audioTextMapBooksRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (audioTextMapBooksRefs) db.audioTextMapBooks,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (bookId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.bookId,
+                            referencedTable: $$CompanionTextsTableReferences
+                                ._bookIdTable(db),
+                            referencedColumn: $$CompanionTextsTableReferences
+                                ._bookIdTable(db)
+                                .id,
+                          ) as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (audioTextMapBooksRefs)
+                        await $_getPrefetchedDataByColumns<
+                          CompanionTextRow,
+                          $CompanionTextsTable,
+                          AudioTextMapBookRow,
+                          $AudioTextMapBooksTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CompanionTextsTableReferences
+                              ._audioTextMapBooksRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CompanionTextsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).audioTextMapBooksRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'text_id',
+                          typedResults: items,
+                        ),
+                    ];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -15675,7 +17297,7 @@ typedef $$CompanionTextsTableProcessedTableManager =
       $$CompanionTextsTableUpdateCompanionBuilder,
       (CompanionTextRow, $$CompanionTextsTableReferences),
       CompanionTextRow,
-      PrefetchHooks Function({bool bookId})
+      PrefetchHooks Function({bool bookId, bool audioTextMapBooksRefs})
     >;
 typedef $$TextChapterMatchesTableCreateCompanionBuilder =
     TextChapterMatchesCompanion Function({
@@ -20688,6 +22310,998 @@ typedef $$JoinedNameRowsTableProcessedTableManager =
       JoinedNamesRow,
       PrefetchHooks Function({bool bookId})
     >;
+typedef $$AudioTextMapBooksTableCreateCompanionBuilder =
+    AudioTextMapBooksCompanion Function({
+      required String bookId,
+      required String textId,
+      required String textPrint,
+      Value<bool> stopped,
+      Value<String?> refusal,
+      Value<String?> refusedAudio,
+      Value<int> rowid,
+    });
+typedef $$AudioTextMapBooksTableUpdateCompanionBuilder =
+    AudioTextMapBooksCompanion Function({
+      Value<String> bookId,
+      Value<String> textId,
+      Value<String> textPrint,
+      Value<bool> stopped,
+      Value<String?> refusal,
+      Value<String?> refusedAudio,
+      Value<int> rowid,
+    });
+
+final class $$AudioTextMapBooksTableReferences
+    extends
+        BaseReferences<
+          _$LibraryDatabase,
+          $AudioTextMapBooksTable,
+          AudioTextMapBookRow
+        > {
+  $$AudioTextMapBooksTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ItemsTable _bookIdTable(_$LibraryDatabase db) =>
+      db.items.createAlias('audio_text_map_books__book_id__items__id');
+
+  $$ItemsTableProcessedTableManager get bookId {
+    final $_column = $_itemColumn<String>('book_id')!;
+
+    final manager = $$ItemsTableTableManager(
+      $_db,
+      $_db.items,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_bookIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $CompanionTextsTable _textIdTable(_$LibraryDatabase db) => db
+      .companionTexts
+      .createAlias('audio_text_map_books__text_id__companion_texts__id');
+
+  $$CompanionTextsTableProcessedTableManager get textId {
+    final $_column = $_itemColumn<String>('text_id')!;
+
+    final manager = $$CompanionTextsTableTableManager(
+      $_db,
+      $_db.companionTexts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_textIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$AudioTextMapBooksTableFilterComposer
+    extends Composer<_$LibraryDatabase, $AudioTextMapBooksTable> {
+  $$AudioTextMapBooksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get textPrint => $composableBuilder(
+    column: $table.textPrint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get stopped => $composableBuilder(
+    column: $table.stopped,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get refusal => $composableBuilder(
+    column: $table.refusal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get refusedAudio => $composableBuilder(
+    column: $table.refusedAudio,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ItemsTableFilterComposer get bookId {
+    final $$ItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.items,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.items,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CompanionTextsTableFilterComposer get textId {
+    final $$CompanionTextsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.textId,
+      referencedTable: $db.companionTexts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CompanionTextsTableFilterComposer(
+            $db: $db,
+            $table: $db.companionTexts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AudioTextMapBooksTableOrderingComposer
+    extends Composer<_$LibraryDatabase, $AudioTextMapBooksTable> {
+  $$AudioTextMapBooksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get textPrint => $composableBuilder(
+    column: $table.textPrint,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get stopped => $composableBuilder(
+    column: $table.stopped,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get refusal => $composableBuilder(
+    column: $table.refusal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get refusedAudio => $composableBuilder(
+    column: $table.refusedAudio,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ItemsTableOrderingComposer get bookId {
+    final $$ItemsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.items,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemsTableOrderingComposer(
+            $db: $db,
+            $table: $db.items,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CompanionTextsTableOrderingComposer get textId {
+    final $$CompanionTextsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.textId,
+      referencedTable: $db.companionTexts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CompanionTextsTableOrderingComposer(
+            $db: $db,
+            $table: $db.companionTexts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AudioTextMapBooksTableAnnotationComposer
+    extends Composer<_$LibraryDatabase, $AudioTextMapBooksTable> {
+  $$AudioTextMapBooksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get textPrint =>
+      $composableBuilder(column: $table.textPrint, builder: (column) => column);
+
+  GeneratedColumn<bool> get stopped =>
+      $composableBuilder(column: $table.stopped, builder: (column) => column);
+
+  GeneratedColumn<String> get refusal =>
+      $composableBuilder(column: $table.refusal, builder: (column) => column);
+
+  GeneratedColumn<String> get refusedAudio => $composableBuilder(
+    column: $table.refusedAudio,
+    builder: (column) => column,
+  );
+
+  $$ItemsTableAnnotationComposer get bookId {
+    final $$ItemsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.items,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.items,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CompanionTextsTableAnnotationComposer get textId {
+    final $$CompanionTextsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.textId,
+      referencedTable: $db.companionTexts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CompanionTextsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.companionTexts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AudioTextMapBooksTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $AudioTextMapBooksTable,
+          AudioTextMapBookRow,
+          $$AudioTextMapBooksTableFilterComposer,
+          $$AudioTextMapBooksTableOrderingComposer,
+          $$AudioTextMapBooksTableAnnotationComposer,
+          $$AudioTextMapBooksTableCreateCompanionBuilder,
+          $$AudioTextMapBooksTableUpdateCompanionBuilder,
+          (AudioTextMapBookRow, $$AudioTextMapBooksTableReferences),
+          AudioTextMapBookRow,
+          PrefetchHooks Function({bool bookId, bool textId})
+        > {
+  $$AudioTextMapBooksTableTableManager(
+    _$LibraryDatabase db,
+    $AudioTextMapBooksTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AudioTextMapBooksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AudioTextMapBooksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AudioTextMapBooksTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> bookId = const Value.absent(),
+                Value<String> textId = const Value.absent(),
+                Value<String> textPrint = const Value.absent(),
+                Value<bool> stopped = const Value.absent(),
+                Value<String?> refusal = const Value.absent(),
+                Value<String?> refusedAudio = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AudioTextMapBooksCompanion(
+                bookId: bookId,
+                textId: textId,
+                textPrint: textPrint,
+                stopped: stopped,
+                refusal: refusal,
+                refusedAudio: refusedAudio,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String bookId,
+                required String textId,
+                required String textPrint,
+                Value<bool> stopped = const Value.absent(),
+                Value<String?> refusal = const Value.absent(),
+                Value<String?> refusedAudio = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AudioTextMapBooksCompanion.insert(
+                bookId: bookId,
+                textId: textId,
+                textPrint: textPrint,
+                stopped: stopped,
+                refusal: refusal,
+                refusedAudio: refusedAudio,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AudioTextMapBooksTable, AudioTextMapBookRow>(
+                    table,
+                  ),
+                  $$AudioTextMapBooksTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({bookId = false, textId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (bookId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.bookId,
+                        referencedTable: $$AudioTextMapBooksTableReferences
+                            ._bookIdTable(db),
+                        referencedColumn: $$AudioTextMapBooksTableReferences
+                            ._bookIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (textId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.textId,
+                        referencedTable: $$AudioTextMapBooksTableReferences
+                            ._textIdTable(db),
+                        referencedColumn: $$AudioTextMapBooksTableReferences
+                            ._textIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$AudioTextMapBooksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $AudioTextMapBooksTable,
+      AudioTextMapBookRow,
+      $$AudioTextMapBooksTableFilterComposer,
+      $$AudioTextMapBooksTableOrderingComposer,
+      $$AudioTextMapBooksTableAnnotationComposer,
+      $$AudioTextMapBooksTableCreateCompanionBuilder,
+      $$AudioTextMapBooksTableUpdateCompanionBuilder,
+      (AudioTextMapBookRow, $$AudioTextMapBooksTableReferences),
+      AudioTextMapBookRow,
+      PrefetchHooks Function({bool bookId, bool textId})
+    >;
+typedef $$AudioTextMapsTableCreateCompanionBuilder =
+    AudioTextMapsCompanion Function({
+      required String partId,
+      required String bookId,
+      required String audioPrint,
+      Value<bool> done,
+      Value<int> starts,
+      Value<bool> leftOut,
+      Value<int?> version,
+      Value<Uint8List?> body,
+      Value<int> rowid,
+    });
+typedef $$AudioTextMapsTableUpdateCompanionBuilder =
+    AudioTextMapsCompanion Function({
+      Value<String> partId,
+      Value<String> bookId,
+      Value<String> audioPrint,
+      Value<bool> done,
+      Value<int> starts,
+      Value<bool> leftOut,
+      Value<int?> version,
+      Value<Uint8List?> body,
+      Value<int> rowid,
+    });
+
+final class $$AudioTextMapsTableReferences
+    extends
+        BaseReferences<
+          _$LibraryDatabase,
+          $AudioTextMapsTable,
+          AudioTextMapRow
+        > {
+  $$AudioTextMapsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $BookPartsTable _partIdTable(_$LibraryDatabase db) =>
+      db.bookParts.createAlias('audio_text_maps__part_id__book_parts__id');
+
+  $$BookPartsTableProcessedTableManager get partId {
+    final $_column = $_itemColumn<String>('part_id')!;
+
+    final manager = $$BookPartsTableTableManager(
+      $_db,
+      $_db.bookParts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_partIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$AudioTextMapsTableFilterComposer
+    extends Composer<_$LibraryDatabase, $AudioTextMapsTable> {
+  $$AudioTextMapsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get audioPrint => $composableBuilder(
+    column: $table.audioPrint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get done => $composableBuilder(
+    column: $table.done,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get starts => $composableBuilder(
+    column: $table.starts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get leftOut => $composableBuilder(
+    column: $table.leftOut,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<Uint8List> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$BookPartsTableFilterComposer get partId {
+    final $$BookPartsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.partId,
+      referencedTable: $db.bookParts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BookPartsTableFilterComposer(
+            $db: $db,
+            $table: $db.bookParts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AudioTextMapsTableOrderingComposer
+    extends Composer<_$LibraryDatabase, $AudioTextMapsTable> {
+  $$AudioTextMapsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get audioPrint => $composableBuilder(
+    column: $table.audioPrint,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get done => $composableBuilder(
+    column: $table.done,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get starts => $composableBuilder(
+    column: $table.starts,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get leftOut => $composableBuilder(
+    column: $table.leftOut,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<Uint8List> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$BookPartsTableOrderingComposer get partId {
+    final $$BookPartsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.partId,
+      referencedTable: $db.bookParts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BookPartsTableOrderingComposer(
+            $db: $db,
+            $table: $db.bookParts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AudioTextMapsTableAnnotationComposer
+    extends Composer<_$LibraryDatabase, $AudioTextMapsTable> {
+  $$AudioTextMapsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get audioPrint => $composableBuilder(
+    column: $table.audioPrint,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get done =>
+      $composableBuilder(column: $table.done, builder: (column) => column);
+
+  GeneratedColumn<int> get starts =>
+      $composableBuilder(column: $table.starts, builder: (column) => column);
+
+  GeneratedColumn<bool> get leftOut =>
+      $composableBuilder(column: $table.leftOut, builder: (column) => column);
+
+  GeneratedColumn<int> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<Uint8List> get body =>
+      $composableBuilder(column: $table.body, builder: (column) => column);
+
+  $$BookPartsTableAnnotationComposer get partId {
+    final $$BookPartsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.partId,
+      referencedTable: $db.bookParts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BookPartsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.bookParts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AudioTextMapsTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $AudioTextMapsTable,
+          AudioTextMapRow,
+          $$AudioTextMapsTableFilterComposer,
+          $$AudioTextMapsTableOrderingComposer,
+          $$AudioTextMapsTableAnnotationComposer,
+          $$AudioTextMapsTableCreateCompanionBuilder,
+          $$AudioTextMapsTableUpdateCompanionBuilder,
+          (AudioTextMapRow, $$AudioTextMapsTableReferences),
+          AudioTextMapRow,
+          PrefetchHooks Function({bool partId})
+        > {
+  $$AudioTextMapsTableTableManager(
+    _$LibraryDatabase db,
+    $AudioTextMapsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AudioTextMapsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AudioTextMapsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AudioTextMapsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> partId = const Value.absent(),
+                Value<String> bookId = const Value.absent(),
+                Value<String> audioPrint = const Value.absent(),
+                Value<bool> done = const Value.absent(),
+                Value<int> starts = const Value.absent(),
+                Value<bool> leftOut = const Value.absent(),
+                Value<int?> version = const Value.absent(),
+                Value<Uint8List?> body = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AudioTextMapsCompanion(
+                partId: partId,
+                bookId: bookId,
+                audioPrint: audioPrint,
+                done: done,
+                starts: starts,
+                leftOut: leftOut,
+                version: version,
+                body: body,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String partId,
+                required String bookId,
+                required String audioPrint,
+                Value<bool> done = const Value.absent(),
+                Value<int> starts = const Value.absent(),
+                Value<bool> leftOut = const Value.absent(),
+                Value<int?> version = const Value.absent(),
+                Value<Uint8List?> body = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AudioTextMapsCompanion.insert(
+                partId: partId,
+                bookId: bookId,
+                audioPrint: audioPrint,
+                done: done,
+                starts: starts,
+                leftOut: leftOut,
+                version: version,
+                body: body,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AudioTextMapsTable, AudioTextMapRow>(table),
+                  $$AudioTextMapsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({partId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (partId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.partId,
+                        referencedTable: $$AudioTextMapsTableReferences
+                            ._partIdTable(db),
+                        referencedColumn: $$AudioTextMapsTableReferences
+                            ._partIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$AudioTextMapsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $AudioTextMapsTable,
+      AudioTextMapRow,
+      $$AudioTextMapsTableFilterComposer,
+      $$AudioTextMapsTableOrderingComposer,
+      $$AudioTextMapsTableAnnotationComposer,
+      $$AudioTextMapsTableCreateCompanionBuilder,
+      $$AudioTextMapsTableUpdateCompanionBuilder,
+      (AudioTextMapRow, $$AudioTextMapsTableReferences),
+      AudioTextMapRow,
+      PrefetchHooks Function({bool partId})
+    >;
+typedef $$HeardPieceRowsTableCreateCompanionBuilder =
+    HeardPieceRowsCompanion Function({
+      required String partId,
+      required int fromMs,
+      required int toMs,
+      required Uint8List body,
+      Value<int> rowid,
+    });
+typedef $$HeardPieceRowsTableUpdateCompanionBuilder =
+    HeardPieceRowsCompanion Function({
+      Value<String> partId,
+      Value<int> fromMs,
+      Value<int> toMs,
+      Value<Uint8List> body,
+      Value<int> rowid,
+    });
+
+class $$HeardPieceRowsTableFilterComposer
+    extends Composer<_$LibraryDatabase, $HeardPieceRowsTable> {
+  $$HeardPieceRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get fromMs => $composableBuilder(
+    column: $table.fromMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get toMs => $composableBuilder(
+    column: $table.toMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<Uint8List> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$HeardPieceRowsTableOrderingComposer
+    extends Composer<_$LibraryDatabase, $HeardPieceRowsTable> {
+  $$HeardPieceRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get fromMs => $composableBuilder(
+    column: $table.fromMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get toMs => $composableBuilder(
+    column: $table.toMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<Uint8List> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$HeardPieceRowsTableAnnotationComposer
+    extends Composer<_$LibraryDatabase, $HeardPieceRowsTable> {
+  $$HeardPieceRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get fromMs =>
+      $composableBuilder(column: $table.fromMs, builder: (column) => column);
+
+  GeneratedColumn<int> get toMs =>
+      $composableBuilder(column: $table.toMs, builder: (column) => column);
+
+  GeneratedColumn<Uint8List> get body =>
+      $composableBuilder(column: $table.body, builder: (column) => column);
+}
+
+class $$HeardPieceRowsTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $HeardPieceRowsTable,
+          HeardPieceRow,
+          $$HeardPieceRowsTableFilterComposer,
+          $$HeardPieceRowsTableOrderingComposer,
+          $$HeardPieceRowsTableAnnotationComposer,
+          $$HeardPieceRowsTableCreateCompanionBuilder,
+          $$HeardPieceRowsTableUpdateCompanionBuilder,
+          (
+            HeardPieceRow,
+            BaseReferences<
+              _$LibraryDatabase,
+              $HeardPieceRowsTable,
+              HeardPieceRow
+            >,
+          ),
+          HeardPieceRow,
+          PrefetchHooks Function()
+        > {
+  $$HeardPieceRowsTableTableManager(
+    _$LibraryDatabase db,
+    $HeardPieceRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$HeardPieceRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$HeardPieceRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$HeardPieceRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> partId = const Value.absent(),
+                Value<int> fromMs = const Value.absent(),
+                Value<int> toMs = const Value.absent(),
+                Value<Uint8List> body = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => HeardPieceRowsCompanion(
+                partId: partId,
+                fromMs: fromMs,
+                toMs: toMs,
+                body: body,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String partId,
+                required int fromMs,
+                required int toMs,
+                required Uint8List body,
+                Value<int> rowid = const Value.absent(),
+              }) => HeardPieceRowsCompanion.insert(
+                partId: partId,
+                fromMs: fromMs,
+                toMs: toMs,
+                body: body,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$HeardPieceRowsTable, HeardPieceRow>(table),
+                  BaseReferences<
+                    _$LibraryDatabase,
+                    $HeardPieceRowsTable,
+                    HeardPieceRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$HeardPieceRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $HeardPieceRowsTable,
+      HeardPieceRow,
+      $$HeardPieceRowsTableFilterComposer,
+      $$HeardPieceRowsTableOrderingComposer,
+      $$HeardPieceRowsTableAnnotationComposer,
+      $$HeardPieceRowsTableCreateCompanionBuilder,
+      $$HeardPieceRowsTableUpdateCompanionBuilder,
+      (
+        HeardPieceRow,
+        BaseReferences<_$LibraryDatabase, $HeardPieceRowsTable, HeardPieceRow>,
+      ),
+      HeardPieceRow,
+      PrefetchHooks Function()
+    >;
 
 class $LibraryDatabaseManager {
   final _$LibraryDatabase _db;
@@ -20736,4 +23350,10 @@ class $LibraryDatabaseManager {
       $$ChapterNameRowsTableTableManager(_db, _db.chapterNameRows);
   $$JoinedNameRowsTableTableManager get joinedNameRows =>
       $$JoinedNameRowsTableTableManager(_db, _db.joinedNameRows);
+  $$AudioTextMapBooksTableTableManager get audioTextMapBooks =>
+      $$AudioTextMapBooksTableTableManager(_db, _db.audioTextMapBooks);
+  $$AudioTextMapsTableTableManager get audioTextMaps =>
+      $$AudioTextMapsTableTableManager(_db, _db.audioTextMaps);
+  $$HeardPieceRowsTableTableManager get heardPieceRows =>
+      $$HeardPieceRowsTableTableManager(_db, _db.heardPieceRows);
 }

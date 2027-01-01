@@ -8,6 +8,7 @@ import 'package:test/test.dart';
 
 import '../support/book_copies_world.dart';
 import '../support/delete_test_world.dart' show DeleteTestFileSystem;
+import '../support/map_store_support.dart';
 
 void main() {
   late CopiesWorld w;
@@ -41,6 +42,26 @@ void main() {
       isNot(contains(BookCopyKeeper.removedKey(w.bookId))),
     );
   }
+
+  test('the maps between audio and text are made again', () async {
+    await w.addTwice();
+    await w.linkText();
+    final store = DriftAudioTextMapStore(w.db);
+    final basis = (await store.basisOf(w.bookId))!;
+    final durations = basis.fileDurationsMs;
+    await store.keepHeard(basis, minuteOf(1, 0));
+    await store.keepMap(
+      basis,
+      BookAudioMap([
+        evenMap(1, 900, durationMs: durations[0]),
+        evenMap(901, 950, durationMs: durations[1], untilMs: 60000),
+      ]),
+      done: {0},
+    );
+    expect(await w.keep(0), isA<KeepCopyDone>());
+    expect((await store.status(w.bookId)).state, BookMapState.notBegun);
+    expect(await w.db.select(w.db.heardPieceRows).get(), isEmpty);
+  });
 
   for (final kept in [0, 1]) {
     test('keeping copy $kept leaves one clean copy', () async {
