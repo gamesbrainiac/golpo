@@ -277,6 +277,7 @@ final class ReadAloud {
         if (run != null) _silence(run);
       case BecomingNoisy():
         _afterCall = null;
+        _goingOn = null;
         if (run != null) _silence(run);
       case InterruptionBegan(kind: InterruptionKind.duck) ||
           InterruptionEnded(kind: InterruptionKind.duck):

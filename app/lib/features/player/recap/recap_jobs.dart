@@ -32,7 +32,7 @@ final class RecapRunning extends RecapWork {
 
 /// It gave no summary.
 final class RecapEnded extends RecapWork {
-  const RecapEnded(this.why, {this.mayHideRefusal = false});
+  const RecapEnded(this.why, {this.mayHideRefusal = false, this.company});
 
   /// A [SummaryOutcome], or an error of the storage of the device or of the
   /// permission for the home network.
@@ -41,6 +41,11 @@ final class RecapEnded extends RecapWork {
   /// Whether the system may be keeping Golpo from the home network without
   /// saying so.
   final bool mayHideRefusal;
+
+  /// The company of the server the request went to, null for a server of the
+  /// user's own. Taken when the request began: the settings may change while
+  /// it runs, and the error belongs to the server it went to.
+  final AiCompany? company;
 }
 
 /// See the library comment.
@@ -51,6 +56,7 @@ final recapJobsProvider = NotifierProvider<RecapJobs, Map<RecapKey, RecapWork>>(
 final class _Run {
   SummaryJob? job;
   bool isStopped = false;
+  AiCompany? company;
 
   void stop() {
     isStopped = true;
@@ -100,9 +106,9 @@ class RecapJobs extends Notifier<Map<RecapKey, RecapWork>> {
     RecapEnded? ended;
     try {
       final why = await _get(context, isShown, run, key, again: again);
-      ended = why is SummaryReady ? null : await _explained(why);
+      ended = why is SummaryReady ? null : await _explained(why, run);
     } on Object catch (error) {
-      ended = await _explained(error);
+      ended = await _explained(error, run);
     } finally {
       text.close();
       // Finished chapters are kept whatever became of the rest. The tab knows
@@ -143,6 +149,7 @@ class RecapJobs extends Notifier<Map<RecapKey, RecapWork>> {
   }) async {
     final service = await ref.read(summaryServiceProvider.future);
     final setup = await ref.read(aiServerProvider.future);
+    run.company = AiCompany.forAddress(setup.address);
     // With a consent only the home network can be left to ask for.
     if (setup.model != null && !run.isStopped) {
       if (!context.mounted ||
@@ -178,13 +185,16 @@ class RecapJobs extends Notifier<Map<RecapKey, RecapWork>> {
     }
   }
 
-  Future<RecapEnded> _explained(Object why) async {
+  Future<RecapEnded> _explained(Object why, _Run run) async {
     final failure = switch (why) {
       SummaryServerFailed(:final failure) => failure,
       AiServerException(:final failure) => failure,
       _ => null,
     };
-    if (failure == null || !ref.mounted) return RecapEnded(why);
+    final company = run.company;
+    if (failure == null || !ref.mounted) {
+      return RecapEnded(why, company: company);
+    }
     try {
       final address = (await ref.read(aiServerProvider.future)).address;
       return RecapEnded(
@@ -192,9 +202,10 @@ class RecapJobs extends Notifier<Map<RecapKey, RecapWork>> {
         mayHideRefusal:
             address != null &&
             await mayHideRefusal(ref.container, address, failure),
+        company: company,
       );
     } on Object {
-      return RecapEnded(why);
+      return RecapEnded(why, company: company);
     }
   }
 
