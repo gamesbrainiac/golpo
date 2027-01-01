@@ -305,6 +305,7 @@ final class BookCopyKeeper {
     await _mapPlayed(bookId, copies, kept);
     // Their chapters get other numbers; they can be made again.
     await _db.dropSummaries(bookId);
+    await _db.dropAudioTextMaps(bookId);
     await _features?.runPositionsMapped(_db, bookId, map);
     await _step('positions-moved');
     await mergeCopyMatches(
