@@ -81,6 +81,7 @@ class _ConsentSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final company = AiCompany.forAddress(address);
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
     const minimum = Size(120, 48);
     return SingleChildScrollView(
@@ -97,7 +98,10 @@ class _ConsentSheet extends StatelessWidget {
         children: [
           Semantics(
             header: true,
-            child: Text(aiConsentTitle, style: theme.textTheme.titleLarge),
+            child: Text(
+              aiConsentTitleFor(address),
+              style: theme.textTheme.titleLarge,
+            ),
           ),
           const SizedBox(height: GolpoSpacing.md),
           const Text(aiConsentSent),
@@ -109,9 +113,25 @@ class _ConsentSheet extends StatelessWidget {
             ),
             child: Padding(
               padding: const EdgeInsets.all(GolpoSpacing.lg),
-              child: Text(address.origin, style: theme.textTheme.titleMedium),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (company != null)
+                    Text(company.name, style: theme.textTheme.titleMedium),
+                  Text(
+                    address.origin,
+                    style: company == null
+                        ? theme.textTheme.titleMedium
+                        : theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
             ),
           ),
+          if (company != null) ...[
+            const SizedBox(height: GolpoSpacing.md),
+            const Text(aiConsentCompany),
+          ],
           const SizedBox(height: GolpoSpacing.md),
           const Text(aiConsentNotSent),
           const SizedBox(height: GolpoSpacing.md),

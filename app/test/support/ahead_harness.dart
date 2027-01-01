@@ -4,9 +4,8 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/player/recap/summaries_ahead_starter.dart';
-import 'package:golpo/features/settings/ai_server/ai_ahead_setting.dart';
+import 'package:golpo/features/settings/ai_server/ai_server_controller.dart';
 import 'package:golpo/platform/quiet_work/quiet_work_conditions.dart';
-import 'package:golpo_core/golpo_core.dart';
 
 import 'player_harness.dart';
 import 'player_ui_harness.dart';
@@ -49,8 +48,8 @@ Future<RecapWorld> openAheadPlayer(
 
 /// Turns "Prepare while charging" on or off in the settings of the library.
 Future<void> turnAhead(WidgetTester tester, {required bool on}) async {
-  final store = await appContainer(tester).read(aiAheadStoreProvider.future);
-  await store.setBool(summariesAheadSettingKey, on);
+  final record = await appContainer(tester).read(aiServerRecordProvider.future);
+  await record.setPreparing(on: on);
   await settleRecap(tester);
 }
 

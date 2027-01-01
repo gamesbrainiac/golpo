@@ -108,8 +108,9 @@ final class SecureAiServerStore implements AiServerStore {
 }
 
 /// What the library database remembers about the values in the secure storage:
-/// that this install wrote them, and that the consent was withdrawn. It names
-/// no server, and no backup takes it ([aiServerRecordSettingKey]).
+/// that this install wrote them, that the consent was withdrawn, and the switch
+/// "Prepare while charging". It names no server, and no backup takes it
+/// ([aiServerRecordSettingKey], [summariesAheadSettingKey]).
 final class AiServerRecord {
   const AiServerRecord(this._settings);
 
@@ -139,8 +140,18 @@ final class AiServerRecord {
   Future<void> markWithdrawn() =>
       _settings.setString(aiServerRecordSettingKey, _withdrawn);
 
-  /// Turns "Prepare while charging" off: the user turned it on for the server
-  /// before.
+  /// Whether "Prepare while charging" is on (design D11); now and after each
+  /// change. Off until the user turns it on.
+  Stream<bool> watchPreparing() => _settings
+      .watchString(summariesAheadSettingKey)
+      .map((value) => value == 'true')
+      .distinct();
+
+  /// Turns "Prepare while charging" on or off.
+  Future<void> setPreparing({required bool on}) =>
+      _settings.setBool(summariesAheadSettingKey, on);
+
+  /// Turns it off with the server the user turned it on for.
   Future<void> stopPreparing() => _settings.remove(summariesAheadSettingKey);
 
   Future<String?> _read() => _settings.getString(aiServerRecordSettingKey);

@@ -27,6 +27,11 @@ final aiServerRecordProvider = FutureProvider<AiServerRecord>(
   ),
 );
 
+/// Whether "Prepare while charging" is on; now and after each change.
+final aiAheadProvider = StreamProvider<bool>((ref) async* {
+  yield* (await ref.watch(aiServerRecordProvider.future)).watchPreparing();
+});
+
 /// What is set up. The token itself is not in here: it never leaves the store
 /// and the connection.
 final class AiServerSetup {
@@ -177,14 +182,15 @@ class AiServerController extends AsyncNotifier<AiServerSetup> {
     final connect = ref.read(aiServerConnectorProvider);
     final connection = connect(address, await _settings.token());
     final either = _either(server, cancel);
-    final models = await _reasoned(
+    final names = await _reasoned(
       address,
       () => connection.models(cancel: either),
       either,
       retry: true,
     );
     unawaited(_noteReached(address));
-    return models;
+    // A company's list also holds models that cannot chat.
+    return AiCompany.forAddress(address)?.chatModels(names) ?? names;
   }
 
   /// [ask], with a refusal of the system told from a server that is not there.

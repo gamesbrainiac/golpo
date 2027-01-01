@@ -14,7 +14,6 @@ import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/player/recap/recap_jobs.dart';
 import 'package:golpo/features/player/recap/recap_providers.dart';
-import 'package:golpo/features/settings/ai_server/ai_ahead_setting.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_controller.dart';
 import 'package:golpo/features/settings/ai_server/ai_summaries_visibility.dart';
 import 'package:golpo/platform/connectivity/connectivity_providers.dart';

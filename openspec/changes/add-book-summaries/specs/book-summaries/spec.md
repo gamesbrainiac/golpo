@@ -21,6 +21,25 @@ The user SHALL be able to enter the address of an AI server, an optional token a
 - **WHEN** the server refuses the token
 - **THEN** the user is told so, and the message does not contain the token
 
+### Requirement: An AI company instead of a server of one's own
+The user SHALL be able to choose a company (OpenAI, Google Gemini, Groq) in place of a server of their own. For a company only a key and a model are entered; its address is fixed in Golpo and is always HTTPS. The key SHALL go only to that company's address, switching to another provider SHALL remove it and the consent, and the question before text is sent SHALL name the company. An error from the company SHALL be told in plain words without its response.
+
+#### Scenario: A company needs only a key
+- **WHEN** the user chooses a company and enters a key
+- **THEN** no address is asked for, the key goes only to the address of the company, and the models that can chat are listed to choose from
+
+#### Scenario: The key goes to no other provider
+- **WHEN** the user switches from a company with a key to another provider
+- **THEN** the key and the consent are removed and the new provider receives none
+
+#### Scenario: The question names the company
+- **WHEN** the user is asked to agree to send text to a company
+- **THEN** the question before text is sent names the company
+
+#### Scenario: The company refuses the request
+- **WHEN** the company answers that there were too many requests or no credit is left
+- **THEN** the user is told so in plain words and the message contains neither the key nor the answer
+
 ### Requirement: Permission for the home network
 Where the system of the device asks whether Golpo may reach the home network, Golpo SHALL explain why before the system asks. When the system reports that this was refused, the user SHALL be told so with a way to the system settings, and not that the server was not found. Where the system does not report it, the message SHALL name both reasons.
 
@@ -110,3 +129,48 @@ If the user has switched it on, Golpo SHALL summarise finished chapters while th
 #### Scenario: Not over plain HTTP
 - **WHEN** the switch is on, the device charges and the server has an `http` address in the home network
 - **THEN** nothing is sent ahead of time, and the settings say that this needs an HTTPS address
+
+### Requirement: People and places found by Golpo
+For a book with an attached text Golpo SHALL find the people and places in the text heard so far by itself and list them, so that the user can ask about one without typing a name. Only names that occur in the text heard SHALL be listed.
+
+#### Scenario: People and places are listed without typing
+- **WHEN** the story so far is made
+- **THEN** the people and places of the chapters heard are listed, each with a line that says who or what it is
+
+#### Scenario: A name from later in the book
+- **WHEN** the model names someone who does not occur in the text heard so far
+- **THEN** that name is not listed
+
+#### Scenario: One person with several names
+- **WHEN** the text heard calls one person "Jonathan" and "Mr. Harker" and the model joins them
+- **THEN** the list has one entry for that person
+
+#### Scenario: The names cannot be read
+- **WHEN** the model answers with names that Golpo cannot read
+- **THEN** the summary of the chapter is kept and no name is made up
+
+### Requirement: Models with a large context
+The user SHALL be able to choose a context size of up to 1,000,000 tokens.
+
+#### Scenario: A context of a million tokens
+- **WHEN** the user chose 1,000,000 tokens and a chapter fits
+- **THEN** the chapter is sent in one request and is not cut into parts
+
+### Requirement: Several AI sources
+The user SHALL be able to save several AI sources and choose the one that is used for all books. A key and a consent SHALL belong to one source and never be used for another.
+
+#### Scenario: Another source is chosen
+- **WHEN** two sources are saved and the user chooses the other one
+- **THEN** the next summary of any book is made with it, and the first one keeps its key
+
+#### Scenario: Each source needs its own consent
+- **WHEN** the user chooses a source they have not agreed to send text to
+- **THEN** Golpo asks before any text is sent to it
+
+#### Scenario: The source in use cannot be reached
+- **WHEN** the source in use cannot be reached and another one is saved
+- **THEN** the user is told so and nothing is sent to the other one
+
+#### Scenario: The server set up before is kept
+- **WHEN** Golpo is updated with a server already set up
+- **THEN** it is the source in use, with its key, model, context size and consent

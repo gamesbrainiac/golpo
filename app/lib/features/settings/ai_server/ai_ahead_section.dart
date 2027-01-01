@@ -6,7 +6,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:golpo/features/settings/ai_server/ai_ahead_setting.dart';
+import 'package:golpo/features/settings/ai_server/ai_server_controller.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_text.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -27,8 +27,7 @@ class AiAheadSection extends ConsumerWidget {
     final stored = ref.watch(aiAheadProvider).value;
     final on = stored ?? false;
     Future<void> set() async =>
-        (await ref.read(aiAheadStoreProvider.future))
-            .setBool(summariesAheadSettingKey, !on);
+        (await ref.read(aiServerRecordProvider.future)).setPreparing(on: !on);
     final isAllowed = mayPrepareAhead(address);
     // What is on can always be turned off.
     final toggle = stored == null || !isAllowed && !on
@@ -67,7 +66,7 @@ class AiAheadSection extends ConsumerWidget {
             ),
           ),
         ),
-        const Text(aiAheadExplanation),
+        Text(aiAheadExplanation(AiCompany.forAddress(address))),
         const SizedBox(height: GolpoSpacing.sm),
         Text(
           aiAheadLimits(defaultTargetPlatform),
