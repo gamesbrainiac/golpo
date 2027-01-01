@@ -22837,3 +22837,52 @@ Log:
 - 2026-12-31T23:05:57Z sum-504: stopped by the lead (owner ends all tasks): committed (5f50da8d); gate stopped; needs gate
 - 2026-12-31T23:05:57Z sum-504: released
 
+### SUM-701 Trial: find people and places with the chapter summary
+status: backlog
+group: add-book-summaries
+priority: high
+updated: 2027-01-01T01:02:44Z
+
+Log:
+- 2027-01-01T01:02:44Z lead: added by lead
+
+### SUM-702 People and places found, checked, joined and stored
+status: backlog
+depends: SUM-701,SUM-402
+group: add-book-summaries
+priority: high
+updated: 2027-01-01T01:02:44Z
+
+Log:
+- 2027-01-01T01:02:44Z lead: added by lead
+
+### SUM-703 Recap tab lists people and places without typing
+status: backlog
+depends: SUM-702
+group: add-book-summaries
+priority: high
+updated: 2027-01-01T01:02:44Z
+
+Log:
+- 2027-01-01T01:02:44Z lead: added by lead
+
+### SUM-704 Context sizes up to 1,000,000 tokens
+status: backlog
+depends: SUM-502
+group: add-book-summaries
+priority: high
+updated: 2027-01-01T01:02:44Z
+
+Log:
+- 2027-01-01T01:02:44Z lead: added by lead
+
+### SUM-705 Several AI sources, one in use for all books
+status: backlog
+depends: SUM-402,SUM-502,SUM-504,SUM-704
+group: add-book-summaries
+priority: high
+updated: 2027-01-01T01:02:45Z
+
+Log:
+- 2027-01-01T01:02:45Z lead: added by lead
+

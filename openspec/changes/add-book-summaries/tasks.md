@@ -37,3 +37,11 @@
 ## 6. A model on the device
 
 - [ ] 6.1 Lead: measure Gemma 4 on the tablet and the iPhone (quality against the bar, speed, memory, heat) and ask the owner whether to build it (verify: the result is in design.md; model: opus; depends: 1.1, 3.6)
+
+## 7. Names without typing, large contexts, several sources (owner, 2027-01-01)
+
+- [ ] 7.1 Trial for D20 with Gemma 4 26B and one smaller model on two public-domain novels: names in the same request as the chapter summary or in a second one, the words of the instructions, the joining of several names, and the bar (no one from later in the book, main people of each chapter found, no wrong joins); a summary must not get worse (verify: the result and the final instructions are in design.md; model: opus; depends: none)
+- [ ] 7.2 Find, check, join and store the people and places after D20, with a migration to schema version 12 (verify: `cd packages/golpo_core && fvm dart test -x fuzz test/summaries test/library`; model: opus; depends: 7.1, 4.2)
+- [ ] 7.3 The Recap tab lists the people and places, with "Someone missing?" in place of the open field, and large text on a small phone (verify: `cd app && fvm flutter test test/features/player`, goldens looked at; model: opus; depends: 7.2)
+- [ ] 7.4 Context sizes up to 1,000,000 tokens after D21 (verify: `cd packages/golpo_core && fvm dart test -x fuzz test/summaries`; `cd app && fvm flutter test test/features/settings`; model: sonnet; depends: 5.2)
+- [ ] 7.5 Security: several AI sources after D22, with the move of the server set up before; the spec and scenario of 5.1 about switching change with it (verify: `cd app && fvm flutter test test/features/settings test/features/player`, goldens looked at; security review; model: opus; depends: 4.2, 5.2, 5.4, 7.4)
