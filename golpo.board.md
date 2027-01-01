@@ -22643,13 +22643,12 @@ Log:
 - 2026-12-31T22:28:50Z sum-501: done
 
 ### SUM-502 Anthropic with an API key
-status: doing
+status: done
 agent: sum-502
-lease: 2027-01-01T01:50:20Z
 depends: SUM-305
 group: add-book-summaries
 priority: low
-updated: 2027-01-01T01:05:20Z
+updated: 2027-01-01T02:11:49Z
 
 Log:
 - 2026-12-29T19:20:26Z lead: added by lead
@@ -22661,6 +22660,11 @@ Log:
 - 2026-12-31T23:05:56Z sum-502: released
 - 2027-01-01T01:03:54Z sum-502: claimed
 - 2027-01-01T01:05:20Z sum-502: heartbeat
+- 2027-01-01T02:06:19Z sum-502: heartbeat
+- 2027-01-01T02:06:23Z sum-502: 1b6af399: Anthropic through its Messages API; gate 5x PASS, 2062 scenarios: 1984 passed, 3 skipped, 30 deferred, 45 owner-run; security review needed
+- 2027-01-01T02:06:23Z sum-502: sent to review
+- 2027-01-01T02:11:49Z lead: security review APPROVED at 1b6af399 by a separate opus reviewer; merged; small points go to SUM-704
+- 2027-01-01T02:11:49Z sum-502: done
 
 ### SUM-503 Lead: can a phone app use Sign in with ChatGPT?
 status: done
