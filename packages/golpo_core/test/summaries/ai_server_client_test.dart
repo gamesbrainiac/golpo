@@ -268,7 +268,7 @@ void main() {
       );
     });
 
-    for (final status in [301, 401, 403, 404, 429, 500, 503]) {
+    for (final status in [301, 401, 402, 403, 404, 413, 429, 500, 503, 529]) {
       test('status $status is not asked again', () async {
         refuseTheField(status: status);
         await expectLater(ask(), throwsA(isA<AiServerException>()));
@@ -486,6 +486,8 @@ void main() {
       (403, AiServerFailure.tokenRefused),
       (402, AiServerFailure.limited),
       (429, AiServerFailure.limited),
+      (413, AiServerFailure.refused),
+      (529, AiServerFailure.refused),
       (404, AiServerFailure.refused),
       (500, AiServerFailure.refused),
     ]) {

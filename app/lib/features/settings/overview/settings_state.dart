@@ -156,17 +156,15 @@ SettingsState? _aiSummaries(Ref ref) {
   );
 }
 
-/// What [source] is called, without its address: Golpo names a server of the
-/// listener's own after its host, and the overview shows no address.
+/// What [source] is called, without its address: Golpo names a source after its
+/// host, and the overview shows no address.
 String aiSourceNameWithoutAddress(AiSource source) {
   final address = source.address;
   // The name may still be the host of an address that cannot be read.
   if (address == null) return aiSourceUnnamed;
   final name = aiSourceTitle(source);
   final shown = name.toLowerCase();
-  final isCompany = AiCompany.forAddress(address) != null;
-  return shown.contains('://') ||
-          !isCompany && shown.contains(address.host.toLowerCase())
+  return shown.contains('://') || shown.contains(address.host.toLowerCase())
       ? aiServerOwnServer
       : name;
 }

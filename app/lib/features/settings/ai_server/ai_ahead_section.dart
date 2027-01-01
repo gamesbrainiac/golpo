@@ -73,7 +73,7 @@ class AiAheadSection extends ConsumerWidget {
             ),
           ),
         ),
-        Text(aiAheadExplanation(AiCompany.forAddress(address))),
+        const Text(aiAheadExplanation),
         const SizedBox(height: GolpoSpacing.sm),
         Text(
           aiAheadLimits(defaultTargetPlatform),

@@ -31,6 +31,8 @@ import '../../support/unlinked_texts_harness.dart';
 import '../../support/watched_folder_harness.dart';
 import '../../theme/font_loader.dart';
 
+const _https = 'https://ai.example/v1';
+
 void main() {
   setUpAll(loadGolpoFonts);
 
@@ -163,13 +165,16 @@ void main() {
       address: address == null ? null : AiServerAddress.parse(address),
     );
     final host = AiServerAddress.parse(homeAddress).host;
-    final company = AiCompany.anthropic;
     for (final (what, given, expected) in [
       ('made up for a server', source(host), 'Your own server'),
       ('made up for a second one', source('$host (2)'), 'Your own server'),
       ('an address in it', source('http://elsewhere/v1'), 'Your own server'),
       ('of the listener', source('Attic'), 'Attic'),
-      ('of a company', source(company.name, company.baseAddress), company.name),
+      (
+        'made up on the internet',
+        source('ai.example', _https),
+        'Your own server',
+      ),
       ('without its address', source(host, null), 'AI source'),
     ]) {
       test(what, () => expect(aiSourceNameWithoutAddress(given), expected));

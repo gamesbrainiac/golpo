@@ -3,8 +3,8 @@ library;
 
 import '../search/cancel_token.dart';
 
-/// Text in, text out. Today an AI server of the user; a company's own API or a
-/// model on the device can follow without a change to the summaries.
+/// Text in, text out. Today an AI server of the user; a model on the device can
+/// follow without a change to the summaries.
 abstract interface class SummaryModel {
   /// The name of the model, for the label of a summary.
   String get name;

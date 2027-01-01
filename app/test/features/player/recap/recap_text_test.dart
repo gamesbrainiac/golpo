@@ -17,10 +17,9 @@ void main() {
     SummarySubject subject = story,
     bool hasText = true,
     bool maybe = false,
-    AiCompany? company,
   }) => recapEndedMessage(
     subject,
-    RecapEnded(why, mayHideRefusal: maybe, company: company),
+    RecapEnded(why, mayHideRefusal: maybe),
     hasText: hasText,
   );
 
@@ -37,68 +36,24 @@ void main() {
     expect(gone.steps.first, RecapStep.aiSettings);
   });
 
-  test('with a company, no word fits only a server of the user\'s own', () {
-    for (final company in AiCompany.all) {
-      for (final failure in AiServerFailure.values) {
-        final text = of(SummaryServerFailed(failure), company: company).text;
-        for (final own in ['OLLAMA_HOST', 'same network', "server's context"]) {
-          expect(text, isNot(contains(own)), reason: '${company.id} $failure');
-        }
-      }
-      final cut = of(const SummaryTextCutOff(), company: company);
-      expect(cut.text, contains(company.name));
-      expect(cut.text, isNot(contains('on the server')));
-      expect(cut.steps, contains(RecapStep.aiSettings));
-    }
-    expect(
-      of(
-        const AiServerException(AiServerFailure.cannotConnect),
-        company: AiCompany.openAi,
-      ).text,
-      contains('OpenAI'),
-    );
-  });
-
   test('the same for the people and places, without a word of a summary', () {
-    for (final company in [null, AiCompany.openAi]) {
-      for (final why in <Object>[
-        for (final failure in AiServerFailure.values)
-          SummaryServerFailed(failure),
-        const SummaryTextCutOff(),
-        const SummaryStorageFailed(),
-        const SummaryFailed(),
-        const SummaryStopped(),
-        const SummaryNeedsConsent(),
-      ]) {
-        final (:text, :steps) = recapNamesEndedMessage(
-          RecapEnded(why, company: company),
-          hasText: true,
-        );
-        expect(text, isNot(contains('this summary')), reason: '$why');
-        expect(text, isNot(contains('The summary')), reason: '$why');
-        expect(steps, contains(RecapStep.tryAgain), reason: '$why');
-        if (company != null && why is SummaryTextCutOff) {
-          expect(text, contains(company.name));
-          expect(text, isNot(contains('on the server')));
-        }
-      }
+    for (final why in <Object>[
+      for (final failure in AiServerFailure.values)
+        SummaryServerFailed(failure),
+      const SummaryTextCutOff(),
+      const SummaryStorageFailed(),
+      const SummaryFailed(),
+      const SummaryStopped(),
+      const SummaryNeedsConsent(),
+    ]) {
+      final (:text, :steps) = recapNamesEndedMessage(
+        RecapEnded(why),
+        hasText: true,
+      );
+      expect(text, isNot(contains('this summary')), reason: '$why');
+      expect(text, isNot(contains('The summary')), reason: '$why');
+      expect(steps, contains(RecapStep.tryAgain), reason: '$why');
     }
-  });
-
-  test('a refusal by Anthropic says which key it takes', () {
-    RecapMessage refused(int? status, {AiCompany? by}) => of(
-      SummaryServerFailed(AiServerFailure.refused, statusCode: status),
-      company: by ?? AiCompany.anthropic,
-    );
-    expect(refused(400).text, contains('Use a key for one workspace'));
-    expect(refused(400).steps, contains(RecapStep.aiSettings));
-    for (final status in [null, 404, 413, 529]) {
-      expect(refused(status).text, isNot(contains('key')), reason: '$status');
-    }
-    expect(
-      refused(400, by: AiCompany.openAi).text,
-      isNot(contains('workspace')),
-    );
   });
 
   test('a refusal of the system leads to its settings', () {

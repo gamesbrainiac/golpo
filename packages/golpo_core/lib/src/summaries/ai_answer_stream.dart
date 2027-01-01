@@ -8,15 +8,10 @@
 ///   with a colon is a comment; the `data` lines of an event are joined; a blank
 ///   line ends the event, and one without it at the end counts for nothing.
 ///   https://html.spec.whatwg.org/multipage/server-sent-events.html
-/// * OpenAI: chunks with `choices[].delta.content`, a `finish_reason` in the
-///   last one with a choice, with `stream_options.include_usage` one more chunk
-///   with `usage` and no choice, then `data: [DONE]`.
+/// * The protocol: chunks with `choices[].delta.content`, a `finish_reason` in
+///   the last one with a choice, with `stream_options.include_usage` one more
+///   chunk with `usage` and no choice, then `data: [DONE]`.
 ///   https://developers.openai.com/api/reference/resources/chat
-/// * Groq documents the same `stream`, `stream_options` and `[DONE]`; Gemini
-///   shows `stream` and `include_usage` in its examples and says nothing about
-///   `[DONE]` or `finish_reason`.
-///   https://console.groq.com/docs/api-reference
-///   https://aistudio.google.com/docs/openai
 /// * Ollama takes both fields, sends nothing, not even the head, before the
 ///   first word, and an error in the middle as `data: {"error": ...}` followed
 ///   by `[DONE]`.
@@ -35,10 +30,11 @@ import 'dart:typed_data' show BytesBuilder;
 
 import 'ai_server_failure.dart';
 
-/// One answer while it arrives. A server that was asked for a stream may also
-/// send one JSON object, which is told apart by its first character, because
-/// the content type of such servers is not to be relied on.
-abstract base class AiAnswerStream {
+/// One answer of `POST {base}/chat/completions` while it arrives. A server that
+/// was asked for a stream may also send one JSON object, which is told apart by
+/// its first character, because the content type of such servers is not to be
+/// relied on.
+final class AiAnswerStream {
   AiAnswerStream({required this._maxAnswerBytes, required this._maxEventBytes});
 
   /// For the text put together, and for an answer in one piece.
@@ -77,30 +73,59 @@ abstract base class AiAnswerStream {
   int get pieces => _pieces;
   var _pieces = 0;
 
-  /// Whether the answer came to its end.
-  bool get isComplete;
+  String? _finish;
+  Map<String, Object?>? _usage;
+
+  /// Whether the answer came to its end. The reason that the model stopped is
+  /// that end. Some servers give none, and then `[DONE]` after words is; after
+  /// an error, which also ends with it, nothing is read any more.
+  bool get isComplete => _finish != null || isOver && _contentBytes > 0;
 
   /// What was put together, in the form of an answer that is not streamed.
-  Map<String, Object?> get answer;
+  Map<String, Object?> get _answer => {
+    'choices': [
+      {
+        'message': {'content': _content.toString()},
+        'finish_reason': _finish,
+      },
+    ],
+    'usage': _usage,
+  };
 
-  /// Reads the [event] of the protocol.
-  void read(Map<String, Object?> event);
-
-  /// Whether [data], which need not be JSON, ends the stream.
-  bool isEndMark(String data) => false;
-
-  String get content => _content.toString();
+  void _read(Map<String, Object?> event) {
+    if (event['usage'] case final Map<String, Object?> usage) _usage = usage;
+    final choices = event['choices'];
+    if (choices is! List<Object?>) return;
+    for (final choice in choices) {
+      if (choice is! Map<String, Object?> || (choice['index'] ?? 0) != 0) {
+        continue;
+      }
+      if (choice['delta'] case final Map<String, Object?> delta) {
+        if (delta['content'] case final String text when text.isNotEmpty) {
+          _write(text);
+          _pieces++;
+        }
+        // Names that servers give the thinking. The first chunk often has only
+        // the role, and comes long before the first word. It is not kept.
+        for (final name in const ['reasoning', 'reasoning_content']) {
+          if (delta[name] case final String text when text.isNotEmpty) {
+            _pieces++;
+          }
+        }
+      }
+      // The first one counts, so that nothing later hides that it was cut off.
+      if (choice['finish_reason'] case final String why when why.isNotEmpty) {
+        _finish ??= why;
+      }
+    }
+  }
 
   /// Adds [text] to the answer.
-  void write(String text) {
+  void _write(String text) {
     _contentBytes += utf8.encode(text).length;
     if (_contentBytes > _maxAnswerBytes) throw _tooLarge;
     _content.write(text);
   }
-
-  void noteBegun() => _pieces++;
-
-  void noteOver() => _isOver = true;
 
   /// Takes the next bytes. Fails with an [AiServerException] when they are not
   /// a stream of this protocol, or when the server reports an error in it.
@@ -165,21 +190,24 @@ abstract base class AiAnswerStream {
     _isError = false;
     if (isError) throw _errorInStream(_errorIn(data));
     if (data.isEmpty) return;
-    if (isEndMark(data)) return noteOver();
+    if (data == '[DONE]') {
+      _isOver = true;
+      return;
+    }
     final event = _object(data);
     _hasEvents = true;
     if (event['error'] case final error?) throw _errorInStream(error);
     if (event['object'] == 'error' || event['type'] == 'error') {
       throw _errorInStream(event);
     }
-    read(event);
+    _read(event);
   }
 
   /// The whole answer, after the last byte. One that did not come to its end is
   /// an [AiServerException].
   Map<String, Object?> end() {
     if (_kind != _Kind.events) return decodeAiAnswer(_bytes.takeBytes());
-    if (isComplete) return answer;
+    if (isComplete) return _answer;
     throw AiServerException(
       _hasEvents && !_isOver
           // It broke off, as a connection does.
@@ -230,9 +258,8 @@ Object _errorIn(String data) {
   }
 }
 
-/// The names of limits and of missing credit: `rate_limit_error` and
-/// `billing_error` of Anthropic, `rate_limit_exceeded` and `insufficient_quota`
-/// of OpenAI.
+/// The names of limits and of missing credit, such as `rate_limit_exceeded` and
+/// `insufficient_quota`.
 final _limit = RegExp('rate_limit|billing|quota');
 
 /// [error] came after the status 200. It gets the status that it has outside a
@@ -252,64 +279,4 @@ AiServerException _errorInStream(Object error) {
         error['code'],
       ].any((n) => n is String && _limit.hasMatch(n));
   return AiServerException.ofStatus(isLimit ? 429 : 500);
-}
-
-/// A stream of `POST {base}/chat/completions`.
-final class ChatAnswerStream extends AiAnswerStream {
-  ChatAnswerStream({
-    required super.maxAnswerBytes,
-    required super.maxEventBytes,
-  });
-
-  String? _finish;
-  Map<String, Object?>? _usage;
-
-  /// The reason that the model stopped is the end of its answer. Some servers
-  /// give none, and then `[DONE]` after words is; after an error, which also
-  /// ends with it, nothing is read any more.
-  @override
-  bool get isComplete => _finish != null || isOver && _contentBytes > 0;
-
-  @override
-  bool isEndMark(String data) => data == '[DONE]';
-
-  @override
-  void read(Map<String, Object?> event) {
-    if (event['usage'] case final Map<String, Object?> usage) _usage = usage;
-    final choices = event['choices'];
-    if (choices is! List<Object?>) return;
-    for (final choice in choices) {
-      if (choice is! Map<String, Object?> || (choice['index'] ?? 0) != 0) {
-        continue;
-      }
-      if (choice['delta'] case final Map<String, Object?> delta) {
-        if (delta['content'] case final String text when text.isNotEmpty) {
-          write(text);
-          noteBegun();
-        }
-        // Names that servers give the thinking. The first chunk often has only
-        // the role, and comes long before the first word. It is not kept.
-        for (final name in const ['reasoning', 'reasoning_content']) {
-          if (delta[name] case final String text when text.isNotEmpty) {
-            noteBegun();
-          }
-        }
-      }
-      // The first one counts, so that nothing later hides that it was cut off.
-      if (choice['finish_reason'] case final String why when why.isNotEmpty) {
-        _finish ??= why;
-      }
-    }
-  }
-
-  @override
-  Map<String, Object?> get answer => {
-    'choices': [
-      {
-        'message': {'content': content},
-        'finish_reason': _finish,
-      },
-    ],
-    'usage': _usage,
-  };
 }

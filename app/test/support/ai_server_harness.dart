@@ -80,8 +80,8 @@ final class AiServerLab {
   /// Set it to keep every answer back until it is completed.
   Completer<void>? hold;
 
-  /// Instead of the real client led to this server, for a test of a company
-  /// whose address is HTTPS and must not be reached.
+  /// Instead of the real client led to this server, for a test of an https
+  /// address, which this server cannot stand in for.
   AiServerConnector? connectorOverride;
 
   /// Whether nothing answers at the address.

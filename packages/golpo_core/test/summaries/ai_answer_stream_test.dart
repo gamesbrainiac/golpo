@@ -1,5 +1,5 @@
-/// Answers that arrive as a stream (add-book-summaries design D24), for both
-/// protocols, against a loopback server.
+/// Answers that arrive as a stream (add-book-summaries design D24), against a
+/// loopback server.
 @Timeout(Duration(seconds: 30))
 library;
 
@@ -30,7 +30,6 @@ void main() {
   });
 
   Future<SummaryAnswer> ask({
-    AiCompanyProtocol? protocol,
     AiServerLimits limits = const AiServerLimits(),
     CancelToken? cancel,
   }) => rig.connections.run(
@@ -40,22 +39,10 @@ void main() {
               token: AiServerToken.parse(_key, address),
               limits: limits,
               refusals: memory,
-              protocol: protocol,
             )
             .model('a-model', consent: AiServerConsent.givenFor(address))
             .answer(instruction: 'Summarise.', text: _bookText, cancel: cancel),
   );
-
-  /// Answers the question of Anthropic's protocol with [onMessage].
-  Future<SummaryAnswer> askAnthropic(
-    FutureOr<void> Function(HttpResponse) onMessage, {
-    AiServerLimits limits = const AiServerLimits(),
-  }) {
-    rig.server.answer = (response) => rig.server.seen.last.method == 'POST'
-        ? onMessage(response)
-        : json({'id': 'a-model'})(response);
-    return ask(protocol: AiCompanyProtocol.anthropicMessages, limits: limits);
-  }
 
   Object? field(SeenRequest seen, String name) =>
       (jsonDecode(seen.body) as Map)[name];
@@ -292,6 +279,8 @@ void main() {
         ({'code': 99999}, AiServerFailure.refused, 500),
         ({'code': 'insufficient_quota'}, AiServerFailure.limited, 429),
         ({'type': 'rate_limit_exceeded'}, AiServerFailure.limited, 429),
+        ({'type': 'billing_not_active'}, AiServerFailure.limited, 429),
+        ({'type': 'overloaded_error'}, AiServerFailure.refused, 500),
       ]) {
         rig.server
           ..seen.clear()
@@ -448,144 +437,6 @@ void main() {
         },
       );
     }
-  });
-
-  group('Anthropic', () {
-    const start = {
-      'type': 'message_start',
-      'message': {
-        'content': <Object?>[],
-        'stop_reason': null,
-        'usage': {'input_tokens': 5, 'cache_read_input_tokens': 30},
-      },
-    };
-    Map<String, Object?> block(String type, [String text = '']) => {
-      'type': 'content_block_start',
-      'index': 0,
-      'content_block': {'type': type, 'text': text},
-    };
-    Map<String, Object?> delta(String text, [String type = 'text_delta']) => {
-      'type': 'content_block_delta',
-      'index': 0,
-      'delta': {'type': type, 'text': text, 'thinking': text},
-    };
-    Map<String, Object?> ended(String? reason) => {
-      'type': 'message_delta',
-      'delta': {'stop_reason': reason},
-      'usage': {'output_tokens': 3, 'input_tokens': 12},
-    };
-    const ping = {'type': 'ping'};
-    const stop = {'type': 'message_stop'};
-
-    test('the pieces become one answer, without thinking', () async {
-      final answer = await askAnthropic(
-        eventStream([
-          start,
-          ping,
-          block('thinking'),
-          delta('Who is he?', 'thinking_delta'),
-          {'type': 'content_block_stop', 'index': 0},
-          block('new_kind', 'odd'),
-          delta('odd'),
-          block('text', 'He '),
-          delta('left'),
-          ping,
-          {'type': 'new_event', 'text': 'odd'},
-          delta('.'),
-          ended('end_turn'),
-          stop,
-        ]),
-      );
-      // The later count of what was read replaces the earlier one.
-      expect((answer.text, answer.readTokens), ('He left.', 42));
-      expect(field(rig.server.seen.last, 'stream'), true);
-    });
-
-    test('only an answer with its end and a good reason is one', () async {
-      for (final (events, failure) in [
-        ([ended('end_turn')], AiServerFailure.cannotConnect),
-        ([stop], AiServerFailure.invalidAnswer),
-        ([ended('end_turn'), '[DONE]'], AiServerFailure.invalidAnswer),
-        ([ended(null), stop], AiServerFailure.invalidAnswer),
-        ([ended('max_tokens'), stop], AiServerFailure.answerCutOff),
-        ([ended('refusal'), stop], AiServerFailure.refused),
-        ([ended('pause_turn'), stop], AiServerFailure.invalidAnswer),
-      ]) {
-        rig.server.seen.clear();
-        await expectLater(
-          askAnthropic(
-            eventStream([start, block('text'), delta('He left.'), ...events]),
-          ),
-          throwsA(failsWith(failure)),
-        );
-      }
-    });
-
-    test('an error in the middle', () async {
-      for (final (type, failure, status) in [
-        ('overloaded_error', AiServerFailure.refused, 500),
-        ('rate_limit_error', AiServerFailure.limited, 429),
-        ('billing_error', AiServerFailure.limited, 429),
-      ]) {
-        rig.server.seen.clear();
-        await expectLater(
-          askAnthropic(
-            eventStream([
-              start,
-              block('text', 'He left.'),
-              {
-                'type': 'error',
-                'error': {'type': type, 'message': _bookText},
-              },
-            ]),
-          ),
-          throwsA(failsWith(failure, status: status)),
-        );
-        expect(
-          rig.server.seen.where((seen) => seen.method == 'POST').length,
-          1,
-        );
-      }
-    });
-
-    const limits = AiServerLimits(companySilence: _short);
-
-    test('may not be silent for long before it begins', () async {
-      await expectLater(
-        askAnthropic((_) {}, limits: limits),
-        throwsA(failsWith(AiServerFailure.timeout)),
-      );
-      await expectLater(
-        askAnthropic((response) async {
-          startEventStream(response);
-          response.write(eventOf(start));
-          await response.flush();
-        }, limits: limits),
-        throwsA(failsWith(AiServerFailure.timeout)),
-      );
-    });
-
-    test('has the time it needs while it sends pings', () async {
-      final answer = await askAnthropic(
-        (response) async {
-          startEventStream(response);
-          for (var i = 0; i < 12; i++) {
-            response.write(eventOf(ping));
-            await response.flush();
-            await Future<void>.delayed(_short ~/ 4);
-          }
-          await endEventStream(response, [
-            block('text', 'He left.'),
-            ended('end_turn'),
-            stop,
-          ]);
-        },
-        limits: const AiServerLimits(
-          companySilence: Duration(milliseconds: 250),
-        ),
-      );
-      expect(answer.text, 'He left.');
-    });
   });
 
   group('limits', () {

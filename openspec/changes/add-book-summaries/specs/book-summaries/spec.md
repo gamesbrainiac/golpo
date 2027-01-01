@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Your own AI server
-The user SHALL be able to enter the address of an AI server, an optional token and a model, to test the connection, and to remove all of it again. Without this, no summary SHALL be offered and nothing SHALL be sent.
+The user SHALL be able to enter the address of an AI server, an optional token and a model, to test the connection, and to remove all of it again. Any address with an OpenAI-compatible API SHALL do; Golpo SHALL neither offer nor recognise one. Without this, no summary SHALL be offered and nothing SHALL be sent. An error from the server SHALL be told in plain words without its response.
 
 #### Scenario: A server on the home network
 - **WHEN** the user enters `http://192.168.1.20:11434/v1`, leaves the token empty and tests the connection
@@ -21,38 +21,12 @@ The user SHALL be able to enter the address of an AI server, an optional token a
 - **WHEN** the server refuses the token
 - **THEN** the user is told so, and the message does not contain the token
 
-### Requirement: An AI company instead of a server of one's own
-The user SHALL be able to choose a company (OpenAI, Anthropic, Google Gemini, Groq) in place of a server of their own. For a company only a key and a model are entered; its address is fixed in Golpo and is always HTTPS. The key SHALL go only to that company's address: it stays with the source it was entered for, and a source switched to SHALL receive neither it nor the consent. Giving the same source another company or address SHALL remove both. The question before text is sent SHALL name the company. An error from the company SHALL be told in plain words without its response.
-
-#### Scenario: A company needs only a key
-- **WHEN** the user chooses a company and enters a key
-- **THEN** no address is asked for, the key goes only to the address of the company, and the models that can chat are listed to choose from
-
-#### Scenario: The key goes to no other provider
-- **WHEN** the user switches from a company with a key to another provider
-- **THEN** the key and the consent stay with the first source and the new provider receives neither
-
-#### Scenario: The question names the company
-- **WHEN** the user is asked to agree to send text to a company
-- **THEN** the question before text is sent names the company
-
-#### Scenario: The company refuses the request
-- **WHEN** the company answers that there were too many requests or no credit is left
-- **THEN** the user is told so in plain words and the message contains neither the key nor the answer
-
-### Requirement: Anthropic through its own API
-For Anthropic, Golpo SHALL use the company's own Messages API with the user's key, under the same rules as for every other company. Only a complete answer SHALL become a summary, and the text SHALL be sent at most once for each request.
-
-#### Scenario: A summary from Anthropic
-- **WHEN** Anthropic is set up with a key and a model and a summary is asked for
-- **THEN** the instruction and the text go to its Messages API with the key, and the text of the answer is the summary
-
-#### Scenario: Anthropic gives no complete answer
-- **WHEN** Anthropic declines to answer or stops at the limit
-- **THEN** there is no summary and the user is told which of the two it was
+#### Scenario: The server refuses for now
+- **WHEN** the server answers that there were too many requests or no credit is left
+- **THEN** the user is told so in plain words and the message contains neither the token nor the answer
 
 ### Requirement: Answers that arrive piece by piece
-Golpo SHALL ask an AI server and a company for the answer as a stream, and SHALL end a request whose answer has begun when nothing arrives for about five minutes. Before the answer begins, a server of the user's own SHALL have the whole time limit of the request, and a company about ten minutes without any sign of life. An answer that did not come to its end SHALL NOT be shown or stored, not even in part. An answer that is whole SHALL be used also when the server leaves the connection open after it. A long thinking before the answer SHALL neither be kept nor count towards the size of the answer. A server that does not stream SHALL work as well. The limits for time and size, the consent and the rules for redirects and for what is never logged SHALL hold for a stream too.
+Golpo SHALL ask an AI server for the answer as a stream, and SHALL end a request whose answer has begun when nothing arrives for about five minutes. Before the answer begins, the server SHALL have the whole time limit of the request. An answer that did not come to its end SHALL NOT be shown or stored, not even in part. An answer that is whole SHALL be used also when the server leaves the connection open after it. A long thinking before the answer SHALL neither be kept nor count towards the size of the answer. A server that does not stream SHALL work as well. The limits for time and size, the consent and the rules for redirects and for what is never logged SHALL hold for a stream too.
 
 #### Scenario: The connection breaks without a word
 - **WHEN** a part of the answer has come and then nothing more arrives
@@ -90,11 +64,15 @@ Where the system of the device asks whether Golpo may reach the home network, Go
 - **THEN** the user is told both possible reasons, with a way to the system settings
 
 ### Requirement: Consent before text is sent
-Before the first request to an address the user SHALL see which text is sent to which address and agree to it. Text, answers and tokens SHALL never appear in a log or a backup.
+Before the first request to an address the user SHALL see which text is sent to which address and agree to it. The question SHALL say the same for every address: whoever runs the AI there can read the text and the token, and it may cost money there. Text, answers and tokens SHALL never appear in a log or a backup.
 
 #### Scenario: First summary with a new address
 - **WHEN** the user asks for a summary for the first time with this address
 - **THEN** no text is sent until the user has agreed
+
+#### Scenario: Who can read the text
+- **WHEN** the user is asked to agree to send text to an address
+- **THEN** the question names the address and says that whoever runs the AI there can read the text and that it may cost money there
 
 ### Requirement: Summaries of what was heard
 For a book with an attached text the user SHALL be able to get a summary of a chapter, of the story so far, of a character and of a place. Only text up to the furthest place heard SHALL be used.
@@ -204,6 +182,10 @@ The user SHALL be able to save several AI sources and choose the one that is use
 #### Scenario: The server set up before is kept
 - **WHEN** Golpo is updated with a server already set up
 - **THEN** it is the source in use, with its key, model, context size and consent
+
+#### Scenario: A new source gets nothing of another
+- **WHEN** the user adds a source at another address beside one with a token
+- **THEN** the token and the consent stay with the first source and the new one receives neither
 
 ### Requirement: The story so far from the whole text
 The user SHALL be able to choose, for an AI source, that the story so far is made from the whole text heard instead of the chapter summaries. The option SHALL be off by default and SHALL say that it takes longer and can cost more.

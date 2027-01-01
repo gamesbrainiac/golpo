@@ -1,8 +1,6 @@
 /// The client for an AI server that speaks the OpenAI-compatible protocol
 /// (add-book-summaries design D1 to D4): `GET {base}/models` and
-/// `POST {base}/chat/completions`, and nothing else. At the address of a
-/// company with a protocol of its own it speaks that one, over the same
-/// connection and under the same rules (task 5.2, `anthropic_messages.dart`).
+/// `POST {base}/chat/completions`, and nothing else.
 ///
 /// ## One request
 ///
@@ -27,20 +25,19 @@
 /// ## Thinking
 ///
 /// A question goes out with `reasoning_effort: "none"` (design D19). When the
-/// server answers it with status 400 (a server of the user's own also with 422
-/// or 501), and only then, it is asked once more without the field. That is a whole new request: the address is resolved and
-/// checked again, and the token and the consent are the same ones. When it
-/// succeeds, [ReasoningRefusals] keeps the address and the model.
+/// server answers it with status 400, 422 or 501, and only then, it is asked
+/// once more without the field. That is a whole new request: the address is
+/// resolved and checked again, and the token and the consent are the same ones.
+/// When it succeeds, [ReasoningRefusals] keeps the address and the model.
 ///
 /// ## Streaming
 ///
 /// The answer to a question is asked for as a stream (design D24), so that a
 /// connection that broke without a word is noticed; the summary is handed out
 /// only when it is whole. A server that sends one JSON object all the same is
-/// understood. A server of the user's own that answers 400, 422 or 501 is asked
-/// without `reasoning_effort` and a last time without the stream, and
-/// [ReasoningRefusals] keeps that too. No company is: the documentation of each
-/// one has streams.
+/// understood. One that answers 400, 422 or 501 also without `reasoning_effort`
+/// is asked a last time without the stream, and [ReasoningRefusals] keeps that
+/// too.
 ///
 /// Nothing is logged, and an [AiServerException] says what kind of thing went
 /// wrong and never quotes the cause.
@@ -57,12 +54,10 @@ import '../net/pinned_tls_socket.dart';
 import '../net/tcp_keep_alive.dart';
 import '../search/cancel_token.dart';
 import 'ai_answer_stream.dart';
-import 'ai_company.dart';
 import 'ai_server_address.dart';
 import 'ai_server_consent.dart';
 import 'ai_server_failure.dart';
 import 'ai_server_token.dart';
-import 'anthropic_messages.dart';
 import 'home_network.dart';
 import 'summary_model.dart';
 import 'token_estimate.dart';
@@ -75,7 +70,6 @@ final class AiServerLimits {
     this.answer = const Duration(minutes: 15),
     this.forEachToken = const Duration(milliseconds: 10),
     this.longestAnswer = const Duration(hours: 3),
-    this.companySilence = const Duration(minutes: 10),
     this.silence = const Duration(minutes: 5),
     this.afterAnswer = const Duration(seconds: 5),
     this.maxAnswerBytes = 4 * 1024 * 1024,
@@ -101,12 +95,9 @@ final class AiServerLimits {
   /// The end, however long the text is: a million tokens at 100 a second.
   final Duration longestAnswer;
 
-  /// How long a company may send nothing at all before its answer begins. A
-  /// server of the user's own has the time of the whole request for that: it
-  /// says nothing while it loads a model or reads a long text (design D24).
-  final Duration companySilence;
-
-  /// How long a server may send nothing at all once its answer has begun.
+  /// How long a server may send nothing at all once its answer has begun. Before
+  /// that it has the time of the whole request: it says nothing while it loads a
+  /// model or reads a long text (design D24).
   final Duration silence;
 
   /// The time for a request whose text has [tokens].
@@ -133,9 +124,8 @@ final class AiServerLimits {
 }
 
 /// The models, each at its address, for which the server refused the field
-/// `reasoning_effort`, or a stream, until the app ends:
-/// after a restart one refused request finds it out again. Also what Anthropic
-/// said about its models, which is asked for once.
+/// `reasoning_effort`, or a stream, until the app ends: after a restart one
+/// refused request finds it out again.
 final class ReasoningRefusals {
   /// An empty memory of its own, for a test.
   ReasoningRefusals();
@@ -145,7 +135,6 @@ final class ReasoningRefusals {
 
   final _models = <(AiServerAddress, String)>{};
   final _streams = <(AiServerAddress, String)>{};
-  final _anthropic = <(AiServerAddress, String), AnthropicModel>{};
 }
 
 /// See the library comment. Holds no connection between requests.
@@ -157,7 +146,6 @@ final class AiServerClient {
     this._resolver = const SystemHostResolver(),
     this._connector = const SystemPinnedConnector(),
     this._refusals,
-    this._protocol,
   });
 
   final AiServerAddress address;
@@ -171,50 +159,14 @@ final class AiServerClient {
   /// [ReasoningRefusals.shared] when null.
   final ReasoningRefusals? _refusals;
 
-  /// The protocol of the company at [address] when null. Only a test, whose
-  /// server is on loopback, gives another.
-  final AiCompanyProtocol? _protocol;
-
-  bool get _isAnthropic =>
-      (_protocol ?? AiCompany.forAddress(address)?.protocol) ==
-      AiCompanyProtocol.anthropicMessages;
-
-  bool get _isCompany => _isAnthropic || AiCompany.forAddress(address) != null;
-
   /// The names of the models the server offers. Needs no consent, because it
   /// sends no book text. Fails with an [AiServerException] only.
   ///
   /// The names are shown to the user, so one that is empty, very long or has
   /// invisible characters is left out, and so is what exceeds [_maxModels].
   Future<List<String>> models({CancelToken? cancel}) async {
-    if (_isAnthropic) return _anthropicModels(cancel);
     final answer = await _send('models', null, _limits.models, cancel);
     return _names(answer).take(_maxModels).toList();
-  }
-
-  /// All pages of the list, which together have the time of one request.
-  Future<List<String>> _anthropicModels(CancelToken? cancel) async {
-    final spent = Stopwatch()..start();
-    final names = <String>[];
-    String? after;
-    for (var page = 0; page < _maxPages; page++) {
-      final left = _limits.models - spent.elapsed;
-      final answer = await _send(
-        'models',
-        null,
-        left,
-        cancel,
-        query: {'limit': '$anthropicModelsPerPage', 'after_id': ?after},
-      );
-      names.addAll(_names(answer));
-      if (answer['has_more'] != true || names.length >= _maxModels) break;
-      final last = answer['last_id'];
-      if (last is! String || !_isModelName(last) || last == after) {
-        throw const AiServerException(AiServerFailure.invalidAnswer);
-      }
-      after = last;
-    }
-    return names.take(_maxModels).toList();
   }
 
   static Iterable<String> _names(Map<String, Object?> answer) =>
@@ -256,9 +208,6 @@ final class AiServerClient {
     CancelToken? cancel,
   ) async {
     final limit = _limits.answerFor((await estimateLongText(text)).most);
-    if (_isAnthropic) {
-      return _anthropicAnswer(model, instruction, text, limit, cancel);
-    }
     final answer = await _ask(model, limit, {
       'model': model,
       'messages': [
@@ -288,40 +237,6 @@ final class AiServerClient {
     return SummaryAnswer(spoken, readTokens: readTokens);
   }
 
-  /// Looks [model] up once, without book text, and then asks it. Both requests
-  /// together have the time of one, and the text goes out once at most.
-  Future<SummaryAnswer> _anthropicAnswer(
-    String model,
-    String instruction,
-    String text,
-    Duration limit,
-    CancelToken? cancel,
-  ) async {
-    final known = (_refusals ?? ReasoningRefusals.shared)._anthropic;
-    final spent = Stopwatch()..start();
-    final traits = known[(address, model)] ??= AnthropicModel.read(
-      await _send(
-        // The user can type any name, so it stays one part of the path.
-        'models/${Uri.encodeComponent(model)}',
-        null,
-        _limits.models,
-        cancel,
-      ),
-    );
-    final answer = await _send(
-      'messages',
-      traits.request(model: model, instruction: instruction, text: text),
-      limit - spent.elapsed,
-      cancel,
-      stream: AnthropicAnswerStream(
-        maxAnswerBytes: _limits.maxAnswerBytes,
-        maxEventBytes: _limits.maxEventBytes,
-      ),
-    );
-    final read = readAnthropicAnswer(answer);
-    return _spoken(read.text, read.readTokens);
-  }
-
   /// Sends the question [body]; see "Thinking" and "Streaming" in the library
   /// comment. All requests together have the time of one.
   Future<Map<String, Object?>> _ask(
@@ -339,7 +254,7 @@ final class AiServerClient {
     Set<(AiServerAddress, String)>? refusing;
     while (true) {
       final stream = isStreamed
-          ? ChatAnswerStream(
+          ? AiAnswerStream(
               maxAnswerBytes: _limits.maxAnswerBytes,
               maxEventBytes: _limits.maxEventBytes,
             )
@@ -367,7 +282,7 @@ final class AiServerClient {
         if (isThinkingOff) {
           isThinkingOff = false;
           refusing = memory._models;
-        } else if (isStreamed && !_isCompany) {
+        } else if (isStreamed) {
           isStreamed = false;
           refusing = memory._streams;
         } else {
@@ -378,13 +293,13 @@ final class AiServerClient {
   }
 
   /// Whether an answer with [status] can mean that the server does not know a
-  /// field or cannot stream. A company says so with 400. Not 500: it can also
-  /// mean that the model ran out of memory.
-  bool _mayRefuseField(int? status) => switch (status) {
-    HttpStatus.badRequest => true,
-    HttpStatus.unprocessableEntity || HttpStatus.notImplemented => !_isCompany,
-    _ => false,
-  };
+  /// field or cannot stream. Not 500: it can also mean that the model ran out of
+  /// memory.
+  static bool _mayRefuseField(int? status) => const {
+    HttpStatus.badRequest,
+    HttpStatus.unprocessableEntity,
+    HttpStatus.notImplemented,
+  }.contains(status);
 
   /// One request; a POST when there is a [body]. With a [stream] the answer may
   /// come as one, and is returned when it is whole.
@@ -393,7 +308,6 @@ final class AiServerClient {
     Map<String, Object?>? body,
     Duration limit,
     CancelToken? cancel, {
-    Map<String, String>? query,
     AiAnswerStream? stream,
   }) async {
     if (cancel?.isCancelled ?? false) {
@@ -413,8 +327,7 @@ final class AiServerClient {
       } finally {
         connecting.cancel();
       }
-      final url = address.endpoint(path).replace(queryParameters: query);
-      return await _exchange(run, socket, url, body, stream);
+      return await _exchange(run, socket, address.endpoint(path), body, stream);
     } on Object catch (error) {
       // A new exception without the cause, whose text may quote the address or
       // the content. What ended the run wins over the errors it set off.
@@ -594,9 +507,6 @@ final class AiServerClient {
     if (authorization != null) {
       request.headers.set(HttpHeaders.authorizationHeader, authorization);
     }
-    if (_isAnthropic) {
-      request.headers.set('anthropic-version', anthropicVersion);
-    }
     if (body != null) {
       final bytes = await run.guard(_encode(body));
       request
@@ -605,17 +515,13 @@ final class AiServerClient {
         ..add(bytes);
     }
 
-    // From here on, so that waiting for the head counts as silence too.
-    final quiet = _Quiet(() => run.fail(AiServerFailure.timeout));
-    run.own(quiet.stop);
-    if (stream != null && _isCompany) quiet.allow(_limits.companySilence);
-
     final response = await run.guard(request.close());
     final most = stream == null
         ? _limits.maxAnswerBytes
         : _limits.maxStreamBytes;
     _checkHead(response, most);
-    quiet.heard();
+    final quiet = _Quiet(() => run.fail(AiServerFailure.timeout));
+    run.own(quiet.stop);
     final plain = BytesBuilder(copy: false);
     var length = 0;
     final read = Completer<void>();
@@ -721,7 +627,6 @@ final class _ServerModel implements SummaryModel {
 const _longBody = 200000;
 
 const _maxModels = 1000;
-const _maxPages = 10;
 const _maxModelName = 200;
 
 /// Control and format characters (among them those that turn the direction of

@@ -15,6 +15,8 @@ build on the [releases page](https://github.com/gamesbrainiac/golpo/releases), f
 - A book in the library that has a text shows a small open book on its cover.
 - There is more room between the round "+" in the library and the books below it.
 - AI summaries: when an answer of the AI breaks off in the middle, Golpo now notices after about 5 minutes at most, and no longer after up to 3 hours. You can then try again.
+- AI summaries: the choice of AI companies is gone. You can now set up only an AI of your own, with an OpenAI-compatible address, such as Ollama or LM Studio on your computer. If you had set up a company, it stays in the list under its address until you remove it. Golpo may ask you again before it sends text there, and it may no longer work.
+- The question before text is sent now says the same for every address: who can read the text, and that it may cost money there.
 
 ## 2027-01-01
 

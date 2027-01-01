@@ -5,3 +5,7 @@ Feature: Consent before text is sent
   Scenario: First summary with a new address
     When the user asks for a summary for the first time with this address
     Then no text is sent until the user has agreed
+
+  Scenario: Who can read the text
+    When the user is asked to agree to send text to an address
+    Then the question names the address and says that whoever runs the AI there can read the text and that it may cost money there
