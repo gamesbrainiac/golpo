@@ -1,4 +1,4 @@
-/// The switch "Prepare while charging" on the page of the AI server
+/// The switch "Prepare while charging" on the page of an AI source
 /// (add-book-summaries design D11 and D14).
 library;
 
@@ -16,23 +16,30 @@ const aiAheadSwitchKey = ValueKey('ai-ahead-switch');
 
 /// See the library comment.
 class AiAheadSection extends ConsumerWidget {
-  const AiAheadSection({required this.address, super.key});
+  const AiAheadSection({
+    required this.source,
+    required this.address,
+    required this.isInUse,
+    super.key,
+  });
 
+  /// The one the switch belongs to.
+  final AiSource source;
   final AiServerAddress address;
+
+  /// Only the source in use does anything.
+  final bool isInUse;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
-    final stored = ref.watch(aiAheadProvider).value;
-    final on = stored ?? false;
-    Future<void> set() async =>
-        (await ref.read(aiServerRecordProvider.future)).setPreparing(on: !on);
+    final on = source.isPreparing;
+    Future<void> set() =>
+        ref.read(aiServerProvider.notifier).setPreparing(source.id, on: !on);
     final isAllowed = mayPrepareAhead(address);
     // What is on can always be turned off.
-    final toggle = stored == null || !isAllowed && !on
-        ? null
-        : () => unawaited(set());
+    final toggle = !isAllowed && !on ? null : () => unawaited(set());
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -72,6 +79,11 @@ class AiAheadSection extends ConsumerWidget {
           aiAheadLimits(defaultTargetPlatform),
           style: theme.textTheme.bodySmall,
         ),
+        if (!isInUse)
+          Padding(
+            padding: const EdgeInsets.only(top: GolpoSpacing.sm),
+            child: Text(aiAheadOnlyInUse, style: theme.textTheme.bodySmall),
+          ),
         if (!isAllowed)
           Padding(
             padding: const EdgeInsets.only(top: GolpoSpacing.md),

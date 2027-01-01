@@ -42,11 +42,15 @@ final class MemorySettingsStore implements SettingsStore {
   final values = <String, String>{};
   final _changes = StreamController<String>.broadcast();
 
+  /// While true nothing is stored, as in a database that is locked.
+  bool failWrites = false;
+
   @override
   Future<String?> getString(String key) async => values[key];
 
   @override
   Future<void> setString(String key, String value) async {
+    if (failWrites) throw StateError('the database is locked');
     values[key] = value;
     _changes.add(key);
   }

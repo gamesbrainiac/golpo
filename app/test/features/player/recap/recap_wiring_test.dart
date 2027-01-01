@@ -14,7 +14,7 @@ import 'package:golpo/features/player/recap/recap_reading.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_connection.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_controller.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_local_network.dart';
-import 'package:golpo/features/settings/ai_server/ai_server_store.dart';
+import 'package:golpo/features/settings/ai_server/ai_source_list.dart';
 import 'package:golpo/features/settings/listening_controller.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';

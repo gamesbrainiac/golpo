@@ -191,6 +191,8 @@ void main() {
       expect(company.calls.single.authorization, 'Bearer gsk-other-key');
       expect(company.calls.single.address, AiCompany.groq.address);
       expect(setup(tester).hasConsent, isFalse);
+      // The model went too, so the list asks for one.
+      await tapAi(tester, aiModelOptionKey('gpt-5-mini'));
       // To a server of one's own: its address is typed.
       await tapAi(tester, aiServerProviderKey(null));
       expect(typed(tester), isEmpty);
@@ -252,7 +254,7 @@ void main() {
         consent: false,
       );
       // What the first version stored: the origin alone.
-      await SecureAiServerStore(lab.store)
+      await SecureAiServerStore.before(lab.store)
           .writeConsent('https://api.openai.com:443');
       await open(tester);
       await tester.pumpAndSettle();
@@ -743,7 +745,7 @@ void main() {
         tester.platformDispatcher.platformBrightnessTestValue = brightness;
         useDevice(tester, phone, size: const Size(320, 568), textScale: 2);
         await seedAiServer(lab.store);
-        await SecureAiServerStore(lab.store).writeContextTokens(1000000);
+        await SecureAiServerStore.before(lab.store).writeContextTokens(1000000);
         await openAiServerScreen(tester, lab);
         await tapAi(tester, aiServerContextKey);
         await tester.ensureVisible(find.byKey(aiContextOptionKey(1000000)));

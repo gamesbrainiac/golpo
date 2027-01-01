@@ -14,6 +14,7 @@ import 'package:golpo/features/settings/ai_server/ai_server_consent.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_controller.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_local_network.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_store.dart';
+import 'package:golpo/features/settings/ai_server/ai_source_list.dart';
 import 'package:golpo/platform/local_network/local_network_access.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -104,7 +105,7 @@ void main() {
     // It begins when the user has agreed.
     await appContainer(tester)
         .read(aiServerProvider.notifier)
-        .giveConsent(AiServerAddress.parse(secureHomeAddress));
+        .giveConsent(firstAiSourceId, AiServerAddress.parse(secureHomeAddress));
     await settleRecap(tester);
     expect(await stored(), [0, 1]);
   });
@@ -127,7 +128,7 @@ void main() {
     await tick(tester);
     expect(await stored(), containsAll([0, 1, 3]));
     expect(
-      await SecureAiServerStore(world.secure).readReached(),
+      await SecureAiServerStore(world.secure, firstAiSourceId).readReached(),
       AiServerReached.home,
     );
   });
@@ -238,6 +239,32 @@ void main() {
     // At once, after 15 and after 45 minutes.
     expect(world.asked, hasLength(3));
     expect(find.textContaining('could not be reached'), findsNothing);
+  });
+
+  testWidgets('another source is used only with its own switch', (
+    tester,
+  ) async {
+    final world = await open(tester);
+    await addRecapSource(tester, 'other');
+    final controller = appContainer(tester).read(aiServerProvider.notifier);
+    final answer = Completer<String>();
+    world.reply = (_) => answer.future;
+    await turn(tester, on: true);
+    expect(world.sentTo, hasLength(1));
+    unawaited(controller.use('other'));
+    await settleRecap(tester);
+    answer.complete('Too late.');
+    await tick(tester);
+    await tick(tester);
+    // The rest of the work does not go to it.
+    expect(world.sentTo, hasLength(1));
+    expect(await stored(), isEmpty);
+    world.reply = (_) => 'A summary.';
+    await turn(tester, on: true);
+    expect(await stored(), [0, 1]);
+    expect(world.sentTo.skip(1).map((sent) => sent.origin).toSet(), {
+      'https://192.168.1.77:11434',
+    });
   });
 
   testWidgets('sends nothing over plain http, also at home', (tester) async {

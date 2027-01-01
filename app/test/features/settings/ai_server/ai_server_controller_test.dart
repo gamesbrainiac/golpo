@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_controller.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_store.dart';
+import 'package:golpo/features/settings/ai_server/ai_source_list.dart';
 import 'package:golpo/platform/local_network/local_network_access.dart';
 import 'package:golpo/platform/secure_storage/flutter_secure_key_value_store.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -42,6 +43,7 @@ void main() {
   AiServerController controller() => container.read(aiServerProvider.notifier);
   SummaryModel? model() => container.read(summaryModelProvider);
   AiServerSetup setup() => container.read(aiServerProvider).value!;
+  String? inUse() => container.read(aiServerProvider).value?.inUse?.id;
   Future<SummaryAnswer> ask(SummaryModel model) =>
       model.answer(instruction: 'Summarise.', text: 'Chapter 1.');
 
@@ -71,7 +73,7 @@ void main() {
 
   test('a complete setup gives a model that answers', () async {
     await seedAiServer(lab.store);
-    await SecureAiServerStore(lab.store).writeContextTokens(16384);
+    await SecureAiServerStore.before(lab.store).writeContextTokens(16384);
     await open();
     expect(model()!.name, 'gemma4:12b');
     expect(model()!.contextTokens, 16384);
@@ -84,27 +86,30 @@ void main() {
   test('there is no model while anything is missing', () async {
     expect((await open()).address, isNull);
     expect(model(), isNull);
-    await controller().saveServer(homeAddress);
+    await controller().saveServer(inUse(), homeAddress);
     expect(model(), isNull);
-    await controller().chooseModel('gemma4:12b');
+    await controller().chooseModel(inUse()!, 'gemma4:12b');
     expect(model(), isNull);
-    await controller().giveConsent(setup().address!);
+    await controller().giveConsent(inUse()!, setup().address!);
     expect(model(), isNotNull);
     expect(model()!.contextTokens, defaultContextTokens);
-    await controller().withdrawConsent();
+    await controller().withdrawConsent(inUse()!);
     expect(model(), isNull);
     expect(lab.connected, isEmpty);
   });
 
   test('another host removes token, consent, model and context', () async {
     await seedAiServer(lab.store);
-    await SecureAiServerStore(lab.store).writeContextTokens(8192);
+    await SecureAiServerStore.before(lab.store).writeContextTokens(8192);
     await open();
-    await controller().saveServer(_otherAddress);
-    expect(lab.store.items.values, [_otherAddress]);
+    await controller().saveServer(inUse(), _otherAddress);
+    expect(lab.store.items, {
+      'golpo.ai-server.first.address': _otherAddress,
+      'golpo.ai-server.first.name': '192.168.1.77',
+    });
     expect(setup().hasToken, isFalse);
     expect(model(), isNull);
-    await controller().listModels();
+    await controller().listModels(inUse()!);
     expect(lab.connected, ['192.168.1.77:11434']);
     expect(lab.seen.single.authorization, isNull);
   });
@@ -113,7 +118,7 @@ void main() {
     await seedAiServer(lab.store);
     await open();
     final before = model();
-    await controller().saveServer('$homeOrigin/api/v1');
+    await controller().saveServer(inUse(), '$homeOrigin/api/v1');
     expect((setup().hasToken, setup().hasConsent), (true, true));
     expect(model(), isNot(same(before)));
     expect(model()!.name, 'gemma4:12b');
@@ -123,13 +128,15 @@ void main() {
 
   group('ends what is running and what was handed out:', () {
     final changes = <String, Future<void> Function(AiServerController)>{
-      'another address': (c) => c.saveServer(_otherAddress),
-      'another token': (c) => c.saveServer(homeAddress, token: 'another'),
-      'no token': (c) => c.removeToken(),
-      'another model': (c) => c.chooseModel('qwen3.5:4b'),
-      'another context size': (c) => c.chooseContextTokens(8192),
-      'no consent': (c) => c.withdrawConsent(),
-      'removing it': (c) => c.remove(),
+      'another address': (c) => c.saveServer(firstAiSourceId, _otherAddress),
+      'another token': (c) =>
+          c.saveServer(firstAiSourceId, homeAddress, token: 'another'),
+      'no token': (c) => c.removeToken(firstAiSourceId),
+      'another model': (c) => c.chooseModel(firstAiSourceId, 'qwen3.5:4b'),
+      'another context size': (c) =>
+          c.chooseContextTokens(firstAiSourceId, 8192),
+      'no consent': (c) => c.withdrawConsent(firstAiSourceId),
+      'removing it': (c) => c.remove(firstAiSourceId),
     };
     for (final MapEntry(key: name, value: change) in changes.entries) {
       test(name, () async {
@@ -172,15 +179,15 @@ void main() {
     await seedAiServer(lab.store);
     await open();
     final answer = await running();
-    await controller().saveServer(homeAddress);
-    await controller().chooseModel('gemma4:12b');
-    await controller().chooseContextTokens(defaultContextTokens);
+    await controller().saveServer(inUse(), homeAddress);
+    await controller().chooseModel(inUse()!, 'gemma4:12b');
+    await controller().chooseContextTokens(inUse()!, defaultContextTokens);
     await expectLater(
-      controller().saveServer('http://8.8.8.8/v1'),
+      controller().saveServer(inUse(), 'http://8.8.8.8/v1'),
       _fails(AiServerFailure.needsHttps),
     );
     await expectLater(
-      controller().saveServer(_otherAddress, token: 'with a space'),
+      controller().saveServer(inUse(), _otherAddress, token: 'with a space'),
       _fails(AiServerFailure.invalidToken),
     );
     expect(setup().address!.origin, homeOrigin);
@@ -191,8 +198,11 @@ void main() {
 
   test('the list of models needs no consent and sends no text', () async {
     await open();
-    await controller().saveServer(homeAddress, token: secretToken);
-    expect(await controller().listModels(), ['gemma4:12b', 'qwen3.5:4b']);
+    await controller().saveServer(inUse(), homeAddress, token: secretToken);
+    expect(await controller().listModels(inUse()!), [
+      'gemma4:12b',
+      'qwen3.5:4b',
+    ]);
     final request = lab.seen.single;
     expect((request.method, request.path), ('GET', '/v1/models'));
     expect(request.authorization, 'Bearer $secretToken');
@@ -204,28 +214,54 @@ void main() {
     await open();
     lab.hold = Completer();
     addTearDown(() => lab.hold!.complete());
-    final models = controller().listModels();
+    final models = controller().listModels(inUse()!);
     final stopped = expectLater(models, _fails(AiServerFailure.cancelled));
     while (lab.seen.isEmpty) {
       await Future<void>.delayed(const Duration(milliseconds: 5));
     }
-    await controller().remove();
+    await controller().remove(inUse()!);
     await stopped;
     expect(lab.store.items, isEmpty);
     expect(setup().address, isNull);
   });
 
   test('changes that overlap end with the last one', () async {
+    await seedAiServer(lab.store, model: null, consent: false);
     await open();
     final c = controller();
+    const id = firstAiSourceId;
     await Future.wait([
-      c.saveServer(homeAddress, token: secretToken),
-      c.chooseModel('gemma4:12b'),
-      c.giveConsent(AiServerAddress.parse(homeAddress)),
-      c.remove(),
+      c.saveServer(id, _otherAddress, token: secretToken),
+      c.chooseModel(id, 'gemma4:12b'),
+      c.giveConsent(id, AiServerAddress.parse(_otherAddress)),
+      c.remove(id),
     ]);
     expect(lab.store.items, isEmpty);
     expect(model(), isNull);
+  });
+
+  test('nothing is stored for a source that was removed', () async {
+    await seedAiServer(lab.store);
+    await open();
+    final c = controller();
+    const id = firstAiSourceId;
+    final removed = c.remove(id);
+    for (final late in [
+      () => c.saveServer(id, _otherAddress, token: secretToken),
+      () => c.chooseModel(id, 'qwen3.5:4b'),
+      () => c.chooseContextTokens(id, 8192),
+      () => c.giveConsent(id, AiServerAddress.parse(homeAddress)),
+      () => c.rename(id, 'Mine'),
+      () => c.setPreparing(id, on: true),
+      () => c.use(id),
+      () => c.listModels(id),
+    ]) {
+      await expectLater(late(), _fails(AiServerFailure.cancelled));
+    }
+    await removed;
+    expect(lab.store.items, isEmpty);
+    expect(setup().sources, isEmpty);
+    expect(lab.connected, isEmpty);
   });
 
   group('a withdrawal that cannot be written', () {
@@ -235,7 +271,7 @@ void main() {
         SecureStoreFailure.unavailable,
       );
       await expectLater(
-        controller().withdrawConsent(),
+        controller().withdrawConsent(inUse()!),
         throwsA(isA<SecureStoreException>()),
       );
     }
@@ -244,7 +280,7 @@ void main() {
       expect(model(), isNull);
       expect(setup().hasConsent, isFalse);
       expect(setup().isWithdrawalUnfinished, isTrue);
-      expect(lab.store.items, contains('golpo.ai-server.consent'));
+      expect(lab.store.items, contains('golpo.ai-server.first.consent'));
     }
 
     setUp(() async {
@@ -256,12 +292,12 @@ void main() {
 
     test('counts, and can be tried again', () async {
       expectUnfinished();
-      await controller().chooseContextTokens(8192);
+      await controller().chooseContextTokens(inUse()!, 8192);
       expectUnfinished();
       await failToWithdraw();
       expectUnfinished();
-      await controller().withdrawConsent();
-      expect(lab.store.items, isNot(contains('golpo.ai-server.consent')));
+      await controller().withdrawConsent(inUse()!);
+      expect(lab.store.items, isNot(contains('golpo.ai-server.first.consent')));
       expect(setup().isWithdrawalUnfinished, isFalse);
       expect(model(), isNull);
     });
@@ -270,7 +306,7 @@ void main() {
       container.dispose();
       await open();
       expectUnfinished();
-      await controller().withdrawConsent();
+      await controller().withdrawConsent(inUse()!);
       expect(setup().isWithdrawalUnfinished, isFalse);
       container.dispose();
       await open();
@@ -281,7 +317,7 @@ void main() {
     test('ends when the user agrees again, for good', () async {
       container.dispose();
       await open();
-      await controller().giveConsent(setup().address!);
+      await controller().giveConsent(inUse()!, setup().address!);
       expect(model(), isNotNull);
       expect(setup().isWithdrawalUnfinished, isFalse);
       container.dispose();
@@ -295,14 +331,14 @@ void main() {
     await open();
     lab.store.failure = SecureStoreFailure.locked;
     await expectLater(
-      controller().withdrawConsent(),
+      controller().withdrawConsent(inUse()!),
       throwsA(isA<SecureStoreException>()),
     );
     expect((setup().isWithdrawalUnfinished, model()), (true, null));
     lab.store.failure = null;
-    await controller().withdrawConsent();
+    await controller().withdrawConsent(inUse()!);
     expect((setup().isWithdrawalUnfinished, model()), (false, null));
-    expect(lab.store.items, isNot(contains('golpo.ai-server.consent')));
+    expect(lab.store.items, isNot(contains('golpo.ai-server.first.consent')));
   });
 
   test('removing that fails halfway hands out no model later', () async {
@@ -313,21 +349,50 @@ void main() {
       SecureStoreFailure.unavailable,
     );
     await expectLater(
-      controller().remove(),
+      controller().remove(inUse()!),
       throwsA(isA<SecureStoreException>()),
     );
-    expect((setup().isWithdrawalUnfinished, model()), (true, null));
+    void expectUnfinished() {
+      expect((setup().inUse, model()), (null, null));
+      expect(setup().sources.single.isRemovalUnfinished, isTrue);
+      expect(setup().sources.single.hasToken, isFalse);
+      expect(lab.store.items, contains('golpo.ai-server.first.token'));
+    }
+
+    expectUnfinished();
+    // The next start tries the rest again; here it fails once more.
     container.dispose();
+    lab.store.failNext(
+      SecureStoreOperation.delete,
+      SecureStoreFailure.unavailable,
+    );
     await open();
-    expect((setup().isWithdrawalUnfinished, model()), (true, null));
-    await controller().remove();
+    expectUnfinished();
+    await controller().remove(firstAiSourceId);
+    expect(lab.store.items, isEmpty);
+    expect(setup().sources, isEmpty);
+  });
+
+  test('a removal that failed halfway ends with the next start', () async {
+    await seedAiServer(lab.store);
+    await open();
+    lab.store.failNext(
+      SecureStoreOperation.delete,
+      SecureStoreFailure.unavailable,
+    );
+    await expectLater(
+      controller().remove(firstAiSourceId),
+      throwsA(isA<SecureStoreException>()),
+    );
+    container.dispose();
+    expect((await open()).sources, isEmpty);
     expect(lab.store.items, isEmpty);
   });
 
   group('after the app was deleted and installed again', () {
     setUp(() async {
       await seedAiServer(lab.store);
-      await SecureAiServerStore(lab.store).writeContextTokens(8192);
+      await SecureAiServerStore.before(lab.store).writeContextTokens(8192);
       lab.store.seed('golpo.plugin.other', 'stays');
       expect(lab.store.items, hasLength(6));
       // The library goes with the app; iOS keeps the keychain.
@@ -342,7 +407,7 @@ void main() {
 
     test('what is set up then stays over a restart', () async {
       await open();
-      await controller().saveServer(homeAddress, token: 'new-token');
+      await controller().saveServer(inUse(), homeAddress, token: 'new-token');
       container.dispose();
       final again = await open();
       expect(again.address!.origin, homeOrigin);
@@ -356,8 +421,8 @@ void main() {
       );
       await expectLater(open(), throwsA(isA<SecureStoreException>()));
       for (final use in [
-        () => controller().listModels(),
-        () => controller().saveServer(_otherAddress),
+        () => controller().listModels(firstAiSourceId),
+        () => controller().saveServer(inUse(), _otherAddress),
       ]) {
         lab.store.failNext(
           SecureStoreOperation.delete,
@@ -368,10 +433,11 @@ void main() {
       expect(model(), isNull);
       expect(lab.connected, isEmpty);
       expect(lab.store.items.values, isNot(contains(_otherAddress)));
-      await controller().saveServer(_otherAddress);
+      await controller().saveServer(inUse(), _otherAddress);
       expect(lab.store.items, {
         'golpo.plugin.other': 'stays',
-        'golpo.ai-server.address': _otherAddress,
+        'golpo.ai-server.${inUse()}.address': _otherAddress,
+        'golpo.ai-server.${inUse()}.name': '192.168.1.77',
       });
     });
   });
@@ -389,16 +455,18 @@ void main() {
 
   test('a token that can no longer be read can be entered again', () async {
     await seedAiServer(lab.store);
-    lab.store.corrupt('golpo.ai-server.token');
+    await open();
+    lab.store.corrupt('golpo.ai-server.first.token');
     expect((await open()).hasToken, isFalse);
-    await controller().saveServer(homeAddress, token: 'new-token');
+    await controller().saveServer(inUse(), homeAddress, token: 'new-token');
     expect(setup().hasToken, isTrue);
   });
 
   test('a context size that is none of the choices is the default', () async {
     await seedAiServer(lab.store);
+    await open();
     for (final odd in ['', '-1', '99999999999', 'many']) {
-      lab.store.seed('golpo.ai-server.context', odd);
+      lab.store.seed('golpo.ai-server.first.context', odd);
       expect((await open()).contextTokens, defaultContextTokens, reason: odd);
     }
   });
@@ -427,7 +495,7 @@ void main() {
         await seedAiServer(lab.store);
         await open();
         expect(await canConnect(), isTrue);
-        await controller().listModels();
+        await controller().listModels(inUse()!);
         await pumpEventQueue();
         expect(isNoted(), isFalse);
       },
@@ -439,7 +507,7 @@ void main() {
       await open();
       expect(await canConnect(), isFalse);
       lab.names['ai.example'] = ['93.184.216.34'];
-      await controller().saveServer('https://ai.example/v1');
+      await controller().saveServer(inUse(), 'https://ai.example/v1');
       expect(await canConnect(), isTrue);
     });
 
@@ -450,19 +518,19 @@ void main() {
       await open();
       expect(await canConnect(), isFalse);
       lab.down = true;
-      await expectLater(controller().listModels(), throwsA(anything));
+      await expectLater(controller().listModels(inUse()!), throwsA(anything));
       await pumpEventQueue();
       expect(await canConnect(), isFalse);
       lab.down = false;
-      await controller().listModels();
+      await controller().listModels(inUse()!);
       await noted();
       expect(await canConnect(), isTrue);
       // Also when a model is chosen, and after a restart.
-      await controller().chooseModel('qwen3.5:4b');
+      await controller().chooseModel(inUse()!, 'qwen3.5:4b');
       expect(await canConnect(), isTrue);
       await open();
       expect(await canConnect(), isTrue);
-      await controller().saveServer(_otherAddress);
+      await controller().saveServer(inUse(), _otherAddress);
       expect(isNoted(), isFalse);
       expect(await canConnect(), isFalse);
     });
@@ -481,7 +549,7 @@ void main() {
       lab.network.now = LocalNetworkStatus.askedOnConnect;
       lab.names['box.example'] = ['93.184.216.34'];
       await seedAiServer(lab.store, address: 'https://box.example/v1');
-      await SecureAiServerStore(lab.store)
+      await SecureAiServerStore.before(lab.store)
           .writeReached(AiServerReached.elsewhere);
       await open();
       expect(await canConnect(), isTrue);
@@ -493,7 +561,7 @@ void main() {
   });
 
   group('"Prepare while charging" is switched off', () {
-    bool isOn() => lab.settings.values[summariesAheadSettingKey] == 'true';
+    bool isOn() => setup().isPreparing;
 
     setUp(() async {
       lab.settings.values[summariesAheadSettingKey] = 'true';
@@ -502,21 +570,25 @@ void main() {
     });
 
     test('with the server', () async {
-      await controller().remove();
+      await controller().remove(inUse()!);
       expect(isOn(), isFalse);
-      await controller().saveServer(homeAddress);
+      await controller().saveServer(inUse(), homeAddress);
       expect(isOn(), isFalse);
     });
 
     test('with another scheme, host or port', () async {
-      await controller().saveServer(_otherAddress);
+      await controller().saveServer(inUse(), _otherAddress);
       expect(isOn(), isFalse);
     });
 
     test('not with another path, token or model', () async {
-      await controller().saveServer('$homeOrigin/v2', token: 'another');
-      await controller().chooseModel('qwen3.5:4b');
-      await controller().withdrawConsent();
+      await controller().saveServer(
+        inUse(),
+        '$homeOrigin/v2',
+        token: 'another',
+      );
+      await controller().chooseModel(inUse()!, 'qwen3.5:4b');
+      await controller().withdrawConsent(inUse()!);
       expect(isOn(), isTrue);
     });
   });

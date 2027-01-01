@@ -14,6 +14,7 @@ import 'package:golpo/features/player/recap/recap_text.dart';
 import 'package:golpo/features/player/text/cover_text_switch.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_consent.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_controller.dart';
+import 'package:golpo/features/settings/ai_server/ai_source_list.dart';
 import 'package:golpo_core/golpo_core.dart';
 
 import '../../../support/player_text_harness.dart' show tabLabel;
@@ -356,7 +357,7 @@ void main() {
     await tapRecap(tester, recapBackKey);
     await appContainer(tester)
         .read(aiServerProvider.notifier)
-        .withdrawConsent();
+        .withdrawConsent(firstAiSourceId);
     await settleRecap(tester);
     await tapRecap(tester, recapFindNamesKey);
     expect(find.byKey(aiConsentSheetKey), findsOneWidget);

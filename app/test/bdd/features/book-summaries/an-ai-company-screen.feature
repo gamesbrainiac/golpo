@@ -10,3 +10,7 @@ Feature: An AI company on the screen
   Scenario: The question names the company
     When the user is asked to agree to send text to a company
     Then the question before text is sent names the company
+
+  Scenario: The key goes to no other provider
+    When the user switches from a company with a key to another provider
+    Then the key and the consent stay with the first source and the new provider receives neither

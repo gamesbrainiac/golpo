@@ -6,11 +6,14 @@ library;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/settings/ai_server/ai_ahead_section.dart';
+import 'package:golpo/features/settings/ai_server/ai_server_controller.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_text.dart';
+import 'package:golpo/features/settings/ai_server/ai_source_list.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../support/ai_server_harness.dart';
+import '../../../support/player_ui_harness.dart' show appContainer;
 
 const _secureAddress = 'https://ai.example/v1';
 
@@ -18,7 +21,11 @@ void main() {
   late AiServerLab lab;
   setUp(() async => lab = await AiServerLab.start());
 
-  String? stored() => lab.settings.values[summariesAheadSettingKey];
+  bool? stored() =>
+      AiSourceList.fromStored(lab.settings.values[aiSourcesSettingKey])
+          ?.entries
+          .single
+          .isPreparing;
 
   testWidgets('is not there without a server', (tester) async {
     await openAiServerScreen(tester, lab);
@@ -37,13 +44,13 @@ void main() {
       ),
     );
     expect(shown().value, isFalse);
-    expect(stored(), isNull);
+    expect(stored(), isFalse);
     await tapAi(tester, aiAheadSwitchKey);
     expect(shown().value, isTrue);
-    expect(stored(), 'true');
+    expect(stored(), isTrue);
     await tapAi(tester, aiAheadSwitchKey);
     expect(shown().value, isFalse);
-    expect(stored(), 'false');
+    expect(stored(), isFalse);
     expect(lab.connected, isEmpty);
   });
 
@@ -79,12 +86,15 @@ void main() {
     await openAiServerScreen(tester, lab);
     expect(find.text(aiAheadNeedsHttps), findsOneWidget);
     await tapAi(tester, aiAheadSwitchKey);
-    expect(stored(), isNull);
+    expect(stored(), isFalse);
     // One that is on all the same can be turned off.
-    await lab.settings.setBool(summariesAheadSettingKey, true);
+    await appContainer(tester)
+        .read(aiServerProvider.notifier)
+        .setPreparing(firstAiSourceId, on: true);
     await tester.pumpAndSettle();
+    expect(stored(), isTrue);
     await tapAi(tester, aiAheadSwitchKey);
-    expect(stored(), 'false');
+    expect(stored(), isFalse);
   });
 
   testWidgets('works with a company, and says that it may be charged', (
@@ -96,7 +106,7 @@ void main() {
     expect(said, allOf(contains('OpenAI'), contains('charge your account')));
     expect(find.text(said), findsOneWidget);
     await tapAi(tester, aiAheadSwitchKey);
-    expect(stored(), 'true');
+    expect(stored(), isTrue);
   });
 
   testWidgets('a screen reader hears one switch', (tester) async {

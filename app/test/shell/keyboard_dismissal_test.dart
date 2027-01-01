@@ -31,7 +31,7 @@ import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_controller.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_pickers.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_screen.dart';
-import 'package:golpo/features/settings/ai_server/ai_server_store.dart';
+import 'package:golpo/features/settings/ai_server/ai_source_list.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart'
     show InMemorySecureKeyValueStore;
@@ -229,9 +229,26 @@ final _surfaces = [
       await _tap(tester, find.byKey(aiServerModelKey));
     },
   ),
+  _Surface(
+    'name of an AI source',
+    'features/settings/ai_server/ai_server_pickers.dart',
+    aiSourceNameFieldKey,
+    (tester) async {
+      await _openAiServer(
+        tester,
+        address: homeAddress,
+        location: aiSourceLocation(firstAiSourceId),
+      );
+      await _tap(tester, find.byKey(aiSourceNameRowKey));
+    },
+  ),
 ];
 
-Future<void> _openAiServer(WidgetTester tester, {String? address}) async {
+Future<void> _openAiServer(
+  WidgetTester tester, {
+  String? address,
+  String location = aiServerLocation,
+}) async {
   final store = InMemorySecureKeyValueStore();
   if (address != null) {
     await seedAiServer(store, address: address, model: null);
@@ -241,7 +258,7 @@ Future<void> _openAiServer(WidgetTester tester, {String? address}) async {
   }
   await pumpGolpoApp(
     tester,
-    location: aiServerLocation,
+    location: location,
     overrides: [aiServerSecureStoreProvider.overrideWithValue(store)],
   );
 }

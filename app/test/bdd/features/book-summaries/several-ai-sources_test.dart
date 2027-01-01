@@ -1,7 +1,7 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
 
-@Tags(['book-summaries'])
+@Tags(['book-summaries', 'widget'])
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -21,18 +21,18 @@ void main() {
       await theNextSummaryOfAnyBookIsMadeWithItAndTheFirstOneKeepsItsKey(
         tester,
       );
-    }, tags: ['wip', 'widget']);
+    });
     testWidgets('''Each source needs its own consent''', (tester) async {
       await theUserChoosesASourceTheyHaveNotAgreedToSendTextTo(tester);
       await golpoAsksBeforeAnyTextIsSentToIt(tester);
-    }, tags: ['wip', 'widget']);
+    });
     testWidgets('''The source in use cannot be reached''', (tester) async {
       await theSourceInUseCannotBeReachedAndAnotherOneIsSaved(tester);
       await theUserIsToldSoAndNothingIsSentToTheOtherOne(tester);
-    }, tags: ['wip', 'widget']);
+    });
     testWidgets('''The server set up before is kept''', (tester) async {
       await golpoIsUpdatedWithAServerAlreadySetUp(tester);
       await itIsTheSourceInUseWithItsKeyModelContextSizeAndConsent(tester);
-    }, tags: ['wip', 'widget']);
+    });
   });
 }

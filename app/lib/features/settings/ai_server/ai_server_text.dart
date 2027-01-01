@@ -17,11 +17,18 @@ const aiServerIntro =
 // A company instead of a server of one's own (task 5.1).
 const aiServerProviderLabel = 'Where the summaries are made';
 const aiServerOwnServer = 'Your own server';
-String aiServerCompanyUnsaved(AiCompany company, {required bool drops}) =>
-    'Not saved yet. "Test connection" saves ${company.name} as the provider'
+String aiServerCompanyUnsaved(
+  AiCompany company, {
+  required bool drops,
+  bool isNew = false,
+}) =>
+    'Not saved yet${isNew ? '' : ', so what you saved before still counts'}. '
+    '"Test connection" saves ${company.name} as the provider'
     '${drops ? ', and removes the saved token or key and your consent, because '
-              'they belong to the provider before' : ''}. Until then Golpo keeps '
-    'using the one saved.';
+              'they belong to the provider before. $aiServerKeepBoth' : '.'}';
+
+/// With a change that would lose the key and the consent (D22).
+const aiServerKeepBoth = 'To keep both, add another source instead.';
 const aiServerCompanyIntro =
     'Golpo sends the text to this company over the internet, with your own '
     'key. The company may charge your account for it. Create the key on the '
@@ -51,7 +58,8 @@ const aiServerAddressHint = 'http://192.168.1.20:11434/v1';
 const aiServerUnsaved = 'Not saved yet. "Test connection" saves it.';
 const aiServerUnsavedDropsToken =
     'Not saved yet. "Test connection" saves it, and removes the saved token '
-    'and your consent, because they belong to the address before.';
+    'and your consent, because they belong to the address before. '
+    '$aiServerKeepBoth';
 
 /// The warning beside an `http` address (D17).
 const aiServerPlainHttpWarning =
@@ -158,6 +166,11 @@ const aiConsentNotSent =
 const aiConsentScope =
     'This holds for every book with a text, until you change the server or '
     'withdraw it in Settings, $aiServerTitle.';
+
+/// With several sources (D22).
+String aiConsentSource(String name) => 'Saved as "$name"';
+const aiConsentScopeSeveral =
+    'It is for this source only. Golpo asks again for every other one.';
 const aiConsentYes = 'Agree';
 const aiConsentNo = 'Not now';
 
@@ -210,6 +223,9 @@ String aiAheadLimits(TargetPlatform platform) => platform == TargetPlatform.iOS
     : 'This works while Golpo is open or playing. Android may stop it some time '
           'after you leave Golpo, and it goes on the next time.';
 
+const aiAheadOnlyInUse =
+    'This source is not in use, so nothing is prepared with it now.';
+
 /// Instead of the switch's effect with an `http` address (`mayPrepareAhead`).
 const aiAheadNeedsHttps =
     'This needs an https address. On another network, a different device can '
@@ -225,6 +241,46 @@ const aiServerRemoveYes = 'Remove';
 const aiServerCancel = 'Cancel';
 
 const aiServerRemoved = 'The server is removed.';
+
+// Several sources, one in use (D22).
+const aiSourcesIntro =
+    'All books use the source you choose here. Each source keeps its own key, '
+    'model and consent. Summaries you already have stay when you choose '
+    'another one.';
+const aiSourcesNoneInUse =
+    'No source is in use, so Golpo makes no summaries. Choose one.';
+const aiSourceInUse = 'In use for all books';
+const aiSourceNotInUse = 'Not in use for your books.';
+const aiSourceUse = 'Use for all books';
+const aiSourceNoModel = 'No model chosen yet';
+const aiSourceAdd = 'Add a source';
+const aiSourceAddAnother = 'Add another source';
+const aiSourceAddWhy =
+    'For example an AI company besides your own server. You then choose which '
+    'one your books use.';
+String aiSourceOpen(String name) => 'Settings of $name';
+const aiSourceNameLabel = 'Name';
+const aiSourceNameTitle = 'Name of this source';
+const aiSourceNameHint = 'Leave it empty for a name made by Golpo.';
+const aiSourceNameSave = 'Save name';
+const aiSourceNameInvalid = 'Enter at most 60 characters in one line.';
+const aiSourceNameTaken = 'Another source has this name already.';
+const aiSourceUnnamed = 'AI source';
+const aiSourceRemovalUnfinished =
+    'You removed this source, and Golpo does not use it any more. Something '
+    'of it could not be deleted from this device yet. Unlock the device and '
+    'remove it again.';
+const aiSourceRemoveAgain = 'Remove again';
+const aiSourceGone = 'This source is not there any more.';
+const aiSourceRemove = 'Remove this source';
+const aiSourceRemoveTitle = 'Remove this source?';
+const aiSourceRemoveBody =
+    'This removes its address, key, model and your consent from this device. '
+    'A summary that it is making is stopped. Summaries you already have stay.';
+const aiSourceRemoveInUse =
+    'Your books use this source. Afterwards none is in use until you choose '
+    'another one.';
+String aiSourceRemoved(String name) => '$name is removed.';
 const aiServerTokenRemoved = 'The token is removed.';
 const aiServerConsentWithdrawn =
     'Consent withdrawn. Golpo sends no text to this server.';

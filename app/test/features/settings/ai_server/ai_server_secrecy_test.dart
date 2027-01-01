@@ -61,12 +61,12 @@ void main() {
 
   Future<void> setUpServer() async {
     final controller = container.read(aiServerProvider.notifier);
-    await controller.saveServer(_address, token: secretToken);
-    await controller.chooseModel(_model);
-    await controller.chooseContextTokens(_context);
-    await controller.giveConsent(AiServerAddress.parse(_address));
+    final id = await controller.saveServer(null, _address, token: secretToken);
+    await controller.chooseModel(id, _model);
+    await controller.chooseContextTokens(id, _context);
+    await controller.giveConsent(id, AiServerAddress.parse(_address));
     expect(container.read(summaryModelProvider), isNotNull);
-    expect(lab.store.items, hasLength(5));
+    expect(lab.store.items, hasLength(6));
   }
 
   Future<List<String>> exportAndScan() async {
@@ -115,6 +115,7 @@ void main() {
       () async {
         await setUpServer();
         final controller = container.read(aiServerProvider.notifier);
+        final id = container.read(aiServerProvider).value!.inUse!.id;
         Future<Object?> ask() => container
             .read(summaryModelProvider)!
             .answer(instruction: 'i', text: 't');
@@ -122,23 +123,25 @@ void main() {
         lab.answer = '$secretToken $_address $_model $_context';
         for (final status in [200, 302, 401, 404, 500]) {
           lab.status = status;
-          await failing(controller.listModels);
+          await failing(() => controller.listModels(id));
           await failing(ask);
         }
         lab.down = true;
-        await failing(controller.listModels);
+        await failing(() => controller.listModels(id));
         await failing(ask);
-        await failing(() => controller.saveServer('$_address?a=1'));
+        await failing(() => controller.saveServer(id, '$_address?a=1'));
         await failing(
-          () => controller.saveServer(_address, token: '$secretToken x'),
+          () => controller.saveServer(id, _address, token: '$secretToken x'),
         );
         for (final failure in SecureStoreFailure.values) {
           lab.store.failNext(SecureStoreOperation.write, failure);
-          await failing(() => controller.chooseModel('$_model-$failure'));
+          await failing(() => controller.chooseModel(id, '$_model-$failure'));
         }
         said.addAll([
           '${container.read(aiServerProvider)}',
           '${container.read(aiServerProvider).value}',
+          '${container.read(aiServerProvider).value!.sources}',
+          '${await (await container.read(aiServerRecordProvider.future)).read()}',
           '${container.read(summaryModelProvider)}',
           '$controller',
         ]);

@@ -634,19 +634,25 @@ void main() {
       });
     }
 
-    test('another model between two parts gets none of them', () async {
-      rig.chapters = [
-        [for (var p = 1; p <= 90; p++) markedParagraph(1, p)],
-      ];
-      rig.playChapters(1);
-      final other = RecordingModel(name: 'qwen');
-      model().reply = (_) {
-        rig.model = other;
-        return 'One.';
-      };
-      expect(await rig.get(SummarySubject.chapter(0)), isA<SummaryStopped>());
-      expect(other.asked, isEmpty);
-    });
+    for (final (what, name) in [
+      ('another model', 'qwen'),
+      // Of another AI source (D22).
+      ('a model with the same name and size', 'gemma'),
+    ]) {
+      test('$what between two parts gets none of them', () async {
+        rig.chapters = [
+          [for (var p = 1; p <= 90; p++) markedParagraph(1, p)],
+        ];
+        rig.playChapters(1);
+        final other = RecordingModel(name: name);
+        model().reply = (_) {
+          rig.model = other;
+          return 'One.';
+        };
+        expect(await rig.get(SummarySubject.chapter(0)), isA<SummaryStopped>());
+        expect(other.asked, isEmpty);
+      });
+    }
 
     test('stopped before it starts, or while the last answer comes', () async {
       rig.playChapters(1);

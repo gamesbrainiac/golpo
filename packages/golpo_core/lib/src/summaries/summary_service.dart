@@ -1228,8 +1228,9 @@ final class _Writer {
     if (model == null || _first == null) {
       throw const _Ended(SummaryNeedsConsent());
     }
-    if (model.name != _first.name ||
-        model.contextTokens != _first.contextTokens) {
+    // Another one: the source was changed, or another one chosen, perhaps with
+    // the same model. Then the rest of the text is not for it (D22).
+    if (model != _first) {
       throw const _Ended(SummaryStopped());
     }
     final answer = await model.answer(

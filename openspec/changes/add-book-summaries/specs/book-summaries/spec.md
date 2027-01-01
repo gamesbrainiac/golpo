@@ -22,7 +22,7 @@ The user SHALL be able to enter the address of an AI server, an optional token a
 - **THEN** the user is told so, and the message does not contain the token
 
 ### Requirement: An AI company instead of a server of one's own
-The user SHALL be able to choose a company (OpenAI, Anthropic, Google Gemini, Groq) in place of a server of their own. For a company only a key and a model are entered; its address is fixed in Golpo and is always HTTPS. The key SHALL go only to that company's address, switching to another provider SHALL remove it and the consent, and the question before text is sent SHALL name the company. An error from the company SHALL be told in plain words without its response.
+The user SHALL be able to choose a company (OpenAI, Anthropic, Google Gemini, Groq) in place of a server of their own. For a company only a key and a model are entered; its address is fixed in Golpo and is always HTTPS. The key SHALL go only to that company's address: it stays with the source it was entered for, and a source switched to SHALL receive neither it nor the consent. Giving the same source another company or address SHALL remove both. The question before text is sent SHALL name the company. An error from the company SHALL be told in plain words without its response.
 
 #### Scenario: A company needs only a key
 - **WHEN** the user chooses a company and enters a key
@@ -30,7 +30,7 @@ The user SHALL be able to choose a company (OpenAI, Anthropic, Google Gemini, Gr
 
 #### Scenario: The key goes to no other provider
 - **WHEN** the user switches from a company with a key to another provider
-- **THEN** the key and the consent are removed and the new provider receives none
+- **THEN** the key and the consent stay with the first source and the new provider receives neither
 
 #### Scenario: The question names the company
 - **WHEN** the user is asked to agree to send text to a company
@@ -168,7 +168,7 @@ The user SHALL be able to choose a context size of up to 1,000,000 tokens.
 - **THEN** the chapter is sent in one request and is not cut into parts
 
 ### Requirement: Several AI sources
-The user SHALL be able to save several AI sources and choose the one that is used for all books. A key and a consent SHALL belong to one source and never be used for another.
+The user SHALL be able to save several AI sources and choose the one that is used for all books. A key, a consent, its withdrawal, the model, the context size and "Prepare while charging" SHALL belong to one source and never be used for another, also when two sources have the same address. Golpo SHALL NOT change to another source by itself. Removing a source SHALL delete its key first, and when it was in use none SHALL be in use until the user chooses one.
 
 #### Scenario: Another source is chosen
 - **WHEN** two sources are saved and the user chooses the other one

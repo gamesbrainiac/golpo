@@ -18,6 +18,7 @@ import 'package:golpo/features/settings/ai_server/ai_server_consent.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_controller.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_local_network.dart';
 import 'package:golpo/features/settings/ai_server/ai_server_screen.dart';
+import 'package:golpo/features/settings/ai_server/ai_source_list.dart';
 import 'package:golpo/platform/local_network/local_network_access.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -86,7 +87,9 @@ void main() {
       ]) {
         expect(find.byKey(key).hitTestable(), findsOneWidget, reason: '$key');
       }
-      await appContainer(tester).read(aiServerProvider.notifier).remove();
+      await appContainer(tester)
+          .read(aiServerProvider.notifier)
+          .remove(firstAiSourceId);
       await settleRecap(tester);
       expect(find.byKey(playerTabRecapKey), findsNothing);
       expect(find.byKey(playerCoverKey), findsOneWidget);
@@ -397,9 +400,16 @@ void main() {
 
   group('the model comes from the settings of this moment:', () {
     for (final (name, change) in [
-      ('consent withdrawn', (AiServerController c) => c.withdrawConsent()),
-      ('server removed', (AiServerController c) => c.remove()),
-      ('another model', (AiServerController c) => c.chooseModel('qwen3.5')),
+      (
+        'consent withdrawn',
+        (AiServerController c) => c.withdrawConsent(firstAiSourceId),
+      ),
+      ('server removed', (AiServerController c) => c.remove(firstAiSourceId)),
+      (
+        'another model',
+        (AiServerController c) => c.chooseModel(firstAiSourceId, 'qwen3.5'),
+      ),
+      ('another source', (AiServerController c) => c.use('other')),
     ]) {
       testWidgets('$name ends the running request and sends no other', (
         tester,
@@ -407,6 +417,7 @@ void main() {
         // Never answered: only the model of the settings can end it.
         holdAnswers();
         await openRecapPlayer(tester);
+        await addRecapSource(tester, 'other');
         await openRecapTab(tester);
         await tapRecap(tester, recapWriteKey);
         expect(find.byKey(recapStopKey), findsOneWidget);
@@ -432,7 +443,7 @@ void main() {
       unawaited(
         ProviderScope.containerOf(tester.element(find.byType(FullScreenPlayer)))
             .read(aiServerProvider.notifier)
-            .chooseModel('qwen3.5'),
+            .chooseModel(firstAiSourceId, 'qwen3.5'),
       );
       await settleRecap(tester);
       await tapRecap(tester, recapChapterKey(0));
