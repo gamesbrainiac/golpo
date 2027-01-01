@@ -56,9 +56,7 @@ extension PreservedBookData on LibraryDatabase {
   /// with its text.
   Future<void> dropSummaries(String bookId) async {
     await (delete(bookSummaries)..where((t) => t.bookId.equals(bookId))).go();
-    await (delete(
-      chapterNameRows,
-    )..where((t) => t.bookId.equals(bookId))).go();
+    await (delete(chapterNameRows)..where((t) => t.bookId.equals(bookId))).go();
     await (delete(joinedNameRows)..where((t) => t.bookId.equals(bookId))).go();
   }
 
