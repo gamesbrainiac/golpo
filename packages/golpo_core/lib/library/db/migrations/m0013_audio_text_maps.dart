@@ -1,13 +1,14 @@
-/// Schema v13: maps between the audio and the text of a book, and the words
-/// heard while one is made (follow-the-audio design D4).
+/// Schema v13: maps between the audio and the text of a book
+/// (follow-the-audio design D4).
 library;
 
 import 'library_migration.dart';
 
-/// Step 12 -> 13: creates `audio_text_map_books`, `audio_text_maps` and
-/// `heard_pieces`, all empty. Nothing existing is touched. They go with the
-/// book, its text and its audio files by cascades, and are not in a library
-/// backup: a map can be made again, and words heard are never written there.
+/// Step 12 -> 13: creates `audio_text_map_books` and `audio_text_maps`, both
+/// empty. Nothing existing is touched. They go with the book, its text and its
+/// audio files by cascades, and are not in a library backup: a map can be made
+/// again. The words heard while one is made are not in the database at all,
+/// because the device's own backup copies it: `heard_file` names their file.
 const LibraryMigrationStep m0013AudioTextMaps = LibraryMigrationStep(
   toVersion: 13,
   name: 'm0013_audio_text_maps',
@@ -31,14 +32,10 @@ Future<void> _apply(MigrationContext db) async {
     'NULL, "done" INTEGER NOT NULL DEFAULT 0 CHECK ("done" IN (0, 1)), '
     '"starts" INTEGER NOT NULL DEFAULT 0 CHECK("starts" >= 0), "left_out" '
     'INTEGER NOT NULL DEFAULT 0 CHECK ("left_out" IN (0, 1)), "version" '
-    'INTEGER NULL, "body" BLOB NULL, PRIMARY KEY ("part_id"), '
+    'INTEGER NULL, "body" BLOB NULL, "heard_file" TEXT NULL, '
+    'PRIMARY KEY ("part_id"), '
     'CHECK (("version" IS NULL) = ("body" IS NULL)), '
-    'CHECK ("done" = 0 OR "body" IS NOT NULL))',
-  );
-  await db.execute(
-    'CREATE TABLE "heard_pieces" ("part_id" TEXT NOT NULL REFERENCES '
-    'audio_text_maps (part_id) ON DELETE CASCADE, "from_ms" INTEGER NOT NULL '
-    'CHECK("from_ms" >= 0), "to_ms" INTEGER NOT NULL, "body" BLOB NOT NULL, '
-    'PRIMARY KEY ("part_id", "from_ms"), CHECK ("to_ms" > "from_ms"))',
+    'CHECK ("done" = 0 OR "body" IS NOT NULL), '
+    'CHECK ("done" = 0 OR "heard_file" IS NULL))',
   );
 }

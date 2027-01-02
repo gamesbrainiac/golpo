@@ -27,6 +27,7 @@ void main() {
       'file/$downloadsDirectoryName',
       'file/${LibraryDeleter.pendingDirectory}',
       'file/$speechDataDirectoryName',
+      'file/$heardWordsDirectoryName',
     };
 
     test('the required set is what the app lists for iOS too', () {
@@ -110,6 +111,7 @@ void main() {
         '/root/support/Downloads',
         '/root/support/PendingDelete',
         '/root/support/SpeechData',
+        '/root/support/HeardWords',
       ]);
     });
 

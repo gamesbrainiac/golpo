@@ -1,4 +1,4 @@
-/// The words of a piece as bytes, one row of `heard_pieces`.
+/// The words of a piece as bytes, one record of a `HeardWordLog`.
 ///
 /// `GHWD`, a version byte, then numbers as variable-length integers (7 bits a
 /// byte, low bits first): start and length of the piece, number of words; for

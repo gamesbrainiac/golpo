@@ -34,7 +34,6 @@ part 'library_database.g.dart';
     JoinedNameRows,
     AudioTextMapBooks,
     AudioTextMaps,
-    HeardPieceRows,
   ],
 )
 class LibraryDatabase extends _$LibraryDatabase {

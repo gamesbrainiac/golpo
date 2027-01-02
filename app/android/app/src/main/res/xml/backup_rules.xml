@@ -9,7 +9,8 @@
      Audio, covers, companion texts, downloads and delete markers (task
      LIB-119, add-library design decision 16) are large or can be got again,
      and the Auto Backup quota is 25 MB: one big library would fail the whole
-     backup. All live under files/ (the storage root). The database, settings
+     backup. HeardWords holds words of books (follow-the-audio design D8).
+     All live under files/ (the storage root). The database, settings
      and plugin bundles stay backed up. -->
 <full-backup-content>
     <exclude domain="sharedpref" path="FlutterSecureStorage.xml"/>
@@ -23,4 +24,5 @@
     <exclude domain="file" path="Downloads"/>
     <exclude domain="file" path="PendingDelete"/>
     <exclude domain="file" path="SpeechData"/>
+    <exclude domain="file" path="HeardWords"/>
 </full-backup-content>

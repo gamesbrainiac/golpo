@@ -8,7 +8,8 @@
      (locate-by-listening design D6), which is no fact about another one. Audio, covers, companion texts, downloads and
      delete markers (files/ domain, task LIB-119) are excluded from both: a
      transferred database would point at them either way, the same as after a
-     library backup export, which never carries audio. -->
+     library backup export, which never carries audio. HeardWords holds words
+     of books (follow-the-audio design D8). -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="FlutterSecureStorage.xml"/>
@@ -22,6 +23,7 @@
         <exclude domain="file" path="Downloads"/>
         <exclude domain="file" path="PendingDelete"/>
         <exclude domain="file" path="SpeechData"/>
+        <exclude domain="file" path="HeardWords"/>
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="FlutterSecureStorage.xml"/>
@@ -35,5 +37,6 @@
         <exclude domain="file" path="Downloads"/>
         <exclude domain="file" path="PendingDelete"/>
         <exclude domain="file" path="SpeechData"/>
+        <exclude domain="file" path="HeardWords"/>
     </device-transfer>
 </data-extraction-rules>

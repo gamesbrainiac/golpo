@@ -5,6 +5,7 @@ library;
 
 import 'package:drift/native.dart';
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/library_import_io.dart';
 import 'package:test/test.dart';
 
 import '../../support/map_store_support.dart';
@@ -19,7 +20,10 @@ void main() {
       final db = LibraryDatabase(NativeDatabase.memory());
       addTearDown(db.close);
       return (
-        DriftAudioTextMapStore(db),
+        DriftAudioTextMapStore(
+          db,
+          IoHeardWordFiles(heardWordsDirectory().path),
+        ),
         (durations, {textId = 'text'}) =>
             putMapBook(db, 'b', fileDurationsMs: durations, textId: textId),
       );

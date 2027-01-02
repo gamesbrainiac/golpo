@@ -3250,13 +3250,24 @@
             "default_dart": null,
             "default_client_dart": null,
             "dsl_features": []
+          },
+          {
+            "name": "heard_file",
+            "getter_name": "heardFile",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
           }
         ],
         "is_virtual": false,
         "without_rowid": false,
         "constraints": [
           "CHECK ((\"version\" IS NULL) = (\"body\" IS NULL))",
-          "CHECK (\"done\" = 0 OR \"body\" IS NOT NULL)"
+          "CHECK (\"done\" = 0 OR \"body\" IS NOT NULL)",
+          "CHECK (\"done\" = 0 OR \"heard_file\" IS NULL)"
         ],
         "explicit_pk": [
           "part_id"
@@ -3265,104 +3276,6 @@
     },
     {
       "id": 24,
-      "references": [
-        23
-      ],
-      "type": "table",
-      "data": {
-        "name": "heard_pieces",
-        "was_declared_in_moor": false,
-        "columns": [
-          {
-            "name": "part_id",
-            "getter_name": "partId",
-            "moor_type": "string",
-            "nullable": false,
-            "customConstraints": null,
-            "defaultConstraints": "REFERENCES audio_text_maps (part_id) ON DELETE CASCADE",
-            "dialectAwareDefaultConstraints": {
-              "sqlite": "REFERENCES audio_text_maps (part_id) ON DELETE CASCADE"
-            },
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": [
-              {
-                "foreign_key": {
-                  "to": {
-                    "table": "audio_text_maps",
-                    "column": "part_id"
-                  },
-                  "initially_deferred": false,
-                  "on_update": null,
-                  "on_delete": "cascade"
-                }
-              }
-            ]
-          },
-          {
-            "name": "from_ms",
-            "getter_name": "fromMs",
-            "moor_type": "int",
-            "nullable": false,
-            "customConstraints": null,
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": [
-              {
-                "check": {
-                  "dart_expression": {
-                    "elements": [
-                      "const ",
-                      {
-                        "lexeme": "CustomExpression",
-                        "import_uri": "package:drift/src/runtime/query_builder/query_builder.dart"
-                      },
-                      "<",
-                      {
-                        "lexeme": "bool",
-                        "import_uri": "dart:core"
-                      },
-                      ">('\"from_ms\" >= 0')"
-                    ]
-                  }
-                }
-              }
-            ]
-          },
-          {
-            "name": "to_ms",
-            "getter_name": "toMs",
-            "moor_type": "int",
-            "nullable": false,
-            "customConstraints": null,
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": []
-          },
-          {
-            "name": "body",
-            "getter_name": "body",
-            "moor_type": "blob",
-            "nullable": false,
-            "customConstraints": null,
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": []
-          }
-        ],
-        "is_virtual": false,
-        "without_rowid": false,
-        "constraints": [
-          "CHECK (\"to_ms\" > \"from_ms\")"
-        ],
-        "explicit_pk": [
-          "part_id",
-          "from_ms"
-        ]
-      }
-    },
-    {
-      "id": 25,
       "references": [
         0
       ],
@@ -3385,7 +3298,7 @@
       }
     },
     {
-      "id": 26,
+      "id": 25,
       "references": [
         0
       ],
@@ -3404,7 +3317,7 @@
       }
     },
     {
-      "id": 27,
+      "id": 26,
       "references": [
         0
       ],
@@ -3423,7 +3336,7 @@
       }
     },
     {
-      "id": 28,
+      "id": 27,
       "references": [
         0
       ],
@@ -3442,7 +3355,7 @@
       }
     },
     {
-      "id": 29,
+      "id": 28,
       "references": [
         1
       ],
@@ -3465,7 +3378,7 @@
       }
     },
     {
-      "id": 30,
+      "id": 29,
       "references": [
         3
       ],
@@ -3488,7 +3401,7 @@
       }
     },
     {
-      "id": 31,
+      "id": 30,
       "references": [
         4
       ],
@@ -3507,7 +3420,7 @@
       }
     },
     {
-      "id": 32,
+      "id": 31,
       "references": [
         6
       ],
@@ -3526,7 +3439,7 @@
       }
     },
     {
-      "id": 33,
+      "id": 32,
       "references": [
         6
       ],
@@ -3549,7 +3462,7 @@
       }
     },
     {
-      "id": 34,
+      "id": 33,
       "references": [
         10
       ],
@@ -3572,7 +3485,7 @@
       }
     },
     {
-      "id": 35,
+      "id": 34,
       "references": [
         12
       ],
@@ -3591,7 +3504,7 @@
       }
     },
     {
-      "id": 36,
+      "id": 35,
       "references": [
         13
       ],
@@ -3610,7 +3523,7 @@
       }
     },
     {
-      "id": 37,
+      "id": 36,
       "references": [
         13
       ],
@@ -3846,16 +3759,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"audio_text_maps\" (\"part_id\" TEXT NOT NULL REFERENCES book_parts (id) ON DELETE CASCADE, \"book_id\" TEXT NOT NULL REFERENCES audio_text_map_books (book_id) ON DELETE CASCADE, \"audio_print\" TEXT NOT NULL, \"done\" INTEGER NOT NULL DEFAULT 0 CHECK (\"done\" IN (0, 1)), \"starts\" INTEGER NOT NULL DEFAULT 0 CHECK(\"starts\" >= 0), \"left_out\" INTEGER NOT NULL DEFAULT 0 CHECK (\"left_out\" IN (0, 1)), \"version\" INTEGER NULL, \"body\" BLOB NULL, PRIMARY KEY (\"part_id\"), CHECK ((\"version\" IS NULL) = (\"body\" IS NULL)), CHECK (\"done\" = 0 OR \"body\" IS NOT NULL));"
-        }
-      ]
-    },
-    {
-      "name": "heard_pieces",
-      "sql": [
-        {
-          "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"heard_pieces\" (\"part_id\" TEXT NOT NULL REFERENCES audio_text_maps (part_id) ON DELETE CASCADE, \"from_ms\" INTEGER NOT NULL CHECK(\"from_ms\" >= 0), \"to_ms\" INTEGER NOT NULL, \"body\" BLOB NOT NULL, PRIMARY KEY (\"part_id\", \"from_ms\"), CHECK (\"to_ms\" > \"from_ms\"));"
+          "sql": "CREATE TABLE IF NOT EXISTS \"audio_text_maps\" (\"part_id\" TEXT NOT NULL REFERENCES book_parts (id) ON DELETE CASCADE, \"book_id\" TEXT NOT NULL REFERENCES audio_text_map_books (book_id) ON DELETE CASCADE, \"audio_print\" TEXT NOT NULL, \"done\" INTEGER NOT NULL DEFAULT 0 CHECK (\"done\" IN (0, 1)), \"starts\" INTEGER NOT NULL DEFAULT 0 CHECK(\"starts\" >= 0), \"left_out\" INTEGER NOT NULL DEFAULT 0 CHECK (\"left_out\" IN (0, 1)), \"version\" INTEGER NULL, \"body\" BLOB NULL, \"heard_file\" TEXT NULL, PRIMARY KEY (\"part_id\"), CHECK ((\"version\" IS NULL) = (\"body\" IS NULL)), CHECK (\"done\" = 0 OR \"body\" IS NOT NULL), CHECK (\"done\" = 0 OR \"heard_file\" IS NULL));"
         }
       ]
     },

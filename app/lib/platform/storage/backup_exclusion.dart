@@ -8,7 +8,9 @@ import 'package:path/path.dart' as p;
 /// The directories under the storage root that the platforms' own device
 /// backups leave out (add-library design decision 16, task 1.19): imported
 /// audio, covers, companion texts, downloads (including partial files),
-/// the delete markers and the speech data of follow-the-audio. Each is large or can be obtained again.
+/// the delete markers and the speech data of follow-the-audio. Each is large or
+/// can be obtained again. The words heard while a map is made are left out
+/// because they are content of a book (follow-the-audio design D8).
 ///
 /// Derived from the constants the code writes with, so a rename moves the
 /// platform rules' test with it. `android/app/src/main/res/xml/backup_rules.xml`
@@ -23,6 +25,7 @@ const backupExcludedDirectories = <String>[
   downloadsDirectoryName,
   LibraryDeleter.pendingDirectory,
   speechDataDirectoryName,
+  heardWordsDirectoryName,
 ];
 
 /// Marks directories as excluded from the platform's backup.

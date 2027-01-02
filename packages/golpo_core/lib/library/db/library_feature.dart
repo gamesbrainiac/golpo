@@ -68,7 +68,6 @@ const Set<String> coreLibraryTableNames = {
   'joined_names',
   'audio_text_map_books',
   'audio_text_maps',
-  'heard_pieces',
   'book_parts',
   'linked_grants',
   'chapters',

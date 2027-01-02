@@ -76,7 +76,7 @@ Asserted by `app/test/platform/config_assertions_test.dart` (backup rules) and `
 
 ## Device backups: what is left out (LIB-119)
 
-Design decision 16 of `add-library`: audio and covers are not carried by the platforms' own backups. Auto Backup has a 25 MB quota and one big library would fail the whole backup with the small important data in it. The same rule covers the other large or re-obtainable directories. All are under the storage root (`path_provider` application support: Android `files/`, iOS `Library/Application Support/`). The names come from `backupExcludedDirectories` (`app/lib/platform/storage/backup_exclusion.dart`), built from `ImportLayout`, `TextIngestLayout`, `downloadsDirectoryName` and `LibraryDeleter`.
+Design decision 16 of `add-library`: audio and covers are not carried by the platforms' own backups. Auto Backup has a 25 MB quota and one big library would fail the whole backup with the small important data in it. The same rule covers the other large or re-obtainable directories. All are under the storage root (`path_provider` application support: Android `files/`, iOS `Library/Application Support/`). The names come from `backupExcludedDirectories` (`app/lib/platform/storage/backup_exclusion.dart`), built from `ImportLayout`, `TextIngestLayout`, `downloadsDirectoryName`, `LibraryDeleter`, `speechDataDirectoryName` and `heardWordsDirectoryName`.
 
 | Directory | Holds | Android domain | iOS directory | Left out? |
 |---|---|---|---|---|
@@ -86,6 +86,7 @@ Design decision 16 of `add-library`: audio and covers are not carried by the pla
 | `Downloads/` | partial (`.part`) and staged files of both engines | `file` | Application Support | yes |
 | `PendingDelete/` | markers of books whose files are still to be removed | `file` | Application Support | yes |
 | `SpeechData/` | speech data of follow-the-audio, downloaded after a question | `file` | Application Support | yes |
+| `HeardWords/` | the words heard for maps between audio and text that are not done, one file with a random name for each audio file; gone when the map is done | `file` | Application Support | yes (content of a book, not because of its size) |
 | `golpo_library.sqlite` (and `-wal`, `-shm`) | the library database, settings, positions, plugin install records | `file` | Application Support | no (about 5 MB for 5,000 books) |
 | `plugins/` | installed plugin bundles (the install rows are in the database, which would disagree with a restore that lacked the files) | `file` | Application Support | no (small) |
 | `media/` | default artwork, redrawn when missing | `file` | Application Support | no (tiny) |
@@ -95,7 +96,7 @@ Design decision 16 of `add-library`: audio and covers are not carried by the pla
 | watched folder | the user's own files | iOS: `Documents`; Android: a folder the user picked | | not touched (the user's files) |
 
 - **Android.** `backup_rules.xml` (Auto Backup, 11 and lower) and both sections (`cloud-backup`, `device-transfer`) of `data_extraction_rules.xml` carry the same `<exclude domain="file" path="...">` lines, beside the secure-storage ones. Both flavours use these files (no flavour has its own `res/xml`). Device-to-device transfer leaves the audio out too: the design is silent, the database would point at missing files either way, and the library's own backup export never carries audio.
-- **iOS.** There is no Info.plist key. `AppStorageRoot.resolve()` calls the channel `me.nafiulis.golpo/backup_exclusion` (`exclude`, Swift `BackupExclusion` in `AppDelegate.swift`) at every start; it creates each directory when missing and sets `isExcludedFromBackup`. The flag is lost when a directory is deleted and recreated, so it is applied at every launch, not only once. No code deletes these top-level directories today.
+- **iOS.** There is no Info.plist key. `AppStorageRoot.resolve()` calls the channel `me.nafiulis.golpo/backup_exclusion` (`exclude`, Swift `BackupExclusion` in `AppDelegate.swift`) at every start; it creates each directory when missing and sets `isExcludedFromBackup`. The flag is lost when a directory is deleted and recreated, so it is applied at every launch, not only once. No code deletes these top-level directories today; `IoHeardWordFiles` deletes files in `HeardWords/`, never the directory.
 - **Not covered.** iOS excludes only the directories that exist at start or are created by the call; the zip and text staging directories (`.golpo-zip-staging`, `.golpo-text-staging`) are transient and not flagged, on Android they are inside no excluded path either. Moving data is out of scope.
 
 Asserted by `app/test/platform/backup_exclusion_test.dart` (both XML files, every section, the names against the Dart constants, and the iOS channel with a fake). Not observable without a device: that `bmgr` really leaves the paths out and that `isExcludedFromBackup` is set on the real directories (owner checks: `adb shell bmgr backupnow me.nafiulis.golpo` and `adb shell dumpsys backup` for Android; for iOS, check the Settings > iCloud > Manage Storage backup size, or read the resource value in a debug build).

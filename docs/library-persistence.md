@@ -56,12 +56,18 @@ companion text tables and the `companionTexts` backup section in use), [chapter-
 | `chapter_names` (v12) | the people and places an AI found in one chapter: `book_id` and `text_chapter` (the key), how far the text reached (`audio_chapter`, `block_end`), `model`, `fingerprint` of the text and the instruction, `body` (JSON; an empty list when there are none), `created_at`. Any unlink of the text removes them | `book_id`, cascade |
 | `joined_names` (v12) | the same joined over the chapters heard, one row per book: `book_id` (the key), `model`, `fingerprint` of the chapters and the instruction, `body` (JSON: the chapters, and each person or place with its names and lines), `created_at`. Any unlink of the text removes it | `book_id`, cascade |
 | `audio_text_map_books` (v13) | a book whose audio is laid beside its text by listening: `book_id` (the key), `text_id`, `text_print` (SHA-256 and converter version of the text), `stopped` by the listener, `refusal` with `refused_audio` (why text and audio do not fit, and for which files). Any unlink of the text removes it | `book_id` and `text_id`, cascade; `text_id` follows an update |
-| `audio_text_maps` (v13) | the map of one audio file: `part_id` (the key), `book_id`, `audio_print` (length and size of the file), `done`, `starts` and `left_out` (files that brought the app down), `version` and `body` (times and numbers of words, no words) | `part_id` to `book_parts` and `book_id` to `audio_text_map_books`, cascade |
-| `heard_pieces` (v13) | the words heard so far in a file whose map is not done: `part_id` and `from_ms` (the key), `to_ms`, `body`. Deleted when the map is done. In no library backup and no log; the device's own backup copies the whole database file and so has them while a map is half done | `part_id` to `audio_text_maps`, cascade |
+| `audio_text_maps` (v13) | the map of one audio file: `part_id` (the key), `book_id`, `audio_print` (length and size of the file), `done`, `starts` and `left_out` (files that brought the app down), `version` and `body` (times and numbers of words, no words), `heard_file` (the random name of the file with the words heard so far, null when done) | `part_id` to `book_parts` and `book_id` to `audio_text_map_books`, cascade |
 
-Deleting a book therefore removes its parts, chapters, details, progress, played audio, summaries, people and places, audio maps and words heard, queue entry, text matches, reading position,
+Deleting a book therefore removes its parts, chapters, details, progress, played audio, summaries, people and places, audio maps, queue entry, text matches, reading position,
 correction points, places found by listening and the download entry that targets it. It does not delete files: that is
 `LibraryDeleter`, which deletes only what Golpo copied into its own storage and never a linked file.
+
+**Words heard** while a map is made are not in the database, because the device's own backup copies the whole file. They
+are in `HeardWords/` under the storage root, which both platforms leave out of it (`docs/platform-config.md`): one file
+for each audio file whose map is not done, named by `audio_text_maps.heard_file`. A file that no row names is never read.
+`DriftAudioTextMapStore` deletes it when it hears that the row went, and `cleanUp()` at the start of the app. The form of
+the files is in `heard_word_log.dart`. A device restored from a backup has the rows without the files: what was not done
+is listened to again.
 
 **Details of a book** are read with `LibraryRepository.getMetadata`, edited with `updateBookDetails`, filled with
 `fillMissingDetails` and taken back with `removePluginDetails`. The order of trust is user, file, plugin. A
@@ -373,6 +379,7 @@ Verified against the code and the owner decisions in `openspec/config.yaml`:
 | Audio files | never written; the backup holds paths relative to the storage root and linked references |
 | The play queue (`play_queue`) | not a section; owner decision of 2026-12-25 |
 | Places found by listening (`text_heard_points`) | not in the `companionTexts` section: they can be found again |
+| Maps between audio and text, and words heard for them | not a section: they can be made again. The words are not in the database either |
 | Acquisition history (`acquisition_attempts`) | not a section; the importer creates none and keeps the device's |
 | Search history (`recent_searches`) and `search.*` settings | table not a section; `isBackupSettingExcluded` drops `search.` keys |
 | Download network settings | `downloads.wifiOnly` and `downloads.network.<pluginId>` dropped; other `downloads.` keys stay. The download queue tables are not a section |

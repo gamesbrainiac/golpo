@@ -5,33 +5,41 @@
 library;
 
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/library_import_io.dart';
 import 'package:test/test.dart';
 
 import '../../support/companion_backup_device.dart';
 import '../../support/map_store_support.dart';
 
-const _tables = ['audio_text_map_books', 'audio_text_maps', 'heard_pieces'];
+const _tables = ['audio_text_map_books', 'audio_text_maps'];
 
 void main() {
   late CompanionBackupDevice device;
   late LibraryDatabase db;
   late DriftAudioTextMapStore store;
+  late Directory words;
+  late _Files files;
 
   setUp(() {
     device = CompanionBackupDevice();
     db = device.db;
-    store = DriftAudioTextMapStore(db);
+    words = heardWordsDirectory();
+    files = _Files(IoHeardWordFiles(words.path));
+    store = DriftAudioTextMapStore(db, files);
   });
   tearDown(() => device.close());
 
+  /// Rows of the two tables, and files with words.
   Future<List<int>> counts() async => [
     for (final t in _tables)
       (await db.customSelect('SELECT COUNT(*) AS n FROM $t').getSingle())
           .read<int>('n'),
+    filesIn(words).length,
   ];
 
   /// Book [id] with a linked text and one file of two minutes, half of which
@@ -96,7 +104,12 @@ void main() {
         await begun('y');
         expect(await counts(), [2, 2, 2]);
         await go();
-        // Without the store being asked.
+        // Without the store being asked: the rows at once, the file when the
+        // store hears of it.
+        expect((await counts()).take(2), [1, 1]);
+        while (filesIn(words).length > 1) {
+          await Future<void>.delayed(const Duration(milliseconds: 1));
+        }
         expect(await counts(), [1, 1, 1]);
         expect(await map('y'), isNotNull);
       });
@@ -186,24 +199,22 @@ void main() {
   });
 
   group('damaged bytes', () {
-    Future<void> damage(String table) async {
-      final body =
-          (await db.customSelect('SELECT body FROM $table').getSingle())
-              .read<Uint8List>('body');
+    Future<void> damage() async {
+      final body = (await db.select(db.audioTextMaps).getSingle()).body!;
       body[body.length ~/ 2] ^= 4;
-      await db.customStatement('UPDATE $table SET body = ?', [body]);
+      await db.customStatement('UPDATE audio_text_maps SET body = ?', [body]);
     }
 
     test('of a finished map: the file is listened to again', () async {
       await finished();
-      await damage('audio_text_maps');
+      await damage();
       expect(await map(), isNull);
       expect((await store.status('x')).state, BookMapState.notBegun);
     });
 
     test('of a map in part: the words heard stay', () async {
       final basis = await begun();
-      await damage('audio_text_maps');
+      await damage();
       expect(await map(), isNull);
       expect(await store.heard(basis), hasLength(1));
       expect((await store.status('x')).state, BookMapState.inPart);
@@ -215,9 +226,10 @@ void main() {
         basis,
         const HeardPiece(file: 0, fromMs: 60000, toMs: 90000, words: []),
       );
-      await db.customStatement(
-        "UPDATE heard_pieces SET body = x'00' WHERE from_ms = 0",
-      );
+      final file = words.listSync().single as File;
+      final bytes = file.readAsBytesSync();
+      bytes[latin1.decode(bytes).indexOf('secret')] ^= 1;
+      file.writeAsBytesSync(bytes);
       expect([for (final p in await store.heard(basis)) p.fromMs], [60000]);
       expect((await store.status('x')).heardMs, 30000);
       expect(await store.keepHeard(basis, minuteOf(0, 0)), isTrue);
@@ -252,23 +264,229 @@ void main() {
     expect(await points(), before);
   });
 
-  test('an error of the database names no word', () async {
-    final basis = await begun();
-    await db.customStatement(
-      'CREATE TRIGGER broken BEFORE INSERT ON heard_pieces BEGIN '
-      "SELECT RAISE(ABORT, 'disk'); END",
-    );
-    Object? error;
-    try {
-      await store.keepHeard(basis, minuteOf(0, 1, 'secret'));
-    } on Object catch (e) {
-      error = e;
+  group('the database has no word', () {
+    test('in any of its bytes', () async {
+      await begun();
+      final copy = '${words.parent.path}/copy.sqlite';
+      await db.customStatement('VACUUM INTO ?', [copy]);
+      final bytes = latin1.decode(File(copy).readAsBytesSync());
+      expect(bytes, contains('audio_text_maps'));
+      expect(bytes, isNot(contains('secret')));
+      final MapEntry(key: name, value: kept) = filesIn(words).entries.single;
+      expect(latin1.decode(kept), contains('secret'));
+      expect(name, matches(RegExp(r'^[0-9a-f]{32}$')));
+      expect(bytes, contains(name));
+    });
+
+    test('and when it comes back without the files, the audio is listened to '
+        'again', () async {
+      final basis = await begun();
+      words.deleteSync(recursive: true);
+      store = DriftAudioTextMapStore(db, files);
+      expect(await store.heard(basis), isEmpty);
+      expect((await store.status('x')).heardMs, 0);
+      expect(await store.keepHeard(basis, minuteOf(0, 0, 'again')), isTrue);
+      expect(await store.heard(basis), hasLength(1));
+    });
+  });
+
+  group('an app that was killed', () {
+    /// The next start, with the files as they were before in [lost].
+    Future<void> restart([Map<String, Uint8List> lost = const {}]) async {
+      await store.close();
+      for (final MapEntry(key: name, value: bytes) in lost.entries) {
+        File('${words.path}/$name').writeAsBytesSync(bytes);
+      }
+      store = DriftAudioTextMapStore(db, files);
     }
-    expect('$error', contains('disk'));
-    expect('$error', isNot(contains('secret')));
-    expect(
-      '$error',
-      isNot(contains('${utf8.encode('secret')}'.substring(1, 12))),
+
+    for (final (name, go) in <(String, Future<void> Function(MapBasis))>[
+      (
+        'the map was done',
+        (basis) => store.keepMap(
+          basis,
+          BookAudioMap([evenMap(1, 200, durationMs: 120000)]),
+          done: {0},
+        ),
+      ),
+      ('the book was deleted', (_) => device.repo.delete('y')),
+      (
+        'text and audio did not fit',
+        (basis) => store.refuse(basis, MapRefusal.otherText),
+      ),
+      ('the feature was turned off', (_) => store.forgetUnfinished()),
+    ]) {
+      test('between the two steps when $name: the words are never read again '
+          'and go at the start', () async {
+        final basis = await begun('y');
+        final before = filesIn(words);
+        expect(before, hasLength(1));
+        await go(basis);
+        await restart(before);
+        expect(await store.heard(basis), isEmpty);
+        expect(filesIn(words), hasLength(1));
+        await store.cleanUp();
+        expect(filesIn(words), isEmpty);
+      });
+    }
+
+    test('before the row of a new file was there', () async {
+      final basis = await begun();
+      await restart({'0123456789abcdef0123456789abcdef': Uint8List(50)});
+      await store.cleanUp();
+      expect(filesIn(words), hasLength(1));
+      expect(await store.heard(basis), hasLength(1));
+    });
+
+    test('in the middle of a piece loses that piece only', () async {
+      final basis = await begun();
+      final file = words.listSync().single as File;
+      final first = file.lengthSync();
+      await store.keepHeard(basis, minuteOf(0, 1, 'second minute'));
+      final whole = file.readAsBytesSync();
+      for (var n = first; n < whole.length; n++) {
+        await restart({
+          file.uri.pathSegments.last: Uint8List.sublistView(whole, 0, n),
+        });
+        expect(
+          [for (final p in await store.heard(basis)) p.fromMs],
+          [0],
+          reason: '$n of ${whole.length} bytes',
+        );
+        await store.keepHeard(basis, minuteOf(0, 1, 'second minute'));
+        expect(file.readAsBytesSync(), whole);
+      }
+    });
+  });
+
+  group('when the disk is full', () {
+    test('in the middle of a piece, the ones before stay and it can be kept '
+        'later', () async {
+      final basis = await begun();
+      final before = filesIn(words);
+      for (final cutBack in [true, false]) {
+        files
+          ..room = 20
+          ..canCutBack = cutBack;
+        await expectLater(
+          store.keepHeard(basis, minuteOf(0, 1, 'secret')),
+          throwsA(
+            isA<FileSystemException>().having(
+              (e) => '$e',
+              'text',
+              isNot(contains('secret')),
+            ),
+          ),
+        );
+        if (cutBack) expect(filesIn(words), before);
+        expect(await store.heard(basis), hasLength(1));
+        expect((await store.status('x')).heardMs, 60000);
+      }
+      files
+        ..room = null
+        ..canCutBack = true;
+      expect(await store.keepHeard(basis, minuteOf(0, 1)), isTrue);
+      expect(await store.heard(basis), hasLength(2));
+    });
+
+    test('for the database only, the piece is not kept either', () async {
+      final basis = await begun();
+      final before = filesIn(words);
+      // Inside the transaction of the piece: its commit fails.
+      files.after = () async {
+        await db.customStatement('PRAGMA defer_foreign_keys = ON');
+        await db.customStatement(
+          "UPDATE audio_text_maps SET book_id = 'nobody'",
+        );
+      };
+      await expectLater(
+        store.keepHeard(basis, minuteOf(0, 1)),
+        throwsA(anything),
+      );
+      files.after = null;
+      expect(filesIn(words), before);
+      expect(await store.keepHeard(basis, minuteOf(0, 1)), isTrue);
+      expect(await store.heard(basis), hasLength(2));
+    });
+
+    test(
+      'a file that cannot be deleted does not count, and goes later',
+      () async {
+        final basis = await begun();
+        files.canDelete = false;
+        await store.forgetUnfinished();
+        expect(await store.heard(basis), isEmpty);
+        expect(filesIn(words), hasLength(1));
+        files.canDelete = true;
+        await store.cleanUp();
+        expect(filesIn(words), isEmpty);
+      },
     );
   });
+
+  test('a minute costs one small write, however much is there', () async {
+    const hours = 20;
+    await putMapBook(db, 'long', fileDurationsMs: [hours * 3600000]);
+    final basis = (await store.basisOf('long'))!;
+    await store.keepHeard(basis, minuteOf(0, 0));
+    files.calls.clear();
+    for (var m = 1; m < hours * 60; m++) {
+      await store.keepHeard(basis, minuteOf(0, m));
+    }
+    expect(files.calls.where((c) => c.startsWith('read')), isEmpty);
+    final sizes = {
+      for (final c in files.calls.where((c) => c.startsWith('write'))) c,
+    };
+    expect(files.calls.where((c) => c.startsWith('write')), hasLength(1199));
+    // The numbers in a piece grow by a byte or two with the time.
+    expect(sizes.length, lessThan(4));
+    expect((await store.status('long')).heardMs, hours * 3600000);
+    expect(files.calls.where((c) => c.startsWith('read')), isEmpty);
+  });
+}
+
+/// The real files, with faults.
+final class _Files implements HeardWordFiles {
+  _Files(this._real);
+
+  final HeardWordFiles _real;
+  final List<String> calls = [];
+
+  /// How many bytes of a write still fit; null for all.
+  int? room;
+  bool canCutBack = true;
+  bool canDelete = true;
+
+  /// Runs after each write.
+  Future<void> Function()? after;
+
+  @override
+  Future<int?> length(String name) => _real.length(name);
+
+  @override
+  Future<Uint8List?> read(String name) {
+    calls.add('read');
+    return _real.read(name);
+  }
+
+  @override
+  Future<void> write(String name, int at, Uint8List bytes) async {
+    calls.add('write ${bytes.length}');
+    if (bytes.isEmpty && !canCutBack) throw const FileSystemException('full');
+    if (room case final room? when bytes.length > room) {
+      await _real.write(name, at, Uint8List.sublistView(bytes, 0, room));
+      throw const FileSystemException('full');
+    }
+    await _real.write(name, at, bytes);
+    if (bytes.isNotEmpty) await after?.call();
+  }
+
+  @override
+  Future<void> delete(String name) async {
+    if (!canDelete) throw const FileSystemException('busy');
+    await _real.delete(name);
+  }
+
+  @override
+  Future<List<String>> names() => _real.names();
 }

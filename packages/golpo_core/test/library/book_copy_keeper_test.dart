@@ -4,6 +4,7 @@ library;
 import 'dart:async';
 
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/library_import_io.dart';
 import 'package:test/test.dart';
 
 import '../support/book_copies_world.dart';
@@ -46,7 +47,8 @@ void main() {
   test('the maps between audio and text are made again', () async {
     await w.addTwice();
     await w.linkText();
-    final store = DriftAudioTextMapStore(w.db);
+    final words = heardWordsDirectory();
+    final store = DriftAudioTextMapStore(w.db, IoHeardWordFiles(words.path));
     final basis = (await store.basisOf(w.bookId))!;
     final durations = basis.fileDurationsMs;
     await store.keepHeard(basis, minuteOf(1, 0));
@@ -60,7 +62,8 @@ void main() {
     );
     expect(await w.keep(0), isA<KeepCopyDone>());
     expect((await store.status(w.bookId)).state, BookMapState.notBegun);
-    expect(await w.db.select(w.db.heardPieceRows).get(), isEmpty);
+    await store.cleanUp();
+    expect(filesIn(words), isEmpty);
   });
 
   for (final kept in [0, 1]) {
