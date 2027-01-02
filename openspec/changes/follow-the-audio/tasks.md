@@ -2,10 +2,10 @@
 
 ## 1. The parts
 
-- [ ] 1.1 (security review) TinyASR in the build, after D1: the library from its pinned source for Android arm64, iPhone and simulator, behind a small C interface with a Dart port and a fake; the toolchain in `make setup` and in the hosted build; builds without arm64 still work; licences on the About page; app size before and after (verify: `make build-android-host`, an iPhone simulator build, and a host or simulator test that recognises a few seconds of the public-domain test recording; model: opus; depends: none)
+- [x] 1.1 (security review) TinyASR in the build, after D1: the library from its pinned source for Android arm64, iPhone and simulator, behind a small C interface with a Dart port and a fake; the toolchain in `make setup` and in the hosted build; builds without arm64 still work; licences on the About page; app size before and after (verify: `make build-android-host`, an iPhone simulator build, and a host or simulator test that recognises a few seconds of the public-domain test recording; model: opus; depends: none)
 - [x] 1.2 From words to a map, after D3: comparison, gaps, refusal, compact form and look-up in both directions in `golpo_core`, in an isolate, with tests on made-up words, cuts, foreign text, a whole book in one file and broken bytes (verify: `cd packages/golpo_core && fvm dart test test/companion/map`, a book of 200,000 words in under 10 s on the Mac; model: opus; depends: none)
 - [x] 1.3 (security review) Speech data, after D2: question, download, check, unpacking with a limit, removal (verify: `cd app && fvm flutter test test/features/companion_text/speech_data`; model: opus; depends: none)
-- [ ] 1.4 (security review) Sound for the recogniser: a whole audio file of the book decoded in pieces to 16 kHz and recognised natively on both platforms, with the player's own time in every format, pause, stop and thread count (verify: the time tests of LOC-605 for the new way, tests on the simulator and the emulator; model: opus; depends: 1.1)
+- [ ] 1.4 (security review) Sound for the recogniser: a whole audio file of the book decoded in pieces to 16 kHz and recognised natively on both platforms, with the player's own time in every format, pause, stop and thread count; a failed `open` of the recogniser also closes the port of its isolate (left over from the review of 1.1) (verify: the time tests of LOC-605 for the new way, tests on the simulator and the emulator; model: opus; depends: 1.1)
 
 ## 2. Making maps
 

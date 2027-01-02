@@ -912,6 +912,9 @@ agents:
   map-203: { model: opus, role: builder }
   map-301: { model: opus, role: builder }
   vox-101: { model: opus, role: builder }
+  map-104: { model: opus, role: builder }
+  vox-102: { model: opus, role: builder }
+  vox-103: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -23108,11 +23111,11 @@ Log:
 - 2027-01-01T17:52:30Z sum-708: done
 
 ### MAP-101 TinyASR in the build for Android and iOS, behind a small interface
-status: review
+status: done
 agent: map-101
 group: follow-the-audio
 priority: high
-updated: 2027-01-01T23:16:05Z
+updated: 2027-01-02T00:30:16Z
 
 Log:
 - 2027-01-01T20:04:41Z lead: added by lead
@@ -23128,6 +23131,9 @@ Log:
 - 2027-01-01T22:15:10Z map-101: TinyASR built by a hook for Android arm64, iPhone and simulator; gate: format, analyze, bdd, trace PASS, test failed once on the ci toolchain script (own change), fixed, that script passes alone; +0.92 MB APK, +0.93 MB iOS
 - 2027-01-01T22:15:10Z map-101: sent to review
 - 2027-01-01T23:16:05Z map-101: second full gate on the tree with MAP-102 merged, after renaming the port's word type to TimedWord
+- 2027-01-02T00:28:27Z map-101: Review points fixed in ae283de2: stop mark per recording, incomplete Rust replaced, CODEOWNERS, VERSION. Gate: FAIL test, only the timing check in summary_service_test.dart (untouched file, passes alone 89/89); format, analyze, bdd, trace PASS; Total 2113: 2029 passed, 3 skipped, 36 deferred, 45 owner-run.
+- 2027-01-02T00:28:27Z map-101: sent to review
+- 2027-01-02T00:30:16Z map-101: done
 
 ### MAP-102 From heard words to a map: comparison, gaps, refusal, look-up
 status: done
@@ -23271,14 +23277,18 @@ Log:
 ### VOX-101 From text to speech sounds, from clean sources
 status: doing
 agent: vox-101
-lease: 2027-01-02T00:52:18Z
+lease: 2027-01-02T01:14:35Z
 group: natural-voice
 priority: high
-updated: 2027-01-02T00:07:18Z
+updated: 2027-01-02T00:29:35Z
 
 Log:
 - 2027-01-02T00:06:31Z lead: added by lead
 - 2027-01-02T00:07:18Z vox-101: claimed
+- 2027-01-02T00:16:58Z vox-101: heartbeat
+- 2027-01-02T00:23:22Z vox-101: heartbeat
+- 2027-01-02T00:29:07Z vox-101: heartbeat
+- 2027-01-02T00:29:35Z vox-101: heartbeat
 
 ### VOX-102 ONNX Runtime and Kokoro in the build
 status: ready
