@@ -23254,27 +23254,31 @@ Log:
 - 2027-01-01T20:05:32Z lead: added by lead
 
 ### MAP-203 Words heard in files outside the device's backup, not in the database
-status: doing
+status: done
 agent: map-203
-lease: 2027-01-02T00:03:00Z
 depends: MAP-201
 group: follow-the-audio
 priority: high
-updated: 2027-01-01T23:18:00Z
+updated: 2027-01-02T00:12:41Z
 
 Log:
 - 2027-01-01T23:07:27Z lead: added by lead
 - 2027-01-01T23:09:30Z map-203: claimed
 - 2027-01-01T23:18:00Z map-203: heartbeat
+- 2027-01-02T00:12:41Z map-203: 9c9e6cea: words heard in HeardWords/, outside both device backups; gate green, 2029 of 2113 scenarios passed, 0 failed
+- 2027-01-02T00:12:41Z map-203: done
 
 ### VOX-101 From text to speech sounds, from clean sources
-status: ready
+status: doing
+agent: vox-101
+lease: 2027-01-02T00:52:18Z
 group: natural-voice
 priority: high
-updated: 2027-01-02T00:06:31Z
+updated: 2027-01-02T00:07:18Z
 
 Log:
 - 2027-01-02T00:06:31Z lead: added by lead
+- 2027-01-02T00:07:18Z vox-101: claimed
 
 ### VOX-102 ONNX Runtime and Kokoro in the build
 status: ready
