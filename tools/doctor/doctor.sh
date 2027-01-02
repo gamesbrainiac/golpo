@@ -10,8 +10,8 @@
 # Exit status: 0 when no [FAIL] line, 1 otherwise.
 #
 # Pins (no second list lives here): Flutter and its Dart from .fvmrc (Dart cross-checked against
-# DART_VERSION in tools/versions.env); Node, JDK major, lefthook, gitleaks, Android compile SDK and
-# build-tools from tools/versions.env.
+# DART_VERSION in tools/versions.env); Node, JDK major, lefthook, gitleaks, Android compile SDK,
+# build-tools and Rust from tools/versions.env.
 #
 # It only reads. It never installs, upgrades or downloads, never touches PATH or shell files, never
 # starts podman, needs no network, and never prints an environment variable's value (an SDK is
@@ -275,6 +275,15 @@ else
   else
     ok android-sdk "found with platform $SDK_PIN, build-tools $BUILD_TOOLS_PIN and adb (pins: tools/versions.env)"
   fi
+fi
+
+# Rust: only the pinned copy that `make setup` unpacks counts (packages/golpo_speech/hook looks nowhere else).
+RUST_PIN="$(pin RUST_VERSION)"
+OPT_USE="building the Android and iPhone apps on this machine, and the tests of the speech recogniser"
+if [ -f "$HOME/.cache/golpo/rust/$RUST_PIN/golpo-toolchain.txt" ] || [ -f "/opt/golpo-rust/$RUST_PIN/golpo-toolchain.txt" ]; then
+  ok rust "$RUST_PIN (pin: tools/versions.env)"
+else
+  missing optional rust "run 'make setup', or 'sh tools/container/install-rust.sh' alone"
 fi
 
 # Xcode (iOS builds, macOS only). The repository pins the minimum iOS version, not an Xcode version.

@@ -27,6 +27,10 @@ declared dart:sky_engine | BSD-3-Clause | Flutter SDK 3.50.2 LICENSE (BSD-3-Clau
 
 # Native code vendored in the repository (its licence is read from the file).
 vendored quickjs-ng | packages/golpo_plugin_host/native/quickjs/LICENSE | the JavaScript engine of the plugin sandbox, vendored at v0.18.0 (MIT)
+vendored tinyasr | packages/golpo_speech/native/tinyasr/LICENSE | the speech recogniser for maps between audio and text, vendored at commit 82df8aaa (Apache-2.0; GPL before ded454fb88)
+vendored rust-std | tools/audit/notices/licence-texts/rust-std-MIT.txt | Rust's standard library, whose used parts are inside the speech recogniser's library (MIT OR Apache-2.0, taken as MIT)
+vendored tinyasr-speech-data | packages/golpo_speech/native/tinyasr/LICENSE | the speech data, not in the app: downloaded after a question (Apache-2.0, trained on YODAS v3 under CC BY 3.0)
+vendored silero-vad | tools/audit/notices/licence-texts/silero-vad-MIT.txt | the voice detector that is downloaded with the speech data (MIT)
 
 # Named exceptions. The owner approved each of these by name on 2026-12-26 (openspec/config.yaml, "Owner decisions of
 # 2026-12-26 (from questions)", decision 2). An exception covers ONE package (any version) and ONLY the licence

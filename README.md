@@ -81,7 +81,7 @@ fvm install    # installs the pinned Flutter
 make setup
 ```
 
-`make setup` first runs a toolchain check. It prints one line per tool: `[ok]`, `[note]` for a tool that only some work needs, or `[FAIL]` with how to fix it. Fix the `[FAIL]` lines and run it again. Then it fetches the Dart and npm packages, which takes a minute or two.
+`make setup` first runs a toolchain check. It prints one line per tool: `[ok]`, `[note]` for a tool that only some work needs, or `[FAIL]` with how to fix it. Fix the `[FAIL]` lines and run it again. Then it fetches the Dart and npm packages, which takes a minute or two, and once the Rust compiler that app builds need. It unpacks that into `~/.cache/golpo/rust` (830 MB) and changes nothing else; delete the folder to remove it.
 
 lefthook and gitleaks are optional. With lefthook, `make setup` also installs a pre-commit hook that scans your commits for secrets. Without it, setup prints a note and still succeeds. If you install lefthook, install gitleaks too, or the hook will refuse every commit. You only need either if you plan to commit.
 

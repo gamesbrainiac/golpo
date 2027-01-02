@@ -145,6 +145,7 @@ expect "^\[note\] +podman +missing \(optional\)\. Without it: .*container" "podm
 expect "^\[note\] +xcode +.*Without it: iOS" "xcode note"
 expect "^\[note\] +java +wrong version: found 11.0.2, expected $JDK .*Without it: " "java note"
 expect "^\[note\] +android-sdk +missing \(optional\)" "android note"
+expect "^\[note\] +rust +missing \(optional\)\. Without it: .*make setup" "rust note"
 expect_not "FAIL" "optional"
 expect "every required tool matches its pin; [1-9]" "optional summary"
 

@@ -52,6 +52,16 @@ for spec in "flutter $FLUTTER_VERSION" "android-cmdline-tools $ANDROID_CMDLINE_T
     esac
   done
 done
+# The Rust that install-rust.sh takes: a checksum row for every part it names.
+rust=$(sed -n 's/^RUST_VERSION=\([0-9.]*\).*/\1/p' "$env")
+[ -n "$rust" ] || fail "RUST_VERSION missing from tools/versions.env"
+grep -Eq 'install-rust\.sh /opt/golpo-rust' "$cf" || fail "the image has no pinned Rust"
+for part in rustc rust-std; do
+  for t in $(grep -oE '(aarch64|x86_64)-[a-z]+-[a-z-]+[a-z]' "$root/tools/container/install-rust.sh" | sort -u); do
+    case $part-$t in rustc-*-android | rustc-*-ios*) continue ;; esac
+    grep -Eq "^$part-$t $rust any [0-9a-f]{64} https://static\.rust-lang\.org/" "$table" || fail "no checksum row for $part-$t $rust"
+  done
+done
 awk '$1 !~ /^#/ && NF && $5 != "-" && $5 !~ /^https:\/\// { bad=1 } END { exit bad }' "$table" || fail "a checksum row has a non-https URL"
 
 # fetch.sh behaviour on fixtures.

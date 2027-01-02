@@ -1,0 +1,20 @@
+name: golpo_speech
+description: "Speech recognition on the device for Golpo: TinyASR behind a small C interface and the Dart port of golpo_core."
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.14.0
+
+resolution: workspace
+
+dependencies:
+  code_assets: ^2.2.0
+  ffi: ^2.2.0
+  golpo_core: any
+  hooks: ^2.2.0
+
+dev_dependencies:
+  crypto: ^3.0.6
+  path: ^1.9.1
+  test: ^1.31.0

@@ -68,17 +68,29 @@ cat > "$tmp/bin/curl" <<'FAKE'
 while [ $# -gt 1 ]; do [ "$1" = -o ] && out=$2; shift; done
 echo "$1" >> "$FAKE_LOG"
 w=$(mktemp -d)
+case $1 in */rust*)
+  # A Rust archive: <name>/<part>/...; the compiler is a script that says its version.
+  name=$(basename "$1" .tar.xz)
+  case $name in rustc-*) d=$w/$name/rustc/bin ;; *) d=$w/$name/$(echo "$name" | sed 's/^rust-std-[0-9.]*/rust-std/')/lib ;; esac
+  mkdir -p "$d"
+  printf '#!/bin/sh\necho "rustc %s (fake)"\n' "$(echo "$name" | sed 's/^rustc-\([0-9.]*\)-.*/\1/')" > "$d/rustc"
+  chmod +x "$d/rustc"
+  tar -cJf "$out" -C "$w" "$name"
+  exec /bin/rm -rf "$w" ;;
+esac
 case $1 in *cmake*) d=$w ;; *) d=$w/some-folder; mkdir "$d" ;; esac
 echo "$1" > "$d/source.properties"
 (cd "$w" && zip -q -r "$out" .)
 /bin/rm -rf "$w"
 FAKE
 printf '#!/bin/sh\ncat >/dev/null\nexit "${FAKE_SUM:-0}"\n' > "$tmp/bin/sha256sum"
+# The job runs on Linux, also when this test runs on a Mac.
+printf '#!/bin/sh\ncase $1 in -s) echo Linux ;; -m) echo x86_64 ;; *) exec /usr/bin/uname "$@" ;; esac\n' > "$tmp/bin/uname"
 chmod +x "$tmp/bin"/*
 FAKE_LOG=$tmp/log
 export FAKE_LOG
 : > "$FAKE_LOG"
-install() { PATH="$tmp/bin:$PATH" ANDROID_HOME="$tmp/sdk" sh "$android" > "$tmp/out" 2>&1; }
+install() { PATH="$tmp/bin:$PATH" ANDROID_HOME="$tmp/sdk" GOLPO_RUST_DIR="$tmp/rust" sh "$android" > "$tmp/out" 2>&1; }
 
 if (FAKE_SUM=1; export FAKE_SUM; install); then fail "install-android.sh accepted a wrong SHA-256"; fi
 [ -z "$(find "$tmp/sdk" -name source.properties)" ] || fail "a refused download left files in the SDK"
@@ -89,9 +101,17 @@ for spec in "platforms/android-$ANDROID_COMPILE_SDK platform-$ANDROID_COMPILE_SD
   set -- $spec
   grep -q "/[a-z-]*$2" "$tmp/sdk/$1/source.properties" || fail "$1 does not hold the $2 archive"
 done
+grep -q "^$RUST_VERSION x86_64-unknown-linux-gnu aarch64-linux-android\$" "$tmp/rust/$RUST_VERSION/golpo-toolchain.txt" || fail "the pinned Rust was not installed"
+[ "$(ls -A "$tmp/rust")" = "$RUST_VERSION" ] || fail "install-rust.sh left a work folder"
 [ -z "$(find "$tmp/sdk" -name '.part*')" ] || fail "install-android.sh left a work folder"
 [ ! -e "$tmp/sdk/licenses" ] || fail "install-android.sh accepted a licence"
 : > "$FAKE_LOG"
 install || fail "the second run of install-android.sh failed"
 [ ! -s "$FAKE_LOG" ] || fail "install-android.sh downloaded a part that was there"
+# A version folder that is not complete is replaced, not taken for an install.
+rm "$tmp/rust/$RUST_VERSION/golpo-toolchain.txt"
+: > "$tmp/rust/$RUST_VERSION/rest"
+install || { cat "$tmp/out" >&2; fail "an incomplete Rust stops the install"; }
+[ -f "$tmp/rust/$RUST_VERSION/golpo-toolchain.txt" ] && [ -x "$tmp/rust/$RUST_VERSION/bin/rustc" ] || fail "an incomplete Rust was not replaced"
+[ ! -e "$tmp/rust/$RUST_VERSION/rest" ] && [ "$(ls -A "$tmp/rust")" = "$RUST_VERSION" ] || fail "something of the incomplete Rust was left"
 echo "ci toolchain test: ok"

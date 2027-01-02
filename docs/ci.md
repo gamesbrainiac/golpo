@@ -135,7 +135,8 @@ read the text as a command at any point.
 
 ### How it is built
 
-The job `apk` installs the JDK from Debian and the Android SDK, NDK and CMake with `tools/ci/install-android.sh`: pinned in
+The job `apk` installs the JDK from Debian, and the Android SDK, NDK and CMake and the Rust compiler of the speech recogniser
+(`tools/container/install-rust.sh`, into `/opt/golpo-rust`, loaded anew in each run) with `tools/ci/install-android.sh`: pinned in
 `tools/versions.env`, each download checked against the SHA-256 in `tools/container/checksums.txt`, and cached. The build
 cannot change that folder and no licence is accepted in it, so Gradle cannot fetch a part that is not pinned. When a
 Flutter or plugin update needs another part, the job fails and names it: add the version and its checksum row. Gradle

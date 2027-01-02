@@ -1,0 +1,14 @@
+project:    TinyASR (speech recognition, library version 10)
+licence:    Apache-2.0 (see LICENSE). GPL before commit ded454fb88 (2026-12-29): never take an older one
+commit:     82df8aaa266baacd80f54f80459028dd24e55b31
+source:     https://github.com/dkaraush/tinyasr
+vendored:   2027-01-01 with tool/update_tinyasr.sh 82df8aaa266baacd80f54f80459028dd24e55b31
+
+files kept, unchanged: src/ (all of it), Cargo.toml (for the reader; the build calls rustc itself), LICENSE
+files dropped: include/ (its own C interface, which Golpo does not compile), README.md
+checksums: SHA256SUMS, compared in test/build_test.dart
+local patches: none
+
+It has no dependencies and no build script, and nothing in src/ uses the network or starts a program (read on 2027-01-01).
+Files are opened by name only for the speech data. The feature `std` is on; `c-api` is off, so that the functions of
+ffi.rs and lid/ffi.rs are not there. How it is compiled: ../../hook/src/rust_build.dart.

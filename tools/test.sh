@@ -48,7 +48,7 @@ for id in org.golpo.librivox org.golpo.openlibrary org.golpo.gutenberg org.golpo
   fi
 done
 
-for package in golpo_bdd golpo_plugin_host; do
+for package in golpo_bdd golpo_plugin_host golpo_speech; do
   if watched "$package" dart_cmd test -x fuzz --reporter json "packages/$package"; then
     echo "$package (dart test): PASS"
   else

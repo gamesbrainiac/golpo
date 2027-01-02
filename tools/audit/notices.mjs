@@ -8,7 +8,7 @@
 //   node tools/audit/notices.mjs --check   fails when a committed asset differs from what the sources give
 //
 // Sources: packages/golpo_plugin_host/native/quickjs (LICENSE word for word, plus the notices written in the
-// headers of the source), tools/audit/notices/android-libraries.json (refreshed by `make notices-refresh`, the only
+// headers of the source), packages/golpo_speech/native/tinyasr/LICENSE, tools/audit/notices/android-libraries.json (refreshed by `make notices-refresh`, the only
 // step that runs Gradle), packages/plugin_sdk/LICENSE, the built plugin bundles in app/assets/plugins, and the
 // vendored entries of tools/audit/allowed-licences.txt. One asset per edition: an entry that only the open edition
 // ships is not in the store edition's asset, and the store asset never mentions the open edition.
@@ -97,6 +97,44 @@ function sqliteNotice() {
       'The SQLite source code is in the public domain: its authors have disclaimed copyright (https://www.sqlite.org/copyright.html).\n' +
       'No notice is required; this entry is here so that the page is complete.\n',
   };
+}
+
+/** The speech recogniser (packages/golpo_speech): TinyASR, Rust's standard library inside it, and the speech data that is downloaded. */
+function speechNotices(root) {
+  const apache = read(root, 'packages/golpo_speech/native/tinyasr/LICENSE');
+  const text = (head, licence) => `${head}\n\n${licence.trimEnd()}\n`;
+  return [
+    {
+      covers: ['vendored:tinyasr', 'vendored:tinyasr-speech-data'],
+      label: 'TinyASR',
+      text: text(
+        'TinyASR writes down the words of an audiobook on this device (https://github.com/dkaraush/tinyasr).\n' +
+          'Its speech data is not part of the app: Golpo downloads it only after you agree\n' +
+          '(https://huggingface.co/TelegramMessenger/TinyASR). The data was trained mainly on YODAS v3 by ESPnet\n' +
+          '(https://huggingface.co/datasets/espnet/yodas3), under the Creative Commons Attribution 3.0 licence\n' +
+          '(https://creativecommons.org/licenses/by/3.0/).\n' +
+          'The library and the speech data are under the Apache License 2.0:',
+        apache,
+      ),
+    },
+    {
+      covers: ['vendored:silero-vad'],
+      label: 'Silero VAD',
+      text: text(
+        'Silero VAD finds the speech in a recording (https://github.com/snakers4/silero-vad). It is downloaded with the speech data.',
+        read(root, 'tools/audit/notices/licence-texts/silero-vad-MIT.txt'),
+      ),
+    },
+    {
+      covers: ['vendored:rust-std'],
+      label: 'Rust standard library',
+      text: text(
+        'Parts of the Rust standard library are inside the speech recogniser (https://github.com/rust-lang/rust).\n' +
+          'It may be used under the MIT licence or the Apache License 2.0; here it is the MIT licence:',
+        read(root, 'tools/audit/notices/licence-texts/rust-std-MIT.txt'),
+      ),
+    },
+  ];
 }
 
 // ---------------------------------------------------------------- plugins
@@ -235,7 +273,7 @@ export function androidNotices(root, edition) {
 /** All entries of one edition: { label, text, covers }, in page order. */
 export function buildEntries(root, edition) {
   if (!EDITIONS.includes(edition)) throw new Error(`unknown edition ${edition}`);
-  return [quickjsNotice(root), sqliteNotice(), ...pluginNotices(root, edition), ...androidNotices(root, edition)];
+  return [quickjsNotice(root), sqliteNotice(), ...speechNotices(root), ...pluginNotices(root, edition), ...androidNotices(root, edition)];
 }
 
 /** The text of the asset of one edition: compact JSON, entries as [label, text]. Nothing about other editions. */
