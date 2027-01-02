@@ -15,5 +15,6 @@
   "MET": "complete-book-details",
   "SUM": "add-book-summaries",
   "SET": "settings-overview",
-  "MAP": "follow-the-audio"
+  "MAP": "follow-the-audio",
+  "VOX": "natural-voice"
 }

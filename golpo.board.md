@@ -911,6 +911,7 @@ agents:
   map-201: { model: opus, role: builder }
   map-203: { model: opus, role: builder }
   map-301: { model: opus, role: builder }
+  vox-101: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -23111,7 +23112,7 @@ status: review
 agent: map-101
 group: follow-the-audio
 priority: high
-updated: 2027-01-01T22:15:10Z
+updated: 2027-01-01T23:16:05Z
 
 Log:
 - 2027-01-01T20:04:41Z lead: added by lead
@@ -23126,6 +23127,7 @@ Log:
 - 2027-01-01T22:05:18Z map-101: heartbeat
 - 2027-01-01T22:15:10Z map-101: TinyASR built by a hook for Android arm64, iPhone and simulator; gate: format, analyze, bdd, trace PASS, test failed once on the ci toolchain script (own change), fixed, that script passes alone; +0.92 MB APK, +0.93 MB iOS
 - 2027-01-01T22:15:10Z map-101: sent to review
+- 2027-01-01T23:16:05Z map-101: second full gate on the tree with MAP-102 merged, after renaming the port's word type to TimedWord
 
 ### MAP-102 From heard words to a map: comparison, gaps, refusal, look-up
 status: done
@@ -23197,14 +23199,19 @@ Log:
 - 2027-01-01T20:05:31Z lead: added by lead
 
 ### MAP-301 The Text tab follows the audio
-status: ready
+status: doing
+agent: map-301
+lease: 2027-01-02T00:19:16Z
 depends: MAP-201
 group: follow-the-audio
 priority: high
-updated: 2027-01-01T20:05:31Z
+updated: 2027-01-01T23:34:16Z
 
 Log:
 - 2027-01-01T20:05:31Z lead: added by lead
+- 2027-01-01T23:09:28Z map-301: claimed
+- 2027-01-01T23:29:20Z map-301: heartbeat
+- 2027-01-01T23:34:16Z map-301: heartbeat
 
 ### MAP-302 Switch, offer, progress and messages
 status: ready
@@ -23247,12 +23254,83 @@ Log:
 - 2027-01-01T20:05:32Z lead: added by lead
 
 ### MAP-203 Words heard in files outside the device's backup, not in the database
-status: ready
+status: doing
+agent: map-203
+lease: 2027-01-02T00:03:00Z
 depends: MAP-201
 group: follow-the-audio
 priority: high
-updated: 2027-01-01T23:07:27Z
+updated: 2027-01-01T23:18:00Z
 
 Log:
 - 2027-01-01T23:07:27Z lead: added by lead
+- 2027-01-01T23:09:30Z map-203: claimed
+- 2027-01-01T23:18:00Z map-203: heartbeat
+
+### VOX-101 From text to speech sounds, from clean sources
+status: ready
+group: natural-voice
+priority: high
+updated: 2027-01-02T00:06:31Z
+
+Log:
+- 2027-01-02T00:06:31Z lead: added by lead
+
+### VOX-102 ONNX Runtime and Kokoro in the build
+status: ready
+group: natural-voice
+priority: high
+updated: 2027-01-02T00:06:31Z
+
+Log:
+- 2027-01-02T00:06:31Z lead: added by lead
+
+### VOX-103 Download of the natural voice
+status: ready
+group: natural-voice
+priority: medium
+updated: 2027-01-02T00:06:32Z
+
+Log:
+- 2027-01-02T00:06:32Z lead: added by lead
+
+### VOX-201 The natural voice reads, with the device's voice as fallback
+status: ready
+depends: VOX-101,VOX-102,VOX-103
+group: natural-voice
+priority: high
+updated: 2027-01-02T00:06:32Z
+
+Log:
+- 2027-01-02T00:06:32Z lead: added by lead
+
+### VOX-202 Question, choice of the voice, samples and messages
+status: ready
+depends: VOX-201
+group: natural-voice
+priority: high
+updated: 2027-01-02T00:06:32Z
+
+Log:
+- 2027-01-02T00:06:32Z lead: added by lead
+
+### VOX-203 Guide, licences, privacy texts, what's new, landing page
+status: ready
+depends: VOX-202
+group: natural-voice
+priority: medium
+updated: 2027-01-02T00:06:33Z
+
+Log:
+- 2027-01-02T00:06:33Z lead: added by lead
+
+### VOX-301 Natural voice on tablet, phone and iPhone
+status: ready
+depends: VOX-202
+group: natural-voice
+priority: medium
+updated: 2027-01-02T00:06:33Z
+
+Log:
+- 2027-01-02T00:06:33Z lead: added by lead
 
